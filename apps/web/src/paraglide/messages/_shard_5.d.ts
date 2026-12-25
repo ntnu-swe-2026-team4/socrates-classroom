@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Older" |
+*
+*/
+export const chat_group_older: __ParaglideOptionalMessage<Chat_Group_OlderInputs>;
+/**
+* | output |
+* | --- |
+* | "Today" |
+*
+*/
+export const chat_group_today: __ParaglideOptionalMessage<Chat_Group_TodayInputs>;
+/**
+* | output |
+* | --- |
+* | "Previous 7 days" |
+*
+*/
+export const chat_group_week: __ParaglideOptionalMessage<Chat_Group_WeekInputs>;
+/**
+* | output |
+* | --- |
+* | "Yesterday" |
+*
+*/
+export const chat_group_yesterday: __ParaglideOptionalMessage<Chat_Group_YesterdayInputs>;
+/**
+* | output |
+* | --- |
+* | "This chat could not be found." |
+*
+*/
+export const chat_missing: __ParaglideOptionalMessage<Chat_MissingInputs>;
+/**
+* | output |
+* | --- |
+* | "New chat" |
+*
+*/
+export const chat_new: __ParaglideOptionalMessage<Chat_NewInputs>;
+/**
+* | output |
+* | --- |
+* | "No matching chats." |
+*
+*/
+export const chat_no_match: __ParaglideOptionalMessage<Chat_No_MatchInputs>;
+/**
+* | output |
+* | --- |
+* | "Rename" |
+*
+*/
+export const chat_rename: __ParaglideOptionalMessage<Chat_RenameInputs>;
+/**
+* | output |
+* | --- |
+* | "Search chats…" |
+*
+*/
+export const chat_search: __ParaglideOptionalMessage<Chat_SearchInputs>;
+/**
+* | output |
+* | --- |
+* | "Topics" |
+*
+*/
+export const chat_sidebar: __ParaglideOptionalMessage<Chat_SidebarInputs>;
+/**
+* | output |
+* | --- |
+* | "Solo dialogue" |
+*
+*/
+export const chat_solo_subtitle: __ParaglideOptionalMessage<Chat_Solo_SubtitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter to send, Shift + Enter for a new line" |
+*
+*/
+export const chat_start_hint: __ParaglideOptionalMessage<Chat_Start_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Type a question you want to think through…" |
+*
+*/
+export const chat_start_placeholder: __ParaglideOptionalMessage<Chat_Start_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "Does effort always pay off?" |
+*
+*/
+export const chat_suggest_1: __ParaglideOptionalMessage<Chat_Suggest_1Inputs>;
+/**
+* | output |
+* | --- |
+* | "Where are the limits of freedom?" |
+*
+*/
+export const chat_suggest_2: __ParaglideOptionalMessage<Chat_Suggest_2Inputs>;
+/**
+* | output |
+* | --- |
+* | "Should I report a friend who did wrong?" |
+*
+*/
+export const chat_suggest_3: __ParaglideOptionalMessage<Chat_Suggest_3Inputs>;
+/**
+* | output |
+* | --- |
+* | "Untitled chat" |
+*
+*/
+export const chat_untitled: __ParaglideOptionalMessage<Chat_UntitledInputs>;
+/**
+* | output |
+* | --- |
+* | "About this classroom" |
+*
+*/
+export const classroom_about: __ParaglideOptionalMessage<Classroom_AboutInputs>;
+/**
+* | output |
+* | --- |
+* | "Create an invite link" |
+*
+*/
+export const classroom_activity_invite: __ParaglideOptionalMessage<Classroom_Activity_InviteInputs>;
+/**
+* | output |
+* | --- |
 * | "For people without an account: scanning or opening the link joins the current activity only and does not add them to the roster." |
 *
 */
@@ -202,140 +335,26 @@ export const classroom_mode_test: __ParaglideOptionalMessage<Classroom_Mode_Test
 *
 */
 export const classroom_mode_test_hint: __ParaglideOptionalMessage<Classroom_Mode_Test_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Course name" |
-*
-*/
-export const classroom_name_label: __ParaglideOptionalMessage<Classroom_Name_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Start a new topic" |
-*
-*/
-export const classroom_new_topic: __ParaglideOptionalMessage<Classroom_New_TopicInputs>;
-/**
-* | output |
-* | --- |
-* | "Starting a new topic moves students to a fresh discussion; the previous topic's report is kept." |
-*
-*/
-export const classroom_new_topic_hint: __ParaglideOptionalMessage<Classroom_New_Topic_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "You have no other classrooms." |
-*
-*/
-export const classroom_no_other_class: __ParaglideOptionalMessage<Classroom_No_Other_ClassInputs>;
-/**
-* | output |
-* | --- |
-* | "No topic in progress." |
-*
-*/
-export const classroom_no_topic: __ParaglideOptionalMessage<Classroom_No_TopicInputs>;
-/**
-* | output |
-* | --- |
-* | "No topics yet. Add one to start an activity." |
-*
-*/
-export const classroom_no_topics: __ParaglideOptionalMessage<Classroom_No_TopicsInputs>;
-/**
-* | output |
-* | --- |
-* | "Choose a classroom" |
-*
-*/
-export const classroom_pick_class: __ParaglideOptionalMessage<Classroom_Pick_ClassInputs>;
-/**
-* | output |
-* | --- |
-* | "Preview language" |
-*
-*/
-export const classroom_preview_language: __ParaglideOptionalMessage<Classroom_Preview_LanguageInputs>;
-/**
-* | output |
-* | --- |
-* | "Rename course" |
-*
-*/
-export const classroom_rename: __ParaglideOptionalMessage<Classroom_RenameInputs>;
-/**
-* | output |
-* | --- |
-* | "Review dialogue" |
-*
-*/
-export const classroom_review_dialogue: __ParaglideOptionalMessage<Classroom_Review_DialogueInputs>;
-/**
-* | output |
-* | --- |
-* | "In progress" |
-*
-*/
-export const classroom_running: __ParaglideOptionalMessage<Classroom_RunningInputs>;
-/**
-* | output |
-* | --- |
-* | "Selected topic" |
-*
-*/
-export const classroom_selected_topic: __ParaglideOptionalMessage<Classroom_Selected_TopicInputs>;
-/**
-* | output |
-* | --- |
-* | "Start a test activity" |
-*
-*/
-export const classroom_start_test: __ParaglideOptionalMessage<Classroom_Start_TestInputs>;
-/**
-* | output |
-* | --- |
-* | "Start this topic" |
-*
-*/
-export const classroom_start_topic: __ParaglideOptionalMessage<Classroom_Start_TopicInputs>;
-/**
-* | output |
-* | --- |
-* | "Choose “Join the discussion” for a one-on-one dialogue with Socrates; once the activity ends, your report appears here." |
-*
-*/
-export const classroom_student_hint: __ParaglideOptionalMessage<Classroom_Student_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Teacher: {name}" |
-*
-*/
-export const classroom_teacher_is: __ParaglideMessage<Classroom_Teacher_IsInputs>;
-/**
-* | output |
-* | --- |
-* | "Teacher" |
-*
-*/
-export const classroom_teacher_label: __ParaglideOptionalMessage<Classroom_Teacher_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Discussion topics" |
-*
-*/
-export const classroom_topics: __ParaglideOptionalMessage<Classroom_TopicsInputs>;
-/**
-* | output |
-* | --- |
-* | "View report" |
-*
-*/
-export const classroom_view_report: __ParaglideOptionalMessage<Classroom_View_ReportInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Chat_Group_OlderInputs = {};
+export type Chat_Group_TodayInputs = {};
+export type Chat_Group_WeekInputs = {};
+export type Chat_Group_YesterdayInputs = {};
+export type Chat_MissingInputs = {};
+export type Chat_NewInputs = {};
+export type Chat_No_MatchInputs = {};
+export type Chat_RenameInputs = {};
+export type Chat_SearchInputs = {};
+export type Chat_SidebarInputs = {};
+export type Chat_Solo_SubtitleInputs = {};
+export type Chat_Start_HintInputs = {};
+export type Chat_Start_PlaceholderInputs = {};
+export type Chat_Suggest_1Inputs = {};
+export type Chat_Suggest_2Inputs = {};
+export type Chat_Suggest_3Inputs = {};
+export type Chat_UntitledInputs = {};
+export type Classroom_AboutInputs = {};
+export type Classroom_Activity_InviteInputs = {};
 export type Classroom_Activity_Invite_HintInputs = {};
 export type Classroom_Activity_Invite_TitleInputs = {};
 export type Classroom_Add_TopicInputs = {};
@@ -365,22 +384,3 @@ export type Classroom_Members_LabelInputs = {};
 export type Classroom_MissingInputs = {};
 export type Classroom_Mode_TestInputs = {};
 export type Classroom_Mode_Test_HintInputs = {};
-export type Classroom_Name_LabelInputs = {};
-export type Classroom_New_TopicInputs = {};
-export type Classroom_New_Topic_HintInputs = {};
-export type Classroom_No_Other_ClassInputs = {};
-export type Classroom_No_TopicInputs = {};
-export type Classroom_No_TopicsInputs = {};
-export type Classroom_Pick_ClassInputs = {};
-export type Classroom_Preview_LanguageInputs = {};
-export type Classroom_RenameInputs = {};
-export type Classroom_Review_DialogueInputs = {};
-export type Classroom_RunningInputs = {};
-export type Classroom_Selected_TopicInputs = {};
-export type Classroom_Start_TestInputs = {};
-export type Classroom_Start_TopicInputs = {};
-export type Classroom_Student_HintInputs = {};
-export type Classroom_Teacher_IsInputs = { name: NonNullable<unknown> };
-export type Classroom_Teacher_LabelInputs = {};
-export type Classroom_TopicsInputs = {};
-export type Classroom_View_ReportInputs = {};

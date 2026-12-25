@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Stance distribution" |
+*
+*/
+export const report_axes: __ParaglideOptionalMessage<Report_AxesInputs>;
+/**
+* | output |
+* | --- |
+* | "Claim" |
+*
+*/
+export const report_claim: __ParaglideOptionalMessage<Report_ClaimInputs>;
+/**
+* | output |
+* | --- |
+* | "What they did" |
+*
+*/
+export const report_doing: __ParaglideOptionalMessage<Report_DoingInputs>;
+/**
+* | output |
+* | --- |
+* | "Engagement" |
+*
+*/
+export const report_engagement: __ParaglideOptionalMessage<Report_EngagementInputs>;
+/**
+* | output |
+* | --- |
+* | "Focus" |
+*
+*/
+export const report_engagement_focus: __ParaglideOptionalMessage<Report_Engagement_FocusInputs>;
+/**
+* | output |
+* | --- |
+* | "Judged from this conversation only. 0 means it did not show here; it is not a verdict on the student's attitude." |
+*
+*/
+export const report_engagement_hint: __ParaglideOptionalMessage<Report_Engagement_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "{level}/3" |
+*
+*/
+export const report_engagement_level: __ParaglideMessage<Report_Engagement_LevelInputs>;
+/**
+* | output |
+* | --- |
+* | "Pseudonym" |
+*
+*/
+export const report_engagement_pseudonym: __ParaglideOptionalMessage<Report_Engagement_PseudonymInputs>;
+/**
+* | output |
+* | --- |
+* | "Also show engagement in" |
+*
+*/
+export const report_engagement_share: __ParaglideOptionalMessage<Report_Engagement_ShareInputs>;
+/**
+* | output |
+* | --- |
+* | "The group report" |
+*
+*/
+export const report_engagement_share_class: __ParaglideOptionalMessage<Report_Engagement_Share_ClassInputs>;
+/**
+* | output |
+* | --- |
+* | "Couldn't save. Try again." |
+*
+*/
+export const report_engagement_share_failed: __ParaglideOptionalMessage<Report_Engagement_Share_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Each student's own report" |
+*
+*/
+export const report_engagement_share_student: __ParaglideOptionalMessage<Report_Engagement_Share_StudentInputs>;
+/**
+* | output |
+* | --- |
+* | "Substance" |
+*
+*/
+export const report_engagement_substance: __ParaglideOptionalMessage<Report_Engagement_SubstanceInputs>;
+/**
+* | output |
+* | --- |
+* | "Not seen in this conversation" |
+*
+*/
+export const report_engagement_unseen: __ParaglideOptionalMessage<Report_Engagement_UnseenInputs>;
+/**
+* | output |
+* | --- |
+* | "Uptake" |
+*
+*/
+export const report_engagement_uptake: __ParaglideOptionalMessage<Report_Engagement_UptakeInputs>;
+/**
+* | output |
+* | --- |
+* | "Report generation failed — the model's response could not be parsed, or something else went wrong." |
+*
+*/
+export const report_failed_other: __ParaglideOptionalMessage<Report_Failed_OtherInputs>;
+/**
+* | output |
+* | --- |
+* | "Report generation failed — ask your teacher to run it again." |
+*
+*/
+export const report_failed_student: __ParaglideOptionalMessage<Report_Failed_StudentInputs>;
+/**
+* | output |
+* | --- |
+* | "Report generation timed out — the model did not respond in time." |
+*
+*/
+export const report_failed_timeout: __ParaglideOptionalMessage<Report_Failed_TimeoutInputs>;
+/**
+* | output |
+* | --- |
+* | "Generating the report — check back in a moment…" |
+*
+*/
+export const report_generating: __ParaglideOptionalMessage<Report_GeneratingInputs>;
+/**
+* | output |
+* | --- |
 * | "Group" |
 *
 */
@@ -202,140 +335,26 @@ export const reset_done: __ParaglideOptionalMessage<Reset_DoneInputs>;
 *
 */
 export const reset_invalid: __ParaglideOptionalMessage<Reset_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "New password" |
-*
-*/
-export const reset_new_password: __ParaglideOptionalMessage<Reset_New_PasswordInputs>;
-/**
-* | output |
-* | --- |
-* | "Request a new link" |
-*
-*/
-export const reset_request_again: __ParaglideOptionalMessage<Reset_Request_AgainInputs>;
-/**
-* | output |
-* | --- |
-* | "Set new password" |
-*
-*/
-export const reset_submit: __ParaglideOptionalMessage<Reset_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Reset your password" |
-*
-*/
-export const reset_title: __ParaglideOptionalMessage<Reset_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Admin" |
-*
-*/
-export const role_admin: __ParaglideOptionalMessage<Role_AdminInputs>;
-/**
-* | output |
-* | --- |
-* | "No other activities yet." |
-*
-*/
-export const room_activity_empty: __ParaglideOptionalMessage<Room_Activity_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Activity history" |
-*
-*/
-export const room_activity_history: __ParaglideOptionalMessage<Room_Activity_HistoryInputs>;
-/**
-* | output |
-* | --- |
-* | "Test" |
-*
-*/
-export const room_activity_test: __ParaglideOptionalMessage<Room_Activity_TestInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete this announcement?" |
-*
-*/
-export const room_announce_delete_title: __ParaglideOptionalMessage<Room_Announce_Delete_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "No announcements yet." |
-*
-*/
-export const room_announce_empty: __ParaglideOptionalMessage<Room_Announce_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Share an announcement with the class…" |
-*
-*/
-export const room_announce_placeholder: __ParaglideOptionalMessage<Room_Announce_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "Post" |
-*
-*/
-export const room_announce_publish: __ParaglideOptionalMessage<Room_Announce_PublishInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete this reply?" |
-*
-*/
-export const room_board_delete_reply_title: __ParaglideOptionalMessage<Room_Board_Delete_Reply_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "All of its replies will be deleted too. This can't be undone." |
-*
-*/
-export const room_board_delete_thread_body: __ParaglideOptionalMessage<Room_Board_Delete_Thread_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete this thread?" |
-*
-*/
-export const room_board_delete_thread_title: __ParaglideOptionalMessage<Room_Board_Delete_Thread_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "No discussions yet — start the first one." |
-*
-*/
-export const room_board_empty: __ParaglideOptionalMessage<Room_Board_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Hide replies" |
-*
-*/
-export const room_board_hide_replies: __ParaglideOptionalMessage<Room_Board_Hide_RepliesInputs>;
-/**
-* | output |
-* | --- |
-* | "Ask a question or share an idea with the class…" |
-*
-*/
-export const room_board_placeholder: __ParaglideOptionalMessage<Room_Board_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "Post" |
-*
-*/
-export const room_board_post: __ParaglideOptionalMessage<Room_Board_PostInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Report_AxesInputs = {};
+export type Report_ClaimInputs = {};
+export type Report_DoingInputs = {};
+export type Report_EngagementInputs = {};
+export type Report_Engagement_FocusInputs = {};
+export type Report_Engagement_HintInputs = {};
+export type Report_Engagement_LevelInputs = { level: NonNullable<unknown> };
+export type Report_Engagement_PseudonymInputs = {};
+export type Report_Engagement_ShareInputs = {};
+export type Report_Engagement_Share_ClassInputs = {};
+export type Report_Engagement_Share_FailedInputs = {};
+export type Report_Engagement_Share_StudentInputs = {};
+export type Report_Engagement_SubstanceInputs = {};
+export type Report_Engagement_UnseenInputs = {};
+export type Report_Engagement_UptakeInputs = {};
+export type Report_Failed_OtherInputs = {};
+export type Report_Failed_StudentInputs = {};
+export type Report_Failed_TimeoutInputs = {};
+export type Report_GeneratingInputs = {};
 export type Report_GroupInputs = {};
 export type Report_IndividualInputs = {};
 export type Report_No_DataInputs = {};
@@ -365,22 +384,3 @@ export type Report_UnstatedInputs = {};
 export type Report_ViolationsInputs = {};
 export type Reset_DoneInputs = {};
 export type Reset_InvalidInputs = {};
-export type Reset_New_PasswordInputs = {};
-export type Reset_Request_AgainInputs = {};
-export type Reset_SubmitInputs = {};
-export type Reset_TitleInputs = {};
-export type Role_AdminInputs = {};
-export type Room_Activity_EmptyInputs = {};
-export type Room_Activity_HistoryInputs = {};
-export type Room_Activity_TestInputs = {};
-export type Room_Announce_Delete_TitleInputs = {};
-export type Room_Announce_EmptyInputs = {};
-export type Room_Announce_PlaceholderInputs = {};
-export type Room_Announce_PublishInputs = {};
-export type Room_Board_Delete_Reply_TitleInputs = {};
-export type Room_Board_Delete_Thread_BodyInputs = {};
-export type Room_Board_Delete_Thread_TitleInputs = {};
-export type Room_Board_EmptyInputs = {};
-export type Room_Board_Hide_RepliesInputs = {};
-export type Room_Board_PlaceholderInputs = {};
-export type Room_Board_PostInputs = {};

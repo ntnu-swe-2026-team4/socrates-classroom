@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Using the service to write homework or code, or treating it as a test target." |
+*
+*/
+export const terms_prohibited_1: __ParaglideOptionalMessage<Terms_Prohibited_1Inputs>;
+/**
+* | output |
+* | --- |
+* | "Disrupting or breaking the normal operation of the service, including automated bulk requests or attempts to bypass system limits." |
+*
+*/
+export const terms_prohibited_2: __ParaglideOptionalMessage<Terms_Prohibited_2Inputs>;
+/**
+* | output |
+* | --- |
+* | "Submitting unlawful content, content that infringes others' rights, content unrelated to the classroom, or impersonating another person." |
+*
+*/
+export const terms_prohibited_3: __ParaglideOptionalMessage<Terms_Prohibited_3Inputs>;
+/**
+* | output |
+* | --- |
+* | "Accessing other accounts or data that is not yours without authorization." |
+*
+*/
+export const terms_prohibited_4: __ParaglideOptionalMessage<Terms_Prohibited_4Inputs>;
+/**
+* | output |
+* | --- |
+* | "Prohibited conduct" |
+*
+*/
+export const terms_prohibited_title: __ParaglideOptionalMessage<Terms_Prohibited_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "If these terms are violated (especially disrupting the service or abusive use), an administrator may disable the account or remove a guest's participation. A..." |
+*
+*/
+export const terms_suspension_body: __ParaglideOptionalMessage<Terms_Suspension_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Account suspension" |
+*
+*/
+export const terms_suspension_title: __ParaglideOptionalMessage<Terms_Suspension_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "This classroom exists for philosophical inquiry: dialoguing with the AI Socrates, practising expression and argument, taking part in classroom discussions, a..." |
+*
+*/
+export const terms_use_body: __ParaglideOptionalMessage<Terms_Use_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Permitted use" |
+*
+*/
+export const terms_use_title: __ParaglideOptionalMessage<Terms_Use_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Toggle dark / light" |
+*
+*/
+export const theme_toggle: __ParaglideOptionalMessage<Theme_ToggleInputs>;
+/**
+* | output |
+* | --- |
+* | "States the strongest reason for the other side and what would change their own mind." |
+*
+*/
+export const thinking_a1_criterion: __ParaglideOptionalMessage<Thinking_A1_CriterionInputs>;
+/**
+* | output |
+* | --- |
+* | "Opposing view" |
+*
+*/
+export const thinking_a1_name: __ParaglideOptionalMessage<Thinking_A1_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Their certainty about the same judgement changes from start to end, and they can say why." |
+*
+*/
+export const thinking_a2_criterion: __ParaglideOptionalMessage<Thinking_A2_CriterionInputs>;
+/**
+* | output |
+* | --- |
+* | "Shift in certainty" |
+*
+*/
+export const thinking_a2_name: __ParaglideOptionalMessage<Thinking_A2_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Points out an unexamined premise or a possible bias in their own thinking." |
+*
+*/
+export const thinking_c1_criterion: __ParaglideOptionalMessage<Thinking_C1_CriterionInputs>;
+/**
+* | output |
+* | --- |
+* | "Blind spots" |
+*
+*/
+export const thinking_c1_name: __ParaglideOptionalMessage<Thinking_C1_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Separates what the case gives from a premise they brought in without justifying it." |
+*
+*/
+export const thinking_c2_criterion: __ParaglideOptionalMessage<Thinking_C2_CriterionInputs>;
+/**
+* | output |
+* | --- |
+* | "Hidden premises" |
+*
+*/
+export const thinking_c2_name: __ParaglideOptionalMessage<Thinking_C2_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Thinking chart: {n} goals" |
+*
+*/
+export const thinking_chart_label: __ParaglideMessage<Thinking_Chart_LabelInputs>;
+/**
+* | output |
+* | --- |
 * | "Six axes for six thinking goals, showing what was observed in this dialogue. This is not a grade." |
 *
 */
@@ -202,140 +335,26 @@ export const tour_theme_title: __ParaglideOptionalMessage<Tour_Theme_TitleInputs
 *
 */
 export const usage_alert_hint: __ParaglideOptionalMessage<Usage_Alert_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "{time} UTC: {tokens} tokens, {requests} requests, {cost}" |
-*
-*/
-export const usage_bar_aria: __ParaglideMessage<Usage_Bar_AriaInputs>;
-/**
-* | output |
-* | --- |
-* | "Daily" |
-*
-*/
-export const usage_bucket_day: __ParaglideOptionalMessage<Usage_Bucket_DayInputs>;
-/**
-* | output |
-* | --- |
-* | "No usage at {time} UTC" |
-*
-*/
-export const usage_bucket_empty: __ParaglideMessage<Usage_Bucket_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Hourly" |
-*
-*/
-export const usage_bucket_hour: __ParaglideOptionalMessage<Usage_Bucket_HourInputs>;
-/**
-* | output |
-* | --- |
-* | "Bucket size" |
-*
-*/
-export const usage_bucket_label: __ParaglideOptionalMessage<Usage_Bucket_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Weekly" |
-*
-*/
-export const usage_bucket_week: __ParaglideOptionalMessage<Usage_Bucket_WeekInputs>;
-/**
-* | output |
-* | --- |
-* | "Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned." |
-*
-*/
-export const usage_chart_hint: __ParaglideOptionalMessage<Usage_Chart_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Usage time series" |
-*
-*/
-export const usage_chart_label: __ParaglideOptionalMessage<Usage_Chart_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC)." |
-*
-*/
-export const usage_desc: __ParaglideOptionalMessage<Usage_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Clear selection" |
-*
-*/
-export const usage_detail_clear: __ParaglideOptionalMessage<Usage_Detail_ClearInputs>;
-/**
-* | output |
-* | --- |
-* | "No requests in this bucket." |
-*
-*/
-export const usage_detail_empty: __ParaglideOptionalMessage<Usage_Detail_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Request detail" |
-*
-*/
-export const usage_detail_title: __ParaglideOptionalMessage<Usage_Detail_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "{input} in · {output} out · {total} tokens" |
-*
-*/
-export const usage_detail_tokens: __ParaglideMessage<Usage_Detail_TokensInputs>;
-/**
-* | output |
-* | --- |
-* | "Owner" |
-*
-*/
-export const usage_dimension_credential: __ParaglideOptionalMessage<Usage_Dimension_CredentialInputs>;
-/**
-* | output |
-* | --- |
-* | "Breakdown" |
-*
-*/
-export const usage_dimension_label: __ParaglideOptionalMessage<Usage_Dimension_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Model" |
-*
-*/
-export const usage_dimension_model: __ParaglideOptionalMessage<Usage_Dimension_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider" |
-*
-*/
-export const usage_dimension_provider: __ParaglideOptionalMessage<Usage_Dimension_ProviderInputs>;
-/**
-* | output |
-* | --- |
-* | "Email delivery is not switched on yet, so alerts only show here and in the admin console for now." |
-*
-*/
-export const usage_email_off: __ParaglideOptionalMessage<Usage_Email_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "No usage in this range yet." |
-*
-*/
-export const usage_empty: __ParaglideOptionalMessage<Usage_EmptyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Terms_Prohibited_1Inputs = {};
+export type Terms_Prohibited_2Inputs = {};
+export type Terms_Prohibited_3Inputs = {};
+export type Terms_Prohibited_4Inputs = {};
+export type Terms_Prohibited_TitleInputs = {};
+export type Terms_Suspension_BodyInputs = {};
+export type Terms_Suspension_TitleInputs = {};
+export type Terms_Use_BodyInputs = {};
+export type Terms_Use_TitleInputs = {};
+export type Theme_ToggleInputs = {};
+export type Thinking_A1_CriterionInputs = {};
+export type Thinking_A1_NameInputs = {};
+export type Thinking_A2_CriterionInputs = {};
+export type Thinking_A2_NameInputs = {};
+export type Thinking_C1_CriterionInputs = {};
+export type Thinking_C1_NameInputs = {};
+export type Thinking_C2_CriterionInputs = {};
+export type Thinking_C2_NameInputs = {};
+export type Thinking_Chart_LabelInputs = { n: NonNullable<unknown> };
 export type Thinking_HintInputs = {};
 export type Thinking_Level_0Inputs = {};
 export type Thinking_Level_1Inputs = {};
@@ -365,22 +384,3 @@ export type Tour_SkipInputs = {};
 export type Tour_Theme_BodyInputs = {};
 export type Tour_Theme_TitleInputs = {};
 export type Usage_Alert_HintInputs = {};
-export type Usage_Bar_AriaInputs = { time: NonNullable<unknown>, tokens: NonNullable<unknown>, requests: NonNullable<unknown>, cost: NonNullable<unknown> };
-export type Usage_Bucket_DayInputs = {};
-export type Usage_Bucket_EmptyInputs = { time: NonNullable<unknown> };
-export type Usage_Bucket_HourInputs = {};
-export type Usage_Bucket_LabelInputs = {};
-export type Usage_Bucket_WeekInputs = {};
-export type Usage_Chart_HintInputs = {};
-export type Usage_Chart_LabelInputs = {};
-export type Usage_DescInputs = {};
-export type Usage_Detail_ClearInputs = {};
-export type Usage_Detail_EmptyInputs = {};
-export type Usage_Detail_TitleInputs = {};
-export type Usage_Detail_TokensInputs = { input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> };
-export type Usage_Dimension_CredentialInputs = {};
-export type Usage_Dimension_LabelInputs = {};
-export type Usage_Dimension_ModelInputs = {};
-export type Usage_Dimension_ProviderInputs = {};
-export type Usage_Email_OffInputs = {};
-export type Usage_EmptyInputs = {};

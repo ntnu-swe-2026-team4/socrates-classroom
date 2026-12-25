@@ -3,6 +3,7 @@ import { classroomContract, metaContract } from "@socrates/contract/orpc";
 import { reportAxesPolicyOf } from "../services/settings";
 import { registerActivity } from "./activity";
 import { registerAdminTopics } from "./admin-topics";
+import { registerBackgroundTasks } from "./background-tasks";
 import { registerClassroomCalendar } from "./classroom-calendar";
 import { registerClassroomInvites } from "./classroom-invites";
 import { registerClassrooms } from "./classrooms";
@@ -36,6 +37,7 @@ export function createClassroomRouter() {
       classroomInvites: registerClassroomInvites(implementer),
       classrooms: registerClassrooms(implementer),
       topics: registerTopics(implementer),
+      backgroundTasks: registerBackgroundTasks(implementer),
       community: {
         members: community.members,
         removeMember: community.removeMember,

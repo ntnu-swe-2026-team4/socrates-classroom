@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Enji" |
+*
+*/
+export const brand_name: __ParaglideOptionalMessage<Brand_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "AI" |
+*
+*/
+export const btw_bubble: __ParaglideOptionalMessage<Btw_BubbleInputs>;
+/**
+* | output |
+* | --- |
+* | "Close side questions" |
+*
+*/
+export const btw_close: __ParaglideOptionalMessage<Btw_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "Connecting…" |
+*
+*/
+export const btw_connecting: __ParaglideOptionalMessage<Btw_ConnectingInputs>;
+/**
+* | output |
+* | --- |
+* | "Say something to Socrates first, then ask on the side." |
+*
+*/
+export const btw_err_nothing: __ParaglideOptionalMessage<Btw_Err_NothingInputs>;
+/**
+* | output |
+* | --- |
+* | "Step aside from Socrates to ask for a definition or background, e.g. “What is the trolley problem?”. Socrates can't see this conversation, and it is not part..." |
+*
+*/
+export const btw_hint: __ParaglideOptionalMessage<Btw_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "New topic" |
+*
+*/
+export const btw_new_topic: __ParaglideOptionalMessage<Btw_New_TopicInputs>;
+/**
+* | output |
+* | --- |
+* | "By the way" |
+*
+*/
+export const btw_panel: __ParaglideOptionalMessage<Btw_PanelInputs>;
+/**
+* | output |
+* | --- |
+* | "Ask a side question…" |
+*
+*/
+export const btw_placeholder: __ParaglideOptionalMessage<Btw_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "Type /btw and a question to ask on the side" |
+*
+*/
+export const btw_slash_hint: __ParaglideOptionalMessage<Btw_Slash_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Me" |
+*
+*/
+export const bubble_me: __ParaglideOptionalMessage<Bubble_MeInputs>;
+/**
+* | output |
+* | --- |
+* | "S" |
+*
+*/
+export const bubble_socrates: __ParaglideOptionalMessage<Bubble_SocratesInputs>;
+/**
+* | output |
+* | --- |
+* | "New event" |
+*
+*/
+export const calendar_add: __ParaglideOptionalMessage<Calendar_AddInputs>;
+/**
+* | output |
+* | --- |
+* | "End the current classroom activity first." |
+*
+*/
+export const calendar_classroom_busy: __ParaglideOptionalMessage<Calendar_Classroom_BusyInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} events" |
+*
+*/
+export const calendar_count: __ParaglideMessage<Calendar_CountInputs>;
+/**
+* | output |
+* | --- |
+* | "No events on this day." |
+*
+*/
+export const calendar_day_empty: __ParaglideOptionalMessage<Calendar_Day_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete this event?" |
+*
+*/
+export const calendar_delete_confirm: __ParaglideOptionalMessage<Calendar_Delete_ConfirmInputs>;
+/**
+* | output |
+* | --- |
+* | "Edit" |
+*
+*/
+export const calendar_edit: __ParaglideOptionalMessage<Calendar_EditInputs>;
+/**
+* | output |
+* | --- |
+* | "Edit event" |
+*
+*/
+export const calendar_edit_event: __ParaglideOptionalMessage<Calendar_Edit_EventInputs>;
+/**
+* | output |
+* | --- |
 * | "Date" |
 *
 */
@@ -202,140 +335,26 @@ export const chat_delete_confirm: __ParaglideOptionalMessage<Chat_Delete_Confirm
 *
 */
 export const chat_empty: __ParaglideOptionalMessage<Chat_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Older" |
-*
-*/
-export const chat_group_older: __ParaglideOptionalMessage<Chat_Group_OlderInputs>;
-/**
-* | output |
-* | --- |
-* | "Today" |
-*
-*/
-export const chat_group_today: __ParaglideOptionalMessage<Chat_Group_TodayInputs>;
-/**
-* | output |
-* | --- |
-* | "Previous 7 days" |
-*
-*/
-export const chat_group_week: __ParaglideOptionalMessage<Chat_Group_WeekInputs>;
-/**
-* | output |
-* | --- |
-* | "Yesterday" |
-*
-*/
-export const chat_group_yesterday: __ParaglideOptionalMessage<Chat_Group_YesterdayInputs>;
-/**
-* | output |
-* | --- |
-* | "This chat could not be found." |
-*
-*/
-export const chat_missing: __ParaglideOptionalMessage<Chat_MissingInputs>;
-/**
-* | output |
-* | --- |
-* | "New chat" |
-*
-*/
-export const chat_new: __ParaglideOptionalMessage<Chat_NewInputs>;
-/**
-* | output |
-* | --- |
-* | "No matching chats." |
-*
-*/
-export const chat_no_match: __ParaglideOptionalMessage<Chat_No_MatchInputs>;
-/**
-* | output |
-* | --- |
-* | "Rename" |
-*
-*/
-export const chat_rename: __ParaglideOptionalMessage<Chat_RenameInputs>;
-/**
-* | output |
-* | --- |
-* | "Search chats…" |
-*
-*/
-export const chat_search: __ParaglideOptionalMessage<Chat_SearchInputs>;
-/**
-* | output |
-* | --- |
-* | "Topics" |
-*
-*/
-export const chat_sidebar: __ParaglideOptionalMessage<Chat_SidebarInputs>;
-/**
-* | output |
-* | --- |
-* | "Solo dialogue" |
-*
-*/
-export const chat_solo_subtitle: __ParaglideOptionalMessage<Chat_Solo_SubtitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter to send, Shift + Enter for a new line" |
-*
-*/
-export const chat_start_hint: __ParaglideOptionalMessage<Chat_Start_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Type a question you want to think through…" |
-*
-*/
-export const chat_start_placeholder: __ParaglideOptionalMessage<Chat_Start_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "Does effort always pay off?" |
-*
-*/
-export const chat_suggest_1: __ParaglideOptionalMessage<Chat_Suggest_1Inputs>;
-/**
-* | output |
-* | --- |
-* | "Where are the limits of freedom?" |
-*
-*/
-export const chat_suggest_2: __ParaglideOptionalMessage<Chat_Suggest_2Inputs>;
-/**
-* | output |
-* | --- |
-* | "Should I report a friend who did wrong?" |
-*
-*/
-export const chat_suggest_3: __ParaglideOptionalMessage<Chat_Suggest_3Inputs>;
-/**
-* | output |
-* | --- |
-* | "Untitled chat" |
-*
-*/
-export const chat_untitled: __ParaglideOptionalMessage<Chat_UntitledInputs>;
-/**
-* | output |
-* | --- |
-* | "About this classroom" |
-*
-*/
-export const classroom_about: __ParaglideOptionalMessage<Classroom_AboutInputs>;
-/**
-* | output |
-* | --- |
-* | "Create an invite link" |
-*
-*/
-export const classroom_activity_invite: __ParaglideOptionalMessage<Classroom_Activity_InviteInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Brand_NameInputs = {};
+export type Btw_BubbleInputs = {};
+export type Btw_CloseInputs = {};
+export type Btw_ConnectingInputs = {};
+export type Btw_Err_NothingInputs = {};
+export type Btw_HintInputs = {};
+export type Btw_New_TopicInputs = {};
+export type Btw_PanelInputs = {};
+export type Btw_PlaceholderInputs = {};
+export type Btw_Slash_HintInputs = {};
+export type Bubble_MeInputs = {};
+export type Bubble_SocratesInputs = {};
+export type Calendar_AddInputs = {};
+export type Calendar_Classroom_BusyInputs = {};
+export type Calendar_CountInputs = { n: NonNullable<unknown> };
+export type Calendar_Day_EmptyInputs = {};
+export type Calendar_Delete_ConfirmInputs = {};
+export type Calendar_EditInputs = {};
+export type Calendar_Edit_EventInputs = {};
 export type Calendar_Event_DateInputs = {};
 export type Calendar_Event_EndInputs = {};
 export type Calendar_Event_NoteInputs = {};
@@ -365,22 +384,3 @@ export type Chat_DeleteInputs = {};
 export type Chat_Delete_BodyInputs = { title: NonNullable<unknown> };
 export type Chat_Delete_ConfirmInputs = {};
 export type Chat_EmptyInputs = {};
-export type Chat_Group_OlderInputs = {};
-export type Chat_Group_TodayInputs = {};
-export type Chat_Group_WeekInputs = {};
-export type Chat_Group_YesterdayInputs = {};
-export type Chat_MissingInputs = {};
-export type Chat_NewInputs = {};
-export type Chat_No_MatchInputs = {};
-export type Chat_RenameInputs = {};
-export type Chat_SearchInputs = {};
-export type Chat_SidebarInputs = {};
-export type Chat_Solo_SubtitleInputs = {};
-export type Chat_Start_HintInputs = {};
-export type Chat_Start_PlaceholderInputs = {};
-export type Chat_Suggest_1Inputs = {};
-export type Chat_Suggest_2Inputs = {};
-export type Chat_Suggest_3Inputs = {};
-export type Chat_UntitledInputs = {};
-export type Classroom_AboutInputs = {};
-export type Classroom_Activity_InviteInputs = {};

@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Course name" |
+*
+*/
+export const classroom_name_label: __ParaglideOptionalMessage<Classroom_Name_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Start a new topic" |
+*
+*/
+export const classroom_new_topic: __ParaglideOptionalMessage<Classroom_New_TopicInputs>;
+/**
+* | output |
+* | --- |
+* | "Starting a new topic moves students to a fresh discussion; the previous topic's report is kept." |
+*
+*/
+export const classroom_new_topic_hint: __ParaglideOptionalMessage<Classroom_New_Topic_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "You have no other classrooms." |
+*
+*/
+export const classroom_no_other_class: __ParaglideOptionalMessage<Classroom_No_Other_ClassInputs>;
+/**
+* | output |
+* | --- |
+* | "No topic in progress." |
+*
+*/
+export const classroom_no_topic: __ParaglideOptionalMessage<Classroom_No_TopicInputs>;
+/**
+* | output |
+* | --- |
+* | "No topics yet. Add one to start an activity." |
+*
+*/
+export const classroom_no_topics: __ParaglideOptionalMessage<Classroom_No_TopicsInputs>;
+/**
+* | output |
+* | --- |
+* | "Choose a classroom" |
+*
+*/
+export const classroom_pick_class: __ParaglideOptionalMessage<Classroom_Pick_ClassInputs>;
+/**
+* | output |
+* | --- |
+* | "Preview language" |
+*
+*/
+export const classroom_preview_language: __ParaglideOptionalMessage<Classroom_Preview_LanguageInputs>;
+/**
+* | output |
+* | --- |
+* | "Rename course" |
+*
+*/
+export const classroom_rename: __ParaglideOptionalMessage<Classroom_RenameInputs>;
+/**
+* | output |
+* | --- |
+* | "Review dialogue" |
+*
+*/
+export const classroom_review_dialogue: __ParaglideOptionalMessage<Classroom_Review_DialogueInputs>;
+/**
+* | output |
+* | --- |
+* | "In progress" |
+*
+*/
+export const classroom_running: __ParaglideOptionalMessage<Classroom_RunningInputs>;
+/**
+* | output |
+* | --- |
+* | "Selected topic" |
+*
+*/
+export const classroom_selected_topic: __ParaglideOptionalMessage<Classroom_Selected_TopicInputs>;
+/**
+* | output |
+* | --- |
+* | "Start a test activity" |
+*
+*/
+export const classroom_start_test: __ParaglideOptionalMessage<Classroom_Start_TestInputs>;
+/**
+* | output |
+* | --- |
+* | "Start this topic" |
+*
+*/
+export const classroom_start_topic: __ParaglideOptionalMessage<Classroom_Start_TopicInputs>;
+/**
+* | output |
+* | --- |
+* | "Choose “Join the discussion” for a one-on-one dialogue with Socrates; once the activity ends, your report appears here." |
+*
+*/
+export const classroom_student_hint: __ParaglideOptionalMessage<Classroom_Student_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher: {name}" |
+*
+*/
+export const classroom_teacher_is: __ParaglideMessage<Classroom_Teacher_IsInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher" |
+*
+*/
+export const classroom_teacher_label: __ParaglideOptionalMessage<Classroom_Teacher_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Discussion topics" |
+*
+*/
+export const classroom_topics: __ParaglideOptionalMessage<Classroom_TopicsInputs>;
+/**
+* | output |
+* | --- |
+* | "View report" |
+*
+*/
+export const classroom_view_report: __ParaglideOptionalMessage<Classroom_View_ReportInputs>;
+/**
+* | output |
+* | --- |
 * | "You teach this classroom" |
 *
 */
@@ -202,140 +335,26 @@ export const comic_next_line: __ParaglideOptionalMessage<Comic_Next_LineInputs>;
 *
 */
 export const comic_q1: __ParaglideOptionalMessage<Comic_Q1Inputs>;
-/**
-* | output |
-* | --- |
-* | "Who decides what is fair?" |
-*
-*/
-export const comic_q1b: __ParaglideOptionalMessage<Comic_Q1bInputs>;
-/**
-* | output |
-* | --- |
-* | "Is the law always right?" |
-*
-*/
-export const comic_q1c: __ParaglideOptionalMessage<Comic_Q1cInputs>;
-/**
-* | output |
-* | --- |
-* | "Whom should I trust?" |
-*
-*/
-export const comic_q2: __ParaglideOptionalMessage<Comic_Q2Inputs>;
-/**
-* | output |
-* | --- |
-* | "Is the majority always right?" |
-*
-*/
-export const comic_q2b: __ParaglideOptionalMessage<Comic_Q2bInputs>;
-/**
-* | output |
-* | --- |
-* | "How do I know that I know?" |
-*
-*/
-export const comic_q2c: __ParaglideOptionalMessage<Comic_Q2cInputs>;
-/**
-* | output |
-* | --- |
-* | "Can an AI think?" |
-*
-*/
-export const comic_q3: __ParaglideOptionalMessage<Comic_Q3Inputs>;
-/**
-* | output |
-* | --- |
-* | "Can a machine know pain?" |
-*
-*/
-export const comic_q3b: __ParaglideOptionalMessage<Comic_Q3bInputs>;
-/**
-* | output |
-* | --- |
-* | "Whose answer is it, then?" |
-*
-*/
-export const comic_q3c: __ParaglideOptionalMessage<Comic_Q3cInputs>;
-/**
-* | output |
-* | --- |
-* | "He is awake." |
-*
-*/
-export const comic_revived: __ParaglideOptionalMessage<Comic_RevivedInputs>;
-/**
-* | output |
-* | --- |
-* | "Scroll" |
-*
-*/
-export const comic_scroll: __ParaglideOptionalMessage<Comic_ScrollInputs>;
-/**
-* | output |
-* | --- |
-* | "Skip to the end" |
-*
-*/
-export const comic_skip: __ParaglideOptionalMessage<Comic_SkipInputs>;
-/**
-* | output |
-* | --- |
-* | "Hold to spin" |
-*
-*/
-export const comic_spin: __ParaglideOptionalMessage<Comic_SpinInputs>;
-/**
-* | output |
-* | --- |
-* | "Hold to spin the whirlwind and the head" |
-*
-*/
-export const comic_spin_label: __ParaglideOptionalMessage<Comic_Spin_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Back" |
-*
-*/
-export const common_back: __ParaglideOptionalMessage<Common_BackInputs>;
-/**
-* | output |
-* | --- |
-* | "Working…" |
-*
-*/
-export const common_busy: __ParaglideOptionalMessage<Common_BusyInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel" |
-*
-*/
-export const common_cancel: __ParaglideOptionalMessage<Common_CancelInputs>;
-/**
-* | output |
-* | --- |
-* | "Something went wrong" |
-*
-*/
-export const common_error: __ParaglideOptionalMessage<Common_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading…" |
-*
-*/
-export const common_loading: __ParaglideOptionalMessage<Common_LoadingInputs>;
-/**
-* | output |
-* | --- |
-* | "Page not found" |
-*
-*/
-export const common_not_found: __ParaglideOptionalMessage<Common_Not_FoundInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Classroom_Name_LabelInputs = {};
+export type Classroom_New_TopicInputs = {};
+export type Classroom_New_Topic_HintInputs = {};
+export type Classroom_No_Other_ClassInputs = {};
+export type Classroom_No_TopicInputs = {};
+export type Classroom_No_TopicsInputs = {};
+export type Classroom_Pick_ClassInputs = {};
+export type Classroom_Preview_LanguageInputs = {};
+export type Classroom_RenameInputs = {};
+export type Classroom_Review_DialogueInputs = {};
+export type Classroom_RunningInputs = {};
+export type Classroom_Selected_TopicInputs = {};
+export type Classroom_Start_TestInputs = {};
+export type Classroom_Start_TopicInputs = {};
+export type Classroom_Student_HintInputs = {};
+export type Classroom_Teacher_IsInputs = { name: NonNullable<unknown> };
+export type Classroom_Teacher_LabelInputs = {};
+export type Classroom_TopicsInputs = {};
+export type Classroom_View_ReportInputs = {};
 export type Classroom_You_TeachInputs = {};
 export type Classrooms_EmptyInputs = {};
 export type Classrooms_Empty_StudentInputs = {};
@@ -365,22 +384,3 @@ export type Comic_HoldInputs = {};
 export type Comic_Hold_LabelInputs = {};
 export type Comic_Next_LineInputs = {};
 export type Comic_Q1Inputs = {};
-export type Comic_Q1bInputs = {};
-export type Comic_Q1cInputs = {};
-export type Comic_Q2Inputs = {};
-export type Comic_Q2bInputs = {};
-export type Comic_Q2cInputs = {};
-export type Comic_Q3Inputs = {};
-export type Comic_Q3bInputs = {};
-export type Comic_Q3cInputs = {};
-export type Comic_RevivedInputs = {};
-export type Comic_ScrollInputs = {};
-export type Comic_SkipInputs = {};
-export type Comic_SpinInputs = {};
-export type Comic_Spin_LabelInputs = {};
-export type Common_BackInputs = {};
-export type Common_BusyInputs = {};
-export type Common_CancelInputs = {};
-export type Common_ErrorInputs = {};
-export type Common_LoadingInputs = {};
-export type Common_Not_FoundInputs = {};

@@ -12,6 +12,7 @@ import { createApp } from "./app";
 import { serveSpaShell } from "./bootstrap-shell";
 import type { Env } from "./env";
 import { processTopicTranslationJobs } from "@socrates/classroom/services/topic-translation-jobs";
+import { processPendingTopicTasks } from "@socrates/classroom/services/background-tasks";
 
 const apiApp = createApp();
 
@@ -63,6 +64,6 @@ export default {
     }
   },
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
-    await processTopicTranslationJobs(env);
+    await Promise.all([processTopicTranslationJobs(env), processPendingTopicTasks(env)]);
   },
 } satisfies ExportedHandler<Env>;

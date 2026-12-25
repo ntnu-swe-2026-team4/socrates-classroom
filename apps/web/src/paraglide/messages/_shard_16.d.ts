@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This service is designed for classroom teaching; minors are encouraged to use it with the knowledge of their teacher and legal guardian. Guardians may reques..." |
+*
+*/
+export const privacy_minors_body: __ParaglideOptionalMessage<Privacy_Minors_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Use by minors" |
+*
+*/
+export const privacy_minors_title: __ParaglideOptionalMessage<Privacy_Minors_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "This service is built and operated by the Enji (Socratic Dialogue Classroom) operations team at socrates.g36maid.dev." |
+*
+*/
+export const privacy_operator_body: __ParaglideOptionalMessage<Privacy_Operator_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "For any question about this policy or your personal data, email {email}, or reach out through your teacher." |
+*
+*/
+export const privacy_operator_contact: __ParaglideMessage<Privacy_Operator_ContactInputs>;
+/**
+* | output |
+* | --- |
+* | "Operator and contact" |
+*
+*/
+export const privacy_operator_title: __ParaglideOptionalMessage<Privacy_Operator_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Account data is kept while the account exists; conversations and reports while their classroom and activity exist; guest participation information expires af..." |
+*
+*/
+export const privacy_period_body: __ParaglideOptionalMessage<Privacy_Period_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Retention period, region, recipients and manner of use" |
+*
+*/
+export const privacy_period_title: __ParaglideOptionalMessage<Privacy_Period_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Service operations: usage statistics and quota alerts (sent to teachers and admins), troubleshooting and quality improvement." |
+*
+*/
+export const privacy_purpose_ops: __ParaglideOptionalMessage<Privacy_Purpose_OpsInputs>;
+/**
+* | output |
+* | --- |
+* | "Account and service security: sign-in verification, sending verification and password-reset emails, rate limiting and abuse prevention." |
+*
+*/
+export const privacy_purpose_security: __ParaglideOptionalMessage<Privacy_Purpose_SecurityInputs>;
+/**
+* | output |
+* | --- |
+* | "Providing the dialogue, report and classroom features: processing your messages and voice, generating reports, and running classrooms." |
+*
+*/
+export const privacy_purpose_service: __ParaglideOptionalMessage<Privacy_Purpose_ServiceInputs>;
+/**
+* | output |
+* | --- |
+* | "Purposes of processing" |
+*
+*/
+export const privacy_purpose_title: __ParaglideOptionalMessage<Privacy_Purpose_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "We do not sell your personal data and never use it for marketing or advertising; the platform dialogue chain uses zero-data-retention (ZDR) AI providers and ..." |
+*
+*/
+export const privacy_purpose_training: __ParaglideOptionalMessage<Privacy_Purpose_TrainingInputs>;
+/**
+* | output |
+* | --- |
+* | "Signing up and signing in require a name and email; without them you cannot create or use an account. Joining as a guest only needs a classroom display name...." |
+*
+*/
+export const privacy_refusal_body: __ParaglideOptionalMessage<Privacy_Refusal_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Effects of not providing data" |
+*
+*/
+export const privacy_refusal_title: __ParaglideOptionalMessage<Privacy_Refusal_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "The service runs on Cloudflare's global network, and personal data is stored in Cloudflare data centers (D1, R2, Durable Objects)." |
+*
+*/
+export const privacy_region_body: __ParaglideOptionalMessage<Privacy_Region_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "For the personal data this service holds about you, you may exercise the rights to query, review, obtain a copy, supplement or correct, stop the collection, ..." |
+*
+*/
+export const privacy_rights_body: __ParaglideOptionalMessage<Privacy_Rights_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "How to exercise them: email {email} (preferably from your account email so we can verify your identity), or ask your teacher to forward the request; we will ..." |
+*
+*/
+export const privacy_rights_how: __ParaglideMessage<Privacy_Rights_HowInputs>;
+/**
+* | output |
+* | --- |
+* | "Your rights and how to exercise them" |
+*
+*/
+export const privacy_rights_title: __ParaglideOptionalMessage<Privacy_Rights_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "To provide the service, your data is shared with the following third parties:" |
+*
+*/
+export const privacy_thirdparty_intro: __ParaglideOptionalMessage<Privacy_Thirdparty_IntroInputs>;
+/**
+* | output |
+* | --- |
 * | "AI services: the platform dialogue chain uses zero-data-retention (ZDR) providers (Cloudflare Workers AI and others); conversation content is sent to them to..." |
 *
 */
@@ -202,140 +335,26 @@ export const register_submit: __ParaglideOptionalMessage<Register_SubmitInputs>;
 *
 */
 export const register_title: __ParaglideOptionalMessage<Register_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Stance distribution" |
-*
-*/
-export const report_axes: __ParaglideOptionalMessage<Report_AxesInputs>;
-/**
-* | output |
-* | --- |
-* | "Claim" |
-*
-*/
-export const report_claim: __ParaglideOptionalMessage<Report_ClaimInputs>;
-/**
-* | output |
-* | --- |
-* | "What they did" |
-*
-*/
-export const report_doing: __ParaglideOptionalMessage<Report_DoingInputs>;
-/**
-* | output |
-* | --- |
-* | "Engagement" |
-*
-*/
-export const report_engagement: __ParaglideOptionalMessage<Report_EngagementInputs>;
-/**
-* | output |
-* | --- |
-* | "Focus" |
-*
-*/
-export const report_engagement_focus: __ParaglideOptionalMessage<Report_Engagement_FocusInputs>;
-/**
-* | output |
-* | --- |
-* | "Judged from this conversation only. 0 means it did not show here; it is not a verdict on the student's attitude." |
-*
-*/
-export const report_engagement_hint: __ParaglideOptionalMessage<Report_Engagement_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "{level}/3" |
-*
-*/
-export const report_engagement_level: __ParaglideMessage<Report_Engagement_LevelInputs>;
-/**
-* | output |
-* | --- |
-* | "Pseudonym" |
-*
-*/
-export const report_engagement_pseudonym: __ParaglideOptionalMessage<Report_Engagement_PseudonymInputs>;
-/**
-* | output |
-* | --- |
-* | "Also show engagement in" |
-*
-*/
-export const report_engagement_share: __ParaglideOptionalMessage<Report_Engagement_ShareInputs>;
-/**
-* | output |
-* | --- |
-* | "The group report" |
-*
-*/
-export const report_engagement_share_class: __ParaglideOptionalMessage<Report_Engagement_Share_ClassInputs>;
-/**
-* | output |
-* | --- |
-* | "Couldn't save. Try again." |
-*
-*/
-export const report_engagement_share_failed: __ParaglideOptionalMessage<Report_Engagement_Share_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Each student's own report" |
-*
-*/
-export const report_engagement_share_student: __ParaglideOptionalMessage<Report_Engagement_Share_StudentInputs>;
-/**
-* | output |
-* | --- |
-* | "Substance" |
-*
-*/
-export const report_engagement_substance: __ParaglideOptionalMessage<Report_Engagement_SubstanceInputs>;
-/**
-* | output |
-* | --- |
-* | "Not seen in this conversation" |
-*
-*/
-export const report_engagement_unseen: __ParaglideOptionalMessage<Report_Engagement_UnseenInputs>;
-/**
-* | output |
-* | --- |
-* | "Uptake" |
-*
-*/
-export const report_engagement_uptake: __ParaglideOptionalMessage<Report_Engagement_UptakeInputs>;
-/**
-* | output |
-* | --- |
-* | "Report generation failed — the model's response could not be parsed, or something else went wrong." |
-*
-*/
-export const report_failed_other: __ParaglideOptionalMessage<Report_Failed_OtherInputs>;
-/**
-* | output |
-* | --- |
-* | "Report generation failed — ask your teacher to run it again." |
-*
-*/
-export const report_failed_student: __ParaglideOptionalMessage<Report_Failed_StudentInputs>;
-/**
-* | output |
-* | --- |
-* | "Report generation timed out — the model did not respond in time." |
-*
-*/
-export const report_failed_timeout: __ParaglideOptionalMessage<Report_Failed_TimeoutInputs>;
-/**
-* | output |
-* | --- |
-* | "Generating the report — check back in a moment…" |
-*
-*/
-export const report_generating: __ParaglideOptionalMessage<Report_GeneratingInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Privacy_Minors_BodyInputs = {};
+export type Privacy_Minors_TitleInputs = {};
+export type Privacy_Operator_BodyInputs = {};
+export type Privacy_Operator_ContactInputs = { email: NonNullable<unknown> };
+export type Privacy_Operator_TitleInputs = {};
+export type Privacy_Period_BodyInputs = {};
+export type Privacy_Period_TitleInputs = {};
+export type Privacy_Purpose_OpsInputs = {};
+export type Privacy_Purpose_SecurityInputs = {};
+export type Privacy_Purpose_ServiceInputs = {};
+export type Privacy_Purpose_TitleInputs = {};
+export type Privacy_Purpose_TrainingInputs = {};
+export type Privacy_Refusal_BodyInputs = {};
+export type Privacy_Refusal_TitleInputs = {};
+export type Privacy_Region_BodyInputs = {};
+export type Privacy_Rights_BodyInputs = {};
+export type Privacy_Rights_HowInputs = { email: NonNullable<unknown> };
+export type Privacy_Rights_TitleInputs = {};
+export type Privacy_Thirdparty_IntroInputs = {};
 export type Privacy_Tp_AiInputs = {};
 export type Privacy_Tp_CloudflareInputs = {};
 export type Privacy_Tp_EmailInputs = {};
@@ -365,22 +384,3 @@ export type Register_Err_ValidationInputs = {};
 export type Register_NameInputs = {};
 export type Register_SubmitInputs = {};
 export type Register_TitleInputs = {};
-export type Report_AxesInputs = {};
-export type Report_ClaimInputs = {};
-export type Report_DoingInputs = {};
-export type Report_EngagementInputs = {};
-export type Report_Engagement_FocusInputs = {};
-export type Report_Engagement_HintInputs = {};
-export type Report_Engagement_LevelInputs = { level: NonNullable<unknown> };
-export type Report_Engagement_PseudonymInputs = {};
-export type Report_Engagement_ShareInputs = {};
-export type Report_Engagement_Share_ClassInputs = {};
-export type Report_Engagement_Share_FailedInputs = {};
-export type Report_Engagement_Share_StudentInputs = {};
-export type Report_Engagement_SubstanceInputs = {};
-export type Report_Engagement_UnseenInputs = {};
-export type Report_Engagement_UptakeInputs = {};
-export type Report_Failed_OtherInputs = {};
-export type Report_Failed_StudentInputs = {};
-export type Report_Failed_TimeoutInputs = {};
-export type Report_GeneratingInputs = {};

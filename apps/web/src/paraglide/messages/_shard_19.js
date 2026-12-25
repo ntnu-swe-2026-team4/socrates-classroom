@@ -48,6 +48,196 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Room_Members_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No students have joined yet." |
+**/
+const room_members_empty = /** @type {__ParaglideOptionalMessage<Room_Members_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_members_empty", () => /** @type {LocalizedString} */ (`還沒有學生加入。`), () => /** @type {LocalizedString} */ (`No students have joined yet.`), () => /** @type {LocalizedString} */ (`Aún no se ha unido ningún estudiante.`), () => /** @type {LocalizedString} */ (`参加した学生はまだいません。`)));
+export { room_members_empty as "room_members_empty" };
+
+/** @typedef {{ date: NonNullable<unknown> }} Room_Members_JoinedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Joined {date}" |
+**/
+const room_members_joined = /** @type {__ParaglideMessage<Room_Members_JoinedInputs>} */ (/* @__PURE__ */ __paraglideMessage("room_members_joined", i => /** @type {LocalizedString} */ (`${i?.date} 加入`), i => /** @type {LocalizedString} */ (`Joined ${i?.date}`), i => /** @type {LocalizedString} */ (`Se unió el ${i?.date}`), i => /** @type {LocalizedString} */ (`${i?.date} に参加`)));
+export { room_members_joined as "room_members_joined" };
+
+/** @typedef {{}} Room_Members_RemoveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove" |
+**/
+const room_members_remove = /** @type {__ParaglideOptionalMessage<Room_Members_RemoveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_members_remove", () => /** @type {LocalizedString} */ (`移除`), () => /** @type {LocalizedString} */ (`Remove`), () => /** @type {LocalizedString} */ (`Quitar`), () => /** @type {LocalizedString} */ (`削除`)));
+export { room_members_remove as "room_members_remove" };
+
+/** @typedef {{}} Room_Members_Remove_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "They will lose access to this classroom. Their posts stay." |
+**/
+const room_members_remove_body = /** @type {__ParaglideOptionalMessage<Room_Members_Remove_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_members_remove_body", () => /** @type {LocalizedString} */ (`對方將無法再看到這間教室，已發表的討論會保留。`), () => /** @type {LocalizedString} */ (`They will lose access to this classroom. Their posts stay.`), () => /** @type {LocalizedString} */ (`Perderá el acceso a esta aula. Sus publicaciones se conservan.`), () => /** @type {LocalizedString} */ (`この教室にアクセスできなくなります。投稿は残ります。`)));
+export { room_members_remove_body as "room_members_remove_body" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Room_Members_Remove_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove {name} from this classroom?" |
+**/
+const room_members_remove_title = /** @type {__ParaglideMessage<Room_Members_Remove_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("room_members_remove_title", i => /** @type {LocalizedString} */ (`要將「${i?.name}」移出教室嗎？`), i => /** @type {LocalizedString} */ (`Remove ${i?.name} from this classroom?`), i => /** @type {LocalizedString} */ (`¿Quitar a ${i?.name} del aula?`), i => /** @type {LocalizedString} */ (`${i?.name} をこの教室から削除しますか？`)));
+export { room_members_remove_title as "room_members_remove_title" };
+
+/** @typedef {{}} Room_Members_StudentsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Students" |
+**/
+const room_members_students = /** @type {__ParaglideOptionalMessage<Room_Members_StudentsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_members_students", () => /** @type {LocalizedString} */ (`學生`), () => /** @type {LocalizedString} */ (`Students`), () => /** @type {LocalizedString} */ (`Estudiantes`), () => /** @type {LocalizedString} */ (`学生`)));
+export { room_members_students as "room_members_students" };
+
+/** @typedef {{}} Room_Members_TeacherInputs */
+
+/**
+* | output |
+* | --- |
+* | "Teacher" |
+**/
+const room_members_teacher = /** @type {__ParaglideOptionalMessage<Room_Members_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_members_teacher", () => /** @type {LocalizedString} */ (`授課老師`), () => /** @type {LocalizedString} */ (`Teacher`), () => /** @type {LocalizedString} */ (`Docente`), () => /** @type {LocalizedString} */ (`教師`)));
+export { room_members_teacher as "room_members_teacher" };
+
+/** @typedef {{}} Room_Members_YouInputs */
+
+/**
+* | output |
+* | --- |
+* | "You" |
+**/
+const room_members_you = /** @type {__ParaglideOptionalMessage<Room_Members_YouInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_members_you", () => /** @type {LocalizedString} */ (`你`), () => /** @type {LocalizedString} */ (`You`), () => /** @type {LocalizedString} */ (`Tú`), () => /** @type {LocalizedString} */ (`あなた`)));
+export { room_members_you as "room_members_you" };
+
+/** @typedef {{}} Room_My_ReportsInputs */
+
+/**
+* | output |
+* | --- |
+* | "My reports" |
+**/
+const room_my_reports = /** @type {__ParaglideOptionalMessage<Room_My_ReportsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_my_reports", () => /** @type {LocalizedString} */ (`我的報告`), () => /** @type {LocalizedString} */ (`My reports`), () => /** @type {LocalizedString} */ (`Mis informes`), () => /** @type {LocalizedString} */ (`自分のレポート`)));
+export { room_my_reports as "room_my_reports" };
+
+/** @typedef {{}} Room_My_Reports_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "You don’t have any reports yet." |
+**/
+const room_my_reports_empty = /** @type {__ParaglideOptionalMessage<Room_My_Reports_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_my_reports_empty", () => /** @type {LocalizedString} */ (`目前沒有個人報告。`), () => /** @type {LocalizedString} */ (`You don’t have any reports yet.`), () => /** @type {LocalizedString} */ (`Aún no tienes informes personales.`), () => /** @type {LocalizedString} */ (`レポートはまだありません。`)));
+export { room_my_reports_empty as "room_my_reports_empty" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Room_Remove_NamedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove {name}" |
+**/
+const room_remove_named = /** @type {__ParaglideMessage<Room_Remove_NamedInputs>} */ (/* @__PURE__ */ __paraglideMessage("room_remove_named", i => /** @type {LocalizedString} */ (`移除${i?.name}`), i => /** @type {LocalizedString} */ (`Remove ${i?.name}`), i => /** @type {LocalizedString} */ (`Quitar a ${i?.name}`), i => /** @type {LocalizedString} */ (`${i?.name} を削除`)));
+export { room_remove_named as "room_remove_named" };
+
+/** @typedef {{}} Room_Removed_AuthorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Deleted account" |
+**/
+const room_removed_author = /** @type {__ParaglideOptionalMessage<Room_Removed_AuthorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_removed_author", () => /** @type {LocalizedString} */ (`已刪除的帳號`), () => /** @type {LocalizedString} */ (`Deleted account`), () => /** @type {LocalizedString} */ (`Cuenta eliminada`), () => /** @type {LocalizedString} */ (`削除されたアカウント`)));
+export { room_removed_author as "room_removed_author" };
+
+/** @typedef {{}} Room_RetryInputs */
+
+/**
+* | output |
+* | --- |
+* | "Try again" |
+**/
+const room_retry = /** @type {__ParaglideOptionalMessage<Room_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Try again`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
+export { room_retry as "room_retry" };
+
+/** @typedef {{}} Room_SendInputs */
+
+/**
+* | output |
+* | --- |
+* | "Send" |
+**/
+const room_send = /** @type {__ParaglideOptionalMessage<Room_SendInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_send", () => /** @type {LocalizedString} */ (`送出`), () => /** @type {LocalizedString} */ (`Send`), () => /** @type {LocalizedString} */ (`Enviar`), () => /** @type {LocalizedString} */ (`送信`)));
+export { room_send as "room_send" };
+
+/** @typedef {{}} Room_Submit_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Ctrl + Enter to send" |
+**/
+const room_submit_hint = /** @type {__ParaglideOptionalMessage<Room_Submit_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_submit_hint", () => /** @type {LocalizedString} */ (`Ctrl + Enter 送出`), () => /** @type {LocalizedString} */ (`Ctrl + Enter to send`), () => /** @type {LocalizedString} */ (`Ctrl + Enter para enviar`), () => /** @type {LocalizedString} */ (`Ctrl + Enter で送信`)));
+export { room_submit_hint as "room_submit_hint" };
+
+/** @typedef {{}} Room_Tab_AnnouncementsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Announcements" |
+**/
+const room_tab_announcements = /** @type {__ParaglideOptionalMessage<Room_Tab_AnnouncementsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_tab_announcements", () => /** @type {LocalizedString} */ (`公告`), () => /** @type {LocalizedString} */ (`Announcements`), () => /** @type {LocalizedString} */ (`Anuncios`), () => /** @type {LocalizedString} */ (`お知らせ`)));
+export { room_tab_announcements as "room_tab_announcements" };
+
+/** @typedef {{}} Room_Tab_BoardInputs */
+
+/**
+* | output |
+* | --- |
+* | "Discussion" |
+**/
+const room_tab_board = /** @type {__ParaglideOptionalMessage<Room_Tab_BoardInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_tab_board", () => /** @type {LocalizedString} */ (`討論區`), () => /** @type {LocalizedString} */ (`Discussion`), () => /** @type {LocalizedString} */ (`Foro`), () => /** @type {LocalizedString} */ (`議論板`)));
+export { room_tab_board as "room_tab_board" };
+
+/** @typedef {{}} Room_Tab_CalendarInputs */
+
+/**
+* | output |
+* | --- |
+* | "Calendar" |
+**/
+const room_tab_calendar = /** @type {__ParaglideOptionalMessage<Room_Tab_CalendarInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_tab_calendar", () => /** @type {LocalizedString} */ (`行事曆`), () => /** @type {LocalizedString} */ (`Calendar`), () => /** @type {LocalizedString} */ (`Calendario`), () => /** @type {LocalizedString} */ (`カレンダー`)));
+export { room_tab_calendar as "room_tab_calendar" };
+
+/** @typedef {{}} Room_Tab_MembersInputs */
+
+/**
+* | output |
+* | --- |
+* | "Members" |
+**/
+const room_tab_members = /** @type {__ParaglideOptionalMessage<Room_Tab_MembersInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_tab_members", () => /** @type {LocalizedString} */ (`成員`), () => /** @type {LocalizedString} */ (`Members`), () => /** @type {LocalizedString} */ (`Miembros`), () => /** @type {LocalizedString} */ (`メンバー`)));
+export { room_tab_members as "room_tab_members" };
+
 /** @typedef {{}} Room_Tab_TopicsInputs */
 
 /**
@@ -337,193 +527,3 @@ export { settings_keys_drag as "settings_keys_drag" };
 **/
 const settings_keys_drag_hint = /** @type {__ParaglideOptionalMessage<Settings_Keys_Drag_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_drag_hint", () => /** @type {LocalizedString} */ (`拖曳左側把手可調整順序`), () => /** @type {LocalizedString} */ (`Drag the handle to reorder`), () => /** @type {LocalizedString} */ (`Arrastra el asa para reordenar`), () => /** @type {LocalizedString} */ (`ハンドルをドラッグして並べ替えます`)));
 export { settings_keys_drag_hint as "settings_keys_drag_hint" };
-
-/** @typedef {{}} Settings_Keys_Edit_ConcurrencyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Edit concurrency limit" |
-**/
-const settings_keys_edit_concurrency = /** @type {__ParaglideOptionalMessage<Settings_Keys_Edit_ConcurrencyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_edit_concurrency", () => /** @type {LocalizedString} */ (`編輯併發上限`), () => /** @type {LocalizedString} */ (`Edit concurrency limit`), () => /** @type {LocalizedString} */ (`Editar el límite de concurrencia`), () => /** @type {LocalizedString} */ (`同時実行上限を編集`)));
-export { settings_keys_edit_concurrency as "settings_keys_edit_concurrency" };
-
-/** @typedef {{}} Settings_Keys_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No API keys yet. Solo dialogue and classrooms you own will use the platform chain." |
-**/
-const settings_keys_empty = /** @type {__ParaglideOptionalMessage<Settings_Keys_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_empty", () => /** @type {LocalizedString} */ (`尚未新增任何 API keys，單人對話和你開設的教室會使用平台鏈。`), () => /** @type {LocalizedString} */ (`No API keys yet. Solo dialogue and classrooms you own will use the platform chain.`), () => /** @type {LocalizedString} */ (`Aún no hay claves de API. El diálogo individual y las aulas que administras usarán la cadena de la plataforma.`), () => /** @type {LocalizedString} */ (`API キーはまだありません。個人対話とあなたの教室はプラットフォームチェーンを使います。`)));
-export { settings_keys_empty as "settings_keys_empty" };
-
-/** @typedef {{}} Settings_Keys_FindInputs */
-
-/**
-* | output |
-* | --- |
-* | "Find a vendor…" |
-**/
-const settings_keys_find = /** @type {__ParaglideOptionalMessage<Settings_Keys_FindInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_find", () => /** @type {LocalizedString} */ (`搜尋供應商…`), () => /** @type {LocalizedString} */ (`Find a vendor…`), () => /** @type {LocalizedString} */ (`Buscar proveedor…`), () => /** @type {LocalizedString} */ (`プロバイダーを検索…`)));
-export { settings_keys_find as "settings_keys_find" };
-
-/** @typedef {{}} Settings_Keys_KeyInputs */
-
-/**
-* | output |
-* | --- |
-* | "API key" |
-**/
-const settings_keys_key = /** @type {__ParaglideOptionalMessage<Settings_Keys_KeyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_key", () => /** @type {LocalizedString} */ (`API key`), () => /** @type {LocalizedString} */ (`API key`), () => /** @type {LocalizedString} */ (`Clave API`), () => /** @type {LocalizedString} */ (`API キー`)));
-export { settings_keys_key as "settings_keys_key" };
-
-/** @typedef {{}} Settings_Keys_Key_SourceInputs */
-
-/**
-* | output |
-* | --- |
-* | "Key" |
-**/
-const settings_keys_key_source = /** @type {__ParaglideOptionalMessage<Settings_Keys_Key_SourceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_key_source", () => /** @type {LocalizedString} */ (`金鑰來源`), () => /** @type {LocalizedString} */ (`Key`), () => /** @type {LocalizedString} */ (`Clave`), () => /** @type {LocalizedString} */ (`キー`)));
-export { settings_keys_key_source as "settings_keys_key_source" };
-
-/** @typedef {{}} Settings_Keys_Kind_PlatformInputs */
-
-/**
-* | output |
-* | --- |
-* | "Platform keys" |
-**/
-const settings_keys_kind_platform = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_PlatformInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_platform", () => /** @type {LocalizedString} */ (`平台金鑰`), () => /** @type {LocalizedString} */ (`Platform keys`), () => /** @type {LocalizedString} */ (`Claves de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォームキー`)));
-export { settings_keys_kind_platform as "settings_keys_kind_platform" };
-
-/** @typedef {{}} Settings_Keys_Kind_RelayInputs */
-
-/**
-* | output |
-* | --- |
-* | "Relay keys" |
-**/
-const settings_keys_kind_relay = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_RelayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_relay", () => /** @type {LocalizedString} */ (`中繼金鑰`), () => /** @type {LocalizedString} */ (`Relay keys`), () => /** @type {LocalizedString} */ (`Claves de retransmisión`), () => /** @type {LocalizedString} */ (`リレーキー`)));
-export { settings_keys_kind_relay as "settings_keys_kind_relay" };
-
-/** @typedef {{}} Settings_Keys_Kind_Relay_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "one key, many vendors" |
-**/
-const settings_keys_kind_relay_hint = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_Relay_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_relay_hint", () => /** @type {LocalizedString} */ (`一把 key，多家供應商`), () => /** @type {LocalizedString} */ (`one key, many vendors`), () => /** @type {LocalizedString} */ (`una clave, muchos proveedores`), () => /** @type {LocalizedString} */ (`1つのキーで複数ベンダー`)));
-export { settings_keys_kind_relay_hint as "settings_keys_kind_relay_hint" };
-
-/** @typedef {{}} Settings_Keys_Kind_VendorInputs */
-
-/**
-* | output |
-* | --- |
-* | "Vendor keys" |
-**/
-const settings_keys_kind_vendor = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_VendorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_vendor", () => /** @type {LocalizedString} */ (`廠商金鑰`), () => /** @type {LocalizedString} */ (`Vendor keys`), () => /** @type {LocalizedString} */ (`Claves de proveedor`), () => /** @type {LocalizedString} */ (`ベンダーキー`)));
-export { settings_keys_kind_vendor as "settings_keys_kind_vendor" };
-
-/** @typedef {{}} Settings_Keys_Kind_Vendor_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "the makers' own APIs" |
-**/
-const settings_keys_kind_vendor_hint = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_Vendor_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_vendor_hint", () => /** @type {LocalizedString} */ (`各家模型商的 API`), () => /** @type {LocalizedString} */ (`the makers' own APIs`), () => /** @type {LocalizedString} */ (`las API de cada fabricante`), () => /** @type {LocalizedString} */ (`各ベンダー独自の API`)));
-export { settings_keys_kind_vendor_hint as "settings_keys_kind_vendor_hint" };
-
-/** @typedef {{}} Settings_Keys_Limit_InvalidInputs */
-
-/**
-* | output |
-* | --- |
-* | "Enter a whole number from 1 to 100, or leave it empty" |
-**/
-const settings_keys_limit_invalid = /** @type {__ParaglideOptionalMessage<Settings_Keys_Limit_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_limit_invalid", () => /** @type {LocalizedString} */ (`需為 1–100 的整數，或留空`), () => /** @type {LocalizedString} */ (`Enter a whole number from 1 to 100, or leave it empty`), () => /** @type {LocalizedString} */ (`Un número entero del 1 al 100, o déjalo vacío`), () => /** @type {LocalizedString} */ (`1〜100 の整数を入力するか、空欄にしてください`)));
-export { settings_keys_limit_invalid as "settings_keys_limit_invalid" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Settings_Keys_ModelsInputs */
-
-/**
-* | output |
-* | --- |
-* | "{n} models" |
-**/
-const settings_keys_models = /** @type {__ParaglideMessage<Settings_Keys_ModelsInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_models", i => /** @type {LocalizedString} */ (`${i?.n} 個模型`), i => /** @type {LocalizedString} */ (`${i?.n} models`), i => /** @type {LocalizedString} */ (`${i?.n} modelos`), i => /** @type {LocalizedString} */ (`${i?.n} モデル`)));
-export { settings_keys_models as "settings_keys_models" };
-
-/** @typedef {{ cost: NonNullable<unknown>, tokens: NonNullable<unknown> }} Settings_Keys_Month_UsageInputs */
-
-/**
-* | output |
-* | --- |
-* | "~{cost} USD this month ({tokens} tokens)" |
-**/
-const settings_keys_month_usage = /** @type {__ParaglideMessage<Settings_Keys_Month_UsageInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_month_usage", i => /** @type {LocalizedString} */ (`本月約 ${i?.cost} USD（${i?.tokens} tokens）`), i => /** @type {LocalizedString} */ (`~${i?.cost} USD this month (${i?.tokens} tokens)`), i => /** @type {LocalizedString} */ (`~${i?.cost} USD este mes (${i?.tokens} tokens)`), i => /** @type {LocalizedString} */ (`今月約 ${i?.cost} USD（${i?.tokens} トークン）`)));
-export { settings_keys_month_usage as "settings_keys_month_usage" };
-
-/** @typedef {{}} Settings_Keys_New_KeyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Enter a new key" |
-**/
-const settings_keys_new_key = /** @type {__ParaglideOptionalMessage<Settings_Keys_New_KeyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_new_key", () => /** @type {LocalizedString} */ (`輸入新的金鑰`), () => /** @type {LocalizedString} */ (`Enter a new key`), () => /** @type {LocalizedString} */ (`Introducir una clave nueva`), () => /** @type {LocalizedString} */ (`新しいキーを入力`)));
-export { settings_keys_new_key as "settings_keys_new_key" };
-
-/** @typedef {{}} Settings_Keys_No_ModelInputs */
-
-/**
-* | output |
-* | --- |
-* | "No matching model" |
-**/
-const settings_keys_no_model = /** @type {__ParaglideOptionalMessage<Settings_Keys_No_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_no_model", () => /** @type {LocalizedString} */ (`找不到符合的模型`), () => /** @type {LocalizedString} */ (`No matching model`), () => /** @type {LocalizedString} */ (`Ningún modelo coincide`), () => /** @type {LocalizedString} */ (`一致するモデルがありません`)));
-export { settings_keys_no_model as "settings_keys_no_model" };
-
-/** @typedef {{ q: NonNullable<unknown> }} Settings_Keys_No_ProviderInputs */
-
-/**
-* | output |
-* | --- |
-* | "Nothing called “{q}”" |
-**/
-const settings_keys_no_provider = /** @type {__ParaglideMessage<Settings_Keys_No_ProviderInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_no_provider", i => /** @type {LocalizedString} */ (`找不到「${i?.q}」`), i => /** @type {LocalizedString} */ (`Nothing called “${i?.q}”`), i => /** @type {LocalizedString} */ (`Nada llamado «${i?.q}»`), i => /** @type {LocalizedString} */ (`「${i?.q}」というものは見つかりません`)));
-export { settings_keys_no_provider as "settings_keys_no_provider" };
-
-/** @typedef {{}} Settings_Keys_One_ModelInputs */
-
-/**
-* | output |
-* | --- |
-* | "1 model" |
-**/
-const settings_keys_one_model = /** @type {__ParaglideOptionalMessage<Settings_Keys_One_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_one_model", () => /** @type {LocalizedString} */ (`1 個模型`), () => /** @type {LocalizedString} */ (`1 model`), () => /** @type {LocalizedString} */ (`1 modelo`), () => /** @type {LocalizedString} */ (`1 モデル`)));
-export { settings_keys_one_model as "settings_keys_one_model" };
-
-/** @typedef {{}} Settings_Keys_PlaceholderInputs */
-
-/**
-* | output |
-* | --- |
-* | "Paste the key your provider gave you" |
-**/
-const settings_keys_placeholder = /** @type {__ParaglideOptionalMessage<Settings_Keys_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_placeholder", () => /** @type {LocalizedString} */ (`貼上服務商給你的 API key`), () => /** @type {LocalizedString} */ (`Paste the key your provider gave you`), () => /** @type {LocalizedString} */ (`Pega la clave que te dio tu proveedor`), () => /** @type {LocalizedString} */ (`プロバイダーから発行されたキーを貼り付け`)));
-export { settings_keys_placeholder as "settings_keys_placeholder" };
-
-/** @typedef {{}} Settings_Keys_PlatformInputs */
-
-/**
-* | output |
-* | --- |
-* | "Platform models (final fallback)" |
-**/
-const settings_keys_platform = /** @type {__ParaglideOptionalMessage<Settings_Keys_PlatformInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_platform", () => /** @type {LocalizedString} */ (`平台模型（最後備援）`), () => /** @type {LocalizedString} */ (`Platform models (final fallback)`), () => /** @type {LocalizedString} */ (`Modelos de la plataforma (último recurso)`), () => /** @type {LocalizedString} */ (`プラットフォームモデル（最終フォールバック）`)));
-export { settings_keys_platform as "settings_keys_platform" };

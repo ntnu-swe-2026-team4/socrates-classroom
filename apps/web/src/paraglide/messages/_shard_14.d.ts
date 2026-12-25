@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Updated at {time}" |
+*
+*/
+export const live_updated: __ParaglideMessage<Live_UpdatedInputs>;
+/**
+* | output |
+* | --- |
+* | "View report" |
+*
+*/
+export const live_view_report: __ParaglideOptionalMessage<Live_View_ReportInputs>;
+/**
+* | output |
+* | --- |
+* | "Back to the story" |
+*
+*/
+export const login_back_to_story: __ParaglideOptionalMessage<Login_Back_To_StoryInputs>;
+/**
+* | output |
+* | --- |
+* | "Go" |
+*
+*/
+export const login_code_go: __ParaglideOptionalMessage<Login_Code_GoInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter invite code" |
+*
+*/
+export const login_code_placeholder: __ParaglideOptionalMessage<Login_Code_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "Email" |
+*
+*/
+export const login_email: __ParaglideOptionalMessage<Login_EmailInputs>;
+/**
+* | output |
+* | --- |
+* | "This account has been disabled. Please contact an administrator." |
+*
+*/
+export const login_err_account_disabled: __ParaglideOptionalMessage<Login_Err_Account_DisabledInputs>;
+/**
+* | output |
+* | --- |
+* | "This password has appeared in breach lists. Choose another one." |
+*
+*/
+export const login_err_common_password: __ParaglideOptionalMessage<Login_Err_Common_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "Wrong email or password." |
+*
+*/
+export const login_err_credentials: __ParaglideOptionalMessage<Login_Err_CredentialsInputs>;
+/**
+* | output |
+* | --- |
+* | "This email is already registered." |
+*
+*/
+export const login_err_email_taken: __ParaglideOptionalMessage<Login_Err_Email_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "Third-party sign-in failed. Please try again." |
+*
+*/
+export const login_err_oauth_failed: __ParaglideOptionalMessage<Login_Err_Oauth_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "The sign-in timed out. Please try signing in again." |
+*
+*/
+export const login_err_oauth_state: __ParaglideOptionalMessage<Login_Err_Oauth_StateInputs>;
+/**
+* | output |
+* | --- |
+* | "This sign-in method is not configured." |
+*
+*/
+export const login_err_oauth_unavailable: __ParaglideOptionalMessage<Login_Err_Oauth_UnavailableInputs>;
+/**
+* | output |
+* | --- |
+* | "The email on this third-party account is not verified. Verify it, then sign in again." |
+*
+*/
+export const login_err_oauth_unverified: __ParaglideOptionalMessage<Login_Err_Oauth_UnverifiedInputs>;
+/**
+* | output |
+* | --- |
+* | "Too many attempts. Please try again later." |
+*
+*/
+export const login_err_rate_limited: __ParaglideOptionalMessage<Login_Err_Rate_LimitedInputs>;
+/**
+* | output |
+* | --- |
+* | "Check the email format; passwords need at least 8 characters." |
+*
+*/
+export const login_err_validation: __ParaglideOptionalMessage<Login_Err_ValidationInputs>;
+/**
+* | output |
+* | --- |
+* | "This password is too easy to guess. Choose another one." |
+*
+*/
+export const login_err_weak_password: __ParaglideOptionalMessage<Login_Err_Weak_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in with Facebook" |
+*
+*/
+export const login_facebook: __ParaglideOptionalMessage<Login_FacebookInputs>;
+/**
+* | output |
+* | --- |
+* | "Forgot password?" |
+*
+*/
+export const login_forgot: __ParaglideOptionalMessage<Login_ForgotInputs>;
+/**
+* | output |
+* | --- |
 * | "Sign in with Google" |
 *
 */
@@ -202,140 +335,26 @@ export const nav_classrooms_enrolled: __ParaglideOptionalMessage<Nav_Classrooms_
 *
 */
 export const nav_classrooms_manage: __ParaglideOptionalMessage<Nav_Classrooms_ManageInputs>;
-/**
-* | output |
-* | --- |
-* | "Home" |
-*
-*/
-export const nav_home: __ParaglideOptionalMessage<Nav_HomeInputs>;
-/**
-* | output |
-* | --- |
-* | "Learning" |
-*
-*/
-export const nav_learning: __ParaglideOptionalMessage<Nav_LearningInputs>;
-/**
-* | output |
-* | --- |
-* | "Live dashboard" |
-*
-*/
-export const nav_live: __ParaglideOptionalMessage<Nav_LiveInputs>;
-/**
-* | output |
-* | --- |
-* | "Manage site" |
-*
-*/
-export const nav_manage_site: __ParaglideOptionalMessage<Nav_Manage_SiteInputs>;
-/**
-* | output |
-* | --- |
-* | "New class" |
-*
-*/
-export const nav_setup: __ParaglideOptionalMessage<Nav_SetupInputs>;
-/**
-* | output |
-* | --- |
-* | "Once sent, every account sees it under the bell." |
-*
-*/
-export const notify_admin_desc: __ParaglideOptionalMessage<Notify_Admin_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Notifications" |
-*
-*/
-export const notify_bell: __ParaglideOptionalMessage<Notify_BellInputs>;
-/**
-* | output |
-* | --- |
-* | "Notifications, {n} unread" |
-*
-*/
-export const notify_bell_unread: __ParaglideMessage<Notify_Bell_UnreadInputs>;
-/**
-* | output |
-* | --- |
-* | "Announcements" |
-*
-*/
-export const notify_board: __ParaglideOptionalMessage<Notify_BoardInputs>;
-/**
-* | output |
-* | --- |
-* | "Close notifications" |
-*
-*/
-export const notify_close: __ParaglideOptionalMessage<Notify_CloseInputs>;
-/**
-* | output |
-* | --- |
-* | "No notices yet." |
-*
-*/
-export const notify_empty: __ParaglideOptionalMessage<Notify_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Message (optional)" |
-*
-*/
-export const notify_field_body: __ParaglideOptionalMessage<Notify_Field_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Title" |
-*
-*/
-export const notify_field_title: __ParaglideOptionalMessage<Notify_Field_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Send notice" |
-*
-*/
-export const notify_send: __ParaglideOptionalMessage<Notify_SendInputs>;
-/**
-* | output |
-* | --- |
-* | "System notices" |
-*
-*/
-export const notify_title: __ParaglideOptionalMessage<Notify_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Collapse panel" |
-*
-*/
-export const panel_collapse: __ParaglideOptionalMessage<Panel_CollapseInputs>;
-/**
-* | output |
-* | --- |
-* | "Expand panel" |
-*
-*/
-export const panel_expand: __ParaglideOptionalMessage<Panel_ExpandInputs>;
-/**
-* | output |
-* | --- |
-* | "Password updated." |
-*
-*/
-export const password_changed: __ParaglideOptionalMessage<Password_ChangedInputs>;
-/**
-* | output |
-* | --- |
-* | "Old password" |
-*
-*/
-export const password_current: __ParaglideOptionalMessage<Password_CurrentInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_UpdatedInputs = { time: NonNullable<unknown> };
+export type Live_View_ReportInputs = {};
+export type Login_Back_To_StoryInputs = {};
+export type Login_Code_GoInputs = {};
+export type Login_Code_PlaceholderInputs = {};
+export type Login_EmailInputs = {};
+export type Login_Err_Account_DisabledInputs = {};
+export type Login_Err_Common_PasswordInputs = {};
+export type Login_Err_CredentialsInputs = {};
+export type Login_Err_Email_TakenInputs = {};
+export type Login_Err_Oauth_FailedInputs = {};
+export type Login_Err_Oauth_StateInputs = {};
+export type Login_Err_Oauth_UnavailableInputs = {};
+export type Login_Err_Oauth_UnverifiedInputs = {};
+export type Login_Err_Rate_LimitedInputs = {};
+export type Login_Err_ValidationInputs = {};
+export type Login_Err_Weak_PasswordInputs = {};
+export type Login_FacebookInputs = {};
+export type Login_ForgotInputs = {};
 export type Login_GoogleInputs = {};
 export type Login_Guest_HintInputs = {};
 export type Login_Have_CodeInputs = {};
@@ -365,22 +384,3 @@ export type Nav_ChatInputs = {};
 export type Nav_ClassroomsInputs = {};
 export type Nav_Classrooms_EnrolledInputs = {};
 export type Nav_Classrooms_ManageInputs = {};
-export type Nav_HomeInputs = {};
-export type Nav_LearningInputs = {};
-export type Nav_LiveInputs = {};
-export type Nav_Manage_SiteInputs = {};
-export type Nav_SetupInputs = {};
-export type Notify_Admin_DescInputs = {};
-export type Notify_BellInputs = {};
-export type Notify_Bell_UnreadInputs = { n: NonNullable<unknown> };
-export type Notify_BoardInputs = {};
-export type Notify_CloseInputs = {};
-export type Notify_EmptyInputs = {};
-export type Notify_Field_BodyInputs = {};
-export type Notify_Field_TitleInputs = {};
-export type Notify_SendInputs = {};
-export type Notify_TitleInputs = {};
-export type Panel_CollapseInputs = {};
-export type Panel_ExpandInputs = {};
-export type Password_ChangedInputs = {};
-export type Password_CurrentInputs = {};

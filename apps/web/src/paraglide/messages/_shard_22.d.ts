@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Volume" |
+*
+*/
+export const settings_sound_volume: __ParaglideOptionalMessage<Settings_Sound_VolumeInputs>;
+/**
+* | output |
+* | --- |
+* | "Settings" |
+*
+*/
+export const settings_title: __ParaglideOptionalMessage<Settings_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Walk through the buttons on the left again." |
+*
+*/
+export const settings_tour_desc: __ParaglideOptionalMessage<Settings_Tour_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Replay tour" |
+*
+*/
+export const settings_tour_replay: __ParaglideOptionalMessage<Settings_Tour_ReplayInputs>;
+/**
+* | output |
+* | --- |
+* | "Getting started tour" |
+*
+*/
+export const settings_tour_title: __ParaglideOptionalMessage<Settings_Tour_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Classroom viewpoint" |
+*
+*/
+export const settings_viewpoint: __ParaglideOptionalMessage<Settings_ViewpointInputs>;
+/**
+* | output |
+* | --- |
+* | "Choose which view the classroom list opens with. This preference is saved on this device only and never synced across devices." |
+*
+*/
+export const settings_viewpoint_desc: __ParaglideOptionalMessage<Settings_Viewpoint_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice playback" |
+*
+*/
+export const settings_voice: __ParaglideOptionalMessage<Settings_VoiceInputs>;
+/**
+* | output |
+* | --- |
+* | "Old man" |
+*
+*/
+export const settings_voice_elder: __ParaglideOptionalMessage<Settings_Voice_ElderInputs>;
+/**
+* | output |
+* | --- |
+* | "When off, Socrates’ replies are not read aloud." |
+*
+*/
+export const settings_voice_hint: __ParaglideOptionalMessage<Settings_Voice_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Original" |
+*
+*/
+export const settings_voice_natural: __ParaglideOptionalMessage<Settings_Voice_NaturalInputs>;
+/**
+* | output |
+* | --- |
+* | "Off" |
+*
+*/
+export const settings_voice_off: __ParaglideOptionalMessage<Settings_Voice_OffInputs>;
+/**
+* | output |
+* | --- |
+* | "On" |
+*
+*/
+export const settings_voice_on: __ParaglideOptionalMessage<Settings_Voice_OnInputs>;
+/**
+* | output |
+* | --- |
+* | "Preview" |
+*
+*/
+export const settings_voice_preview: __ParaglideOptionalMessage<Settings_Voice_PreviewInputs>;
+/**
+* | output |
+* | --- |
+* | "Preview failed. Please try again later." |
+*
+*/
+export const settings_voice_preview_failed: __ParaglideOptionalMessage<Settings_Voice_Preview_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "What is justice? Let us think about this question together." |
+*
+*/
+export const settings_voice_preview_line: __ParaglideOptionalMessage<Settings_Voice_Preview_LineInputs>;
+/**
+* | output |
+* | --- |
+* | "Loading preview" |
+*
+*/
+export const settings_voice_preview_loading: __ParaglideOptionalMessage<Settings_Voice_Preview_LoadingInputs>;
+/**
+* | output |
+* | --- |
+* | "Stop preview" |
+*
+*/
+export const settings_voice_preview_stop: __ParaglideOptionalMessage<Settings_Voice_Preview_StopInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice" |
+*
+*/
+export const settings_voice_style: __ParaglideOptionalMessage<Settings_Voice_StyleInputs>;
+/**
+* | output |
+* | --- |
 * | "Read Socrates’ replies aloud" |
 *
 */
@@ -202,140 +335,26 @@ export const setup_topic_custom: __ParaglideOptionalMessage<Setup_Topic_CustomIn
 *
 */
 export const setup_topic_direction: __ParaglideOptionalMessage<Setup_Topic_DirectionInputs>;
-/**
-* | output |
-* | --- |
-* | "Generate" |
-*
-*/
-export const setup_topic_generate: __ParaglideOptionalMessage<Setup_Topic_GenerateInputs>;
-/**
-* | output |
-* | --- |
-* | "Topic language" |
-*
-*/
-export const setup_topic_language: __ParaglideOptionalMessage<Setup_Topic_LanguageInputs>;
-/**
-* | output |
-* | --- |
-* | "Statement under discussion" |
-*
-*/
-export const setup_topic_statement: __ParaglideOptionalMessage<Setup_Topic_StatementInputs>;
-/**
-* | output |
-* | --- |
-* | "System topics" |
-*
-*/
-export const setup_topic_system: __ParaglideOptionalMessage<Setup_Topic_SystemInputs>;
-/**
-* | output |
-* | --- |
-* | "Custom topic title" |
-*
-*/
-export const setup_topic_title: __ParaglideOptionalMessage<Setup_Topic_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "This classroom has no topics yet." |
-*
-*/
-export const setup_topics_empty: __ParaglideOptionalMessage<Setup_Topics_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "The page failed to load. Please refresh." |
-*
-*/
-export const shell_failure_body: __ParaglideOptionalMessage<Shell_Failure_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Failed to load" |
-*
-*/
-export const shell_failure_title: __ParaglideOptionalMessage<Shell_Failure_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Mute interface sounds" |
-*
-*/
-export const sound_off: __ParaglideOptionalMessage<Sound_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "Unmute interface sounds" |
-*
-*/
-export const sound_on: __ParaglideOptionalMessage<Sound_OnInputs>;
-/**
-* | output |
-* | --- |
-* | "Auto" |
-*
-*/
-export const stance_cluster_auto: __ParaglideOptionalMessage<Stance_Cluster_AutoInputs>;
-/**
-* | output |
-* | --- |
-* | "{axis}: average position {at}" |
-*
-*/
-export const stance_cluster_axis: __ParaglideMessage<Stance_Cluster_AxisInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} groups" |
-*
-*/
-export const stance_cluster_count: __ParaglideMessage<Stance_Cluster_CountInputs>;
-/**
-* | output |
-* | --- |
-* | "Fewer than 3 students took a position on all of these axes, so they cannot be grouped." |
-*
-*/
-export const stance_cluster_few: __ParaglideOptionalMessage<Stance_Cluster_FewInputs>;
-/**
-* | output |
-* | --- |
-* | "Too many students to group on this view." |
-*
-*/
-export const stance_cluster_many: __ParaglideOptionalMessage<Stance_Cluster_ManyInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} students" |
-*
-*/
-export const stance_cluster_members: __ParaglideMessage<Stance_Cluster_MembersInputs>;
-/**
-* | output |
-* | --- |
-* | "Group {n}" |
-*
-*/
-export const stance_cluster_name: __ParaglideMessage<Stance_Cluster_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "None" |
-*
-*/
-export const stance_cluster_off: __ParaglideOptionalMessage<Stance_Cluster_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "Not enough students for that many groups; showing {n}." |
-*
-*/
-export const stance_cluster_short: __ParaglideMessage<Stance_Cluster_ShortInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Sound_VolumeInputs = {};
+export type Settings_TitleInputs = {};
+export type Settings_Tour_DescInputs = {};
+export type Settings_Tour_ReplayInputs = {};
+export type Settings_Tour_TitleInputs = {};
+export type Settings_ViewpointInputs = {};
+export type Settings_Viewpoint_DescInputs = {};
+export type Settings_VoiceInputs = {};
+export type Settings_Voice_ElderInputs = {};
+export type Settings_Voice_HintInputs = {};
+export type Settings_Voice_NaturalInputs = {};
+export type Settings_Voice_OffInputs = {};
+export type Settings_Voice_OnInputs = {};
+export type Settings_Voice_PreviewInputs = {};
+export type Settings_Voice_Preview_FailedInputs = {};
+export type Settings_Voice_Preview_LineInputs = {};
+export type Settings_Voice_Preview_LoadingInputs = {};
+export type Settings_Voice_Preview_StopInputs = {};
+export type Settings_Voice_StyleInputs = {};
 export type Settings_Voice_ToggleInputs = {};
 export type Settings_Voice_VolumeInputs = {};
 export type Setup_Activity_HintInputs = {};
@@ -365,22 +384,3 @@ export type Setup_Topic_AddedInputs = {};
 export type Setup_Topic_AiInputs = {};
 export type Setup_Topic_CustomInputs = {};
 export type Setup_Topic_DirectionInputs = {};
-export type Setup_Topic_GenerateInputs = {};
-export type Setup_Topic_LanguageInputs = {};
-export type Setup_Topic_StatementInputs = {};
-export type Setup_Topic_SystemInputs = {};
-export type Setup_Topic_TitleInputs = {};
-export type Setup_Topics_EmptyInputs = {};
-export type Shell_Failure_BodyInputs = {};
-export type Shell_Failure_TitleInputs = {};
-export type Sound_OffInputs = {};
-export type Sound_OnInputs = {};
-export type Stance_Cluster_AutoInputs = {};
-export type Stance_Cluster_AxisInputs = { axis: NonNullable<unknown>, at: NonNullable<unknown> };
-export type Stance_Cluster_CountInputs = { n: NonNullable<unknown> };
-export type Stance_Cluster_FewInputs = {};
-export type Stance_Cluster_ManyInputs = {};
-export type Stance_Cluster_MembersInputs = { n: NonNullable<unknown> };
-export type Stance_Cluster_NameInputs = { n: NonNullable<unknown> };
-export type Stance_Cluster_OffInputs = {};
-export type Stance_Cluster_ShortInputs = { n: NonNullable<unknown> };

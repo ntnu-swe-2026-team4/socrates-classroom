@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Home" |
+*
+*/
+export const nav_home: __ParaglideOptionalMessage<Nav_HomeInputs>;
+/**
+* | output |
+* | --- |
+* | "Learning" |
+*
+*/
+export const nav_learning: __ParaglideOptionalMessage<Nav_LearningInputs>;
+/**
+* | output |
+* | --- |
+* | "Live dashboard" |
+*
+*/
+export const nav_live: __ParaglideOptionalMessage<Nav_LiveInputs>;
+/**
+* | output |
+* | --- |
+* | "Manage site" |
+*
+*/
+export const nav_manage_site: __ParaglideOptionalMessage<Nav_Manage_SiteInputs>;
+/**
+* | output |
+* | --- |
+* | "New class" |
+*
+*/
+export const nav_setup: __ParaglideOptionalMessage<Nav_SetupInputs>;
+/**
+* | output |
+* | --- |
+* | "Once sent, every account sees it under the bell." |
+*
+*/
+export const notify_admin_desc: __ParaglideOptionalMessage<Notify_Admin_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Notifications" |
+*
+*/
+export const notify_bell: __ParaglideOptionalMessage<Notify_BellInputs>;
+/**
+* | output |
+* | --- |
+* | "Notifications, {n} unread" |
+*
+*/
+export const notify_bell_unread: __ParaglideMessage<Notify_Bell_UnreadInputs>;
+/**
+* | output |
+* | --- |
+* | "Announcements" |
+*
+*/
+export const notify_board: __ParaglideOptionalMessage<Notify_BoardInputs>;
+/**
+* | output |
+* | --- |
+* | "Close notifications" |
+*
+*/
+export const notify_close: __ParaglideOptionalMessage<Notify_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "No notices yet." |
+*
+*/
+export const notify_empty: __ParaglideOptionalMessage<Notify_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Message (optional)" |
+*
+*/
+export const notify_field_body: __ParaglideOptionalMessage<Notify_Field_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Title" |
+*
+*/
+export const notify_field_title: __ParaglideOptionalMessage<Notify_Field_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Send notice" |
+*
+*/
+export const notify_send: __ParaglideOptionalMessage<Notify_SendInputs>;
+/**
+* | output |
+* | --- |
+* | "System notices" |
+*
+*/
+export const notify_title: __ParaglideOptionalMessage<Notify_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Collapse panel" |
+*
+*/
+export const panel_collapse: __ParaglideOptionalMessage<Panel_CollapseInputs>;
+/**
+* | output |
+* | --- |
+* | "Expand panel" |
+*
+*/
+export const panel_expand: __ParaglideOptionalMessage<Panel_ExpandInputs>;
+/**
+* | output |
+* | --- |
+* | "Password updated." |
+*
+*/
+export const password_changed: __ParaglideOptionalMessage<Password_ChangedInputs>;
+/**
+* | output |
+* | --- |
+* | "Old password" |
+*
+*/
+export const password_current: __ParaglideOptionalMessage<Password_CurrentInputs>;
+/**
+* | output |
+* | --- |
 * | "Changing the password signs out every other device; this one stays signed in." |
 *
 */
@@ -202,140 +335,26 @@ export const privacy_delete_title: __ParaglideOptionalMessage<Privacy_Delete_Tit
 *
 */
 export const privacy_intro: __ParaglideOptionalMessage<Privacy_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "This service is designed for classroom teaching; minors are encouraged to use it with the knowledge of their teacher and legal guardian. Guardians may reques..." |
-*
-*/
-export const privacy_minors_body: __ParaglideOptionalMessage<Privacy_Minors_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Use by minors" |
-*
-*/
-export const privacy_minors_title: __ParaglideOptionalMessage<Privacy_Minors_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "This service is built and operated by the Enji (Socratic Dialogue Classroom) operations team at socrates.g36maid.dev." |
-*
-*/
-export const privacy_operator_body: __ParaglideOptionalMessage<Privacy_Operator_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "For any question about this policy or your personal data, email {email}, or reach out through your teacher." |
-*
-*/
-export const privacy_operator_contact: __ParaglideMessage<Privacy_Operator_ContactInputs>;
-/**
-* | output |
-* | --- |
-* | "Operator and contact" |
-*
-*/
-export const privacy_operator_title: __ParaglideOptionalMessage<Privacy_Operator_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Account data is kept while the account exists; conversations and reports while their classroom and activity exist; guest participation information expires af..." |
-*
-*/
-export const privacy_period_body: __ParaglideOptionalMessage<Privacy_Period_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Retention period, region, recipients and manner of use" |
-*
-*/
-export const privacy_period_title: __ParaglideOptionalMessage<Privacy_Period_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Service operations: usage statistics and quota alerts (sent to teachers and admins), troubleshooting and quality improvement." |
-*
-*/
-export const privacy_purpose_ops: __ParaglideOptionalMessage<Privacy_Purpose_OpsInputs>;
-/**
-* | output |
-* | --- |
-* | "Account and service security: sign-in verification, sending verification and password-reset emails, rate limiting and abuse prevention." |
-*
-*/
-export const privacy_purpose_security: __ParaglideOptionalMessage<Privacy_Purpose_SecurityInputs>;
-/**
-* | output |
-* | --- |
-* | "Providing the dialogue, report and classroom features: processing your messages and voice, generating reports, and running classrooms." |
-*
-*/
-export const privacy_purpose_service: __ParaglideOptionalMessage<Privacy_Purpose_ServiceInputs>;
-/**
-* | output |
-* | --- |
-* | "Purposes of processing" |
-*
-*/
-export const privacy_purpose_title: __ParaglideOptionalMessage<Privacy_Purpose_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "We do not sell your personal data and never use it for marketing or advertising; the platform dialogue chain uses zero-data-retention (ZDR) AI providers and ..." |
-*
-*/
-export const privacy_purpose_training: __ParaglideOptionalMessage<Privacy_Purpose_TrainingInputs>;
-/**
-* | output |
-* | --- |
-* | "Signing up and signing in require a name and email; without them you cannot create or use an account. Joining as a guest only needs a classroom display name...." |
-*
-*/
-export const privacy_refusal_body: __ParaglideOptionalMessage<Privacy_Refusal_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Effects of not providing data" |
-*
-*/
-export const privacy_refusal_title: __ParaglideOptionalMessage<Privacy_Refusal_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "The service runs on Cloudflare's global network, and personal data is stored in Cloudflare data centers (D1, R2, Durable Objects)." |
-*
-*/
-export const privacy_region_body: __ParaglideOptionalMessage<Privacy_Region_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "For the personal data this service holds about you, you may exercise the rights to query, review, obtain a copy, supplement or correct, stop the collection, ..." |
-*
-*/
-export const privacy_rights_body: __ParaglideOptionalMessage<Privacy_Rights_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "How to exercise them: email {email} (preferably from your account email so we can verify your identity), or ask your teacher to forward the request; we will ..." |
-*
-*/
-export const privacy_rights_how: __ParaglideMessage<Privacy_Rights_HowInputs>;
-/**
-* | output |
-* | --- |
-* | "Your rights and how to exercise them" |
-*
-*/
-export const privacy_rights_title: __ParaglideOptionalMessage<Privacy_Rights_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "To provide the service, your data is shared with the following third parties:" |
-*
-*/
-export const privacy_thirdparty_intro: __ParaglideOptionalMessage<Privacy_Thirdparty_IntroInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Nav_HomeInputs = {};
+export type Nav_LearningInputs = {};
+export type Nav_LiveInputs = {};
+export type Nav_Manage_SiteInputs = {};
+export type Nav_SetupInputs = {};
+export type Notify_Admin_DescInputs = {};
+export type Notify_BellInputs = {};
+export type Notify_Bell_UnreadInputs = { n: NonNullable<unknown> };
+export type Notify_BoardInputs = {};
+export type Notify_CloseInputs = {};
+export type Notify_EmptyInputs = {};
+export type Notify_Field_BodyInputs = {};
+export type Notify_Field_TitleInputs = {};
+export type Notify_SendInputs = {};
+export type Notify_TitleInputs = {};
+export type Panel_CollapseInputs = {};
+export type Panel_ExpandInputs = {};
+export type Password_ChangedInputs = {};
+export type Password_CurrentInputs = {};
 export type Password_DescInputs = {};
 export type Password_Err_CurrentInputs = {};
 export type Password_Err_PwnedInputs = {};
@@ -365,22 +384,3 @@ export type Privacy_Delete_ClassroomInputs = {};
 export type Privacy_Delete_SsoInputs = {};
 export type Privacy_Delete_TitleInputs = {};
 export type Privacy_IntroInputs = {};
-export type Privacy_Minors_BodyInputs = {};
-export type Privacy_Minors_TitleInputs = {};
-export type Privacy_Operator_BodyInputs = {};
-export type Privacy_Operator_ContactInputs = { email: NonNullable<unknown> };
-export type Privacy_Operator_TitleInputs = {};
-export type Privacy_Period_BodyInputs = {};
-export type Privacy_Period_TitleInputs = {};
-export type Privacy_Purpose_OpsInputs = {};
-export type Privacy_Purpose_SecurityInputs = {};
-export type Privacy_Purpose_ServiceInputs = {};
-export type Privacy_Purpose_TitleInputs = {};
-export type Privacy_Purpose_TrainingInputs = {};
-export type Privacy_Refusal_BodyInputs = {};
-export type Privacy_Refusal_TitleInputs = {};
-export type Privacy_Region_BodyInputs = {};
-export type Privacy_Rights_BodyInputs = {};
-export type Privacy_Rights_HowInputs = { email: NonNullable<unknown> };
-export type Privacy_Rights_TitleInputs = {};
-export type Privacy_Thirdparty_IntroInputs = {};

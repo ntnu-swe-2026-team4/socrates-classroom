@@ -48,6 +48,196 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Landing_Code_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Enter an invite code to join a classroom" |
+**/
+const landing_code_label = /** @type {__ParaglideOptionalMessage<Landing_Code_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("landing_code_label", () => /** @type {LocalizedString} */ (`輸入邀請碼加入教室`), () => /** @type {LocalizedString} */ (`Enter an invite code to join a classroom`), () => /** @type {LocalizedString} */ (`Introduce un código de invitación para unirte`), () => /** @type {LocalizedString} */ (`招待コードを入力して教室に参加`)));
+export { landing_code_label as "landing_code_label" };
+
+/** @typedef {{}} Landing_StartInputs */
+
+/**
+* | output |
+* | --- |
+* | "Sign in to start" |
+**/
+const landing_start = /** @type {__ParaglideOptionalMessage<Landing_StartInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("landing_start", () => /** @type {LocalizedString} */ (`登入開始`), () => /** @type {LocalizedString} */ (`Sign in to start`), () => /** @type {LocalizedString} */ (`Inicia sesión para empezar`), () => /** @type {LocalizedString} */ (`サインインして開始`)));
+export { landing_start as "landing_start" };
+
+/** @typedef {{ date: NonNullable<unknown> }} Legal_EffectiveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Effective date: {date}" |
+**/
+const legal_effective = /** @type {__ParaglideMessage<Legal_EffectiveInputs>} */ (/* @__PURE__ */ __paraglideMessage("legal_effective", i => /** @type {LocalizedString} */ (`生效日期：${i?.date}`), i => /** @type {LocalizedString} */ (`Effective date: ${i?.date}`), i => /** @type {LocalizedString} */ (`Fecha de entrada en vigor: ${i?.date}`), i => /** @type {LocalizedString} */ (`発効日：${i?.date}`)));
+export { legal_effective as "legal_effective" };
+
+/** @typedef {{}} Legal_Other_DocsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Related documents" |
+**/
+const legal_other_docs = /** @type {__ParaglideOptionalMessage<Legal_Other_DocsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("legal_other_docs", () => /** @type {LocalizedString} */ (`相關文件`), () => /** @type {LocalizedString} */ (`Related documents`), () => /** @type {LocalizedString} */ (`Documentos relacionados`), () => /** @type {LocalizedString} */ (`関連文書`)));
+export { legal_other_docs as "legal_other_docs" };
+
+/** @typedef {{}} Legal_Privacy_LinkInputs */
+
+/**
+* | output |
+* | --- |
+* | "Privacy Policy" |
+**/
+const legal_privacy_link = /** @type {__ParaglideOptionalMessage<Legal_Privacy_LinkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("legal_privacy_link", () => /** @type {LocalizedString} */ (`隱私權政策`), () => /** @type {LocalizedString} */ (`Privacy Policy`), () => /** @type {LocalizedString} */ (`Política de privacidad`), () => /** @type {LocalizedString} */ (`プライバシーポリシー`)));
+export { legal_privacy_link as "legal_privacy_link" };
+
+/** @typedef {{}} Legal_Read_AfterInputs */
+
+/**
+* | output |
+* | --- |
+* | "before continuing." |
+**/
+const legal_read_after = /** @type {__ParaglideOptionalMessage<Legal_Read_AfterInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("legal_read_after", () => /** @type {LocalizedString} */ (`。`), () => /** @type {LocalizedString} */ (` before continuing.`), () => /** @type {LocalizedString} */ (`.`), () => /** @type {LocalizedString} */ (`をお読みください。`)));
+export { legal_read_after as "legal_read_after" };
+
+/** @typedef {{}} Legal_Read_AndInputs */
+
+/**
+* | output |
+* | --- |
+* | "and the" |
+**/
+const legal_read_and = /** @type {__ParaglideOptionalMessage<Legal_Read_AndInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("legal_read_and", () => /** @type {LocalizedString} */ (`與`), () => /** @type {LocalizedString} */ (` and the `), () => /** @type {LocalizedString} */ (` y la `), () => /** @type {LocalizedString} */ (`と`)));
+export { legal_read_and as "legal_read_and" };
+
+/** @typedef {{}} Legal_Read_BeforeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Read the" |
+**/
+const legal_read_before = /** @type {__ParaglideOptionalMessage<Legal_Read_BeforeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("legal_read_before", () => /** @type {LocalizedString} */ (`繼續之前，請先閱讀`), () => /** @type {LocalizedString} */ (`Read the `), () => /** @type {LocalizedString} */ (`Antes de continuar, lee los `), () => /** @type {LocalizedString} */ (`続行する前に`)));
+export { legal_read_before as "legal_read_before" };
+
+/** @typedef {{}} Legal_Terms_LinkInputs */
+
+/**
+* | output |
+* | --- |
+* | "Terms of Service" |
+**/
+const legal_terms_link = /** @type {__ParaglideOptionalMessage<Legal_Terms_LinkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("legal_terms_link", () => /** @type {LocalizedString} */ (`服務條款`), () => /** @type {LocalizedString} */ (`Terms of Service`), () => /** @type {LocalizedString} */ (`Términos del servicio`), () => /** @type {LocalizedString} */ (`利用規約`)));
+export { legal_terms_link as "legal_terms_link" };
+
+/** @typedef {{}} Live_Alert_DismissInputs */
+
+/**
+* | output |
+* | --- |
+* | "Dismiss" |
+**/
+const live_alert_dismiss = /** @type {__ParaglideOptionalMessage<Live_Alert_DismissInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_alert_dismiss", () => /** @type {LocalizedString} */ (`關閉提醒`), () => /** @type {LocalizedString} */ (`Dismiss`), () => /** @type {LocalizedString} */ (`Cerrar aviso`), () => /** @type {LocalizedString} */ (`閉じる`)));
+export { live_alert_dismiss as "live_alert_dismiss" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Live_Alert_FlagInputs */
+
+/**
+* | output |
+* | --- |
+* | "{name} was flagged" |
+**/
+const live_alert_flag = /** @type {__ParaglideMessage<Live_Alert_FlagInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_alert_flag", i => /** @type {LocalizedString} */ (`${i?.name} 出現違規標記`), i => /** @type {LocalizedString} */ (`${i?.name} was flagged`), i => /** @type {LocalizedString} */ (`${i?.name} fue marcado`), i => /** @type {LocalizedString} */ (`${i?.name} に違反フラグ`)));
+export { live_alert_flag as "live_alert_flag" };
+
+/** @typedef {{}} Live_All_StatusesInputs */
+
+/**
+* | output |
+* | --- |
+* | "All statuses" |
+**/
+const live_all_statuses = /** @type {__ParaglideOptionalMessage<Live_All_StatusesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_all_statuses", () => /** @type {LocalizedString} */ (`全部狀態`), () => /** @type {LocalizedString} */ (`All statuses`), () => /** @type {LocalizedString} */ (`Todos los estados`), () => /** @type {LocalizedString} */ (`すべての状態`)));
+export { live_all_statuses as "live_all_statuses" };
+
+/** @typedef {{}} Live_Back_ClassroomsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Back to classrooms" |
+**/
+const live_back_classrooms = /** @type {__ParaglideOptionalMessage<Live_Back_ClassroomsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_back_classrooms", () => /** @type {LocalizedString} */ (`回到教室列表`), () => /** @type {LocalizedString} */ (`Back to classrooms`), () => /** @type {LocalizedString} */ (`Volver a las aulas`), () => /** @type {LocalizedString} */ (`教室一覧へ戻る`)));
+export { live_back_classrooms as "live_back_classrooms" };
+
+/** @typedef {{}} Live_Col_FlagsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Flags" |
+**/
+const live_col_flags = /** @type {__ParaglideOptionalMessage<Live_Col_FlagsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_col_flags", () => /** @type {LocalizedString} */ (`標記`), () => /** @type {LocalizedString} */ (`Flags`), () => /** @type {LocalizedString} */ (`Marcas`), () => /** @type {LocalizedString} */ (`フラグ`)));
+export { live_col_flags as "live_col_flags" };
+
+/** @typedef {{}} Live_Col_LastInputs */
+
+/**
+* | output |
+* | --- |
+* | "Last message" |
+**/
+const live_col_last = /** @type {__ParaglideOptionalMessage<Live_Col_LastInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_col_last", () => /** @type {LocalizedString} */ (`最後一句`), () => /** @type {LocalizedString} */ (`Last message`), () => /** @type {LocalizedString} */ (`Último mensaje`), () => /** @type {LocalizedString} */ (`最後の発言`)));
+export { live_col_last as "live_col_last" };
+
+/** @typedef {{}} Live_Col_NameInputs */
+
+/**
+* | output |
+* | --- |
+* | "Student" |
+**/
+const live_col_name = /** @type {__ParaglideOptionalMessage<Live_Col_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_col_name", () => /** @type {LocalizedString} */ (`學生`), () => /** @type {LocalizedString} */ (`Student`), () => /** @type {LocalizedString} */ (`Estudiante`), () => /** @type {LocalizedString} */ (`学生`)));
+export { live_col_name as "live_col_name" };
+
+/** @typedef {{}} Live_Col_RoundsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Rounds" |
+**/
+const live_col_rounds = /** @type {__ParaglideOptionalMessage<Live_Col_RoundsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_col_rounds", () => /** @type {LocalizedString} */ (`輪數`), () => /** @type {LocalizedString} */ (`Rounds`), () => /** @type {LocalizedString} */ (`Rondas`), () => /** @type {LocalizedString} */ (`ラウンド数`)));
+export { live_col_rounds as "live_col_rounds" };
+
+/** @typedef {{}} Live_Col_StatusInputs */
+
+/**
+* | output |
+* | --- |
+* | "Status" |
+**/
+const live_col_status = /** @type {__ParaglideOptionalMessage<Live_Col_StatusInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_col_status", () => /** @type {LocalizedString} */ (`狀態`), () => /** @type {LocalizedString} */ (`Status`), () => /** @type {LocalizedString} */ (`Estado`), () => /** @type {LocalizedString} */ (`状態`)));
+export { live_col_status as "live_col_status" };
+
+/** @typedef {{}} Live_Col_ToneInputs */
+
+/**
+* | output |
+* | --- |
+* | "Tone" |
+**/
+const live_col_tone = /** @type {__ParaglideOptionalMessage<Live_Col_ToneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_col_tone", () => /** @type {LocalizedString} */ (`語氣`), () => /** @type {LocalizedString} */ (`Tone`), () => /** @type {LocalizedString} */ (`Tono`), () => /** @type {LocalizedString} */ (`口調`)));
+export { live_col_tone as "live_col_tone" };
+
 /** @typedef {{}} Live_EmptyInputs */
 
 /**
@@ -337,193 +527,3 @@ export { live_live_badge as "live_live_badge" };
 **/
 const live_load_failed = /** @type {__ParaglideOptionalMessage<Live_Load_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_load_failed", () => /** @type {LocalizedString} */ (`目前無法載入學生名單。`), () => /** @type {LocalizedString} */ (`The student roster is unavailable right now.`), () => /** @type {LocalizedString} */ (`La lista de estudiantes no está disponible en este momento.`), () => /** @type {LocalizedString} */ (`現在、学生名簿を取得できません。`)));
 export { live_load_failed as "live_load_failed" };
-
-/** @typedef {{}} Live_LoadingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Loading the student roster…" |
-**/
-const live_loading = /** @type {__ParaglideOptionalMessage<Live_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_loading", () => /** @type {LocalizedString} */ (`正在載入學生名單…`), () => /** @type {LocalizedString} */ (`Loading the student roster…`), () => /** @type {LocalizedString} */ (`Cargando la lista de estudiantes…`), () => /** @type {LocalizedString} */ (`学生名簿を読み込み中…`)));
-export { live_loading as "live_loading" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Live_New_FlagsInputs */
-
-/**
-* | output |
-* | --- |
-* | "New flags: {n}" |
-**/
-const live_new_flags = /** @type {__ParaglideMessage<Live_New_FlagsInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_new_flags", i => /** @type {LocalizedString} */ (`新標記：${i?.n}`), i => /** @type {LocalizedString} */ (`New flags: ${i?.n}`), i => /** @type {LocalizedString} */ (`Alertas nuevas: ${i?.n}`), i => /** @type {LocalizedString} */ (`新しいフラグ：${i?.n}`)));
-export { live_new_flags as "live_new_flags" };
-
-/** @typedef {{}} Live_NextInputs */
-
-/**
-* | output |
-* | --- |
-* | "Next page" |
-**/
-const live_next = /** @type {__ParaglideOptionalMessage<Live_NextInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_next", () => /** @type {LocalizedString} */ (`下一頁`), () => /** @type {LocalizedString} */ (`Next page`), () => /** @type {LocalizedString} */ (`Página siguiente`), () => /** @type {LocalizedString} */ (`次のページ`)));
-export { live_next as "live_next" };
-
-/** @typedef {{}} Live_No_MatchesInputs */
-
-/**
-* | output |
-* | --- |
-* | "No students match these filters." |
-**/
-const live_no_matches = /** @type {__ParaglideOptionalMessage<Live_No_MatchesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_no_matches", () => /** @type {LocalizedString} */ (`沒有符合條件的學生。`), () => /** @type {LocalizedString} */ (`No students match these filters.`), () => /** @type {LocalizedString} */ (`Ningún estudiante coincide con estos filtros.`), () => /** @type {LocalizedString} */ (`条件に一致する学生はいません。`)));
-export { live_no_matches as "live_no_matches" };
-
-/** @typedef {{}} Live_NoteInputs */
-
-/**
-* | output |
-* | --- |
-* | "Updates every 5 seconds; students who need attention come first. The full engagement and violation summary is in the report after the activity ends." |
-**/
-const live_note = /** @type {__ParaglideOptionalMessage<Live_NoteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_note", () => /** @type {LocalizedString} */ (`每 5 秒更新一次；最需要注意的學生排在最上面。完整的投入度與違規整理在活動結束後的報告裡。`), () => /** @type {LocalizedString} */ (`Updates every 5 seconds; students who need attention come first. The full engagement and violation summary is in the report after the activity ends.`), () => /** @type {LocalizedString} */ (`Se actualiza cada 5 segundos; primero quienes requieren atención. El resumen completo está en el informe al terminar la actividad.`), () => /** @type {LocalizedString} */ (`5秒ごとに更新され、注目すべき学生が先頭に表示されます。関与度と違反の完全なまとめは、アクティビティ終了後のレポートにあります。`)));
-export { live_note as "live_note" };
-
-/** @typedef {{ time: NonNullable<unknown> }} Live_OfflineInputs */
-
-/**
-* | output |
-* | --- |
-* | "You’re offline. The roster will update when you reconnect. Showing the roster from {time}." |
-**/
-const live_offline = /** @type {__ParaglideMessage<Live_OfflineInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_offline", i => /** @type {LocalizedString} */ (`目前離線，恢復連線後會自動更新。顯示 ${i?.time} 的名單。`), i => /** @type {LocalizedString} */ (`You’re offline. The roster will update when you reconnect. Showing the roster from ${i?.time}.`), i => /** @type {LocalizedString} */ (`Sin conexión. La lista se actualizará al reconectar. Se muestra la lista de las ${i?.time}.`), i => /** @type {LocalizedString} */ (`オフラインです。再接続時に更新されます。${i?.time} 時点の名簿を表示しています。`)));
-export { live_offline as "live_offline" };
-
-/** @typedef {{ page: NonNullable<unknown>, total: NonNullable<unknown> }} Live_PageInputs */
-
-/**
-* | output |
-* | --- |
-* | "Page {page} of {total}" |
-**/
-const live_page = /** @type {__ParaglideMessage<Live_PageInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_page", i => /** @type {LocalizedString} */ (`第 ${i?.page} 頁，共 ${i?.total} 頁`), i => /** @type {LocalizedString} */ (`Page ${i?.page} of ${i?.total}`), i => /** @type {LocalizedString} */ (`Página ${i?.page} de ${i?.total}`), i => /** @type {LocalizedString} */ (`${i?.total} ページ中 ${i?.page} ページ`)));
-export { live_page as "live_page" };
-
-/** @typedef {{}} Live_PaginationInputs */
-
-/**
-* | output |
-* | --- |
-* | "Roster pages" |
-**/
-const live_pagination = /** @type {__ParaglideOptionalMessage<Live_PaginationInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_pagination", () => /** @type {LocalizedString} */ (`學生名單分頁`), () => /** @type {LocalizedString} */ (`Roster pages`), () => /** @type {LocalizedString} */ (`Páginas de estudiantes`), () => /** @type {LocalizedString} */ (`名簿のページ`)));
-export { live_pagination as "live_pagination" };
-
-/** @typedef {{}} Live_PreviousInputs */
-
-/**
-* | output |
-* | --- |
-* | "Previous page" |
-**/
-const live_previous = /** @type {__ParaglideOptionalMessage<Live_PreviousInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_previous", () => /** @type {LocalizedString} */ (`上一頁`), () => /** @type {LocalizedString} */ (`Previous page`), () => /** @type {LocalizedString} */ (`Página anterior`), () => /** @type {LocalizedString} */ (`前のページ`)));
-export { live_previous as "live_previous" };
-
-/** @typedef {{}} Live_RetryInputs */
-
-/**
-* | output |
-* | --- |
-* | "Retry" |
-**/
-const live_retry = /** @type {__ParaglideOptionalMessage<Live_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_retry", () => /** @type {LocalizedString} */ (`重新載入`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再読み込み`)));
-export { live_retry as "live_retry" };
-
-/** @typedef {{}} Live_Roster_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Live student roster" |
-**/
-const live_roster_title = /** @type {__ParaglideOptionalMessage<Live_Roster_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_roster_title", () => /** @type {LocalizedString} */ (`學生即時名單`), () => /** @type {LocalizedString} */ (`Live student roster`), () => /** @type {LocalizedString} */ (`Lista de estudiantes en vivo`), () => /** @type {LocalizedString} */ (`ライブ学生名簿`)));
-export { live_roster_title as "live_roster_title" };
-
-/** @typedef {{}} Live_SearchInputs */
-
-/**
-* | output |
-* | --- |
-* | "Search students" |
-**/
-const live_search = /** @type {__ParaglideOptionalMessage<Live_SearchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_search", () => /** @type {LocalizedString} */ (`搜尋學生`), () => /** @type {LocalizedString} */ (`Search students`), () => /** @type {LocalizedString} */ (`Buscar estudiantes`), () => /** @type {LocalizedString} */ (`学生を検索`)));
-export { live_search as "live_search" };
-
-/** @typedef {{}} Live_Session_ExpiredInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your session has expired. Sign in again to view the student roster." |
-**/
-const live_session_expired = /** @type {__ParaglideOptionalMessage<Live_Session_ExpiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_session_expired", () => /** @type {LocalizedString} */ (`登入階段已失效，請重新登入後再查看學生名單。`), () => /** @type {LocalizedString} */ (`Your session has expired. Sign in again to view the student roster.`), () => /** @type {LocalizedString} */ (`Tu sesión ha expirado. Inicia sesión de nuevo para ver la lista de estudiantes.`), () => /** @type {LocalizedString} */ (`セッションの有効期限が切れました。もう一度サインインして学生名簿をご覧ください。`)));
-export { live_session_expired as "live_session_expired" };
-
-/** @typedef {{}} Live_Slot_No_UtteranceInputs */
-
-/**
-* | output |
-* | --- |
-* | "No turns yet" |
-**/
-const live_slot_no_utterance = /** @type {__ParaglideOptionalMessage<Live_Slot_No_UtteranceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_slot_no_utterance", () => /** @type {LocalizedString} */ (`尚未發言`), () => /** @type {LocalizedString} */ (`No turns yet`), () => /** @type {LocalizedString} */ (`Sin turnos todavía`), () => /** @type {LocalizedString} */ (`発言なし`)));
-export { live_slot_no_utterance as "live_slot_no_utterance" };
-
-/** @typedef {{}} Live_Slot_OpenInputs */
-
-/**
-* | output |
-* | --- |
-* | "Open dialogue" |
-**/
-const live_slot_open = /** @type {__ParaglideOptionalMessage<Live_Slot_OpenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_slot_open", () => /** @type {LocalizedString} */ (`開啟對話`), () => /** @type {LocalizedString} */ (`Open dialogue`), () => /** @type {LocalizedString} */ (`Abrir diálogo`), () => /** @type {LocalizedString} */ (`対話を開く`)));
-export { live_slot_open as "live_slot_open" };
-
-/** @typedef {{ name: NonNullable<unknown> }} Live_Slot_Open_NamedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Open the dialogue for {name}" |
-**/
-const live_slot_open_named = /** @type {__ParaglideMessage<Live_Slot_Open_NamedInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_slot_open_named", i => /** @type {LocalizedString} */ (`開啟「${i?.name}」的對話`), i => /** @type {LocalizedString} */ (`Open the dialogue for ${i?.name}`), i => /** @type {LocalizedString} */ (`Abrir el diálogo de ${i?.name}`), i => /** @type {LocalizedString} */ (`${i?.name} の対話を開く`)));
-export { live_slot_open_named as "live_slot_open_named" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Live_Slot_RoundsInputs */
-
-/**
-* | output |
-* | --- |
-* | "{n} rounds" |
-**/
-const live_slot_rounds = /** @type {__ParaglideMessage<Live_Slot_RoundsInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_slot_rounds", i => /** @type {LocalizedString} */ (`${i?.n} 輪`), i => /** @type {LocalizedString} */ (`${i?.n} rounds`), i => /** @type {LocalizedString} */ (`${i?.n} rondas`), i => /** @type {LocalizedString} */ (`${i?.n} ラウンド`)));
-export { live_slot_rounds as "live_slot_rounds" };
-
-/** @typedef {{ max: NonNullable<unknown> }} Live_Slots_CapInputs */
-
-/**
-* | output |
-* | --- |
-* | "Limit of {max} reached" |
-**/
-const live_slots_cap = /** @type {__ParaglideMessage<Live_Slots_CapInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_slots_cap", i => /** @type {LocalizedString} */ (`已達上限 ${i?.max} 條`), i => /** @type {LocalizedString} */ (`Limit of ${i?.max} reached`), i => /** @type {LocalizedString} */ (`Se alcanzó el máximo de ${i?.max}`), i => /** @type {LocalizedString} */ (`上限 ${i?.max} 件に達しました`)));
-export { live_slots_cap as "live_slots_cap" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Live_Slots_CostInputs */
-
-/**
-* | output |
-* | --- |
-* | "After adding: {n} student analyses in the report" |
-**/
-const live_slots_cost = /** @type {__ParaglideMessage<Live_Slots_CostInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_slots_cost", i => /** @type {LocalizedString} */ (`新增後報告共 ${i?.n} 份學生分析`), i => /** @type {LocalizedString} */ (`After adding: ${i?.n} student analyses in the report`), i => /** @type {LocalizedString} */ (`Tras añadir: ${i?.n} análisis de estudiantes en el informe`), i => /** @type {LocalizedString} */ (`追加後：レポートに ${i?.n} 件の学生分析`)));
-export { live_slots_cost as "live_slots_cost" };

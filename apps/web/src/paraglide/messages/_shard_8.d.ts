@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Delete account" |
+*
+*/
+export const delete_submit: __ParaglideOptionalMessage<Delete_SubmitInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete account" |
+*
+*/
+export const delete_title: __ParaglideOptionalMessage<Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "The admin account opens /admin to manage accounts and system notices." |
+*
+*/
+export const dev_admin_hint: __ParaglideOptionalMessage<Dev_Admin_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Classrooms" |
+*
+*/
+export const dev_classrooms: __ParaglideOptionalMessage<Dev_ClassroomsInputs>;
+/**
+* | output |
+* | --- |
+* | "Dev fixtures" |
+*
+*/
+export const dev_eyebrow: __ParaglideOptionalMessage<Dev_EyebrowInputs>;
+/**
+* | output |
+* | --- |
+* | "Open any fixture identity with one click, no password needed. Switching replaces the current session; use a private window to act as several roles at once." |
+*
+*/
+export const dev_intro: __ParaglideOptionalMessage<Dev_IntroInputs>;
+/**
+* | output |
+* | --- |
+* | "Invite link" |
+*
+*/
+export const dev_join_link: __ParaglideOptionalMessage<Dev_Join_LinkInputs>;
+/**
+* | output |
+* | --- |
+* | "Not a member of any classroom" |
+*
+*/
+export const dev_no_classrooms: __ParaglideOptionalMessage<Dev_No_ClassroomsInputs>;
+/**
+* | output |
+* | --- |
+* | "The local database has no fixtures yet. Run in another terminal:" |
+*
+*/
+export const dev_not_seeded: __ParaglideOptionalMessage<Dev_Not_SeededInputs>;
+/**
+* | output |
+* | --- |
+* | "Fixture password (also works in the normal login form): {password}" |
+*
+*/
+export const dev_password: __ParaglideMessage<Dev_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "Admin" |
+*
+*/
+export const dev_role_admin: __ParaglideOptionalMessage<Dev_Role_AdminInputs>;
+/**
+* | output |
+* | --- |
+* | "Student" |
+*
+*/
+export const dev_role_student: __ParaglideOptionalMessage<Dev_Role_StudentInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher" |
+*
+*/
+export const dev_role_teacher: __ParaglideOptionalMessage<Dev_Role_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "Open as this identity" |
+*
+*/
+export const dev_switch: __ParaglideOptionalMessage<Dev_SwitchInputs>;
+/**
+* | output |
+* | --- |
+* | "Switching…" |
+*
+*/
+export const dev_switching: __ParaglideOptionalMessage<Dev_SwitchingInputs>;
+/**
+* | output |
+* | --- |
+* | "Dev console" |
+*
+*/
+export const dev_title: __ParaglideOptionalMessage<Dev_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "This page is only served when ENVIRONMENT=dev." |
+*
+*/
+export const dev_unavailable: __ParaglideOptionalMessage<Dev_UnavailableInputs>;
+/**
+* | output |
+* | --- |
+* | "End discussion" |
+*
+*/
+export const dlg_conclude: __ParaglideOptionalMessage<Dlg_ConcludeInputs>;
+/**
+* | output |
+* | --- |
+* | "The discussion has reached a natural close. You can end it now." |
+*
+*/
+export const dlg_conclude_hint: __ParaglideOptionalMessage<Dlg_Conclude_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "The discussion has ended; the dialogue is closed." |
 *
 */
@@ -202,140 +335,26 @@ export const dlg_tts_failed: __ParaglideOptionalMessage<Dlg_Tts_FailedInputs>;
 *
 */
 export const dlg_tts_skipped: __ParaglideOptionalMessage<Dlg_Tts_SkippedInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice mode" |
-*
-*/
-export const dlg_voice_mode: __ParaglideOptionalMessage<Dlg_Voice_ModeInputs>;
-/**
-* | output |
-* | --- |
-* | "Teacher tools" |
-*
-*/
-export const eyebrow_teacher: __ParaglideOptionalMessage<Eyebrow_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter the email you signed up with and we will send you a link to reset your password." |
-*
-*/
-export const forgot_hint: __ParaglideOptionalMessage<Forgot_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "If an account uses this email, we have sent a reset link. It expires in {minutes} minutes." |
-*
-*/
-export const forgot_sent: __ParaglideMessage<Forgot_SentInputs>;
-/**
-* | output |
-* | --- |
-* | "Send reset link" |
-*
-*/
-export const forgot_submit: __ParaglideOptionalMessage<Forgot_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Forgot your password?" |
-*
-*/
-export const forgot_title: __ParaglideOptionalMessage<Forgot_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Good afternoon" |
-*
-*/
-export const greet_afternoon: __ParaglideOptionalMessage<Greet_AfternoonInputs>;
-/**
-* | output |
-* | --- |
-* | "Good evening" |
-*
-*/
-export const greet_evening: __ParaglideOptionalMessage<Greet_EveningInputs>;
-/**
-* | output |
-* | --- |
-* | "Good morning" |
-*
-*/
-export const greet_morning: __ParaglideOptionalMessage<Greet_MorningInputs>;
-/**
-* | output |
-* | --- |
-* | "It's late" |
-*
-*/
-export const greet_night: __ParaglideOptionalMessage<Greet_NightInputs>;
-/**
-* | output |
-* | --- |
-* | "Good afternoon" |
-*
-*/
-export const greet_noon: __ParaglideOptionalMessage<Greet_NoonInputs>;
-/**
-* | output |
-* | --- |
-* | "Guest" |
-*
-*/
-export const guest_badge: __ParaglideOptionalMessage<Guest_BadgeInputs>;
-/**
-* | output |
-* | --- |
-* | "That activity has ended, so your guest pass has expired. Enter a new invite code to join again, or create an account." |
-*
-*/
-export const guest_expired_notice: __ParaglideOptionalMessage<Guest_Expired_NoticeInputs>;
-/**
-* | output |
-* | --- |
-* | "Leave activity" |
-*
-*/
-export const guest_leave_activity: __ParaglideOptionalMessage<Guest_Leave_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "Want to try first?" |
-*
-*/
-export const guest_login_alt: __ParaglideOptionalMessage<Guest_Login_AltInputs>;
-/**
-* | output |
-* | --- |
-* | "Guest trial" |
-*
-*/
-export const guest_mode_badge: __ParaglideOptionalMessage<Guest_Mode_BadgeInputs>;
-/**
-* | output |
-* | --- |
-* | "Guest mode" |
-*
-*/
-export const guest_mode_classroom_badge: __ParaglideOptionalMessage<Guest_Mode_Classroom_BadgeInputs>;
-/**
-* | output |
-* | --- |
-* | "Participating as a guest — no account required." |
-*
-*/
-export const guest_mode_classroom_hint: __ParaglideOptionalMessage<Guest_Mode_Classroom_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "You are in guest trial mode — chat freely without signing up. Sign in to save history and preferences." |
-*
-*/
-export const guest_trial_banner: __ParaglideOptionalMessage<Guest_Trial_BannerInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Delete_SubmitInputs = {};
+export type Delete_TitleInputs = {};
+export type Dev_Admin_HintInputs = {};
+export type Dev_ClassroomsInputs = {};
+export type Dev_EyebrowInputs = {};
+export type Dev_IntroInputs = {};
+export type Dev_Join_LinkInputs = {};
+export type Dev_No_ClassroomsInputs = {};
+export type Dev_Not_SeededInputs = {};
+export type Dev_PasswordInputs = { password: NonNullable<unknown> };
+export type Dev_Role_AdminInputs = {};
+export type Dev_Role_StudentInputs = {};
+export type Dev_Role_TeacherInputs = {};
+export type Dev_SwitchInputs = {};
+export type Dev_SwitchingInputs = {};
+export type Dev_TitleInputs = {};
+export type Dev_UnavailableInputs = {};
+export type Dlg_ConcludeInputs = {};
+export type Dlg_Conclude_HintInputs = {};
 export type Dlg_ConcludedInputs = {};
 export type Dlg_ConnectingInputs = {};
 export type Dlg_Diagram_AltInputs = {};
@@ -365,22 +384,3 @@ export type Dlg_Topic_EyebrowInputs = {};
 export type Dlg_TranscribingInputs = {};
 export type Dlg_Tts_FailedInputs = {};
 export type Dlg_Tts_SkippedInputs = {};
-export type Dlg_Voice_ModeInputs = {};
-export type Eyebrow_TeacherInputs = {};
-export type Forgot_HintInputs = {};
-export type Forgot_SentInputs = { minutes: NonNullable<unknown> };
-export type Forgot_SubmitInputs = {};
-export type Forgot_TitleInputs = {};
-export type Greet_AfternoonInputs = {};
-export type Greet_EveningInputs = {};
-export type Greet_MorningInputs = {};
-export type Greet_NightInputs = {};
-export type Greet_NoonInputs = {};
-export type Guest_BadgeInputs = {};
-export type Guest_Expired_NoticeInputs = {};
-export type Guest_Leave_ActivityInputs = {};
-export type Guest_Login_AltInputs = {};
-export type Guest_Mode_BadgeInputs = {};
-export type Guest_Mode_Classroom_BadgeInputs = {};
-export type Guest_Mode_Classroom_HintInputs = {};
-export type Guest_Trial_BannerInputs = {};

@@ -29,6 +29,9 @@ import {
   registerStudent,
   rows,
   scopedEnv,
+  settleBackgroundWork,
+  settledTopicDrafts,
+  settledTopicTask,
   speak,
   str,
   verifyUserEmail,
@@ -403,7 +406,8 @@ describe("R6 REST layer (real Worker entry)", () => {
       headers: { "Content-Type": "application/json", Cookie: studentCookie },
       body: JSON.stringify({ direction: "測試" }),
     });
-    expect(genAsStudent.status).toBe(200);
+    expect(genAsStudent.status).toBe(202);
+    await settleBackgroundWork();
 
     const student = (await registerStudent(code, "R6生D")).cookie;
     const finish = await call(`/api/activities/${activityId}/finish`, {
@@ -995,15 +999,13 @@ describe("R6 REST layer (real Worker entry)", () => {
     expect(str(await lookup.json(), "markdown")).toContain("功利主義");
   });
 
-  test("topics/generate mock → canned topics marked with X-Socrates-Fallback", async () => {
+  test("topics/generate mock → async task yields canned topics", async () => {
     const generated = await call("/api/topics/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json", Cookie: teacher, "CF-Connecting-IP": "198.51.100.42" },
       body: JSON.stringify({ direction: "契約" }),
     });
-    expect(generated.status).toBe(200);
-    expect(generated.headers.get("X-Socrates-Fallback")).toBe("mock");
-    const topics = z.array(TopicDraftSchema).parse(await generated.json());
+    const topics = await settledTopicDrafts(teacher, generated);
     expect(topics.length).toBeGreaterThan(0);
     for (const topic of topics) expect(topic.axes).toEqual([]);
   });
@@ -1036,11 +1038,11 @@ describe("R6 REST layer (real Worker entry)", () => {
       },
       body: JSON.stringify({ direction: "契約" }),
     });
-    expect(generated.status).toBe(502);
+    const failed = await settledTopicTask(teacher, generated);
+    expect(failed.status).toBe("failed");
+    expect(failed.error?.code).toBe("llm_unavailable");
     expect(generated.headers.get("X-Socrates-Fallback")).toBeNull();
-    const generatedBody = await generated.json();
-    expect(Array.isArray(generatedBody)).toBe(false);
-    expect(str(generatedBody, "code")).toBe("llm_unavailable");
+    expect(failed.drafts).toBeNull();
   });
 });
 

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, expect, test, vi } from "vitest";
+import { backgroundTasksScopeOptions, classroomsScopeOptions } from "@/api/queries";
 import { routeTree } from "@/routeTree.gen";
 import { fetchMockOf } from "./helpers";
 
@@ -98,7 +99,7 @@ async function mountLive(
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return router;
+  return { router, queryClient: client };
 }
 
 afterEach(() => {
@@ -112,7 +113,7 @@ test("#929: the live panel finish action is danger styled and confirms before en
   const finishGate = new Promise<void>((resolve) => {
     releaseFinish = resolve;
   });
-  const router = await mountLive(activeActivity, activeBoard, async (url, init) => {
+  const { router, queryClient } = await mountLive(activeActivity, activeBoard, async (url, init) => {
     if (url.pathname === "/api/activities/activity-1/finish" && init.method === "POST") {
       finishCalls += 1;
       await finishGate;
@@ -120,6 +121,7 @@ test("#929: the live panel finish action is danger styled and confirms before en
     }
     return undefined;
   });
+  const invalidate = vi.spyOn(queryClient, "invalidateQueries");
   const finishButton = await screen.findByRole("button", { name: "Finish & view report" });
   expect(finishButton.className).toContain("bg-flag");
 
@@ -137,10 +139,14 @@ test("#929: the live panel finish action is danger styled and confirms before en
   expect(screen.getByRole("button", { name: "Finish & view report" }).hasAttribute("disabled")).toBe(true);
   releaseFinish?.();
   await waitFor(() => expect(router.state.location.pathname).toBe("/report/activity-1"));
+  await waitFor(() => {
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: classroomsScopeOptions.queryKey });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: backgroundTasksScopeOptions.queryKey });
+  });
 });
 
 test("#929: a failed live panel finish surfaces a localized alert", async () => {
-  const router = await mountLive(activeActivity, activeBoard, (url, init) => {
+  const { router } = await mountLive(activeActivity, activeBoard, (url, init) => {
     if (url.pathname === "/api/activities/activity-1/finish" && init.method === "POST") {
       return Response.json({ code: "internal_error", message: "finish failed" }, { status: 500 });
     }

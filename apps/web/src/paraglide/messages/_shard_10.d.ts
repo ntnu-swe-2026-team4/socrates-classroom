@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Database size is temporarily unreadable." |
+*
+*/
+export const health_storage_unknown: __ParaglideOptionalMessage<Health_Storage_UnknownInputs>;
+/**
+* | output |
+* | --- |
+* | "{used} of {limit} used ({percent})" |
+*
+*/
+export const health_storage_usage: __ParaglideMessage<Health_Storage_UsageInputs>;
+/**
+* | output |
+* | --- |
+* | "Storage is filling up; start planning data cleanup or sharding." |
+*
+*/
+export const health_storage_warning: __ParaglideOptionalMessage<Health_Storage_WarningInputs>;
+/**
+* | output |
+* | --- |
+* | "Join with a code" |
+*
+*/
+export const hero_chip_join: __ParaglideOptionalMessage<Hero_Chip_JoinInputs>;
+/**
+* | output |
+* | --- |
+* | "All →" |
+*
+*/
+export const home_all: __ParaglideOptionalMessage<Home_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "Classroom activity" |
+*
+*/
+export const home_classroom_feed: __ParaglideOptionalMessage<Home_Classroom_FeedInputs>;
+/**
+* | output |
+* | --- |
+* | "Continue →" |
+*
+*/
+export const home_continue: __ParaglideOptionalMessage<Home_ContinueInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter the classroom" |
+*
+*/
+export const home_enter_classroom: __ParaglideOptionalMessage<Home_Enter_ClassroomInputs>;
+/**
+* | output |
+* | --- |
+* | "Welcome back" |
+*
+*/
+export const home_eyebrow: __ParaglideOptionalMessage<Home_EyebrowInputs>;
+/**
+* | output |
+* | --- |
+* | "Go to Ask" |
+*
+*/
+export const home_go_chat: __ParaglideOptionalMessage<Home_Go_ChatInputs>;
+/**
+* | output |
+* | --- |
+* | "Go to classrooms" |
+*
+*/
+export const home_go_classrooms: __ParaglideOptionalMessage<Home_Go_ClassroomsInputs>;
+/**
+* | output |
+* | --- |
+* | "{greeting}, {name}" |
+*
+*/
+export const home_greeting: __ParaglideMessage<Home_GreetingInputs>;
+/**
+* | output |
+* | --- |
+* | "Manage classrooms" |
+*
+*/
+export const home_manage_classrooms: __ParaglideOptionalMessage<Home_Manage_ClassroomsInputs>;
+/**
+* | output |
+* | --- |
+* | "Open a new classroom" |
+*
+*/
+export const home_open_classroom: __ParaglideOptionalMessage<Home_Open_ClassroomInputs>;
+/**
+* | output |
+* | --- |
+* | "Type a question you want to think through…" |
+*
+*/
+export const home_placeholder: __ParaglideOptionalMessage<Home_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "What would you like to question today?" |
+*
+*/
+export const home_question: __ParaglideOptionalMessage<Home_QuestionInputs>;
+/**
+* | output |
+* | --- |
+* | "The unexamined life is not worth living." |
+*
+*/
+export const home_quote: __ParaglideOptionalMessage<Home_QuoteInputs>;
+/**
+* | output |
+* | --- |
+* | "Recent chats" |
+*
+*/
+export const home_recent_chats: __ParaglideOptionalMessage<Home_Recent_ChatsInputs>;
+/**
+* | output |
+* | --- |
+* | "Pick up where you left off" |
+*
+*/
+export const home_resume: __ParaglideOptionalMessage<Home_ResumeInputs>;
+/**
+* | output |
+* | --- |
 * | "Start" |
 *
 */
@@ -202,140 +335,26 @@ export const identity_notice_linked: __ParaglideMessage<Identity_Notice_LinkedIn
 *
 */
 export const identity_notice_reauth: __ParaglideOptionalMessage<Identity_Notice_ReauthInputs>;
-/**
-* | output |
-* | --- |
-* | "Confirm password" |
-*
-*/
-export const identity_password_confirm: __ParaglideOptionalMessage<Identity_Password_ConfirmInputs>;
-/**
-* | output |
-* | --- |
-* | "Password" |
-*
-*/
-export const identity_password_label: __ParaglideOptionalMessage<Identity_Password_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "The two passwords do not match." |
-*
-*/
-export const identity_password_mismatch: __ParaglideOptionalMessage<Identity_Password_MismatchInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel change" |
-*
-*/
-export const identity_pending_cancel: __ParaglideOptionalMessage<Identity_Pending_CancelInputs>;
-/**
-* | output |
-* | --- |
-* | "The new address {email} is not verified yet; the current address keeps working until then." |
-*
-*/
-export const identity_pending_hint: __ParaglideMessage<Identity_Pending_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Email change pending" |
-*
-*/
-export const identity_pending_title: __ParaglideOptionalMessage<Identity_Pending_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Before changing a sign-in method, confirm it is you with your current password or a linked SSO provider (valid for 10 minutes)." |
-*
-*/
-export const identity_reauth_desc: __ParaglideOptionalMessage<Identity_Reauth_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Confirm your identity first" |
-*
-*/
-export const identity_reauth_first: __ParaglideOptionalMessage<Identity_Reauth_FirstInputs>;
-/**
-* | output |
-* | --- |
-* | "Current password" |
-*
-*/
-export const identity_reauth_password: __ParaglideOptionalMessage<Identity_Reauth_PasswordInputs>;
-/**
-* | output |
-* | --- |
-* | "Confirm with {name}" |
-*
-*/
-export const identity_reauth_sso: __ParaglideMessage<Identity_Reauth_SsoInputs>;
-/**
-* | output |
-* | --- |
-* | "Confirm" |
-*
-*/
-export const identity_reauth_submit: __ParaglideOptionalMessage<Identity_Reauth_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Confirm your identity" |
-*
-*/
-export const identity_reauth_title: __ParaglideOptionalMessage<Identity_Reauth_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Confirmed; you can change sign-in methods until {time}." |
-*
-*/
-export const identity_reauth_until: __ParaglideMessage<Identity_Reauth_UntilInputs>;
-/**
-* | output |
-* | --- |
-* | "Sign-in methods" |
-*
-*/
-export const identity_title: __ParaglideOptionalMessage<Identity_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove" |
-*
-*/
-export const identity_unbind: __ParaglideOptionalMessage<Identity_UnbindInputs>;
-/**
-* | output |
-* | --- |
-* | "You will no longer be able to sign in this way. If it is your last sign-in method, the request is refused." |
-*
-*/
-export const identity_unbind_confirm_message: __ParaglideOptionalMessage<Identity_Unbind_Confirm_MessageInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove {name}?" |
-*
-*/
-export const identity_unbind_confirm_title: __ParaglideMessage<Identity_Unbind_Confirm_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Not verified" |
-*
-*/
-export const identity_unverified: __ParaglideOptionalMessage<Identity_UnverifiedInputs>;
-/**
-* | output |
-* | --- |
-* | "Verified" |
-*
-*/
-export const identity_verified: __ParaglideOptionalMessage<Identity_VerifiedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Health_Storage_UnknownInputs = {};
+export type Health_Storage_UsageInputs = { used: NonNullable<unknown>, limit: NonNullable<unknown>, percent: NonNullable<unknown> };
+export type Health_Storage_WarningInputs = {};
+export type Hero_Chip_JoinInputs = {};
+export type Home_AllInputs = {};
+export type Home_Classroom_FeedInputs = {};
+export type Home_ContinueInputs = {};
+export type Home_Enter_ClassroomInputs = {};
+export type Home_EyebrowInputs = {};
+export type Home_Go_ChatInputs = {};
+export type Home_Go_ClassroomsInputs = {};
+export type Home_GreetingInputs = { greeting: NonNullable<unknown>, name: NonNullable<unknown> };
+export type Home_Manage_ClassroomsInputs = {};
+export type Home_Open_ClassroomInputs = {};
+export type Home_PlaceholderInputs = {};
+export type Home_QuestionInputs = {};
+export type Home_QuoteInputs = {};
+export type Home_Recent_ChatsInputs = {};
+export type Home_ResumeInputs = {};
 export type Home_StartInputs = {};
 export type Home_Stat_ChatsInputs = {};
 export type Home_Stat_ClassroomsInputs = {};
@@ -365,22 +384,3 @@ export type Identity_LoadingInputs = {};
 export type Identity_Not_LinkedInputs = {};
 export type Identity_Notice_LinkedInputs = { name: NonNullable<unknown> };
 export type Identity_Notice_ReauthInputs = {};
-export type Identity_Password_ConfirmInputs = {};
-export type Identity_Password_LabelInputs = {};
-export type Identity_Password_MismatchInputs = {};
-export type Identity_Pending_CancelInputs = {};
-export type Identity_Pending_HintInputs = { email: NonNullable<unknown> };
-export type Identity_Pending_TitleInputs = {};
-export type Identity_Reauth_DescInputs = {};
-export type Identity_Reauth_FirstInputs = {};
-export type Identity_Reauth_PasswordInputs = {};
-export type Identity_Reauth_SsoInputs = { name: NonNullable<unknown> };
-export type Identity_Reauth_SubmitInputs = {};
-export type Identity_Reauth_TitleInputs = {};
-export type Identity_Reauth_UntilInputs = { time: NonNullable<unknown> };
-export type Identity_TitleInputs = {};
-export type Identity_UnbindInputs = {};
-export type Identity_Unbind_Confirm_MessageInputs = {};
-export type Identity_Unbind_Confirm_TitleInputs = { name: NonNullable<unknown> };
-export type Identity_UnverifiedInputs = {};
-export type Identity_VerifiedInputs = {};

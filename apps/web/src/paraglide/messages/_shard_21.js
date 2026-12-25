@@ -48,6 +48,196 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Keys_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "API keys (bring your own)" |
+**/
+const settings_keys_title = /** @type {__ParaglideOptionalMessage<Settings_Keys_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_title", () => /** @type {LocalizedString} */ (`API keys（自備金鑰）`), () => /** @type {LocalizedString} */ (`API keys (bring your own)`), () => /** @type {LocalizedString} */ (`Claves API (propias)`), () => /** @type {LocalizedString} */ (`API キー（自前キー）`)));
+export { settings_keys_title as "settings_keys_title" };
+
+/** @typedef {{}} Settings_Keys_Window_MonthlyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Monthly" |
+**/
+const settings_keys_window_monthly = /** @type {__ParaglideOptionalMessage<Settings_Keys_Window_MonthlyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_window_monthly", () => /** @type {LocalizedString} */ (`每月`), () => /** @type {LocalizedString} */ (`Monthly`), () => /** @type {LocalizedString} */ (`Mensual`), () => /** @type {LocalizedString} */ (`毎月`)));
+export { settings_keys_window_monthly as "settings_keys_window_monthly" };
+
+/** @typedef {{}} Settings_Keys_Window_Rolling7dInputs */
+
+/**
+* | output |
+* | --- |
+* | "Rolling 7 days" |
+**/
+const settings_keys_window_rolling7d = /** @type {__ParaglideOptionalMessage<Settings_Keys_Window_Rolling7dInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_window_rolling7d", () => /** @type {LocalizedString} */ (`7 天滾動`), () => /** @type {LocalizedString} */ (`Rolling 7 days`), () => /** @type {LocalizedString} */ (`7 días móviles`), () => /** @type {LocalizedString} */ (`7日間ローリング`)));
+export { settings_keys_window_rolling7d as "settings_keys_window_rolling7d" };
+
+/** @typedef {{}} Settings_Keys_Window_WeeklyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Weekly" |
+**/
+const settings_keys_window_weekly = /** @type {__ParaglideOptionalMessage<Settings_Keys_Window_WeeklyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_window_weekly", () => /** @type {LocalizedString} */ (`每週`), () => /** @type {LocalizedString} */ (`Weekly`), () => /** @type {LocalizedString} */ (`Semanal`), () => /** @type {LocalizedString} */ (`毎週`)));
+export { settings_keys_window_weekly as "settings_keys_window_weekly" };
+
+/** @typedef {{}} Settings_LangInputs */
+
+/**
+* | output |
+* | --- |
+* | "Language" |
+**/
+const settings_lang = /** @type {__ParaglideOptionalMessage<Settings_LangInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_lang", () => /** @type {LocalizedString} */ (`介面語言`), () => /** @type {LocalizedString} */ (`Language`), () => /** @type {LocalizedString} */ (`Idioma`), () => /** @type {LocalizedString} */ (`言語`)));
+export { settings_lang as "settings_lang" };
+
+/** @typedef {{}} Settings_ModelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Socrates 3D model" |
+**/
+const settings_model = /** @type {__ParaglideOptionalMessage<Settings_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_model", () => /** @type {LocalizedString} */ (`蘇格拉底 3D 模型`), () => /** @type {LocalizedString} */ (`Socrates 3D model`), () => /** @type {LocalizedString} */ (`Modelo 3D de Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテス 3D モデル`)));
+export { settings_model as "settings_model" };
+
+/** @typedef {{}} Settings_Model_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "When on, a small window with a 3D portrait of Socrates sits on the right edge of the dialogue: drag it up or down, tuck it away to the right, or drag the mod..." |
+**/
+const settings_model_hint = /** @type {__ParaglideOptionalMessage<Settings_Model_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_model_hint", () => /** @type {LocalizedString} */ (`開啟時，對話畫面右邊緣會有一個蘇格拉底的 3D 頭像小窗：可以上下拖曳調整位置、向右收合成一顆小鈕，也可以拖曳模型轉動。關閉後整個介面不會出現模型，語音朗讀不受影響。`), () => /** @type {LocalizedString} */ (`When on, a small window with a 3D portrait of Socrates sits on the right edge of the dialogue: drag it up or down, tuck it away to the right, or drag the model to turn it. When off, the model never appears; voice readout is unaffected.`), () => /** @type {LocalizedString} */ (`Si está activado, una ventanita con un retrato 3D de Sócrates aparece en el borde derecho del diálogo: arrástrala arriba o abajo, pliégala hacia la derecha o arrastra el modelo para girarlo. Si está desactivado, el modelo no aparece; la lectura en voz alta no cambia.`), () => /** @type {LocalizedString} */ (`オンにすると、対話画面の右端にソクラテスの 3D 肖像の小窓が表示されます。上下にドラッグして移動、右へ格納、モデルをドラッグして回転できます。オフにするとモデルは一切表示されません。音声読み上げには影響しません。`)));
+export { settings_model_hint as "settings_model_hint" };
+
+/** @typedef {{}} Settings_Model_OffInputs */
+
+/**
+* | output |
+* | --- |
+* | "Model off" |
+**/
+const settings_model_off = /** @type {__ParaglideOptionalMessage<Settings_Model_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_model_off", () => /** @type {LocalizedString} */ (`不使用模型`), () => /** @type {LocalizedString} */ (`Model off`), () => /** @type {LocalizedString} */ (`Modelo desactivado`), () => /** @type {LocalizedString} */ (`モデルオフ`)));
+export { settings_model_off as "settings_model_off" };
+
+/** @typedef {{}} Settings_Model_OnInputs */
+
+/**
+* | output |
+* | --- |
+* | "Model on" |
+**/
+const settings_model_on = /** @type {__ParaglideOptionalMessage<Settings_Model_OnInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_model_on", () => /** @type {LocalizedString} */ (`使用模型`), () => /** @type {LocalizedString} */ (`Model on`), () => /** @type {LocalizedString} */ (`Modelo activado`), () => /** @type {LocalizedString} */ (`モデルオン`)));
+export { settings_model_on as "settings_model_on" };
+
+/** @typedef {{}} Settings_Model_ToggleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Use the 3D model" |
+**/
+const settings_model_toggle = /** @type {__ParaglideOptionalMessage<Settings_Model_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_model_toggle", () => /** @type {LocalizedString} */ (`使用 3D 模型`), () => /** @type {LocalizedString} */ (`Use the 3D model`), () => /** @type {LocalizedString} */ (`Usar el modelo 3D`), () => /** @type {LocalizedString} */ (`3D モデルを使う`)));
+export { settings_model_toggle as "settings_model_toggle" };
+
+/** @typedef {{}} Settings_Nav_AccountInputs */
+
+/**
+* | output |
+* | --- |
+* | "Account" |
+**/
+const settings_nav_account = /** @type {__ParaglideOptionalMessage<Settings_Nav_AccountInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_nav_account", () => /** @type {LocalizedString} */ (`帳號與登入方式`), () => /** @type {LocalizedString} */ (`Account`), () => /** @type {LocalizedString} */ (`Cuenta`), () => /** @type {LocalizedString} */ (`アカウント`)));
+export { settings_nav_account as "settings_nav_account" };
+
+/** @typedef {{}} Settings_Nav_DialogueInputs */
+
+/**
+* | output |
+* | --- |
+* | "Dialogue" |
+**/
+const settings_nav_dialogue = /** @type {__ParaglideOptionalMessage<Settings_Nav_DialogueInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_nav_dialogue", () => /** @type {LocalizedString} */ (`對話體驗`), () => /** @type {LocalizedString} */ (`Dialogue`), () => /** @type {LocalizedString} */ (`Diálogo`), () => /** @type {LocalizedString} */ (`対話`)));
+export { settings_nav_dialogue as "settings_nav_dialogue" };
+
+/** @typedef {{}} Settings_Nav_GeneralInputs */
+
+/**
+* | output |
+* | --- |
+* | "General" |
+**/
+const settings_nav_general = /** @type {__ParaglideOptionalMessage<Settings_Nav_GeneralInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_nav_general", () => /** @type {LocalizedString} */ (`一般`), () => /** @type {LocalizedString} */ (`General`), () => /** @type {LocalizedString} */ (`General`), () => /** @type {LocalizedString} */ (`一般`)));
+export { settings_nav_general as "settings_nav_general" };
+
+/** @typedef {{}} Settings_Nav_KeysInputs */
+
+/**
+* | output |
+* | --- |
+* | "API keys" |
+**/
+const settings_nav_keys = /** @type {__ParaglideOptionalMessage<Settings_Nav_KeysInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_nav_keys", () => /** @type {LocalizedString} */ (`API keys`), () => /** @type {LocalizedString} */ (`API keys`), () => /** @type {LocalizedString} */ (`Claves API`), () => /** @type {LocalizedString} */ (`API キー`)));
+export { settings_nav_keys as "settings_nav_keys" };
+
+/** @typedef {{}} Settings_Nav_RoutingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Routing" |
+**/
+const settings_nav_routing = /** @type {__ParaglideOptionalMessage<Settings_Nav_RoutingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_nav_routing", () => /** @type {LocalizedString} */ (`模型路由`), () => /** @type {LocalizedString} */ (`Routing`), () => /** @type {LocalizedString} */ (`Enrutamiento`), () => /** @type {LocalizedString} */ (`ルーティング`)));
+export { settings_nav_routing as "settings_nav_routing" };
+
+/** @typedef {{}} Settings_Nav_TeacherInputs */
+
+/**
+* | output |
+* | --- |
+* | "Teacher mode" |
+**/
+const settings_nav_teacher = /** @type {__ParaglideOptionalMessage<Settings_Nav_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_nav_teacher", () => /** @type {LocalizedString} */ (`教師模式`), () => /** @type {LocalizedString} */ (`Teacher mode`), () => /** @type {LocalizedString} */ (`Modo docente`), () => /** @type {LocalizedString} */ (`教師モード`)));
+export { settings_nav_teacher as "settings_nav_teacher" };
+
+/** @typedef {{}} Settings_ProfileInputs */
+
+/**
+* | output |
+* | --- |
+* | "Profile" |
+**/
+const settings_profile = /** @type {__ParaglideOptionalMessage<Settings_ProfileInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_profile", () => /** @type {LocalizedString} */ (`個人資料`), () => /** @type {LocalizedString} */ (`Profile`), () => /** @type {LocalizedString} */ (`Perfil`), () => /** @type {LocalizedString} */ (`プロフィール`)));
+export { settings_profile as "settings_profile" };
+
+/** @typedef {{}} Settings_Profile_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Your display name appears in the sidebar and in classes you join from now on." |
+**/
+const settings_profile_hint = /** @type {__ParaglideOptionalMessage<Settings_Profile_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_profile_hint", () => /** @type {LocalizedString} */ (`顯示名稱會出現在左下角與你之後加入的教室。`), () => /** @type {LocalizedString} */ (`Your display name appears in the sidebar and in classes you join from now on.`), () => /** @type {LocalizedString} */ (`Tu nombre visible aparece en la barra lateral y en las clases a las que te unas.`), () => /** @type {LocalizedString} */ (`表示名はサイドバーと、これから参加する授業に表示されます。`)));
+export { settings_profile_hint as "settings_profile_hint" };
+
+/** @typedef {{}} Settings_Profile_SavedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Saved." |
+**/
+const settings_profile_saved = /** @type {__ParaglideOptionalMessage<Settings_Profile_SavedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_profile_saved", () => /** @type {LocalizedString} */ (`已儲存。`), () => /** @type {LocalizedString} */ (`Saved.`), () => /** @type {LocalizedString} */ (`Guardado.`), () => /** @type {LocalizedString} */ (`保存しました。`)));
+export { settings_profile_saved as "settings_profile_saved" };
+
 /** @typedef {{}} Settings_Routing_Add_GroupInputs */
 
 /**
@@ -337,193 +527,3 @@ export { settings_sound_on as "settings_sound_on" };
 **/
 const settings_sound_toggle = /** @type {__ParaglideOptionalMessage<Settings_Sound_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_sound_toggle", () => /** @type {LocalizedString} */ (`播放介面音效`), () => /** @type {LocalizedString} */ (`Play interface sounds`), () => /** @type {LocalizedString} */ (`Reproducir sonidos de interfaz`), () => /** @type {LocalizedString} */ (`インターフェース音を再生`)));
 export { settings_sound_toggle as "settings_sound_toggle" };
-
-/** @typedef {{}} Settings_Sound_VolumeInputs */
-
-/**
-* | output |
-* | --- |
-* | "Volume" |
-**/
-const settings_sound_volume = /** @type {__ParaglideOptionalMessage<Settings_Sound_VolumeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_sound_volume", () => /** @type {LocalizedString} */ (`音量`), () => /** @type {LocalizedString} */ (`Volume`), () => /** @type {LocalizedString} */ (`Volumen`), () => /** @type {LocalizedString} */ (`音量`)));
-export { settings_sound_volume as "settings_sound_volume" };
-
-/** @typedef {{}} Settings_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Settings" |
-**/
-const settings_title = /** @type {__ParaglideOptionalMessage<Settings_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_title", () => /** @type {LocalizedString} */ (`設定`), () => /** @type {LocalizedString} */ (`Settings`), () => /** @type {LocalizedString} */ (`Ajustes`), () => /** @type {LocalizedString} */ (`設定`)));
-export { settings_title as "settings_title" };
-
-/** @typedef {{}} Settings_Tour_DescInputs */
-
-/**
-* | output |
-* | --- |
-* | "Walk through the buttons on the left again." |
-**/
-const settings_tour_desc = /** @type {__ParaglideOptionalMessage<Settings_Tour_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_tour_desc", () => /** @type {LocalizedString} */ (`重新看一次左側按鈕的介紹。`), () => /** @type {LocalizedString} */ (`Walk through the buttons on the left again.`), () => /** @type {LocalizedString} */ (`Vuelve a ver la presentación de los botones de la izquierda.`), () => /** @type {LocalizedString} */ (`左側のボタンの説明をもう一度見られます。`)));
-export { settings_tour_desc as "settings_tour_desc" };
-
-/** @typedef {{}} Settings_Tour_ReplayInputs */
-
-/**
-* | output |
-* | --- |
-* | "Replay tour" |
-**/
-const settings_tour_replay = /** @type {__ParaglideOptionalMessage<Settings_Tour_ReplayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_tour_replay", () => /** @type {LocalizedString} */ (`重新觀看`), () => /** @type {LocalizedString} */ (`Replay tour`), () => /** @type {LocalizedString} */ (`Repetir recorrido`), () => /** @type {LocalizedString} */ (`チュートリアルを再生`)));
-export { settings_tour_replay as "settings_tour_replay" };
-
-/** @typedef {{}} Settings_Tour_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Getting started tour" |
-**/
-const settings_tour_title = /** @type {__ParaglideOptionalMessage<Settings_Tour_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_tour_title", () => /** @type {LocalizedString} */ (`新手教學`), () => /** @type {LocalizedString} */ (`Getting started tour`), () => /** @type {LocalizedString} */ (`Recorrido inicial`), () => /** @type {LocalizedString} */ (`はじめてのガイド`)));
-export { settings_tour_title as "settings_tour_title" };
-
-/** @typedef {{}} Settings_ViewpointInputs */
-
-/**
-* | output |
-* | --- |
-* | "Classroom viewpoint" |
-**/
-const settings_viewpoint = /** @type {__ParaglideOptionalMessage<Settings_ViewpointInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_viewpoint", () => /** @type {LocalizedString} */ (`教室視角`), () => /** @type {LocalizedString} */ (`Classroom viewpoint`), () => /** @type {LocalizedString} */ (`Perspectiva del aula`), () => /** @type {LocalizedString} */ (`教室の視点`)));
-export { settings_viewpoint as "settings_viewpoint" };
-
-/** @typedef {{}} Settings_Viewpoint_DescInputs */
-
-/**
-* | output |
-* | --- |
-* | "Choose which view the classroom list opens with. This preference is saved on this device only and never synced across devices." |
-**/
-const settings_viewpoint_desc = /** @type {__ParaglideOptionalMessage<Settings_Viewpoint_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_viewpoint_desc", () => /** @type {LocalizedString} */ (`選擇進入教室列表時要開啟的視角；此偏好只保存在這個裝置上，不會跨裝置同步。`), () => /** @type {LocalizedString} */ (`Choose which view the classroom list opens with. This preference is saved on this device only and never synced across devices.`), () => /** @type {LocalizedString} */ (`Elige qué vista se abre al entrar a la lista de aulas. Esta preferencia se guarda solo en este dispositivo y nunca se sincroniza entre dispositivos.`), () => /** @type {LocalizedString} */ (`教室一覧を開いたときに表示するビューを選びます。この設定はこの端末にのみ保存され、端末間では同期されません。`)));
-export { settings_viewpoint_desc as "settings_viewpoint_desc" };
-
-/** @typedef {{}} Settings_VoiceInputs */
-
-/**
-* | output |
-* | --- |
-* | "Voice playback" |
-**/
-const settings_voice = /** @type {__ParaglideOptionalMessage<Settings_VoiceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice", () => /** @type {LocalizedString} */ (`語音朗讀`), () => /** @type {LocalizedString} */ (`Voice playback`), () => /** @type {LocalizedString} */ (`Lectura en voz alta`), () => /** @type {LocalizedString} */ (`音声読み上げ`)));
-export { settings_voice as "settings_voice" };
-
-/** @typedef {{}} Settings_Voice_ElderInputs */
-
-/**
-* | output |
-* | --- |
-* | "Old man" |
-**/
-const settings_voice_elder = /** @type {__ParaglideOptionalMessage<Settings_Voice_ElderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_elder", () => /** @type {LocalizedString} */ (`老爺爺`), () => /** @type {LocalizedString} */ (`Old man`), () => /** @type {LocalizedString} */ (`Anciano`), () => /** @type {LocalizedString} */ (`老人の声`)));
-export { settings_voice_elder as "settings_voice_elder" };
-
-/** @typedef {{}} Settings_Voice_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "When off, Socrates’ replies are not read aloud." |
-**/
-const settings_voice_hint = /** @type {__ParaglideOptionalMessage<Settings_Voice_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_hint", () => /** @type {LocalizedString} */ (`關閉後，蘇格拉底的回覆不會被朗讀。`), () => /** @type {LocalizedString} */ (`When off, Socrates’ replies are not read aloud.`), () => /** @type {LocalizedString} */ (`Si está desactivado, las respuestas de Sócrates no se leen en voz alta.`), () => /** @type {LocalizedString} */ (`オフの間、ソクラテスの返答は読み上げられません。`)));
-export { settings_voice_hint as "settings_voice_hint" };
-
-/** @typedef {{}} Settings_Voice_NaturalInputs */
-
-/**
-* | output |
-* | --- |
-* | "Original" |
-**/
-const settings_voice_natural = /** @type {__ParaglideOptionalMessage<Settings_Voice_NaturalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_natural", () => /** @type {LocalizedString} */ (`原聲`), () => /** @type {LocalizedString} */ (`Original`), () => /** @type {LocalizedString} */ (`Original`), () => /** @type {LocalizedString} */ (`原音`)));
-export { settings_voice_natural as "settings_voice_natural" };
-
-/** @typedef {{}} Settings_Voice_OffInputs */
-
-/**
-* | output |
-* | --- |
-* | "Off" |
-**/
-const settings_voice_off = /** @type {__ParaglideOptionalMessage<Settings_Voice_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_off", () => /** @type {LocalizedString} */ (`關閉`), () => /** @type {LocalizedString} */ (`Off`), () => /** @type {LocalizedString} */ (`Desactivada`), () => /** @type {LocalizedString} */ (`オフ`)));
-export { settings_voice_off as "settings_voice_off" };
-
-/** @typedef {{}} Settings_Voice_OnInputs */
-
-/**
-* | output |
-* | --- |
-* | "On" |
-**/
-const settings_voice_on = /** @type {__ParaglideOptionalMessage<Settings_Voice_OnInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_on", () => /** @type {LocalizedString} */ (`開啟`), () => /** @type {LocalizedString} */ (`On`), () => /** @type {LocalizedString} */ (`Activada`), () => /** @type {LocalizedString} */ (`オン`)));
-export { settings_voice_on as "settings_voice_on" };
-
-/** @typedef {{}} Settings_Voice_PreviewInputs */
-
-/**
-* | output |
-* | --- |
-* | "Preview" |
-**/
-const settings_voice_preview = /** @type {__ParaglideOptionalMessage<Settings_Voice_PreviewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview", () => /** @type {LocalizedString} */ (`試聽`), () => /** @type {LocalizedString} */ (`Preview`), () => /** @type {LocalizedString} */ (`Escuchar`), () => /** @type {LocalizedString} */ (`試聴`)));
-export { settings_voice_preview as "settings_voice_preview" };
-
-/** @typedef {{}} Settings_Voice_Preview_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Preview failed. Please try again later." |
-**/
-const settings_voice_preview_failed = /** @type {__ParaglideOptionalMessage<Settings_Voice_Preview_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview_failed", () => /** @type {LocalizedString} */ (`試聽失敗，請稍後再試。`), () => /** @type {LocalizedString} */ (`Preview failed. Please try again later.`), () => /** @type {LocalizedString} */ (`No se pudo reproducir la muestra. Inténtalo más tarde.`), () => /** @type {LocalizedString} */ (`試聴に失敗しました。しばらくしてからもう一度お試しください。`)));
-export { settings_voice_preview_failed as "settings_voice_preview_failed" };
-
-/** @typedef {{}} Settings_Voice_Preview_LineInputs */
-
-/**
-* | output |
-* | --- |
-* | "What is justice? Let us think about this question together." |
-**/
-const settings_voice_preview_line = /** @type {__ParaglideOptionalMessage<Settings_Voice_Preview_LineInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview_line", () => /** @type {LocalizedString} */ (`正義是什麼？讓我們一起思考這個問題。`), () => /** @type {LocalizedString} */ (`What is justice? Let us think about this question together.`), () => /** @type {LocalizedString} */ (`¿Qué es la justicia? Pensemos juntos en esta pregunta.`), () => /** @type {LocalizedString} */ (`正義とは何か？一緒にこの問いについて考えてみましょう。`)));
-export { settings_voice_preview_line as "settings_voice_preview_line" };
-
-/** @typedef {{}} Settings_Voice_Preview_LoadingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Loading preview" |
-**/
-const settings_voice_preview_loading = /** @type {__ParaglideOptionalMessage<Settings_Voice_Preview_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview_loading", () => /** @type {LocalizedString} */ (`載入試聽…`), () => /** @type {LocalizedString} */ (`Loading preview`), () => /** @type {LocalizedString} */ (`Preparando la muestra`), () => /** @type {LocalizedString} */ (`試聴を読み込み中…`)));
-export { settings_voice_preview_loading as "settings_voice_preview_loading" };
-
-/** @typedef {{}} Settings_Voice_Preview_StopInputs */
-
-/**
-* | output |
-* | --- |
-* | "Stop preview" |
-**/
-const settings_voice_preview_stop = /** @type {__ParaglideOptionalMessage<Settings_Voice_Preview_StopInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview_stop", () => /** @type {LocalizedString} */ (`停止試聽`), () => /** @type {LocalizedString} */ (`Stop preview`), () => /** @type {LocalizedString} */ (`Detener`), () => /** @type {LocalizedString} */ (`試聴を停止`)));
-export { settings_voice_preview_stop as "settings_voice_preview_stop" };
-
-/** @typedef {{}} Settings_Voice_StyleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Voice" |
-**/
-const settings_voice_style = /** @type {__ParaglideOptionalMessage<Settings_Voice_StyleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_style", () => /** @type {LocalizedString} */ (`聲線`), () => /** @type {LocalizedString} */ (`Voice`), () => /** @type {LocalizedString} */ (`Voz`), () => /** @type {LocalizedString} */ (`声`)));
-export { settings_voice_style as "settings_voice_style" };

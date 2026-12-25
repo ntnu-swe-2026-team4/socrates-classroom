@@ -48,6 +48,196 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Setup_Topic_GenerateInputs */
+
+/**
+* | output |
+* | --- |
+* | "Generate" |
+**/
+const setup_topic_generate = /** @type {__ParaglideOptionalMessage<Setup_Topic_GenerateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_generate", () => /** @type {LocalizedString} */ (`生成候選`), () => /** @type {LocalizedString} */ (`Generate`), () => /** @type {LocalizedString} */ (`Generar`), () => /** @type {LocalizedString} */ (`生成`)));
+export { setup_topic_generate as "setup_topic_generate" };
+
+/** @typedef {{}} Setup_Topic_LanguageInputs */
+
+/**
+* | output |
+* | --- |
+* | "Topic language" |
+**/
+const setup_topic_language = /** @type {__ParaglideOptionalMessage<Setup_Topic_LanguageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_language", () => /** @type {LocalizedString} */ (`題目語言`), () => /** @type {LocalizedString} */ (`Topic language`), () => /** @type {LocalizedString} */ (`Idioma del tema`), () => /** @type {LocalizedString} */ (`題材の言語`)));
+export { setup_topic_language as "setup_topic_language" };
+
+/** @typedef {{}} Setup_Topic_StatementInputs */
+
+/**
+* | output |
+* | --- |
+* | "Statement under discussion" |
+**/
+const setup_topic_statement = /** @type {__ParaglideOptionalMessage<Setup_Topic_StatementInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_statement", () => /** @type {LocalizedString} */ (`討論命題`), () => /** @type {LocalizedString} */ (`Statement under discussion`), () => /** @type {LocalizedString} */ (`Propuesta en debate`), () => /** @type {LocalizedString} */ (`議題の命題`)));
+export { setup_topic_statement as "setup_topic_statement" };
+
+/** @typedef {{}} Setup_Topic_SystemInputs */
+
+/**
+* | output |
+* | --- |
+* | "System topics" |
+**/
+const setup_topic_system = /** @type {__ParaglideOptionalMessage<Setup_Topic_SystemInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_system", () => /** @type {LocalizedString} */ (`系統題`), () => /** @type {LocalizedString} */ (`System topics`), () => /** @type {LocalizedString} */ (`Temas del sistema`), () => /** @type {LocalizedString} */ (`システム題材`)));
+export { setup_topic_system as "setup_topic_system" };
+
+/** @typedef {{}} Setup_Topic_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Custom topic title" |
+**/
+const setup_topic_title = /** @type {__ParaglideOptionalMessage<Setup_Topic_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_title", () => /** @type {LocalizedString} */ (`自訂主題標題`), () => /** @type {LocalizedString} */ (`Custom topic title`), () => /** @type {LocalizedString} */ (`Título del tema personalizado`), () => /** @type {LocalizedString} */ (`題材タイトル（自作）`)));
+export { setup_topic_title as "setup_topic_title" };
+
+/** @typedef {{}} Setup_Topics_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "This classroom has no topics yet." |
+**/
+const setup_topics_empty = /** @type {__ParaglideOptionalMessage<Setup_Topics_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topics_empty", () => /** @type {LocalizedString} */ (`這個班級還沒有議題。`), () => /** @type {LocalizedString} */ (`This classroom has no topics yet.`), () => /** @type {LocalizedString} */ (`Esta aula aún no tiene temas.`), () => /** @type {LocalizedString} */ (`この教室にはまだ題材がありません。`)));
+export { setup_topics_empty as "setup_topics_empty" };
+
+/** @typedef {{}} Shell_Failure_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "The page failed to load. Please refresh." |
+**/
+const shell_failure_body = /** @type {__ParaglideOptionalMessage<Shell_Failure_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("shell_failure_body", () => /** @type {LocalizedString} */ (`頁面載入失敗，請重新整理。`), () => /** @type {LocalizedString} */ (`The page failed to load. Please refresh.`), () => /** @type {LocalizedString} */ (`La página no se pudo cargar. Recarga.`), () => /** @type {LocalizedString} */ (`ページを読み込めませんでした。再読み込みしてください。`)));
+export { shell_failure_body as "shell_failure_body" };
+
+/** @typedef {{}} Shell_Failure_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Failed to load" |
+**/
+const shell_failure_title = /** @type {__ParaglideOptionalMessage<Shell_Failure_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("shell_failure_title", () => /** @type {LocalizedString} */ (`載入失敗`), () => /** @type {LocalizedString} */ (`Failed to load`), () => /** @type {LocalizedString} */ (`No se pudo cargar`), () => /** @type {LocalizedString} */ (`読み込み失敗`)));
+export { shell_failure_title as "shell_failure_title" };
+
+/** @typedef {{}} Sound_OffInputs */
+
+/**
+* | output |
+* | --- |
+* | "Mute interface sounds" |
+**/
+const sound_off = /** @type {__ParaglideOptionalMessage<Sound_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("sound_off", () => /** @type {LocalizedString} */ (`關閉介面音效`), () => /** @type {LocalizedString} */ (`Mute interface sounds`), () => /** @type {LocalizedString} */ (`Silenciar sonidos`), () => /** @type {LocalizedString} */ (`操作音をミュート`)));
+export { sound_off as "sound_off" };
+
+/** @typedef {{}} Sound_OnInputs */
+
+/**
+* | output |
+* | --- |
+* | "Unmute interface sounds" |
+**/
+const sound_on = /** @type {__ParaglideOptionalMessage<Sound_OnInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("sound_on", () => /** @type {LocalizedString} */ (`開啟介面音效`), () => /** @type {LocalizedString} */ (`Unmute interface sounds`), () => /** @type {LocalizedString} */ (`Activar sonidos`), () => /** @type {LocalizedString} */ (`操作音を有効化`)));
+export { sound_on as "sound_on" };
+
+/** @typedef {{}} Stance_Cluster_AutoInputs */
+
+/**
+* | output |
+* | --- |
+* | "Auto" |
+**/
+const stance_cluster_auto = /** @type {__ParaglideOptionalMessage<Stance_Cluster_AutoInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_cluster_auto", () => /** @type {LocalizedString} */ (`自動`), () => /** @type {LocalizedString} */ (`Auto`), () => /** @type {LocalizedString} */ (`Auto`), () => /** @type {LocalizedString} */ (`自動`)));
+export { stance_cluster_auto as "stance_cluster_auto" };
+
+/** @typedef {{ axis: NonNullable<unknown>, at: NonNullable<unknown> }} Stance_Cluster_AxisInputs */
+
+/**
+* | output |
+* | --- |
+* | "{axis}: average position {at}" |
+**/
+const stance_cluster_axis = /** @type {__ParaglideMessage<Stance_Cluster_AxisInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_cluster_axis", i => /** @type {LocalizedString} */ (`${i?.axis}：平均落點 ${i?.at}`), i => /** @type {LocalizedString} */ (`${i?.axis}: average position ${i?.at}`), i => /** @type {LocalizedString} */ (`${i?.axis}: posición media ${i?.at}`), i => /** @type {LocalizedString} */ (`${i?.axis}：平均位置 ${i?.at}`)));
+export { stance_cluster_axis as "stance_cluster_axis" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Stance_Cluster_CountInputs */
+
+/**
+* | output |
+* | --- |
+* | "{n} groups" |
+**/
+const stance_cluster_count = /** @type {__ParaglideMessage<Stance_Cluster_CountInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_cluster_count", i => /** @type {LocalizedString} */ (`${i?.n} 群`), i => /** @type {LocalizedString} */ (`${i?.n} groups`), i => /** @type {LocalizedString} */ (`${i?.n} grupos`), i => /** @type {LocalizedString} */ (`${i?.n} 群`)));
+export { stance_cluster_count as "stance_cluster_count" };
+
+/** @typedef {{}} Stance_Cluster_FewInputs */
+
+/**
+* | output |
+* | --- |
+* | "Fewer than 3 students took a position on all of these axes, so they cannot be grouped." |
+**/
+const stance_cluster_few = /** @type {__ParaglideOptionalMessage<Stance_Cluster_FewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_cluster_few", () => /** @type {LocalizedString} */ (`在這些軸上都有表態的學生不到 3 位，無法分群。`), () => /** @type {LocalizedString} */ (`Fewer than 3 students took a position on all of these axes, so they cannot be grouped.`), () => /** @type {LocalizedString} */ (`Menos de 3 estudiantes tomaron postura en todos estos ejes, así que no se pueden agrupar.`), () => /** @type {LocalizedString} */ (`これらの軸すべてで立場を表明した学生が3人未満のため、群分けできません。`)));
+export { stance_cluster_few as "stance_cluster_few" };
+
+/** @typedef {{}} Stance_Cluster_ManyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Too many students to group on this view." |
+**/
+const stance_cluster_many = /** @type {__ParaglideOptionalMessage<Stance_Cluster_ManyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_cluster_many", () => /** @type {LocalizedString} */ (`人數太多，這個畫面不做分群。`), () => /** @type {LocalizedString} */ (`Too many students to group on this view.`), () => /** @type {LocalizedString} */ (`Demasiados estudiantes para agrupar en esta vista.`), () => /** @type {LocalizedString} */ (`学生が多すぎるため、このビューでは群分けしません。`)));
+export { stance_cluster_many as "stance_cluster_many" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Stance_Cluster_MembersInputs */
+
+/**
+* | output |
+* | --- |
+* | "{n} students" |
+**/
+const stance_cluster_members = /** @type {__ParaglideMessage<Stance_Cluster_MembersInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_cluster_members", i => /** @type {LocalizedString} */ (`${i?.n} 人`), i => /** @type {LocalizedString} */ (`${i?.n} students`), i => /** @type {LocalizedString} */ (`${i?.n} estudiantes`), i => /** @type {LocalizedString} */ (`${i?.n} 人`)));
+export { stance_cluster_members as "stance_cluster_members" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Stance_Cluster_NameInputs */
+
+/**
+* | output |
+* | --- |
+* | "Group {n}" |
+**/
+const stance_cluster_name = /** @type {__ParaglideMessage<Stance_Cluster_NameInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_cluster_name", i => /** @type {LocalizedString} */ (`第 ${i?.n} 群`), i => /** @type {LocalizedString} */ (`Group ${i?.n}`), i => /** @type {LocalizedString} */ (`Grupo ${i?.n}`), i => /** @type {LocalizedString} */ (`第 ${i?.n} 群`)));
+export { stance_cluster_name as "stance_cluster_name" };
+
+/** @typedef {{}} Stance_Cluster_OffInputs */
+
+/**
+* | output |
+* | --- |
+* | "None" |
+**/
+const stance_cluster_off = /** @type {__ParaglideOptionalMessage<Stance_Cluster_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_cluster_off", () => /** @type {LocalizedString} */ (`不分群`), () => /** @type {LocalizedString} */ (`None`), () => /** @type {LocalizedString} */ (`Ninguno`), () => /** @type {LocalizedString} */ (`なし`)));
+export { stance_cluster_off as "stance_cluster_off" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Stance_Cluster_ShortInputs */
+
+/**
+* | output |
+* | --- |
+* | "Not enough students for that many groups; showing {n}." |
+**/
+const stance_cluster_short = /** @type {__ParaglideMessage<Stance_Cluster_ShortInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_cluster_short", i => /** @type {LocalizedString} */ (`表態的學生不夠分成這麼多群，目前分成 ${i?.n} 群。`), i => /** @type {LocalizedString} */ (`Not enough students for that many groups; showing ${i?.n}.`), i => /** @type {LocalizedString} */ (`No hay suficientes estudiantes para tantos grupos; se muestran ${i?.n}.`), i => /** @type {LocalizedString} */ (`その数の群に分けるだけの学生がいません。${i?.n} 群に分けています。`)));
+export { stance_cluster_short as "stance_cluster_short" };
+
 /** @typedef {{}} Stance_ClustersInputs */
 
 /**
@@ -337,193 +527,3 @@ export { terms_contact_title as "terms_contact_title" };
 **/
 const terms_intro = /** @type {__ParaglideOptionalMessage<Terms_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_intro", () => /** @type {LocalizedString} */ (`本條款規範你使用本服務（Enji 詰問教室）的方式。開始使用（包含以訪客身分加入）即表示你已閱讀並同意本條款。`), () => /** @type {LocalizedString} */ (`These terms govern how you use this service (Enji · Socratic Dialogue Classroom). By starting to use it — including joining as a guest — you confirm that you have read and accept these terms.`), () => /** @type {LocalizedString} */ (`Estos términos regulan cómo usas este servicio (Enji · Aula de diálogo socrático). Al empezar a usarlo —incluido entrar como invitado— confirmas que los has leído y aceptado.`), () => /** @type {LocalizedString} */ (`本規約は、本サービス（Enji 詰問教室）の利用方法を定めます。利用を開始する（ゲストとして参加することを含む）ことにより、本規約を読み同意したものとみなされます。`)));
 export { terms_intro as "terms_intro" };
-
-/** @typedef {{}} Terms_Prohibited_1Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Using the service to write homework or code, or treating it as a test target." |
-**/
-const terms_prohibited_1 = /** @type {__ParaglideOptionalMessage<Terms_Prohibited_1Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_prohibited_1", () => /** @type {LocalizedString} */ (`用本服務寫作業、寫程式，或把它當成被測試的對象。`), () => /** @type {LocalizedString} */ (`Using the service to write homework or code, or treating it as a test target.`), () => /** @type {LocalizedString} */ (`Usar el servicio para hacer tareas o programar, o tratarlo como objeto de pruebas.`), () => /** @type {LocalizedString} */ (`本サービスを宿題やプログラミングに使い、またはテスト対象として扱うこと。`)));
-export { terms_prohibited_1 as "terms_prohibited_1" };
-
-/** @typedef {{}} Terms_Prohibited_2Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Disrupting or breaking the normal operation of the service, including automated bulk requests or attempts to bypass system limits." |
-**/
-const terms_prohibited_2 = /** @type {__ParaglideOptionalMessage<Terms_Prohibited_2Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_prohibited_2", () => /** @type {LocalizedString} */ (`干擾或破壞服務的正常運作，包括自動化大量請求或嘗試繞過系統限制。`), () => /** @type {LocalizedString} */ (`Disrupting or breaking the normal operation of the service, including automated bulk requests or attempts to bypass system limits.`), () => /** @type {LocalizedString} */ (`Perturbar o dañar el funcionamiento normal del servicio, incluidas solicitudes automatizadas masivas o intentar eludir los límites del sistema.`), () => /** @type {LocalizedString} */ (`サービスの正常な運営を妨害または破壊すること（自動化された大量リクエストやシステム制限の回避の試みを含む）。`)));
-export { terms_prohibited_2 as "terms_prohibited_2" };
-
-/** @typedef {{}} Terms_Prohibited_3Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Submitting unlawful content, content that infringes others' rights, content unrelated to the classroom, or impersonating another person." |
-**/
-const terms_prohibited_3 = /** @type {__ParaglideOptionalMessage<Terms_Prohibited_3Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_prohibited_3", () => /** @type {LocalizedString} */ (`送出違法、侵害他人權益、與課堂無關，或假冒他人身分的內容。`), () => /** @type {LocalizedString} */ (`Submitting unlawful content, content that infringes others' rights, content unrelated to the classroom, or impersonating another person.`), () => /** @type {LocalizedString} */ (`Enviar contenido ilegal, que vulnere derechos ajenos o ajeno al aula, o suplantar la identidad de otra persona.`), () => /** @type {LocalizedString} */ (`違法な内容、他人の権利を侵害する内容、教室と無関係な内容、または他人になりすます内容を送信すること。`)));
-export { terms_prohibited_3 as "terms_prohibited_3" };
-
-/** @typedef {{}} Terms_Prohibited_4Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Accessing other accounts or data that is not yours without authorization." |
-**/
-const terms_prohibited_4 = /** @type {__ParaglideOptionalMessage<Terms_Prohibited_4Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_prohibited_4", () => /** @type {LocalizedString} */ (`未經授權存取其他帳號或非屬你的資料。`), () => /** @type {LocalizedString} */ (`Accessing other accounts or data that is not yours without authorization.`), () => /** @type {LocalizedString} */ (`Acceder sin autorización a otras cuentas o a datos que no son tuyos.`), () => /** @type {LocalizedString} */ (`許可なく他のアカウントや自分に属さないデータにアクセスすること。`)));
-export { terms_prohibited_4 as "terms_prohibited_4" };
-
-/** @typedef {{}} Terms_Prohibited_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Prohibited conduct" |
-**/
-const terms_prohibited_title = /** @type {__ParaglideOptionalMessage<Terms_Prohibited_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_prohibited_title", () => /** @type {LocalizedString} */ (`禁止的行為`), () => /** @type {LocalizedString} */ (`Prohibited conduct`), () => /** @type {LocalizedString} */ (`Conductas prohibidas`), () => /** @type {LocalizedString} */ (`禁止行為`)));
-export { terms_prohibited_title as "terms_prohibited_title" };
-
-/** @typedef {{}} Terms_Suspension_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "If these terms are violated (especially disrupting the service or abusive use), an administrator may disable the account or remove a guest's participation. A..." |
-**/
-const terms_suspension_body = /** @type {__ParaglideOptionalMessage<Terms_Suspension_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_suspension_body", () => /** @type {LocalizedString} */ (`違反本條款時（尤其是干擾服務或濫用行為），管理員可停用帳號或移除訪客的參與資格。停用後會立即登出且無法再登入；其資料會保留，帳號可依申請恢復。`), () => /** @type {LocalizedString} */ (`If these terms are violated (especially disrupting the service or abusive use), an administrator may disable the account or remove a guest's participation. A disabled account is signed out immediately and cannot sign in again; its data is retained and the account can be restored on request.`), () => /** @type {LocalizedString} */ (`Si se incumplen estos términos (en especial perturbar el servicio o el uso abusivo), un administrador puede deshabilitar la cuenta o retirar la participación de un invitado. Una cuenta deshabilitada se cierra de inmediato y no puede volver a iniciar sesión; sus datos se conservan y la cuenta puede restaurarse a petición.`), () => /** @type {LocalizedString} */ (`本規約に違反した場合（特にサービスの妨害や不正利用）、管理者はアカウントを停止したり、ゲストの参加資格を削除したりできます。停止後は即座にログアウトされ、再ログインできません。データは保持され、申請によりアカウントを復元できます。`)));
-export { terms_suspension_body as "terms_suspension_body" };
-
-/** @typedef {{}} Terms_Suspension_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Account suspension" |
-**/
-const terms_suspension_title = /** @type {__ParaglideOptionalMessage<Terms_Suspension_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_suspension_title", () => /** @type {LocalizedString} */ (`帳號停用`), () => /** @type {LocalizedString} */ (`Account suspension`), () => /** @type {LocalizedString} */ (`Suspensión de cuentas`), () => /** @type {LocalizedString} */ (`アカウントの停止`)));
-export { terms_suspension_title as "terms_suspension_title" };
-
-/** @typedef {{}} Terms_Use_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "This classroom exists for philosophical inquiry: dialoguing with the AI Socrates, practising expression and argument, taking part in classroom discussions, a..." |
-**/
-const terms_use_body = /** @type {__ParaglideOptionalMessage<Terms_Use_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_use_body", () => /** @type {LocalizedString} */ (`本教室以哲學思辨為目的：與 AI 蘇格拉底對話、練習表達與論證、參與課堂討論，以及檢視自己的報告。`), () => /** @type {LocalizedString} */ (`This classroom exists for philosophical inquiry: dialoguing with the AI Socrates, practising expression and argument, taking part in classroom discussions, and reviewing your own reports.`), () => /** @type {LocalizedString} */ (`Esta aula existe para el razonamiento filosófico: dialogar con el Sócrates de IA, practicar la expresión y la argumentación, participar en las discusiones del aula y revisar tus propios informes.`), () => /** @type {LocalizedString} */ (`本教室は哲学的な思索を目的としています：AI ソクラテスとの対話、表現と論証の練習、教室での討論への参加、そして自分のレポートの確認。`)));
-export { terms_use_body as "terms_use_body" };
-
-/** @typedef {{}} Terms_Use_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Permitted use" |
-**/
-const terms_use_title = /** @type {__ParaglideOptionalMessage<Terms_Use_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_use_title", () => /** @type {LocalizedString} */ (`允許的使用方式`), () => /** @type {LocalizedString} */ (`Permitted use`), () => /** @type {LocalizedString} */ (`Uso permitido`), () => /** @type {LocalizedString} */ (`許可される利用方法`)));
-export { terms_use_title as "terms_use_title" };
-
-/** @typedef {{}} Theme_ToggleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Toggle dark / light" |
-**/
-const theme_toggle = /** @type {__ParaglideOptionalMessage<Theme_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("theme_toggle", () => /** @type {LocalizedString} */ (`切換深色／淺色`), () => /** @type {LocalizedString} */ (`Toggle dark / light`), () => /** @type {LocalizedString} */ (`Cambiar oscuro / claro`), () => /** @type {LocalizedString} */ (`ダーク／ライトを切り替え`)));
-export { theme_toggle as "theme_toggle" };
-
-/** @typedef {{}} Thinking_A1_CriterionInputs */
-
-/**
-* | output |
-* | --- |
-* | "States the strongest reason for the other side and what would change their own mind." |
-**/
-const thinking_a1_criterion = /** @type {__ParaglideOptionalMessage<Thinking_A1_CriterionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_a1_criterion", () => /** @type {LocalizedString} */ (`能說出對立立場最強的理由，以及什麼條件會讓自己改變立場。`), () => /** @type {LocalizedString} */ (`States the strongest reason for the other side and what would change their own mind.`), () => /** @type {LocalizedString} */ (`Expone la razón más fuerte del otro lado y qué le haría cambiar de opinión.`), () => /** @type {LocalizedString} */ (`対立する立場の最も強い理由と、どんな条件なら自分の立場が変わるかを述べている。`)));
-export { thinking_a1_criterion as "thinking_a1_criterion" };
-
-/** @typedef {{}} Thinking_A1_NameInputs */
-
-/**
-* | output |
-* | --- |
-* | "Opposing view" |
-**/
-const thinking_a1_name = /** @type {__ParaglideOptionalMessage<Thinking_A1_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_a1_name", () => /** @type {LocalizedString} */ (`理解對立`), () => /** @type {LocalizedString} */ (`Opposing view`), () => /** @type {LocalizedString} */ (`Postura contraria`), () => /** @type {LocalizedString} */ (`対立の理解`)));
-export { thinking_a1_name as "thinking_a1_name" };
-
-/** @typedef {{}} Thinking_A2_CriterionInputs */
-
-/**
-* | output |
-* | --- |
-* | "Their certainty about the same judgement changes from start to end, and they can say why." |
-**/
-const thinking_a2_criterion = /** @type {__ParaglideOptionalMessage<Thinking_A2_CriterionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_a2_criterion", () => /** @type {LocalizedString} */ (`活動開頭與結尾對同一判斷的確定程度有變化，而且說得出為什麼。`), () => /** @type {LocalizedString} */ (`Their certainty about the same judgement changes from start to end, and they can say why.`), () => /** @type {LocalizedString} */ (`Su certeza sobre el mismo juicio cambia entre el inicio y el final, y sabe explicar por qué.`), () => /** @type {LocalizedString} */ (`同じ判断に対する確信度が開始時と終了時で変化し、その理由を説明できる。`)));
-export { thinking_a2_criterion as "thinking_a2_criterion" };
-
-/** @typedef {{}} Thinking_A2_NameInputs */
-
-/**
-* | output |
-* | --- |
-* | "Shift in certainty" |
-**/
-const thinking_a2_name = /** @type {__ParaglideOptionalMessage<Thinking_A2_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_a2_name", () => /** @type {LocalizedString} */ (`立場變化`), () => /** @type {LocalizedString} */ (`Shift in certainty`), () => /** @type {LocalizedString} */ (`Cambio de certeza`), () => /** @type {LocalizedString} */ (`立場の変化`)));
-export { thinking_a2_name as "thinking_a2_name" };
-
-/** @typedef {{}} Thinking_C1_CriterionInputs */
-
-/**
-* | output |
-* | --- |
-* | "Points out an unexamined premise or a possible bias in their own thinking." |
-**/
-const thinking_c1_criterion = /** @type {__ParaglideOptionalMessage<Thinking_C1_CriterionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_c1_criterion", () => /** @type {LocalizedString} */ (`能指出自己思考中沒被檢視的前提，或可能的偏誤。`), () => /** @type {LocalizedString} */ (`Points out an unexamined premise or a possible bias in their own thinking.`), () => /** @type {LocalizedString} */ (`Señala una premisa no examinada o un posible sesgo en su propio pensamiento.`), () => /** @type {LocalizedString} */ (`自分の思考の中で検証されていない前提や、偏りの可能性を指摘している。`)));
-export { thinking_c1_criterion as "thinking_c1_criterion" };
-
-/** @typedef {{}} Thinking_C1_NameInputs */
-
-/**
-* | output |
-* | --- |
-* | "Blind spots" |
-**/
-const thinking_c1_name = /** @type {__ParaglideOptionalMessage<Thinking_C1_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_c1_name", () => /** @type {LocalizedString} */ (`看見盲點`), () => /** @type {LocalizedString} */ (`Blind spots`), () => /** @type {LocalizedString} */ (`Puntos ciegos`), () => /** @type {LocalizedString} */ (`盲点の発見`)));
-export { thinking_c1_name as "thinking_c1_name" };
-
-/** @typedef {{}} Thinking_C2_CriterionInputs */
-
-/**
-* | output |
-* | --- |
-* | "Separates what the case gives from a premise they brought in without justifying it." |
-**/
-const thinking_c2_criterion = /** @type {__ParaglideOptionalMessage<Thinking_C2_CriterionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_c2_criterion", () => /** @type {LocalizedString} */ (`能分清楚案例給定的條件，和自己加進去、沒有說明理由的前提。`), () => /** @type {LocalizedString} */ (`Separates what the case gives from a premise they brought in without justifying it.`), () => /** @type {LocalizedString} */ (`Distingue lo que da el caso de una premisa que añadió sin justificarla.`), () => /** @type {LocalizedString} */ (`事例が与えた条件と、根拠なく自分が持ち込んだ前提を区別できている。`)));
-export { thinking_c2_criterion as "thinking_c2_criterion" };
-
-/** @typedef {{}} Thinking_C2_NameInputs */
-
-/**
-* | output |
-* | --- |
-* | "Hidden premises" |
-**/
-const thinking_c2_name = /** @type {__ParaglideOptionalMessage<Thinking_C2_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_c2_name", () => /** @type {LocalizedString} */ (`分辨前提`), () => /** @type {LocalizedString} */ (`Hidden premises`), () => /** @type {LocalizedString} */ (`Premisas ocultas`), () => /** @type {LocalizedString} */ (`前提の見分け`)));
-export { thinking_c2_name as "thinking_c2_name" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Thinking_Chart_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Thinking chart: {n} goals" |
-**/
-const thinking_chart_label = /** @type {__ParaglideMessage<Thinking_Chart_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("thinking_chart_label", i => /** @type {LocalizedString} */ (`思辨表現圖：${i?.n} 項目標`), i => /** @type {LocalizedString} */ (`Thinking chart: ${i?.n} goals`), i => /** @type {LocalizedString} */ (`Gráfico de pensamiento: ${i?.n} metas`), i => /** @type {LocalizedString} */ (`思考チャート：${i?.n} 項目の目標`)));
-export { thinking_chart_label as "thinking_chart_label" };

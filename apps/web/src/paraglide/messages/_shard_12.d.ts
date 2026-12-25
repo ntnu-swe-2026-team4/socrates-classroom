@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Enter an invite code to join a classroom" |
+*
+*/
+export const landing_code_label: __ParaglideOptionalMessage<Landing_Code_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in to start" |
+*
+*/
+export const landing_start: __ParaglideOptionalMessage<Landing_StartInputs>;
+/**
+* | output |
+* | --- |
+* | "Effective date: {date}" |
+*
+*/
+export const legal_effective: __ParaglideMessage<Legal_EffectiveInputs>;
+/**
+* | output |
+* | --- |
+* | "Related documents" |
+*
+*/
+export const legal_other_docs: __ParaglideOptionalMessage<Legal_Other_DocsInputs>;
+/**
+* | output |
+* | --- |
+* | "Privacy Policy" |
+*
+*/
+export const legal_privacy_link: __ParaglideOptionalMessage<Legal_Privacy_LinkInputs>;
+/**
+* | output |
+* | --- |
+* | "before continuing." |
+*
+*/
+export const legal_read_after: __ParaglideOptionalMessage<Legal_Read_AfterInputs>;
+/**
+* | output |
+* | --- |
+* | "and the" |
+*
+*/
+export const legal_read_and: __ParaglideOptionalMessage<Legal_Read_AndInputs>;
+/**
+* | output |
+* | --- |
+* | "Read the" |
+*
+*/
+export const legal_read_before: __ParaglideOptionalMessage<Legal_Read_BeforeInputs>;
+/**
+* | output |
+* | --- |
+* | "Terms of Service" |
+*
+*/
+export const legal_terms_link: __ParaglideOptionalMessage<Legal_Terms_LinkInputs>;
+/**
+* | output |
+* | --- |
+* | "Dismiss" |
+*
+*/
+export const live_alert_dismiss: __ParaglideOptionalMessage<Live_Alert_DismissInputs>;
+/**
+* | output |
+* | --- |
+* | "{name} was flagged" |
+*
+*/
+export const live_alert_flag: __ParaglideMessage<Live_Alert_FlagInputs>;
+/**
+* | output |
+* | --- |
+* | "All statuses" |
+*
+*/
+export const live_all_statuses: __ParaglideOptionalMessage<Live_All_StatusesInputs>;
+/**
+* | output |
+* | --- |
+* | "Back to classrooms" |
+*
+*/
+export const live_back_classrooms: __ParaglideOptionalMessage<Live_Back_ClassroomsInputs>;
+/**
+* | output |
+* | --- |
+* | "Flags" |
+*
+*/
+export const live_col_flags: __ParaglideOptionalMessage<Live_Col_FlagsInputs>;
+/**
+* | output |
+* | --- |
+* | "Last message" |
+*
+*/
+export const live_col_last: __ParaglideOptionalMessage<Live_Col_LastInputs>;
+/**
+* | output |
+* | --- |
+* | "Student" |
+*
+*/
+export const live_col_name: __ParaglideOptionalMessage<Live_Col_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Rounds" |
+*
+*/
+export const live_col_rounds: __ParaglideOptionalMessage<Live_Col_RoundsInputs>;
+/**
+* | output |
+* | --- |
+* | "Status" |
+*
+*/
+export const live_col_status: __ParaglideOptionalMessage<Live_Col_StatusInputs>;
+/**
+* | output |
+* | --- |
+* | "Tone" |
+*
+*/
+export const live_col_tone: __ParaglideOptionalMessage<Live_Col_ToneInputs>;
+/**
+* | output |
+* | --- |
 * | "No students have joined this topic yet." |
 *
 */
@@ -202,140 +335,26 @@ export const live_live_badge: __ParaglideOptionalMessage<Live_Live_BadgeInputs>;
 *
 */
 export const live_load_failed: __ParaglideOptionalMessage<Live_Load_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading the student roster…" |
-*
-*/
-export const live_loading: __ParaglideOptionalMessage<Live_LoadingInputs>;
-/**
-* | output |
-* | --- |
-* | "New flags: {n}" |
-*
-*/
-export const live_new_flags: __ParaglideMessage<Live_New_FlagsInputs>;
-/**
-* | output |
-* | --- |
-* | "Next page" |
-*
-*/
-export const live_next: __ParaglideOptionalMessage<Live_NextInputs>;
-/**
-* | output |
-* | --- |
-* | "No students match these filters." |
-*
-*/
-export const live_no_matches: __ParaglideOptionalMessage<Live_No_MatchesInputs>;
-/**
-* | output |
-* | --- |
-* | "Updates every 5 seconds; students who need attention come first. The full engagement and violation summary is in the report after the activity ends." |
-*
-*/
-export const live_note: __ParaglideOptionalMessage<Live_NoteInputs>;
-/**
-* | output |
-* | --- |
-* | "You’re offline. The roster will update when you reconnect. Showing the roster from {time}." |
-*
-*/
-export const live_offline: __ParaglideMessage<Live_OfflineInputs>;
-/**
-* | output |
-* | --- |
-* | "Page {page} of {total}" |
-*
-*/
-export const live_page: __ParaglideMessage<Live_PageInputs>;
-/**
-* | output |
-* | --- |
-* | "Roster pages" |
-*
-*/
-export const live_pagination: __ParaglideOptionalMessage<Live_PaginationInputs>;
-/**
-* | output |
-* | --- |
-* | "Previous page" |
-*
-*/
-export const live_previous: __ParaglideOptionalMessage<Live_PreviousInputs>;
-/**
-* | output |
-* | --- |
-* | "Retry" |
-*
-*/
-export const live_retry: __ParaglideOptionalMessage<Live_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "Live student roster" |
-*
-*/
-export const live_roster_title: __ParaglideOptionalMessage<Live_Roster_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Search students" |
-*
-*/
-export const live_search: __ParaglideOptionalMessage<Live_SearchInputs>;
-/**
-* | output |
-* | --- |
-* | "Your session has expired. Sign in again to view the student roster." |
-*
-*/
-export const live_session_expired: __ParaglideOptionalMessage<Live_Session_ExpiredInputs>;
-/**
-* | output |
-* | --- |
-* | "No turns yet" |
-*
-*/
-export const live_slot_no_utterance: __ParaglideOptionalMessage<Live_Slot_No_UtteranceInputs>;
-/**
-* | output |
-* | --- |
-* | "Open dialogue" |
-*
-*/
-export const live_slot_open: __ParaglideOptionalMessage<Live_Slot_OpenInputs>;
-/**
-* | output |
-* | --- |
-* | "Open the dialogue for {name}" |
-*
-*/
-export const live_slot_open_named: __ParaglideMessage<Live_Slot_Open_NamedInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} rounds" |
-*
-*/
-export const live_slot_rounds: __ParaglideMessage<Live_Slot_RoundsInputs>;
-/**
-* | output |
-* | --- |
-* | "Limit of {max} reached" |
-*
-*/
-export const live_slots_cap: __ParaglideMessage<Live_Slots_CapInputs>;
-/**
-* | output |
-* | --- |
-* | "After adding: {n} student analyses in the report" |
-*
-*/
-export const live_slots_cost: __ParaglideMessage<Live_Slots_CostInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Landing_Code_LabelInputs = {};
+export type Landing_StartInputs = {};
+export type Legal_EffectiveInputs = { date: NonNullable<unknown> };
+export type Legal_Other_DocsInputs = {};
+export type Legal_Privacy_LinkInputs = {};
+export type Legal_Read_AfterInputs = {};
+export type Legal_Read_AndInputs = {};
+export type Legal_Read_BeforeInputs = {};
+export type Legal_Terms_LinkInputs = {};
+export type Live_Alert_DismissInputs = {};
+export type Live_Alert_FlagInputs = { name: NonNullable<unknown> };
+export type Live_All_StatusesInputs = {};
+export type Live_Back_ClassroomsInputs = {};
+export type Live_Col_FlagsInputs = {};
+export type Live_Col_LastInputs = {};
+export type Live_Col_NameInputs = {};
+export type Live_Col_RoundsInputs = {};
+export type Live_Col_StatusInputs = {};
+export type Live_Col_ToneInputs = {};
 export type Live_EmptyInputs = {};
 export type Live_EndedInputs = {};
 export type Live_Filter_FlaggedInputs = {};
@@ -365,22 +384,3 @@ export type Live_Legend_ToggleInputs = {};
 export type Live_Legend_UnknownInputs = {};
 export type Live_Live_BadgeInputs = {};
 export type Live_Load_FailedInputs = {};
-export type Live_LoadingInputs = {};
-export type Live_New_FlagsInputs = { n: NonNullable<unknown> };
-export type Live_NextInputs = {};
-export type Live_No_MatchesInputs = {};
-export type Live_NoteInputs = {};
-export type Live_OfflineInputs = { time: NonNullable<unknown> };
-export type Live_PageInputs = { page: NonNullable<unknown>, total: NonNullable<unknown> };
-export type Live_PaginationInputs = {};
-export type Live_PreviousInputs = {};
-export type Live_RetryInputs = {};
-export type Live_Roster_TitleInputs = {};
-export type Live_SearchInputs = {};
-export type Live_Session_ExpiredInputs = {};
-export type Live_Slot_No_UtteranceInputs = {};
-export type Live_Slot_OpenInputs = {};
-export type Live_Slot_Open_NamedInputs = { name: NonNullable<unknown> };
-export type Live_Slot_RoundsInputs = { n: NonNullable<unknown> };
-export type Live_Slots_CapInputs = { max: NonNullable<unknown> };
-export type Live_Slots_CostInputs = { n: NonNullable<unknown> };

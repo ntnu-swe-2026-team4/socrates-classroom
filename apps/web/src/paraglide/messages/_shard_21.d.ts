@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "API keys (bring your own)" |
+*
+*/
+export const settings_keys_title: __ParaglideOptionalMessage<Settings_Keys_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Monthly" |
+*
+*/
+export const settings_keys_window_monthly: __ParaglideOptionalMessage<Settings_Keys_Window_MonthlyInputs>;
+/**
+* | output |
+* | --- |
+* | "Rolling 7 days" |
+*
+*/
+export const settings_keys_window_rolling7d: __ParaglideOptionalMessage<Settings_Keys_Window_Rolling7dInputs>;
+/**
+* | output |
+* | --- |
+* | "Weekly" |
+*
+*/
+export const settings_keys_window_weekly: __ParaglideOptionalMessage<Settings_Keys_Window_WeeklyInputs>;
+/**
+* | output |
+* | --- |
+* | "Language" |
+*
+*/
+export const settings_lang: __ParaglideOptionalMessage<Settings_LangInputs>;
+/**
+* | output |
+* | --- |
+* | "Socrates 3D model" |
+*
+*/
+export const settings_model: __ParaglideOptionalMessage<Settings_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "When on, a small window with a 3D portrait of Socrates sits on the right edge of the dialogue: drag it up or down, tuck it away to the right, or drag the mod..." |
+*
+*/
+export const settings_model_hint: __ParaglideOptionalMessage<Settings_Model_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Model off" |
+*
+*/
+export const settings_model_off: __ParaglideOptionalMessage<Settings_Model_OffInputs>;
+/**
+* | output |
+* | --- |
+* | "Model on" |
+*
+*/
+export const settings_model_on: __ParaglideOptionalMessage<Settings_Model_OnInputs>;
+/**
+* | output |
+* | --- |
+* | "Use the 3D model" |
+*
+*/
+export const settings_model_toggle: __ParaglideOptionalMessage<Settings_Model_ToggleInputs>;
+/**
+* | output |
+* | --- |
+* | "Account" |
+*
+*/
+export const settings_nav_account: __ParaglideOptionalMessage<Settings_Nav_AccountInputs>;
+/**
+* | output |
+* | --- |
+* | "Dialogue" |
+*
+*/
+export const settings_nav_dialogue: __ParaglideOptionalMessage<Settings_Nav_DialogueInputs>;
+/**
+* | output |
+* | --- |
+* | "General" |
+*
+*/
+export const settings_nav_general: __ParaglideOptionalMessage<Settings_Nav_GeneralInputs>;
+/**
+* | output |
+* | --- |
+* | "API keys" |
+*
+*/
+export const settings_nav_keys: __ParaglideOptionalMessage<Settings_Nav_KeysInputs>;
+/**
+* | output |
+* | --- |
+* | "Routing" |
+*
+*/
+export const settings_nav_routing: __ParaglideOptionalMessage<Settings_Nav_RoutingInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher mode" |
+*
+*/
+export const settings_nav_teacher: __ParaglideOptionalMessage<Settings_Nav_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "Profile" |
+*
+*/
+export const settings_profile: __ParaglideOptionalMessage<Settings_ProfileInputs>;
+/**
+* | output |
+* | --- |
+* | "Your display name appears in the sidebar and in classes you join from now on." |
+*
+*/
+export const settings_profile_hint: __ParaglideOptionalMessage<Settings_Profile_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Saved." |
+*
+*/
+export const settings_profile_saved: __ParaglideOptionalMessage<Settings_Profile_SavedInputs>;
+/**
+* | output |
+* | --- |
 * | "Add group" |
 *
 */
@@ -202,140 +335,26 @@ export const settings_sound_on: __ParaglideOptionalMessage<Settings_Sound_OnInpu
 *
 */
 export const settings_sound_toggle: __ParaglideOptionalMessage<Settings_Sound_ToggleInputs>;
-/**
-* | output |
-* | --- |
-* | "Volume" |
-*
-*/
-export const settings_sound_volume: __ParaglideOptionalMessage<Settings_Sound_VolumeInputs>;
-/**
-* | output |
-* | --- |
-* | "Settings" |
-*
-*/
-export const settings_title: __ParaglideOptionalMessage<Settings_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Walk through the buttons on the left again." |
-*
-*/
-export const settings_tour_desc: __ParaglideOptionalMessage<Settings_Tour_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Replay tour" |
-*
-*/
-export const settings_tour_replay: __ParaglideOptionalMessage<Settings_Tour_ReplayInputs>;
-/**
-* | output |
-* | --- |
-* | "Getting started tour" |
-*
-*/
-export const settings_tour_title: __ParaglideOptionalMessage<Settings_Tour_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Classroom viewpoint" |
-*
-*/
-export const settings_viewpoint: __ParaglideOptionalMessage<Settings_ViewpointInputs>;
-/**
-* | output |
-* | --- |
-* | "Choose which view the classroom list opens with. This preference is saved on this device only and never synced across devices." |
-*
-*/
-export const settings_viewpoint_desc: __ParaglideOptionalMessage<Settings_Viewpoint_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice playback" |
-*
-*/
-export const settings_voice: __ParaglideOptionalMessage<Settings_VoiceInputs>;
-/**
-* | output |
-* | --- |
-* | "Old man" |
-*
-*/
-export const settings_voice_elder: __ParaglideOptionalMessage<Settings_Voice_ElderInputs>;
-/**
-* | output |
-* | --- |
-* | "When off, Socrates’ replies are not read aloud." |
-*
-*/
-export const settings_voice_hint: __ParaglideOptionalMessage<Settings_Voice_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Original" |
-*
-*/
-export const settings_voice_natural: __ParaglideOptionalMessage<Settings_Voice_NaturalInputs>;
-/**
-* | output |
-* | --- |
-* | "Off" |
-*
-*/
-export const settings_voice_off: __ParaglideOptionalMessage<Settings_Voice_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "On" |
-*
-*/
-export const settings_voice_on: __ParaglideOptionalMessage<Settings_Voice_OnInputs>;
-/**
-* | output |
-* | --- |
-* | "Preview" |
-*
-*/
-export const settings_voice_preview: __ParaglideOptionalMessage<Settings_Voice_PreviewInputs>;
-/**
-* | output |
-* | --- |
-* | "Preview failed. Please try again later." |
-*
-*/
-export const settings_voice_preview_failed: __ParaglideOptionalMessage<Settings_Voice_Preview_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "What is justice? Let us think about this question together." |
-*
-*/
-export const settings_voice_preview_line: __ParaglideOptionalMessage<Settings_Voice_Preview_LineInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading preview" |
-*
-*/
-export const settings_voice_preview_loading: __ParaglideOptionalMessage<Settings_Voice_Preview_LoadingInputs>;
-/**
-* | output |
-* | --- |
-* | "Stop preview" |
-*
-*/
-export const settings_voice_preview_stop: __ParaglideOptionalMessage<Settings_Voice_Preview_StopInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice" |
-*
-*/
-export const settings_voice_style: __ParaglideOptionalMessage<Settings_Voice_StyleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_TitleInputs = {};
+export type Settings_Keys_Window_MonthlyInputs = {};
+export type Settings_Keys_Window_Rolling7dInputs = {};
+export type Settings_Keys_Window_WeeklyInputs = {};
+export type Settings_LangInputs = {};
+export type Settings_ModelInputs = {};
+export type Settings_Model_HintInputs = {};
+export type Settings_Model_OffInputs = {};
+export type Settings_Model_OnInputs = {};
+export type Settings_Model_ToggleInputs = {};
+export type Settings_Nav_AccountInputs = {};
+export type Settings_Nav_DialogueInputs = {};
+export type Settings_Nav_GeneralInputs = {};
+export type Settings_Nav_KeysInputs = {};
+export type Settings_Nav_RoutingInputs = {};
+export type Settings_Nav_TeacherInputs = {};
+export type Settings_ProfileInputs = {};
+export type Settings_Profile_HintInputs = {};
+export type Settings_Profile_SavedInputs = {};
 export type Settings_Routing_Add_GroupInputs = {};
 export type Settings_Routing_Add_MemberInputs = {};
 export type Settings_Routing_Binding_FallbackInputs = {};
@@ -365,22 +384,3 @@ export type Settings_Sound_HintInputs = {};
 export type Settings_Sound_OffInputs = {};
 export type Settings_Sound_OnInputs = {};
 export type Settings_Sound_ToggleInputs = {};
-export type Settings_Sound_VolumeInputs = {};
-export type Settings_TitleInputs = {};
-export type Settings_Tour_DescInputs = {};
-export type Settings_Tour_ReplayInputs = {};
-export type Settings_Tour_TitleInputs = {};
-export type Settings_ViewpointInputs = {};
-export type Settings_Viewpoint_DescInputs = {};
-export type Settings_VoiceInputs = {};
-export type Settings_Voice_ElderInputs = {};
-export type Settings_Voice_HintInputs = {};
-export type Settings_Voice_NaturalInputs = {};
-export type Settings_Voice_OffInputs = {};
-export type Settings_Voice_OnInputs = {};
-export type Settings_Voice_PreviewInputs = {};
-export type Settings_Voice_Preview_FailedInputs = {};
-export type Settings_Voice_Preview_LineInputs = {};
-export type Settings_Voice_Preview_LoadingInputs = {};
-export type Settings_Voice_Preview_StopInputs = {};
-export type Settings_Voice_StyleInputs = {};

@@ -1,5 +1,5 @@
 import { Component, Suspense, lazy, useRef, useState, type ReactNode } from "react";
-import { classroomsScopeOptions, termHistoryOptions } from "@/api/queries";
+import { backgroundTasksOptions, classroomsScopeOptions, termHistoryOptions } from "@/api/queries";
 import { useAccountSheetRequest } from "@/lib/accountSheet";
 import { ProfileAvatar } from "@/components/ProfileCard";
 import { AVATAR_CLASS, adoptAccountLocale, useProfile } from "@/lib/profile";
@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
   ChevronDown,
+  Clock,
   Eye,
   GraduationCap,
   Home,
@@ -33,6 +34,7 @@ import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import { HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopover, Truncate } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
 import { useSound } from "@/hooks/useSound";
+import { backgroundTaskBadge, type BackgroundTaskBadgeState, useSeenTaskKeys } from "@/lib/backgroundTasksSeen";
 import { playSound, resumeDesiredBgm, stopAllSounds } from "@/lib/sound";
 import { useI18n } from "@/i18n";
 import {
@@ -113,6 +115,20 @@ const RAIL_SQUARE_BTN = cn(
   "comic-sink flex size-10 cursor-pointer items-center justify-center rounded-none border-[1.5px] border-ht-line bg-ht-surface text-ht-ink hover:border-ht-line hover:bg-ht-hover hover:text-ht-ink",
   RAIL_FOCUS,
 );
+
+function TaskBadgeDot({ state, className }: { state: BackgroundTaskBadgeState; className?: string }) {
+  if (!state) return null;
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "absolute size-2.5 rounded-full border-2 border-ht-surface",
+        state === "unseen" ? "bg-moss" : "bg-flag",
+        className,
+      )}
+    />
+  );
+}
 
 const NAV = [
   { to: "/home", label: "nav_home", icon: Home, match: ["/home"], tour: "home" },
@@ -341,6 +357,10 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   const [classroomsOpen, setClassroomsOpen] = useState(pathname.startsWith("/classrooms"));
 
   const me = useQuery(meQueryOptions);
+  const seenTasks = useSeenTaskKeys(me.data?.id);
+  const backgroundTasks = useQuery({ ...backgroundTasksOptions(), enabled: Boolean(me.data) });
+  const taskBadge = backgroundTaskBadge(backgroundTasks.data ?? [], seenTasks);
+  const taskBadgeKey = taskBadge === "unseen" ? "bg_tasks_unseen" : taskBadge === "running" ? "bg_tasks_running" : null;
   const profile = useProfile(me.data);
   const accountProfile = useQuery({ ...profileQueryOptions, enabled: Boolean(me.data) });
   const logout = useMutation({
@@ -455,6 +475,20 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             </Link>
           );
         })}
+        {me.data && (
+          <Link
+            to="/background-tasks"
+            data-rail="background-tasks"
+            className={cn(NAV_BTN, "relative", pathname.startsWith("/background-tasks") && NAV_ACTIVE)}
+          >
+            <span className="relative">
+              <Clock className="size-[19px]" />
+              <TaskBadgeDot state={taskBadge} className="-top-1 -right-1.5" />
+            </span>
+            <span className="max-w-full text-center leading-tight wrap-anywhere">{t("bg_tasks_title")}</span>
+            {taskBadgeKey && <span className="sr-only">{t(taskBadgeKey)}</span>}
+          </Link>
+        )}
       </div>
 
       <div className="flex-1" />
@@ -555,11 +589,12 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
 
           <button
             type="button"
-            aria-label={t("menu_open")}
+            aria-label={taskBadgeKey ? `${t("menu_open")} · ${t(taskBadgeKey)}` : t("menu_open")}
             onClick={() => setDrawerOpen(true)}
             className="fixed top-3 left-3 z-30 flex size-8 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-card text-ink-soft md:hidden"
           >
             <Menu className="size-[17px]" />
+            <TaskBadgeDot state={taskBadge} className="-top-0.5 -right-0.5 border-card" />
           </button>
 
           {drawerOpen && !touring && (

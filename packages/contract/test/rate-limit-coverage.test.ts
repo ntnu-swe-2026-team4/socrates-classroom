@@ -36,7 +36,7 @@ describe("rate-limit meta coverage", () => {
   });
 
   it("cost-bearing and auth-changing routes keep an enforced perIp/perUser policy, not a silent noLimit", () => {
-    const COST_BEARING = new Set(["topics.generate", "voice.stt", "voice.tts"]);
+    const COST_BEARING = new Set(["topics.generate", "backgroundTasks.retry", "voice.stt", "voice.tts"]);
     const AUTH_CHANGING = new Set([
       "auth.login",
       "auth.register",

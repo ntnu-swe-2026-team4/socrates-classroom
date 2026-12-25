@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "No students have joined yet." |
+*
+*/
+export const room_members_empty: __ParaglideOptionalMessage<Room_Members_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Joined {date}" |
+*
+*/
+export const room_members_joined: __ParaglideMessage<Room_Members_JoinedInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove" |
+*
+*/
+export const room_members_remove: __ParaglideOptionalMessage<Room_Members_RemoveInputs>;
+/**
+* | output |
+* | --- |
+* | "They will lose access to this classroom. Their posts stay." |
+*
+*/
+export const room_members_remove_body: __ParaglideOptionalMessage<Room_Members_Remove_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove {name} from this classroom?" |
+*
+*/
+export const room_members_remove_title: __ParaglideMessage<Room_Members_Remove_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Students" |
+*
+*/
+export const room_members_students: __ParaglideOptionalMessage<Room_Members_StudentsInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher" |
+*
+*/
+export const room_members_teacher: __ParaglideOptionalMessage<Room_Members_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "You" |
+*
+*/
+export const room_members_you: __ParaglideOptionalMessage<Room_Members_YouInputs>;
+/**
+* | output |
+* | --- |
+* | "My reports" |
+*
+*/
+export const room_my_reports: __ParaglideOptionalMessage<Room_My_ReportsInputs>;
+/**
+* | output |
+* | --- |
+* | "You don’t have any reports yet." |
+*
+*/
+export const room_my_reports_empty: __ParaglideOptionalMessage<Room_My_Reports_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove {name}" |
+*
+*/
+export const room_remove_named: __ParaglideMessage<Room_Remove_NamedInputs>;
+/**
+* | output |
+* | --- |
+* | "Deleted account" |
+*
+*/
+export const room_removed_author: __ParaglideOptionalMessage<Room_Removed_AuthorInputs>;
+/**
+* | output |
+* | --- |
+* | "Try again" |
+*
+*/
+export const room_retry: __ParaglideOptionalMessage<Room_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "Send" |
+*
+*/
+export const room_send: __ParaglideOptionalMessage<Room_SendInputs>;
+/**
+* | output |
+* | --- |
+* | "Ctrl + Enter to send" |
+*
+*/
+export const room_submit_hint: __ParaglideOptionalMessage<Room_Submit_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Announcements" |
+*
+*/
+export const room_tab_announcements: __ParaglideOptionalMessage<Room_Tab_AnnouncementsInputs>;
+/**
+* | output |
+* | --- |
+* | "Discussion" |
+*
+*/
+export const room_tab_board: __ParaglideOptionalMessage<Room_Tab_BoardInputs>;
+/**
+* | output |
+* | --- |
+* | "Calendar" |
+*
+*/
+export const room_tab_calendar: __ParaglideOptionalMessage<Room_Tab_CalendarInputs>;
+/**
+* | output |
+* | --- |
+* | "Members" |
+*
+*/
+export const room_tab_members: __ParaglideOptionalMessage<Room_Tab_MembersInputs>;
+/**
+* | output |
+* | --- |
 * | "Topics" |
 *
 */
@@ -202,140 +335,26 @@ export const settings_keys_drag: __ParaglideOptionalMessage<Settings_Keys_DragIn
 *
 */
 export const settings_keys_drag_hint: __ParaglideOptionalMessage<Settings_Keys_Drag_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit concurrency limit" |
-*
-*/
-export const settings_keys_edit_concurrency: __ParaglideOptionalMessage<Settings_Keys_Edit_ConcurrencyInputs>;
-/**
-* | output |
-* | --- |
-* | "No API keys yet. Solo dialogue and classrooms you own will use the platform chain." |
-*
-*/
-export const settings_keys_empty: __ParaglideOptionalMessage<Settings_Keys_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Find a vendor…" |
-*
-*/
-export const settings_keys_find: __ParaglideOptionalMessage<Settings_Keys_FindInputs>;
-/**
-* | output |
-* | --- |
-* | "API key" |
-*
-*/
-export const settings_keys_key: __ParaglideOptionalMessage<Settings_Keys_KeyInputs>;
-/**
-* | output |
-* | --- |
-* | "Key" |
-*
-*/
-export const settings_keys_key_source: __ParaglideOptionalMessage<Settings_Keys_Key_SourceInputs>;
-/**
-* | output |
-* | --- |
-* | "Platform keys" |
-*
-*/
-export const settings_keys_kind_platform: __ParaglideOptionalMessage<Settings_Keys_Kind_PlatformInputs>;
-/**
-* | output |
-* | --- |
-* | "Relay keys" |
-*
-*/
-export const settings_keys_kind_relay: __ParaglideOptionalMessage<Settings_Keys_Kind_RelayInputs>;
-/**
-* | output |
-* | --- |
-* | "one key, many vendors" |
-*
-*/
-export const settings_keys_kind_relay_hint: __ParaglideOptionalMessage<Settings_Keys_Kind_Relay_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Vendor keys" |
-*
-*/
-export const settings_keys_kind_vendor: __ParaglideOptionalMessage<Settings_Keys_Kind_VendorInputs>;
-/**
-* | output |
-* | --- |
-* | "the makers' own APIs" |
-*
-*/
-export const settings_keys_kind_vendor_hint: __ParaglideOptionalMessage<Settings_Keys_Kind_Vendor_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter a whole number from 1 to 100, or leave it empty" |
-*
-*/
-export const settings_keys_limit_invalid: __ParaglideOptionalMessage<Settings_Keys_Limit_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} models" |
-*
-*/
-export const settings_keys_models: __ParaglideMessage<Settings_Keys_ModelsInputs>;
-/**
-* | output |
-* | --- |
-* | "~{cost} USD this month ({tokens} tokens)" |
-*
-*/
-export const settings_keys_month_usage: __ParaglideMessage<Settings_Keys_Month_UsageInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter a new key" |
-*
-*/
-export const settings_keys_new_key: __ParaglideOptionalMessage<Settings_Keys_New_KeyInputs>;
-/**
-* | output |
-* | --- |
-* | "No matching model" |
-*
-*/
-export const settings_keys_no_model: __ParaglideOptionalMessage<Settings_Keys_No_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "Nothing called “{q}”" |
-*
-*/
-export const settings_keys_no_provider: __ParaglideMessage<Settings_Keys_No_ProviderInputs>;
-/**
-* | output |
-* | --- |
-* | "1 model" |
-*
-*/
-export const settings_keys_one_model: __ParaglideOptionalMessage<Settings_Keys_One_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "Paste the key your provider gave you" |
-*
-*/
-export const settings_keys_placeholder: __ParaglideOptionalMessage<Settings_Keys_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "Platform models (final fallback)" |
-*
-*/
-export const settings_keys_platform: __ParaglideOptionalMessage<Settings_Keys_PlatformInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Members_EmptyInputs = {};
+export type Room_Members_JoinedInputs = { date: NonNullable<unknown> };
+export type Room_Members_RemoveInputs = {};
+export type Room_Members_Remove_BodyInputs = {};
+export type Room_Members_Remove_TitleInputs = { name: NonNullable<unknown> };
+export type Room_Members_StudentsInputs = {};
+export type Room_Members_TeacherInputs = {};
+export type Room_Members_YouInputs = {};
+export type Room_My_ReportsInputs = {};
+export type Room_My_Reports_EmptyInputs = {};
+export type Room_Remove_NamedInputs = { name: NonNullable<unknown> };
+export type Room_Removed_AuthorInputs = {};
+export type Room_RetryInputs = {};
+export type Room_SendInputs = {};
+export type Room_Submit_HintInputs = {};
+export type Room_Tab_AnnouncementsInputs = {};
+export type Room_Tab_BoardInputs = {};
+export type Room_Tab_CalendarInputs = {};
+export type Room_Tab_MembersInputs = {};
 export type Room_Tab_TopicsInputs = {};
 export type Room_TabsInputs = {};
 export type Room_Teacher_BadgeInputs = {};
@@ -365,22 +384,3 @@ export type Settings_Keys_Delete_TitleInputs = {};
 export type Settings_Keys_DescInputs = {};
 export type Settings_Keys_DragInputs = {};
 export type Settings_Keys_Drag_HintInputs = {};
-export type Settings_Keys_Edit_ConcurrencyInputs = {};
-export type Settings_Keys_EmptyInputs = {};
-export type Settings_Keys_FindInputs = {};
-export type Settings_Keys_KeyInputs = {};
-export type Settings_Keys_Key_SourceInputs = {};
-export type Settings_Keys_Kind_PlatformInputs = {};
-export type Settings_Keys_Kind_RelayInputs = {};
-export type Settings_Keys_Kind_Relay_HintInputs = {};
-export type Settings_Keys_Kind_VendorInputs = {};
-export type Settings_Keys_Kind_Vendor_HintInputs = {};
-export type Settings_Keys_Limit_InvalidInputs = {};
-export type Settings_Keys_ModelsInputs = { n: NonNullable<unknown> };
-export type Settings_Keys_Month_UsageInputs = { cost: NonNullable<unknown>, tokens: NonNullable<unknown> };
-export type Settings_Keys_New_KeyInputs = {};
-export type Settings_Keys_No_ModelInputs = {};
-export type Settings_Keys_No_ProviderInputs = { q: NonNullable<unknown> };
-export type Settings_Keys_One_ModelInputs = {};
-export type Settings_Keys_PlaceholderInputs = {};
-export type Settings_Keys_PlatformInputs = {};

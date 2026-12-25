@@ -338,192 +338,192 @@ export { app_mark as "app_mark" };
 const app_sub = /** @type {__ParaglideOptionalMessage<App_SubInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("app_sub", () => /** @type {LocalizedString} */ (`蘇格拉底式對話教室`), () => /** @type {LocalizedString} */ (`Socratic Dialogue Classroom`), () => /** @type {LocalizedString} */ (`Aula de diálogo socrático`), () => /** @type {LocalizedString} */ (`ソクラテス式問答教室`)));
 export { app_sub as "app_sub" };
 
-/** @typedef {{}} Brand_NameInputs */
+/** @typedef {{}} Bg_Task_Error_Corrupted_ReportInputs */
 
 /**
 * | output |
 * | --- |
-* | "Enji" |
+* | "The report data is corrupted — please retry." |
 **/
-const brand_name = /** @type {__ParaglideOptionalMessage<Brand_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("brand_name", () => /** @type {LocalizedString} */ (`Enji`), () => /** @type {LocalizedString} */ (`Enji`), () => /** @type {LocalizedString} */ (`Enji`), () => /** @type {LocalizedString} */ (`Enji`)));
-export { brand_name as "brand_name" };
+const bg_task_error_corrupted_report = /** @type {__ParaglideOptionalMessage<Bg_Task_Error_Corrupted_ReportInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_error_corrupted_report", () => /** @type {LocalizedString} */ (`報告資料毀損，請重試。`), () => /** @type {LocalizedString} */ (`The report data is corrupted — please retry.`), () => /** @type {LocalizedString} */ (`Los datos del informe están dañados; inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`レポートデータが破損しています。もう一度お試しください。`)));
+export { bg_task_error_corrupted_report as "bg_task_error_corrupted_report" };
 
-/** @typedef {{}} Btw_BubbleInputs */
+/** @typedef {{}} Bg_Task_Error_Generation_FailedInputs */
 
 /**
 * | output |
 * | --- |
-* | "AI" |
+* | "Generation failed — please retry." |
 **/
-const btw_bubble = /** @type {__ParaglideOptionalMessage<Btw_BubbleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_bubble", () => /** @type {LocalizedString} */ (`助`), () => /** @type {LocalizedString} */ (`AI`), () => /** @type {LocalizedString} */ (`IA`), () => /** @type {LocalizedString} */ (`AI`)));
-export { btw_bubble as "btw_bubble" };
+const bg_task_error_generation_failed = /** @type {__ParaglideOptionalMessage<Bg_Task_Error_Generation_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_error_generation_failed", () => /** @type {LocalizedString} */ (`生成失敗，請重試。`), () => /** @type {LocalizedString} */ (`Generation failed — please retry.`), () => /** @type {LocalizedString} */ (`La generación falló; inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`生成に失敗しました。もう一度お試しください。`)));
+export { bg_task_error_generation_failed as "bg_task_error_generation_failed" };
 
-/** @typedef {{}} Btw_CloseInputs */
+/** @typedef {{}} Bg_Task_Error_Generation_TimeoutInputs */
 
 /**
 * | output |
 * | --- |
-* | "Close side questions" |
+* | "Generation timed out — please retry." |
 **/
-const btw_close = /** @type {__ParaglideOptionalMessage<Btw_CloseInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_close", () => /** @type {LocalizedString} */ (`關閉順帶一問`), () => /** @type {LocalizedString} */ (`Close side questions`), () => /** @type {LocalizedString} */ (`Cerrar preguntas de paso`), () => /** @type {LocalizedString} */ (`脇質問を閉じる`)));
-export { btw_close as "btw_close" };
+const bg_task_error_generation_timeout = /** @type {__ParaglideOptionalMessage<Bg_Task_Error_Generation_TimeoutInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_error_generation_timeout", () => /** @type {LocalizedString} */ (`生成逾時，請重試。`), () => /** @type {LocalizedString} */ (`Generation timed out — please retry.`), () => /** @type {LocalizedString} */ (`La generación agotó el tiempo de espera; inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`生成がタイムアウトしました。もう一度お試しください。`)));
+export { bg_task_error_generation_timeout as "bg_task_error_generation_timeout" };
 
-/** @typedef {{}} Btw_ConnectingInputs */
+/** @typedef {{}} Bg_Task_Error_Llm_UnavailableInputs */
 
 /**
 * | output |
 * | --- |
-* | "Connecting…" |
+* | "The AI service is temporarily unavailable — please retry." |
 **/
-const btw_connecting = /** @type {__ParaglideOptionalMessage<Btw_ConnectingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_connecting", () => /** @type {LocalizedString} */ (`連線中…`), () => /** @type {LocalizedString} */ (`Connecting…`), () => /** @type {LocalizedString} */ (`Conectando…`), () => /** @type {LocalizedString} */ (`接続中…`)));
-export { btw_connecting as "btw_connecting" };
+const bg_task_error_llm_unavailable = /** @type {__ParaglideOptionalMessage<Bg_Task_Error_Llm_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_error_llm_unavailable", () => /** @type {LocalizedString} */ (`AI 服務暫時無法使用，請重試。`), () => /** @type {LocalizedString} */ (`The AI service is temporarily unavailable — please retry.`), () => /** @type {LocalizedString} */ (`El servicio de IA no está disponible; inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`AI サービスが一時的に利用できません。もう一度お試しください。`)));
+export { bg_task_error_llm_unavailable as "bg_task_error_llm_unavailable" };
 
-/** @typedef {{}} Btw_Err_NothingInputs */
+/** @typedef {{}} Bg_Task_Open_TopicsInputs */
 
 /**
 * | output |
 * | --- |
-* | "Say something to Socrates first, then ask on the side." |
+* | "Open topics" |
 **/
-const btw_err_nothing = /** @type {__ParaglideOptionalMessage<Btw_Err_NothingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_err_nothing", () => /** @type {LocalizedString} */ (`先和蘇格拉底說一句話，才能順帶一問。`), () => /** @type {LocalizedString} */ (`Say something to Socrates first, then ask on the side.`), () => /** @type {LocalizedString} */ (`Primero dile algo a Sócrates y luego pregunta de paso.`), () => /** @type {LocalizedString} */ (`まずソクラテスに一言話してから、脇で質問してください。`)));
-export { btw_err_nothing as "btw_err_nothing" };
+const bg_task_open_topics = /** @type {__ParaglideOptionalMessage<Bg_Task_Open_TopicsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_open_topics", () => /** @type {LocalizedString} */ (`前往主題`), () => /** @type {LocalizedString} */ (`Open topics`), () => /** @type {LocalizedString} */ (`Abrir temas`), () => /** @type {LocalizedString} */ (`トピックを開く`)));
+export { bg_task_open_topics as "bg_task_open_topics" };
 
-/** @typedef {{}} Btw_HintInputs */
+/** @typedef {{ n: NonNullable<unknown> }} Bg_Task_ProgressInputs */
 
 /**
 * | output |
 * | --- |
-* | "Step aside from Socrates to ask for a definition or background, e.g. “What is the trolley problem?”. Socrates can't see this conversation, and it is not part..." |
+* | "{n}% complete" |
 **/
-const btw_hint = /** @type {__ParaglideOptionalMessage<Btw_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_hint", () => /** @type {LocalizedString} */ (`暫時離開蘇格拉底，問個定義或背景，例如「電車難題是什麼？」。蘇格拉底看不到這裡的對話，也不會列入報告。`), () => /** @type {LocalizedString} */ (`Step aside from Socrates to ask for a definition or background, e.g. “What is the trolley problem?”. Socrates can't see this conversation, and it is not part of your report.`), () => /** @type {LocalizedString} */ (`Apártate un momento de Sócrates para preguntar una definición o un contexto, p. ej. «¿Qué es el dilema del tranvía?». Sócrates no ve esta conversación y no forma parte de tu informe.`), () => /** @type {LocalizedString} */ (`ソクラテスから離れて、定義や背景を質問できます（例：「トロッコ問題とは？」）。ここでのやり取りはソクラテスには見えず、レポートにも含まれません。`)));
-export { btw_hint as "btw_hint" };
+const bg_task_progress = /** @type {__ParaglideMessage<Bg_Task_ProgressInputs>} */ (/* @__PURE__ */ __paraglideMessage("bg_task_progress", i => /** @type {LocalizedString} */ (`進度 ${i?.n}%`), i => /** @type {LocalizedString} */ (`${i?.n}% complete`), i => /** @type {LocalizedString} */ (`${i?.n}% completado`), i => /** @type {LocalizedString} */ (`進捗 ${i?.n}%`)));
+export { bg_task_progress as "bg_task_progress" };
 
-/** @typedef {{}} Btw_New_TopicInputs */
+/** @typedef {{}} Bg_Task_ReportInputs */
 
 /**
 * | output |
 * | --- |
-* | "New topic" |
+* | "Report generation" |
 **/
-const btw_new_topic = /** @type {__ParaglideOptionalMessage<Btw_New_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_new_topic", () => /** @type {LocalizedString} */ (`新話題`), () => /** @type {LocalizedString} */ (`New topic`), () => /** @type {LocalizedString} */ (`Nuevo tema`), () => /** @type {LocalizedString} */ (`新しい話題`)));
-export { btw_new_topic as "btw_new_topic" };
+const bg_task_report = /** @type {__ParaglideOptionalMessage<Bg_Task_ReportInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_report", () => /** @type {LocalizedString} */ (`報告生成`), () => /** @type {LocalizedString} */ (`Report generation`), () => /** @type {LocalizedString} */ (`Generación del informe`), () => /** @type {LocalizedString} */ (`レポート生成`)));
+export { bg_task_report as "bg_task_report" };
 
-/** @typedef {{}} Btw_PanelInputs */
+/** @typedef {{}} Bg_Task_Report_HintInputs */
 
 /**
 * | output |
 * | --- |
-* | "By the way" |
+* | "The report is generating in the background; you can keep working." |
 **/
-const btw_panel = /** @type {__ParaglideOptionalMessage<Btw_PanelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_panel", () => /** @type {LocalizedString} */ (`順帶一問`), () => /** @type {LocalizedString} */ (`By the way`), () => /** @type {LocalizedString} */ (`Por cierto`), () => /** @type {LocalizedString} */ (`脇質問`)));
-export { btw_panel as "btw_panel" };
+const bg_task_report_hint = /** @type {__ParaglideOptionalMessage<Bg_Task_Report_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_report_hint", () => /** @type {LocalizedString} */ (`報告在背景生成中，可以自由切換頁面。`), () => /** @type {LocalizedString} */ (`The report is generating in the background; you can keep working.`), () => /** @type {LocalizedString} */ (`El informe se genera en segundo plano; puedes seguir trabajando.`), () => /** @type {LocalizedString} */ (`レポートはバックグラウンドで生成中です。他のページに移動できます。`)));
+export { bg_task_report_hint as "bg_task_report_hint" };
 
-/** @typedef {{}} Btw_PlaceholderInputs */
+/** @typedef {{}} Bg_Task_RetryInputs */
 
 /**
 * | output |
 * | --- |
-* | "Ask a side question…" |
+* | "Retry" |
 **/
-const btw_placeholder = /** @type {__ParaglideOptionalMessage<Btw_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_placeholder", () => /** @type {LocalizedString} */ (`想順帶問什麼？`), () => /** @type {LocalizedString} */ (`Ask a side question…`), () => /** @type {LocalizedString} */ (`¿Qué quieres preguntar de paso?`), () => /** @type {LocalizedString} */ (`脇で何を質問しますか？`)));
-export { btw_placeholder as "btw_placeholder" };
+const bg_task_retry = /** @type {__ParaglideOptionalMessage<Bg_Task_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
+export { bg_task_retry as "bg_task_retry" };
 
-/** @typedef {{}} Btw_Slash_HintInputs */
+/** @typedef {{}} Bg_Task_Status_FailedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Type /btw and a question to ask on the side" |
+* | "Failed" |
 **/
-const btw_slash_hint = /** @type {__ParaglideOptionalMessage<Btw_Slash_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_slash_hint", () => /** @type {LocalizedString} */ (`輸入 /btw 加問題，可直接順帶一問`), () => /** @type {LocalizedString} */ (`Type /btw and a question to ask on the side`), () => /** @type {LocalizedString} */ (`Escribe /btw y una pregunta para preguntar de paso`), () => /** @type {LocalizedString} */ (`/btw と質問を入力すると、そのまま脇質問できます`)));
-export { btw_slash_hint as "btw_slash_hint" };
+const bg_task_status_failed = /** @type {__ParaglideOptionalMessage<Bg_Task_Status_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_status_failed", () => /** @type {LocalizedString} */ (`失敗`), () => /** @type {LocalizedString} */ (`Failed`), () => /** @type {LocalizedString} */ (`Error`), () => /** @type {LocalizedString} */ (`失敗`)));
+export { bg_task_status_failed as "bg_task_status_failed" };
 
-/** @typedef {{}} Bubble_MeInputs */
+/** @typedef {{}} Bg_Task_Status_PendingInputs */
 
 /**
 * | output |
 * | --- |
-* | "Me" |
+* | "Queued" |
 **/
-const bubble_me = /** @type {__ParaglideOptionalMessage<Bubble_MeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bubble_me", () => /** @type {LocalizedString} */ (`我`), () => /** @type {LocalizedString} */ (`Me`), () => /** @type {LocalizedString} */ (`Yo`), () => /** @type {LocalizedString} */ (`自分`)));
-export { bubble_me as "bubble_me" };
+const bg_task_status_pending = /** @type {__ParaglideOptionalMessage<Bg_Task_Status_PendingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_status_pending", () => /** @type {LocalizedString} */ (`等待中`), () => /** @type {LocalizedString} */ (`Queued`), () => /** @type {LocalizedString} */ (`En cola`), () => /** @type {LocalizedString} */ (`待機中`)));
+export { bg_task_status_pending as "bg_task_status_pending" };
 
-/** @typedef {{}} Bubble_SocratesInputs */
+/** @typedef {{}} Bg_Task_Status_ReadyInputs */
 
 /**
 * | output |
 * | --- |
-* | "S" |
+* | "Done" |
 **/
-const bubble_socrates = /** @type {__ParaglideOptionalMessage<Bubble_SocratesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bubble_socrates", () => /** @type {LocalizedString} */ (`蘇`), () => /** @type {LocalizedString} */ (`S`), () => /** @type {LocalizedString} */ (`S`), () => /** @type {LocalizedString} */ (`ソ`)));
-export { bubble_socrates as "bubble_socrates" };
+const bg_task_status_ready = /** @type {__ParaglideOptionalMessage<Bg_Task_Status_ReadyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_status_ready", () => /** @type {LocalizedString} */ (`已完成`), () => /** @type {LocalizedString} */ (`Done`), () => /** @type {LocalizedString} */ (`Listo`), () => /** @type {LocalizedString} */ (`完了`)));
+export { bg_task_status_ready as "bg_task_status_ready" };
 
-/** @typedef {{}} Calendar_AddInputs */
+/** @typedef {{}} Bg_Task_Status_RunningInputs */
 
 /**
 * | output |
 * | --- |
-* | "New event" |
+* | "Generating" |
 **/
-const calendar_add = /** @type {__ParaglideOptionalMessage<Calendar_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_add", () => /** @type {LocalizedString} */ (`新增事件`), () => /** @type {LocalizedString} */ (`New event`), () => /** @type {LocalizedString} */ (`Nuevo evento`), () => /** @type {LocalizedString} */ (`予定を追加`)));
-export { calendar_add as "calendar_add" };
+const bg_task_status_running = /** @type {__ParaglideOptionalMessage<Bg_Task_Status_RunningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_status_running", () => /** @type {LocalizedString} */ (`生成中`), () => /** @type {LocalizedString} */ (`Generating`), () => /** @type {LocalizedString} */ (`Generando`), () => /** @type {LocalizedString} */ (`生成中`)));
+export { bg_task_status_running as "bg_task_status_running" };
 
-/** @typedef {{}} Calendar_Classroom_BusyInputs */
+/** @typedef {{}} Bg_Task_TopicInputs */
 
 /**
 * | output |
 * | --- |
-* | "End the current classroom activity first." |
+* | "AI topic generation" |
 **/
-const calendar_classroom_busy = /** @type {__ParaglideOptionalMessage<Calendar_Classroom_BusyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_classroom_busy", () => /** @type {LocalizedString} */ (`請先結束目前的教室活動。`), () => /** @type {LocalizedString} */ (`End the current classroom activity first.`), () => /** @type {LocalizedString} */ (`Finaliza primero la actividad actual del aula.`), () => /** @type {LocalizedString} */ (`先に現在のクラスルームのアクティビティを終了してください。`)));
-export { calendar_classroom_busy as "calendar_classroom_busy" };
+const bg_task_topic = /** @type {__ParaglideOptionalMessage<Bg_Task_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_topic", () => /** @type {LocalizedString} */ (`AI 主題生成`), () => /** @type {LocalizedString} */ (`AI topic generation`), () => /** @type {LocalizedString} */ (`Generación de temas con IA`), () => /** @type {LocalizedString} */ (`AI トピック生成`)));
+export { bg_task_topic as "bg_task_topic" };
 
-/** @typedef {{ n: NonNullable<unknown> }} Calendar_CountInputs */
+/** @typedef {{}} Bg_Task_View_DraftsInputs */
 
 /**
 * | output |
 * | --- |
-* | "{n} events" |
+* | "View generated drafts" |
 **/
-const calendar_count = /** @type {__ParaglideMessage<Calendar_CountInputs>} */ (/* @__PURE__ */ __paraglideMessage("calendar_count", i => /** @type {LocalizedString} */ (`${i?.n} 個事件`), i => /** @type {LocalizedString} */ (`${i?.n} events`), i => /** @type {LocalizedString} */ (`${i?.n} eventos`), i => /** @type {LocalizedString} */ (`${i?.n} 件の予定`)));
-export { calendar_count as "calendar_count" };
+const bg_task_view_drafts = /** @type {__ParaglideOptionalMessage<Bg_Task_View_DraftsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_view_drafts", () => /** @type {LocalizedString} */ (`查看生成的草稿`), () => /** @type {LocalizedString} */ (`View generated drafts`), () => /** @type {LocalizedString} */ (`Ver borradores generados`), () => /** @type {LocalizedString} */ (`生成された下書きを表示`)));
+export { bg_task_view_drafts as "bg_task_view_drafts" };
 
-/** @typedef {{}} Calendar_Day_EmptyInputs */
+/** @typedef {{}} Bg_Tasks_EmptyInputs */
 
 /**
 * | output |
 * | --- |
-* | "No events on this day." |
+* | "No background tasks yet." |
 **/
-const calendar_day_empty = /** @type {__ParaglideOptionalMessage<Calendar_Day_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_day_empty", () => /** @type {LocalizedString} */ (`這一天沒有事件。`), () => /** @type {LocalizedString} */ (`No events on this day.`), () => /** @type {LocalizedString} */ (`No hay eventos este día.`), () => /** @type {LocalizedString} */ (`この日の予定はありません。`)));
-export { calendar_day_empty as "calendar_day_empty" };
+const bg_tasks_empty = /** @type {__ParaglideOptionalMessage<Bg_Tasks_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_empty", () => /** @type {LocalizedString} */ (`目前沒有背景任務。`), () => /** @type {LocalizedString} */ (`No background tasks yet.`), () => /** @type {LocalizedString} */ (`Aún no hay tareas en segundo plano.`), () => /** @type {LocalizedString} */ (`バックグラウンドタスクはまだありません。`)));
+export { bg_tasks_empty as "bg_tasks_empty" };
 
-/** @typedef {{}} Calendar_Delete_ConfirmInputs */
+/** @typedef {{}} Bg_Tasks_RunningInputs */
 
 /**
 * | output |
 * | --- |
-* | "Delete this event?" |
+* | "Generation in progress" |
 **/
-const calendar_delete_confirm = /** @type {__ParaglideOptionalMessage<Calendar_Delete_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_delete_confirm", () => /** @type {LocalizedString} */ (`確定要刪除這個事件嗎？`), () => /** @type {LocalizedString} */ (`Delete this event?`), () => /** @type {LocalizedString} */ (`¿Eliminar este evento?`), () => /** @type {LocalizedString} */ (`この予定を削除しますか？`)));
-export { calendar_delete_confirm as "calendar_delete_confirm" };
+const bg_tasks_running = /** @type {__ParaglideOptionalMessage<Bg_Tasks_RunningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_running", () => /** @type {LocalizedString} */ (`有生成正在進行`), () => /** @type {LocalizedString} */ (`Generation in progress`), () => /** @type {LocalizedString} */ (`Hay una generación en curso`), () => /** @type {LocalizedString} */ (`生成が進行中です`)));
+export { bg_tasks_running as "bg_tasks_running" };
 
-/** @typedef {{}} Calendar_EditInputs */
+/** @typedef {{}} Bg_Tasks_TitleInputs */
 
 /**
 * | output |
 * | --- |
-* | "Edit" |
+* | "Running in background" |
 **/
-const calendar_edit = /** @type {__ParaglideOptionalMessage<Calendar_EditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_edit", () => /** @type {LocalizedString} */ (`編輯`), () => /** @type {LocalizedString} */ (`Edit`), () => /** @type {LocalizedString} */ (`Editar`), () => /** @type {LocalizedString} */ (`編集`)));
-export { calendar_edit as "calendar_edit" };
+const bg_tasks_title = /** @type {__ParaglideOptionalMessage<Bg_Tasks_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_title", () => /** @type {LocalizedString} */ (`背景運行中`), () => /** @type {LocalizedString} */ (`Running in background`), () => /** @type {LocalizedString} */ (`En ejecución en segundo plano`), () => /** @type {LocalizedString} */ (`バックグラウンドで実行中`)));
+export { bg_tasks_title as "bg_tasks_title" };
 
-/** @typedef {{}} Calendar_Edit_EventInputs */
+/** @typedef {{}} Bg_Tasks_UnseenInputs */
 
 /**
 * | output |
 * | --- |
-* | "Edit event" |
+* | "Completed items to review" |
 **/
-const calendar_edit_event = /** @type {__ParaglideOptionalMessage<Calendar_Edit_EventInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_edit_event", () => /** @type {LocalizedString} */ (`編輯事件`), () => /** @type {LocalizedString} */ (`Edit event`), () => /** @type {LocalizedString} */ (`Editar evento`), () => /** @type {LocalizedString} */ (`予定を編集`)));
-export { calendar_edit_event as "calendar_edit_event" };
+const bg_tasks_unseen = /** @type {__ParaglideOptionalMessage<Bg_Tasks_UnseenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_unseen", () => /** @type {LocalizedString} */ (`有尚未檢視的完成項目`), () => /** @type {LocalizedString} */ (`Completed items to review`), () => /** @type {LocalizedString} */ (`Hay elementos completados sin revisar`), () => /** @type {LocalizedString} */ (`未確認の完了項目があります`)));
+export { bg_tasks_unseen as "bg_tasks_unseen" };

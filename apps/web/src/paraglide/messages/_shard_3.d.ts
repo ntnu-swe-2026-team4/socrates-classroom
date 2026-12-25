@@ -205,136 +205,136 @@ export const app_sub: __ParaglideOptionalMessage<App_SubInputs>;
 /**
 * | output |
 * | --- |
-* | "Enji" |
+* | "The report data is corrupted — please retry." |
 *
 */
-export const brand_name: __ParaglideOptionalMessage<Brand_NameInputs>;
+export const bg_task_error_corrupted_report: __ParaglideOptionalMessage<Bg_Task_Error_Corrupted_ReportInputs>;
 /**
 * | output |
 * | --- |
-* | "AI" |
+* | "Generation failed — please retry." |
 *
 */
-export const btw_bubble: __ParaglideOptionalMessage<Btw_BubbleInputs>;
+export const bg_task_error_generation_failed: __ParaglideOptionalMessage<Bg_Task_Error_Generation_FailedInputs>;
 /**
 * | output |
 * | --- |
-* | "Close side questions" |
+* | "Generation timed out — please retry." |
 *
 */
-export const btw_close: __ParaglideOptionalMessage<Btw_CloseInputs>;
+export const bg_task_error_generation_timeout: __ParaglideOptionalMessage<Bg_Task_Error_Generation_TimeoutInputs>;
 /**
 * | output |
 * | --- |
-* | "Connecting…" |
+* | "The AI service is temporarily unavailable — please retry." |
 *
 */
-export const btw_connecting: __ParaglideOptionalMessage<Btw_ConnectingInputs>;
+export const bg_task_error_llm_unavailable: __ParaglideOptionalMessage<Bg_Task_Error_Llm_UnavailableInputs>;
 /**
 * | output |
 * | --- |
-* | "Say something to Socrates first, then ask on the side." |
+* | "Open topics" |
 *
 */
-export const btw_err_nothing: __ParaglideOptionalMessage<Btw_Err_NothingInputs>;
+export const bg_task_open_topics: __ParaglideOptionalMessage<Bg_Task_Open_TopicsInputs>;
 /**
 * | output |
 * | --- |
-* | "Step aside from Socrates to ask for a definition or background, e.g. “What is the trolley problem?”. Socrates can't see this conversation, and it is not part..." |
+* | "{n}% complete" |
 *
 */
-export const btw_hint: __ParaglideOptionalMessage<Btw_HintInputs>;
+export const bg_task_progress: __ParaglideMessage<Bg_Task_ProgressInputs>;
 /**
 * | output |
 * | --- |
-* | "New topic" |
+* | "Report generation" |
 *
 */
-export const btw_new_topic: __ParaglideOptionalMessage<Btw_New_TopicInputs>;
+export const bg_task_report: __ParaglideOptionalMessage<Bg_Task_ReportInputs>;
 /**
 * | output |
 * | --- |
-* | "By the way" |
+* | "The report is generating in the background; you can keep working." |
 *
 */
-export const btw_panel: __ParaglideOptionalMessage<Btw_PanelInputs>;
+export const bg_task_report_hint: __ParaglideOptionalMessage<Bg_Task_Report_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Ask a side question…" |
+* | "Retry" |
 *
 */
-export const btw_placeholder: __ParaglideOptionalMessage<Btw_PlaceholderInputs>;
+export const bg_task_retry: __ParaglideOptionalMessage<Bg_Task_RetryInputs>;
 /**
 * | output |
 * | --- |
-* | "Type /btw and a question to ask on the side" |
+* | "Failed" |
 *
 */
-export const btw_slash_hint: __ParaglideOptionalMessage<Btw_Slash_HintInputs>;
+export const bg_task_status_failed: __ParaglideOptionalMessage<Bg_Task_Status_FailedInputs>;
 /**
 * | output |
 * | --- |
-* | "Me" |
+* | "Queued" |
 *
 */
-export const bubble_me: __ParaglideOptionalMessage<Bubble_MeInputs>;
+export const bg_task_status_pending: __ParaglideOptionalMessage<Bg_Task_Status_PendingInputs>;
 /**
 * | output |
 * | --- |
-* | "S" |
+* | "Done" |
 *
 */
-export const bubble_socrates: __ParaglideOptionalMessage<Bubble_SocratesInputs>;
+export const bg_task_status_ready: __ParaglideOptionalMessage<Bg_Task_Status_ReadyInputs>;
 /**
 * | output |
 * | --- |
-* | "New event" |
+* | "Generating" |
 *
 */
-export const calendar_add: __ParaglideOptionalMessage<Calendar_AddInputs>;
+export const bg_task_status_running: __ParaglideOptionalMessage<Bg_Task_Status_RunningInputs>;
 /**
 * | output |
 * | --- |
-* | "End the current classroom activity first." |
+* | "AI topic generation" |
 *
 */
-export const calendar_classroom_busy: __ParaglideOptionalMessage<Calendar_Classroom_BusyInputs>;
+export const bg_task_topic: __ParaglideOptionalMessage<Bg_Task_TopicInputs>;
 /**
 * | output |
 * | --- |
-* | "{n} events" |
+* | "View generated drafts" |
 *
 */
-export const calendar_count: __ParaglideMessage<Calendar_CountInputs>;
+export const bg_task_view_drafts: __ParaglideOptionalMessage<Bg_Task_View_DraftsInputs>;
 /**
 * | output |
 * | --- |
-* | "No events on this day." |
+* | "No background tasks yet." |
 *
 */
-export const calendar_day_empty: __ParaglideOptionalMessage<Calendar_Day_EmptyInputs>;
+export const bg_tasks_empty: __ParaglideOptionalMessage<Bg_Tasks_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "Delete this event?" |
+* | "Generation in progress" |
 *
 */
-export const calendar_delete_confirm: __ParaglideOptionalMessage<Calendar_Delete_ConfirmInputs>;
+export const bg_tasks_running: __ParaglideOptionalMessage<Bg_Tasks_RunningInputs>;
 /**
 * | output |
 * | --- |
-* | "Edit" |
+* | "Running in background" |
 *
 */
-export const calendar_edit: __ParaglideOptionalMessage<Calendar_EditInputs>;
+export const bg_tasks_title: __ParaglideOptionalMessage<Bg_Tasks_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Edit event" |
+* | "Completed items to review" |
 *
 */
-export const calendar_edit_event: __ParaglideOptionalMessage<Calendar_Edit_EventInputs>;
+export const bg_tasks_unseen: __ParaglideOptionalMessage<Bg_Tasks_UnseenInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Api_Err_Invite_InvalidInputs = {};
 export type Api_Err_Invite_RevokedInputs = {};
@@ -365,22 +365,22 @@ export type Api_Err_Verify_Token_InvalidInputs = {};
 export type Api_Err_Weak_PasswordInputs = {};
 export type App_MarkInputs = {};
 export type App_SubInputs = {};
-export type Brand_NameInputs = {};
-export type Btw_BubbleInputs = {};
-export type Btw_CloseInputs = {};
-export type Btw_ConnectingInputs = {};
-export type Btw_Err_NothingInputs = {};
-export type Btw_HintInputs = {};
-export type Btw_New_TopicInputs = {};
-export type Btw_PanelInputs = {};
-export type Btw_PlaceholderInputs = {};
-export type Btw_Slash_HintInputs = {};
-export type Bubble_MeInputs = {};
-export type Bubble_SocratesInputs = {};
-export type Calendar_AddInputs = {};
-export type Calendar_Classroom_BusyInputs = {};
-export type Calendar_CountInputs = { n: NonNullable<unknown> };
-export type Calendar_Day_EmptyInputs = {};
-export type Calendar_Delete_ConfirmInputs = {};
-export type Calendar_EditInputs = {};
-export type Calendar_Edit_EventInputs = {};
+export type Bg_Task_Error_Corrupted_ReportInputs = {};
+export type Bg_Task_Error_Generation_FailedInputs = {};
+export type Bg_Task_Error_Generation_TimeoutInputs = {};
+export type Bg_Task_Error_Llm_UnavailableInputs = {};
+export type Bg_Task_Open_TopicsInputs = {};
+export type Bg_Task_ProgressInputs = { n: NonNullable<unknown> };
+export type Bg_Task_ReportInputs = {};
+export type Bg_Task_Report_HintInputs = {};
+export type Bg_Task_RetryInputs = {};
+export type Bg_Task_Status_FailedInputs = {};
+export type Bg_Task_Status_PendingInputs = {};
+export type Bg_Task_Status_ReadyInputs = {};
+export type Bg_Task_Status_RunningInputs = {};
+export type Bg_Task_TopicInputs = {};
+export type Bg_Task_View_DraftsInputs = {};
+export type Bg_Tasks_EmptyInputs = {};
+export type Bg_Tasks_RunningInputs = {};
+export type Bg_Tasks_TitleInputs = {};
+export type Bg_Tasks_UnseenInputs = {};

@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Who decides what is fair?" |
+*
+*/
+export const comic_q1b: __ParaglideOptionalMessage<Comic_Q1bInputs>;
+/**
+* | output |
+* | --- |
+* | "Is the law always right?" |
+*
+*/
+export const comic_q1c: __ParaglideOptionalMessage<Comic_Q1cInputs>;
+/**
+* | output |
+* | --- |
+* | "Whom should I trust?" |
+*
+*/
+export const comic_q2: __ParaglideOptionalMessage<Comic_Q2Inputs>;
+/**
+* | output |
+* | --- |
+* | "Is the majority always right?" |
+*
+*/
+export const comic_q2b: __ParaglideOptionalMessage<Comic_Q2bInputs>;
+/**
+* | output |
+* | --- |
+* | "How do I know that I know?" |
+*
+*/
+export const comic_q2c: __ParaglideOptionalMessage<Comic_Q2cInputs>;
+/**
+* | output |
+* | --- |
+* | "Can an AI think?" |
+*
+*/
+export const comic_q3: __ParaglideOptionalMessage<Comic_Q3Inputs>;
+/**
+* | output |
+* | --- |
+* | "Can a machine know pain?" |
+*
+*/
+export const comic_q3b: __ParaglideOptionalMessage<Comic_Q3bInputs>;
+/**
+* | output |
+* | --- |
+* | "Whose answer is it, then?" |
+*
+*/
+export const comic_q3c: __ParaglideOptionalMessage<Comic_Q3cInputs>;
+/**
+* | output |
+* | --- |
+* | "He is awake." |
+*
+*/
+export const comic_revived: __ParaglideOptionalMessage<Comic_RevivedInputs>;
+/**
+* | output |
+* | --- |
+* | "Scroll" |
+*
+*/
+export const comic_scroll: __ParaglideOptionalMessage<Comic_ScrollInputs>;
+/**
+* | output |
+* | --- |
+* | "Skip to the end" |
+*
+*/
+export const comic_skip: __ParaglideOptionalMessage<Comic_SkipInputs>;
+/**
+* | output |
+* | --- |
+* | "Hold to spin" |
+*
+*/
+export const comic_spin: __ParaglideOptionalMessage<Comic_SpinInputs>;
+/**
+* | output |
+* | --- |
+* | "Hold to spin the whirlwind and the head" |
+*
+*/
+export const comic_spin_label: __ParaglideOptionalMessage<Comic_Spin_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Back" |
+*
+*/
+export const common_back: __ParaglideOptionalMessage<Common_BackInputs>;
+/**
+* | output |
+* | --- |
+* | "Working…" |
+*
+*/
+export const common_busy: __ParaglideOptionalMessage<Common_BusyInputs>;
+/**
+* | output |
+* | --- |
+* | "Cancel" |
+*
+*/
+export const common_cancel: __ParaglideOptionalMessage<Common_CancelInputs>;
+/**
+* | output |
+* | --- |
+* | "Something went wrong" |
+*
+*/
+export const common_error: __ParaglideOptionalMessage<Common_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Loading…" |
+*
+*/
+export const common_loading: __ParaglideOptionalMessage<Common_LoadingInputs>;
+/**
+* | output |
+* | --- |
+* | "Page not found" |
+*
+*/
+export const common_not_found: __ParaglideOptionalMessage<Common_Not_FoundInputs>;
+/**
+* | output |
+* | --- |
 * | "Save" |
 *
 */
@@ -202,140 +335,26 @@ export const delete_err_reauth: __ParaglideOptionalMessage<Delete_Err_ReauthInpu
 *
 */
 export const delete_link: __ParaglideOptionalMessage<Delete_LinkInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete account" |
-*
-*/
-export const delete_submit: __ParaglideOptionalMessage<Delete_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete account" |
-*
-*/
-export const delete_title: __ParaglideOptionalMessage<Delete_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "The admin account opens /admin to manage accounts and system notices." |
-*
-*/
-export const dev_admin_hint: __ParaglideOptionalMessage<Dev_Admin_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Classrooms" |
-*
-*/
-export const dev_classrooms: __ParaglideOptionalMessage<Dev_ClassroomsInputs>;
-/**
-* | output |
-* | --- |
-* | "Dev fixtures" |
-*
-*/
-export const dev_eyebrow: __ParaglideOptionalMessage<Dev_EyebrowInputs>;
-/**
-* | output |
-* | --- |
-* | "Open any fixture identity with one click, no password needed. Switching replaces the current session; use a private window to act as several roles at once." |
-*
-*/
-export const dev_intro: __ParaglideOptionalMessage<Dev_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "Invite link" |
-*
-*/
-export const dev_join_link: __ParaglideOptionalMessage<Dev_Join_LinkInputs>;
-/**
-* | output |
-* | --- |
-* | "Not a member of any classroom" |
-*
-*/
-export const dev_no_classrooms: __ParaglideOptionalMessage<Dev_No_ClassroomsInputs>;
-/**
-* | output |
-* | --- |
-* | "The local database has no fixtures yet. Run in another terminal:" |
-*
-*/
-export const dev_not_seeded: __ParaglideOptionalMessage<Dev_Not_SeededInputs>;
-/**
-* | output |
-* | --- |
-* | "Fixture password (also works in the normal login form): {password}" |
-*
-*/
-export const dev_password: __ParaglideMessage<Dev_PasswordInputs>;
-/**
-* | output |
-* | --- |
-* | "Admin" |
-*
-*/
-export const dev_role_admin: __ParaglideOptionalMessage<Dev_Role_AdminInputs>;
-/**
-* | output |
-* | --- |
-* | "Student" |
-*
-*/
-export const dev_role_student: __ParaglideOptionalMessage<Dev_Role_StudentInputs>;
-/**
-* | output |
-* | --- |
-* | "Teacher" |
-*
-*/
-export const dev_role_teacher: __ParaglideOptionalMessage<Dev_Role_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "Open as this identity" |
-*
-*/
-export const dev_switch: __ParaglideOptionalMessage<Dev_SwitchInputs>;
-/**
-* | output |
-* | --- |
-* | "Switching…" |
-*
-*/
-export const dev_switching: __ParaglideOptionalMessage<Dev_SwitchingInputs>;
-/**
-* | output |
-* | --- |
-* | "Dev console" |
-*
-*/
-export const dev_title: __ParaglideOptionalMessage<Dev_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "This page is only served when ENVIRONMENT=dev." |
-*
-*/
-export const dev_unavailable: __ParaglideOptionalMessage<Dev_UnavailableInputs>;
-/**
-* | output |
-* | --- |
-* | "End discussion" |
-*
-*/
-export const dlg_conclude: __ParaglideOptionalMessage<Dlg_ConcludeInputs>;
-/**
-* | output |
-* | --- |
-* | "The discussion has reached a natural close. You can end it now." |
-*
-*/
-export const dlg_conclude_hint: __ParaglideOptionalMessage<Dlg_Conclude_HintInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Comic_Q1bInputs = {};
+export type Comic_Q1cInputs = {};
+export type Comic_Q2Inputs = {};
+export type Comic_Q2bInputs = {};
+export type Comic_Q2cInputs = {};
+export type Comic_Q3Inputs = {};
+export type Comic_Q3bInputs = {};
+export type Comic_Q3cInputs = {};
+export type Comic_RevivedInputs = {};
+export type Comic_ScrollInputs = {};
+export type Comic_SkipInputs = {};
+export type Comic_SpinInputs = {};
+export type Comic_Spin_LabelInputs = {};
+export type Common_BackInputs = {};
+export type Common_BusyInputs = {};
+export type Common_CancelInputs = {};
+export type Common_ErrorInputs = {};
+export type Common_LoadingInputs = {};
+export type Common_Not_FoundInputs = {};
 export type Common_SaveInputs = {};
 export type Common_SendInputs = {};
 export type Companion_ErrorInputs = {};
@@ -365,22 +384,3 @@ export type Delete_Err_Activity_RunningInputs = {};
 export type Delete_Err_GenericInputs = {};
 export type Delete_Err_ReauthInputs = {};
 export type Delete_LinkInputs = {};
-export type Delete_SubmitInputs = {};
-export type Delete_TitleInputs = {};
-export type Dev_Admin_HintInputs = {};
-export type Dev_ClassroomsInputs = {};
-export type Dev_EyebrowInputs = {};
-export type Dev_IntroInputs = {};
-export type Dev_Join_LinkInputs = {};
-export type Dev_No_ClassroomsInputs = {};
-export type Dev_Not_SeededInputs = {};
-export type Dev_PasswordInputs = { password: NonNullable<unknown> };
-export type Dev_Role_AdminInputs = {};
-export type Dev_Role_StudentInputs = {};
-export type Dev_Role_TeacherInputs = {};
-export type Dev_SwitchInputs = {};
-export type Dev_SwitchingInputs = {};
-export type Dev_TitleInputs = {};
-export type Dev_UnavailableInputs = {};
-export type Dlg_ConcludeInputs = {};
-export type Dlg_Conclude_HintInputs = {};

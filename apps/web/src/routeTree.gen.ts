@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as BackgroundTasksRouteImport } from './routes/background-tasks'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as DataDeletionRouteImport } from './routes/data-deletion'
 import { Route as DialogueRouteImport } from './routes/dialogue'
@@ -44,6 +45,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BackgroundTasksRoute = BackgroundTasksRouteImport.update({
+  id: '/background-tasks',
+  path: '/background-tasks',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChatRoute = ChatRouteImport.update({
@@ -170,6 +176,7 @@ const TLiveIdRoute = TLiveIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/background-tasks': typeof BackgroundTasksRoute
   '/chat': typeof ChatRouteWithChildren
   '/data-deletion': typeof DataDeletionRoute
   '/dialogue': typeof DialogueRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/background-tasks': typeof BackgroundTasksRoute
   '/data-deletion': typeof DataDeletionRoute
   '/dialogue': typeof DialogueRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -225,6 +233,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/background-tasks': typeof BackgroundTasksRoute
   '/chat': typeof ChatRouteWithChildren
   '/data-deletion': typeof DataDeletionRoute
   '/dialogue': typeof DialogueRoute
@@ -255,6 +264,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/background-tasks'
     | '/chat'
     | '/data-deletion'
     | '/dialogue'
@@ -283,6 +293,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/background-tasks'
     | '/data-deletion'
     | '/dialogue'
     | '/forgot-password'
@@ -309,6 +320,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/background-tasks'
     | '/chat'
     | '/data-deletion'
     | '/dialogue'
@@ -338,6 +350,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  BackgroundTasksRoute: typeof BackgroundTasksRoute
   ChatRoute: typeof ChatRouteWithChildren
   DataDeletionRoute: typeof DataDeletionRoute
   DialogueRoute: typeof DialogueRoute
@@ -372,6 +385,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/background-tasks': {
+      id: '/background-tasks'
+      path: '/background-tasks'
+      fullPath: '/background-tasks'
+      preLoaderRoute: typeof BackgroundTasksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/chat': {
@@ -576,6 +596,7 @@ const JoinRouteWithChildren = JoinRoute._addFileChildren(JoinRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  BackgroundTasksRoute: BackgroundTasksRoute,
   ChatRoute: ChatRouteWithChildren,
   DataDeletionRoute: DataDeletionRoute,
   DialogueRoute: DialogueRoute,

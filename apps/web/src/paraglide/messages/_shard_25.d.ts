@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "{time} UTC: {tokens} tokens, {requests} requests, {cost}" |
+*
+*/
+export const usage_bar_aria: __ParaglideMessage<Usage_Bar_AriaInputs>;
+/**
+* | output |
+* | --- |
+* | "Daily" |
+*
+*/
+export const usage_bucket_day: __ParaglideOptionalMessage<Usage_Bucket_DayInputs>;
+/**
+* | output |
+* | --- |
+* | "No usage at {time} UTC" |
+*
+*/
+export const usage_bucket_empty: __ParaglideMessage<Usage_Bucket_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Hourly" |
+*
+*/
+export const usage_bucket_hour: __ParaglideOptionalMessage<Usage_Bucket_HourInputs>;
+/**
+* | output |
+* | --- |
+* | "Bucket size" |
+*
+*/
+export const usage_bucket_label: __ParaglideOptionalMessage<Usage_Bucket_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Weekly" |
+*
+*/
+export const usage_bucket_week: __ParaglideOptionalMessage<Usage_Bucket_WeekInputs>;
+/**
+* | output |
+* | --- |
+* | "Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned." |
+*
+*/
+export const usage_chart_hint: __ParaglideOptionalMessage<Usage_Chart_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Usage time series" |
+*
+*/
+export const usage_chart_label: __ParaglideOptionalMessage<Usage_Chart_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC)." |
+*
+*/
+export const usage_desc: __ParaglideOptionalMessage<Usage_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Clear selection" |
+*
+*/
+export const usage_detail_clear: __ParaglideOptionalMessage<Usage_Detail_ClearInputs>;
+/**
+* | output |
+* | --- |
+* | "No requests in this bucket." |
+*
+*/
+export const usage_detail_empty: __ParaglideOptionalMessage<Usage_Detail_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Request detail" |
+*
+*/
+export const usage_detail_title: __ParaglideOptionalMessage<Usage_Detail_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "{input} in · {output} out · {total} tokens" |
+*
+*/
+export const usage_detail_tokens: __ParaglideMessage<Usage_Detail_TokensInputs>;
+/**
+* | output |
+* | --- |
+* | "Owner" |
+*
+*/
+export const usage_dimension_credential: __ParaglideOptionalMessage<Usage_Dimension_CredentialInputs>;
+/**
+* | output |
+* | --- |
+* | "Breakdown" |
+*
+*/
+export const usage_dimension_label: __ParaglideOptionalMessage<Usage_Dimension_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Model" |
+*
+*/
+export const usage_dimension_model: __ParaglideOptionalMessage<Usage_Dimension_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "Provider" |
+*
+*/
+export const usage_dimension_provider: __ParaglideOptionalMessage<Usage_Dimension_ProviderInputs>;
+/**
+* | output |
+* | --- |
+* | "Email delivery is not switched on yet, so alerts only show here and in the admin console for now." |
+*
+*/
+export const usage_email_off: __ParaglideOptionalMessage<Usage_Email_OffInputs>;
+/**
+* | output |
+* | --- |
+* | "No usage in this range yet." |
+*
+*/
+export const usage_empty: __ParaglideOptionalMessage<Usage_EmptyInputs>;
+/**
+* | output |
+* | --- |
 * | "Couldn't load usage data." |
 *
 */
@@ -202,140 +335,26 @@ export const usage_retry: __ParaglideOptionalMessage<Usage_RetryInputs>;
 *
 */
 export const usage_source_all: __ParaglideOptionalMessage<Usage_Source_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "Source pool" |
-*
-*/
-export const usage_source_label: __ParaglideOptionalMessage<Usage_Source_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Platform keys" |
-*
-*/
-export const usage_source_platform: __ParaglideOptionalMessage<Usage_Source_PlatformInputs>;
-/**
-* | output |
-* | --- |
-* | "Teacher keys" |
-*
-*/
-export const usage_source_teacher: __ParaglideOptionalMessage<Usage_Source_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "Platform keys {platform} ({platformPct}%) · Teacher keys {teacher} ({teacherPct}%)" |
-*
-*/
-export const usage_split: __ParaglideMessage<Usage_SplitInputs>;
-/**
-* | output |
-* | --- |
-* | "Email sent" |
-*
-*/
-export const usage_threshold_emailed: __ParaglideOptionalMessage<Usage_Threshold_EmailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Reached, email pending" |
-*
-*/
-export const usage_threshold_pending: __ParaglideOptionalMessage<Usage_Threshold_PendingInputs>;
-/**
-* | output |
-* | --- |
-* | "Not reached" |
-*
-*/
-export const usage_threshold_waiting: __ParaglideOptionalMessage<Usage_Threshold_WaitingInputs>;
-/**
-* | output |
-* | --- |
-* | "Usage" |
-*
-*/
-export const usage_title: __ParaglideOptionalMessage<Usage_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "{tokens} tokens · {requests} turns" |
-*
-*/
-export const usage_tokens: __ParaglideMessage<Usage_TokensInputs>;
-/**
-* | output |
-* | --- |
-* | "This link belongs to the account:" |
-*
-*/
-export const verify_account_caption: __ParaglideOptionalMessage<Verify_Account_CaptionInputs>;
-/**
-* | output |
-* | --- |
-* | "If you did not register this account, do not verify it." |
-*
-*/
-export const verify_account_warning: __ParaglideOptionalMessage<Verify_Account_WarningInputs>;
-/**
-* | output |
-* | --- |
-* | "Verifying this link…" |
-*
-*/
-export const verify_busy: __ParaglideOptionalMessage<Verify_BusyInputs>;
-/**
-* | output |
-* | --- |
-* | "The email change has been cancelled." |
-*
-*/
-export const verify_cancel_done: __ParaglideOptionalMessage<Verify_Cancel_DoneInputs>;
-/**
-* | output |
-* | --- |
-* | "This link cancels the requested email change." |
-*
-*/
-export const verify_cancel_hint: __ParaglideOptionalMessage<Verify_Cancel_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel the change" |
-*
-*/
-export const verify_cancel_submit: __ParaglideOptionalMessage<Verify_Cancel_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel the email change" |
-*
-*/
-export const verify_cancel_title: __ParaglideOptionalMessage<Verify_Cancel_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "The sign-in email has been updated." |
-*
-*/
-export const verify_change_done: __ParaglideOptionalMessage<Verify_Change_DoneInputs>;
-/**
-* | output |
-* | --- |
-* | "This link switches the account sign-in email to this address." |
-*
-*/
-export const verify_change_hint: __ParaglideOptionalMessage<Verify_Change_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Complete the change" |
-*
-*/
-export const verify_change_submit: __ParaglideOptionalMessage<Verify_Change_SubmitInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Bar_AriaInputs = { time: NonNullable<unknown>, tokens: NonNullable<unknown>, requests: NonNullable<unknown>, cost: NonNullable<unknown> };
+export type Usage_Bucket_DayInputs = {};
+export type Usage_Bucket_EmptyInputs = { time: NonNullable<unknown> };
+export type Usage_Bucket_HourInputs = {};
+export type Usage_Bucket_LabelInputs = {};
+export type Usage_Bucket_WeekInputs = {};
+export type Usage_Chart_HintInputs = {};
+export type Usage_Chart_LabelInputs = {};
+export type Usage_DescInputs = {};
+export type Usage_Detail_ClearInputs = {};
+export type Usage_Detail_EmptyInputs = {};
+export type Usage_Detail_TitleInputs = {};
+export type Usage_Detail_TokensInputs = { input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> };
+export type Usage_Dimension_CredentialInputs = {};
+export type Usage_Dimension_LabelInputs = {};
+export type Usage_Dimension_ModelInputs = {};
+export type Usage_Dimension_ProviderInputs = {};
+export type Usage_Email_OffInputs = {};
+export type Usage_EmptyInputs = {};
 export type Usage_ErrorInputs = {};
 export type Usage_Load_MoreInputs = {};
 export type Usage_LoadingInputs = {};
@@ -365,22 +384,3 @@ export type Usage_RangeInputs = { from: NonNullable<unknown>, to: NonNullable<un
 export type Usage_ResetsInputs = { date: NonNullable<unknown> };
 export type Usage_RetryInputs = {};
 export type Usage_Source_AllInputs = {};
-export type Usage_Source_LabelInputs = {};
-export type Usage_Source_PlatformInputs = {};
-export type Usage_Source_TeacherInputs = {};
-export type Usage_SplitInputs = { platform: NonNullable<unknown>, platformPct: NonNullable<unknown>, teacher: NonNullable<unknown>, teacherPct: NonNullable<unknown> };
-export type Usage_Threshold_EmailedInputs = {};
-export type Usage_Threshold_PendingInputs = {};
-export type Usage_Threshold_WaitingInputs = {};
-export type Usage_TitleInputs = {};
-export type Usage_TokensInputs = { tokens: NonNullable<unknown>, requests: NonNullable<unknown> };
-export type Verify_Account_CaptionInputs = {};
-export type Verify_Account_WarningInputs = {};
-export type Verify_BusyInputs = {};
-export type Verify_Cancel_DoneInputs = {};
-export type Verify_Cancel_HintInputs = {};
-export type Verify_Cancel_SubmitInputs = {};
-export type Verify_Cancel_TitleInputs = {};
-export type Verify_Change_DoneInputs = {};
-export type Verify_Change_HintInputs = {};
-export type Verify_Change_SubmitInputs = {};

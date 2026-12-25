@@ -48,6 +48,196 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Live_LoadingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Loading the student roster…" |
+**/
+const live_loading = /** @type {__ParaglideOptionalMessage<Live_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_loading", () => /** @type {LocalizedString} */ (`正在載入學生名單…`), () => /** @type {LocalizedString} */ (`Loading the student roster…`), () => /** @type {LocalizedString} */ (`Cargando la lista de estudiantes…`), () => /** @type {LocalizedString} */ (`学生名簿を読み込み中…`)));
+export { live_loading as "live_loading" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Live_New_FlagsInputs */
+
+/**
+* | output |
+* | --- |
+* | "New flags: {n}" |
+**/
+const live_new_flags = /** @type {__ParaglideMessage<Live_New_FlagsInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_new_flags", i => /** @type {LocalizedString} */ (`新標記：${i?.n}`), i => /** @type {LocalizedString} */ (`New flags: ${i?.n}`), i => /** @type {LocalizedString} */ (`Alertas nuevas: ${i?.n}`), i => /** @type {LocalizedString} */ (`新しいフラグ：${i?.n}`)));
+export { live_new_flags as "live_new_flags" };
+
+/** @typedef {{}} Live_NextInputs */
+
+/**
+* | output |
+* | --- |
+* | "Next page" |
+**/
+const live_next = /** @type {__ParaglideOptionalMessage<Live_NextInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_next", () => /** @type {LocalizedString} */ (`下一頁`), () => /** @type {LocalizedString} */ (`Next page`), () => /** @type {LocalizedString} */ (`Página siguiente`), () => /** @type {LocalizedString} */ (`次のページ`)));
+export { live_next as "live_next" };
+
+/** @typedef {{}} Live_No_MatchesInputs */
+
+/**
+* | output |
+* | --- |
+* | "No students match these filters." |
+**/
+const live_no_matches = /** @type {__ParaglideOptionalMessage<Live_No_MatchesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_no_matches", () => /** @type {LocalizedString} */ (`沒有符合條件的學生。`), () => /** @type {LocalizedString} */ (`No students match these filters.`), () => /** @type {LocalizedString} */ (`Ningún estudiante coincide con estos filtros.`), () => /** @type {LocalizedString} */ (`条件に一致する学生はいません。`)));
+export { live_no_matches as "live_no_matches" };
+
+/** @typedef {{}} Live_NoteInputs */
+
+/**
+* | output |
+* | --- |
+* | "Updates every 5 seconds; students who need attention come first. The full engagement and violation summary is in the report after the activity ends." |
+**/
+const live_note = /** @type {__ParaglideOptionalMessage<Live_NoteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_note", () => /** @type {LocalizedString} */ (`每 5 秒更新一次；最需要注意的學生排在最上面。完整的投入度與違規整理在活動結束後的報告裡。`), () => /** @type {LocalizedString} */ (`Updates every 5 seconds; students who need attention come first. The full engagement and violation summary is in the report after the activity ends.`), () => /** @type {LocalizedString} */ (`Se actualiza cada 5 segundos; primero quienes requieren atención. El resumen completo está en el informe al terminar la actividad.`), () => /** @type {LocalizedString} */ (`5秒ごとに更新され、注目すべき学生が先頭に表示されます。関与度と違反の完全なまとめは、アクティビティ終了後のレポートにあります。`)));
+export { live_note as "live_note" };
+
+/** @typedef {{ time: NonNullable<unknown> }} Live_OfflineInputs */
+
+/**
+* | output |
+* | --- |
+* | "You’re offline. The roster will update when you reconnect. Showing the roster from {time}." |
+**/
+const live_offline = /** @type {__ParaglideMessage<Live_OfflineInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_offline", i => /** @type {LocalizedString} */ (`目前離線，恢復連線後會自動更新。顯示 ${i?.time} 的名單。`), i => /** @type {LocalizedString} */ (`You’re offline. The roster will update when you reconnect. Showing the roster from ${i?.time}.`), i => /** @type {LocalizedString} */ (`Sin conexión. La lista se actualizará al reconectar. Se muestra la lista de las ${i?.time}.`), i => /** @type {LocalizedString} */ (`オフラインです。再接続時に更新されます。${i?.time} 時点の名簿を表示しています。`)));
+export { live_offline as "live_offline" };
+
+/** @typedef {{ page: NonNullable<unknown>, total: NonNullable<unknown> }} Live_PageInputs */
+
+/**
+* | output |
+* | --- |
+* | "Page {page} of {total}" |
+**/
+const live_page = /** @type {__ParaglideMessage<Live_PageInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_page", i => /** @type {LocalizedString} */ (`第 ${i?.page} 頁，共 ${i?.total} 頁`), i => /** @type {LocalizedString} */ (`Page ${i?.page} of ${i?.total}`), i => /** @type {LocalizedString} */ (`Página ${i?.page} de ${i?.total}`), i => /** @type {LocalizedString} */ (`${i?.total} ページ中 ${i?.page} ページ`)));
+export { live_page as "live_page" };
+
+/** @typedef {{}} Live_PaginationInputs */
+
+/**
+* | output |
+* | --- |
+* | "Roster pages" |
+**/
+const live_pagination = /** @type {__ParaglideOptionalMessage<Live_PaginationInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_pagination", () => /** @type {LocalizedString} */ (`學生名單分頁`), () => /** @type {LocalizedString} */ (`Roster pages`), () => /** @type {LocalizedString} */ (`Páginas de estudiantes`), () => /** @type {LocalizedString} */ (`名簿のページ`)));
+export { live_pagination as "live_pagination" };
+
+/** @typedef {{}} Live_PreviousInputs */
+
+/**
+* | output |
+* | --- |
+* | "Previous page" |
+**/
+const live_previous = /** @type {__ParaglideOptionalMessage<Live_PreviousInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_previous", () => /** @type {LocalizedString} */ (`上一頁`), () => /** @type {LocalizedString} */ (`Previous page`), () => /** @type {LocalizedString} */ (`Página anterior`), () => /** @type {LocalizedString} */ (`前のページ`)));
+export { live_previous as "live_previous" };
+
+/** @typedef {{}} Live_RetryInputs */
+
+/**
+* | output |
+* | --- |
+* | "Retry" |
+**/
+const live_retry = /** @type {__ParaglideOptionalMessage<Live_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_retry", () => /** @type {LocalizedString} */ (`重新載入`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再読み込み`)));
+export { live_retry as "live_retry" };
+
+/** @typedef {{}} Live_Roster_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Live student roster" |
+**/
+const live_roster_title = /** @type {__ParaglideOptionalMessage<Live_Roster_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_roster_title", () => /** @type {LocalizedString} */ (`學生即時名單`), () => /** @type {LocalizedString} */ (`Live student roster`), () => /** @type {LocalizedString} */ (`Lista de estudiantes en vivo`), () => /** @type {LocalizedString} */ (`ライブ学生名簿`)));
+export { live_roster_title as "live_roster_title" };
+
+/** @typedef {{}} Live_SearchInputs */
+
+/**
+* | output |
+* | --- |
+* | "Search students" |
+**/
+const live_search = /** @type {__ParaglideOptionalMessage<Live_SearchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_search", () => /** @type {LocalizedString} */ (`搜尋學生`), () => /** @type {LocalizedString} */ (`Search students`), () => /** @type {LocalizedString} */ (`Buscar estudiantes`), () => /** @type {LocalizedString} */ (`学生を検索`)));
+export { live_search as "live_search" };
+
+/** @typedef {{}} Live_Session_ExpiredInputs */
+
+/**
+* | output |
+* | --- |
+* | "Your session has expired. Sign in again to view the student roster." |
+**/
+const live_session_expired = /** @type {__ParaglideOptionalMessage<Live_Session_ExpiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_session_expired", () => /** @type {LocalizedString} */ (`登入階段已失效，請重新登入後再查看學生名單。`), () => /** @type {LocalizedString} */ (`Your session has expired. Sign in again to view the student roster.`), () => /** @type {LocalizedString} */ (`Tu sesión ha expirado. Inicia sesión de nuevo para ver la lista de estudiantes.`), () => /** @type {LocalizedString} */ (`セッションの有効期限が切れました。もう一度サインインして学生名簿をご覧ください。`)));
+export { live_session_expired as "live_session_expired" };
+
+/** @typedef {{}} Live_Slot_No_UtteranceInputs */
+
+/**
+* | output |
+* | --- |
+* | "No turns yet" |
+**/
+const live_slot_no_utterance = /** @type {__ParaglideOptionalMessage<Live_Slot_No_UtteranceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_slot_no_utterance", () => /** @type {LocalizedString} */ (`尚未發言`), () => /** @type {LocalizedString} */ (`No turns yet`), () => /** @type {LocalizedString} */ (`Sin turnos todavía`), () => /** @type {LocalizedString} */ (`発言なし`)));
+export { live_slot_no_utterance as "live_slot_no_utterance" };
+
+/** @typedef {{}} Live_Slot_OpenInputs */
+
+/**
+* | output |
+* | --- |
+* | "Open dialogue" |
+**/
+const live_slot_open = /** @type {__ParaglideOptionalMessage<Live_Slot_OpenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_slot_open", () => /** @type {LocalizedString} */ (`開啟對話`), () => /** @type {LocalizedString} */ (`Open dialogue`), () => /** @type {LocalizedString} */ (`Abrir diálogo`), () => /** @type {LocalizedString} */ (`対話を開く`)));
+export { live_slot_open as "live_slot_open" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Live_Slot_Open_NamedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Open the dialogue for {name}" |
+**/
+const live_slot_open_named = /** @type {__ParaglideMessage<Live_Slot_Open_NamedInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_slot_open_named", i => /** @type {LocalizedString} */ (`開啟「${i?.name}」的對話`), i => /** @type {LocalizedString} */ (`Open the dialogue for ${i?.name}`), i => /** @type {LocalizedString} */ (`Abrir el diálogo de ${i?.name}`), i => /** @type {LocalizedString} */ (`${i?.name} の対話を開く`)));
+export { live_slot_open_named as "live_slot_open_named" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Live_Slot_RoundsInputs */
+
+/**
+* | output |
+* | --- |
+* | "{n} rounds" |
+**/
+const live_slot_rounds = /** @type {__ParaglideMessage<Live_Slot_RoundsInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_slot_rounds", i => /** @type {LocalizedString} */ (`${i?.n} 輪`), i => /** @type {LocalizedString} */ (`${i?.n} rounds`), i => /** @type {LocalizedString} */ (`${i?.n} rondas`), i => /** @type {LocalizedString} */ (`${i?.n} ラウンド`)));
+export { live_slot_rounds as "live_slot_rounds" };
+
+/** @typedef {{ max: NonNullable<unknown> }} Live_Slots_CapInputs */
+
+/**
+* | output |
+* | --- |
+* | "Limit of {max} reached" |
+**/
+const live_slots_cap = /** @type {__ParaglideMessage<Live_Slots_CapInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_slots_cap", i => /** @type {LocalizedString} */ (`已達上限 ${i?.max} 條`), i => /** @type {LocalizedString} */ (`Limit of ${i?.max} reached`), i => /** @type {LocalizedString} */ (`Se alcanzó el máximo de ${i?.max}`), i => /** @type {LocalizedString} */ (`上限 ${i?.max} 件に達しました`)));
+export { live_slots_cap as "live_slots_cap" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Live_Slots_CostInputs */
+
+/**
+* | output |
+* | --- |
+* | "After adding: {n} student analyses in the report" |
+**/
+const live_slots_cost = /** @type {__ParaglideMessage<Live_Slots_CostInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_slots_cost", i => /** @type {LocalizedString} */ (`新增後報告共 ${i?.n} 份學生分析`), i => /** @type {LocalizedString} */ (`After adding: ${i?.n} student analyses in the report`), i => /** @type {LocalizedString} */ (`Tras añadir: ${i?.n} análisis de estudiantes en el informe`), i => /** @type {LocalizedString} */ (`追加後：レポートに ${i?.n} 件の学生分析`)));
+export { live_slots_cost as "live_slots_cost" };
+
 /** @typedef {{}} Live_Slots_CountInputs */
 
 /**
@@ -337,193 +527,3 @@ export { live_tone_none as "live_tone_none" };
 **/
 const live_unavailable = /** @type {__ParaglideOptionalMessage<Live_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_unavailable", () => /** @type {LocalizedString} */ (`目前無法查看這場活動的學生名單。`), () => /** @type {LocalizedString} */ (`You can’t view the roster for this activity.`), () => /** @type {LocalizedString} */ (`No puedes ver la lista de esta actividad.`), () => /** @type {LocalizedString} */ (`このアクティビティの名簿は閲覧できません。`)));
 export { live_unavailable as "live_unavailable" };
-
-/** @typedef {{ time: NonNullable<unknown> }} Live_UpdatedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Updated at {time}" |
-**/
-const live_updated = /** @type {__ParaglideMessage<Live_UpdatedInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_updated", i => /** @type {LocalizedString} */ (`更新於 ${i?.time}`), i => /** @type {LocalizedString} */ (`Updated at ${i?.time}`), i => /** @type {LocalizedString} */ (`Actualizado a las ${i?.time}`), i => /** @type {LocalizedString} */ (`${i?.time} に更新`)));
-export { live_updated as "live_updated" };
-
-/** @typedef {{}} Live_View_ReportInputs */
-
-/**
-* | output |
-* | --- |
-* | "View report" |
-**/
-const live_view_report = /** @type {__ParaglideOptionalMessage<Live_View_ReportInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_view_report", () => /** @type {LocalizedString} */ (`查看報告`), () => /** @type {LocalizedString} */ (`View report`), () => /** @type {LocalizedString} */ (`Ver informe`), () => /** @type {LocalizedString} */ (`レポートを見る`)));
-export { live_view_report as "live_view_report" };
-
-/** @typedef {{}} Login_Back_To_StoryInputs */
-
-/**
-* | output |
-* | --- |
-* | "Back to the story" |
-**/
-const login_back_to_story = /** @type {__ParaglideOptionalMessage<Login_Back_To_StoryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_back_to_story", () => /** @type {LocalizedString} */ (`回到故事`), () => /** @type {LocalizedString} */ (`Back to the story`), () => /** @type {LocalizedString} */ (`Volver a la historia`), () => /** @type {LocalizedString} */ (`ストーリーに戻る`)));
-export { login_back_to_story as "login_back_to_story" };
-
-/** @typedef {{}} Login_Code_GoInputs */
-
-/**
-* | output |
-* | --- |
-* | "Go" |
-**/
-const login_code_go = /** @type {__ParaglideOptionalMessage<Login_Code_GoInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_code_go", () => /** @type {LocalizedString} */ (`前往`), () => /** @type {LocalizedString} */ (`Go`), () => /** @type {LocalizedString} */ (`Ir`), () => /** @type {LocalizedString} */ (`進む`)));
-export { login_code_go as "login_code_go" };
-
-/** @typedef {{}} Login_Code_PlaceholderInputs */
-
-/**
-* | output |
-* | --- |
-* | "Enter invite code" |
-**/
-const login_code_placeholder = /** @type {__ParaglideOptionalMessage<Login_Code_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_code_placeholder", () => /** @type {LocalizedString} */ (`輸入邀請碼`), () => /** @type {LocalizedString} */ (`Enter invite code`), () => /** @type {LocalizedString} */ (`Introduce el código`), () => /** @type {LocalizedString} */ (`招待コードを入力`)));
-export { login_code_placeholder as "login_code_placeholder" };
-
-/** @typedef {{}} Login_EmailInputs */
-
-/**
-* | output |
-* | --- |
-* | "Email" |
-**/
-const login_email = /** @type {__ParaglideOptionalMessage<Login_EmailInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_email", () => /** @type {LocalizedString} */ (`Email`), () => /** @type {LocalizedString} */ (`Email`), () => /** @type {LocalizedString} */ (`Email`), () => /** @type {LocalizedString} */ (`Email`)));
-export { login_email as "login_email" };
-
-/** @typedef {{}} Login_Err_Account_DisabledInputs */
-
-/**
-* | output |
-* | --- |
-* | "This account has been disabled. Please contact an administrator." |
-**/
-const login_err_account_disabled = /** @type {__ParaglideOptionalMessage<Login_Err_Account_DisabledInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_err_account_disabled", () => /** @type {LocalizedString} */ (`這個帳號已被停用，請聯絡管理員。`), () => /** @type {LocalizedString} */ (`This account has been disabled. Please contact an administrator.`), () => /** @type {LocalizedString} */ (`Esta cuenta está deshabilitada. Contacta con un administrador.`), () => /** @type {LocalizedString} */ (`このアカウントは停止されています。管理者に連絡してください。`)));
-export { login_err_account_disabled as "login_err_account_disabled" };
-
-/** @typedef {{}} Login_Err_Common_PasswordInputs */
-
-/**
-* | output |
-* | --- |
-* | "This password has appeared in breach lists. Choose another one." |
-**/
-const login_err_common_password = /** @type {__ParaglideOptionalMessage<Login_Err_Common_PasswordInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_err_common_password", () => /** @type {LocalizedString} */ (`這個密碼曾出現在外洩名單中，請換一組新的。`), () => /** @type {LocalizedString} */ (`This password has appeared in breach lists. Choose another one.`), () => /** @type {LocalizedString} */ (`Esta contraseña ha aparecido en filtraciones. Elige otra.`), () => /** @type {LocalizedString} */ (`このパスワードは漏洩リストに含まれています。別のパスワードを設定してください。`)));
-export { login_err_common_password as "login_err_common_password" };
-
-/** @typedef {{}} Login_Err_CredentialsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Wrong email or password." |
-**/
-const login_err_credentials = /** @type {__ParaglideOptionalMessage<Login_Err_CredentialsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_err_credentials", () => /** @type {LocalizedString} */ (`Email 或密碼錯誤。`), () => /** @type {LocalizedString} */ (`Wrong email or password.`), () => /** @type {LocalizedString} */ (`Correo o contraseña incorrectos.`), () => /** @type {LocalizedString} */ (`メールアドレスまたはパスワードが違います。`)));
-export { login_err_credentials as "login_err_credentials" };
-
-/** @typedef {{}} Login_Err_Email_TakenInputs */
-
-/**
-* | output |
-* | --- |
-* | "This email is already registered." |
-**/
-const login_err_email_taken = /** @type {__ParaglideOptionalMessage<Login_Err_Email_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_err_email_taken", () => /** @type {LocalizedString} */ (`這個 Email 已經註冊過了。`), () => /** @type {LocalizedString} */ (`This email is already registered.`), () => /** @type {LocalizedString} */ (`Este correo ya está registrado.`), () => /** @type {LocalizedString} */ (`このメールアドレスは既に登録されています。`)));
-export { login_err_email_taken as "login_err_email_taken" };
-
-/** @typedef {{}} Login_Err_Oauth_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Third-party sign-in failed. Please try again." |
-**/
-const login_err_oauth_failed = /** @type {__ParaglideOptionalMessage<Login_Err_Oauth_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_err_oauth_failed", () => /** @type {LocalizedString} */ (`第三方登入失敗，請再試一次。`), () => /** @type {LocalizedString} */ (`Third-party sign-in failed. Please try again.`), () => /** @type {LocalizedString} */ (`Falló el inicio de sesión externo. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`外部サービスでのサインインに失敗しました。もう一度お試しください。`)));
-export { login_err_oauth_failed as "login_err_oauth_failed" };
-
-/** @typedef {{}} Login_Err_Oauth_StateInputs */
-
-/**
-* | output |
-* | --- |
-* | "The sign-in timed out. Please try signing in again." |
-**/
-const login_err_oauth_state = /** @type {__ParaglideOptionalMessage<Login_Err_Oauth_StateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_err_oauth_state", () => /** @type {LocalizedString} */ (`登入逾時了，請再按一次登入。`), () => /** @type {LocalizedString} */ (`The sign-in timed out. Please try signing in again.`), () => /** @type {LocalizedString} */ (`El inicio de sesión caducó. Vuelve a intentarlo.`), () => /** @type {LocalizedString} */ (`サインインがタイムアウトしました。もう一度サインインしてください。`)));
-export { login_err_oauth_state as "login_err_oauth_state" };
-
-/** @typedef {{}} Login_Err_Oauth_UnavailableInputs */
-
-/**
-* | output |
-* | --- |
-* | "This sign-in method is not configured." |
-**/
-const login_err_oauth_unavailable = /** @type {__ParaglideOptionalMessage<Login_Err_Oauth_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_err_oauth_unavailable", () => /** @type {LocalizedString} */ (`這個登入方式尚未設定。`), () => /** @type {LocalizedString} */ (`This sign-in method is not configured.`), () => /** @type {LocalizedString} */ (`Este método de inicio de sesión no está configurado.`), () => /** @type {LocalizedString} */ (`このサインイン方法は設定されていません。`)));
-export { login_err_oauth_unavailable as "login_err_oauth_unavailable" };
-
-/** @typedef {{}} Login_Err_Oauth_UnverifiedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The email on this third-party account is not verified. Verify it, then sign in again." |
-**/
-const login_err_oauth_unverified = /** @type {__ParaglideOptionalMessage<Login_Err_Oauth_UnverifiedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_err_oauth_unverified", () => /** @type {LocalizedString} */ (`這個第三方帳號的 Email 尚未驗證，請先完成驗證再登入。`), () => /** @type {LocalizedString} */ (`The email on this third-party account is not verified. Verify it, then sign in again.`), () => /** @type {LocalizedString} */ (`El correo de esta cuenta externa no está verificado. Verifícalo e inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`この外部アカウントのメールアドレスは検証されていません。検証してから再度サインインしてください。`)));
-export { login_err_oauth_unverified as "login_err_oauth_unverified" };
-
-/** @typedef {{}} Login_Err_Rate_LimitedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Too many attempts. Please try again later." |
-**/
-const login_err_rate_limited = /** @type {__ParaglideOptionalMessage<Login_Err_Rate_LimitedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_err_rate_limited", () => /** @type {LocalizedString} */ (`嘗試太多次了，請稍後再試。`), () => /** @type {LocalizedString} */ (`Too many attempts. Please try again later.`), () => /** @type {LocalizedString} */ (`Demasiados intentos. Inténtalo más tarde.`), () => /** @type {LocalizedString} */ (`試行回数が多すぎます。後ほどお試しください。`)));
-export { login_err_rate_limited as "login_err_rate_limited" };
-
-/** @typedef {{}} Login_Err_ValidationInputs */
-
-/**
-* | output |
-* | --- |
-* | "Check the email format; passwords need at least 8 characters." |
-**/
-const login_err_validation = /** @type {__ParaglideOptionalMessage<Login_Err_ValidationInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_err_validation", () => /** @type {LocalizedString} */ (`請確認 Email 格式，密碼至少 8 個字元。`), () => /** @type {LocalizedString} */ (`Check the email format; passwords need at least 8 characters.`), () => /** @type {LocalizedString} */ (`Revisa el correo; la contraseña necesita al menos 8 caracteres.`), () => /** @type {LocalizedString} */ (`メールアドレスの形式を確認してください。パスワードは8文字以上必要です。`)));
-export { login_err_validation as "login_err_validation" };
-
-/** @typedef {{}} Login_Err_Weak_PasswordInputs */
-
-/**
-* | output |
-* | --- |
-* | "This password is too easy to guess. Choose another one." |
-**/
-const login_err_weak_password = /** @type {__ParaglideOptionalMessage<Login_Err_Weak_PasswordInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_err_weak_password", () => /** @type {LocalizedString} */ (`這個密碼太容易猜測，請換一組新的。`), () => /** @type {LocalizedString} */ (`This password is too easy to guess. Choose another one.`), () => /** @type {LocalizedString} */ (`Esta contraseña es demasiado fácil de adivinar. Elige otra.`), () => /** @type {LocalizedString} */ (`このパスワードは推測されやすいものです。別のパスワードを設定してください。`)));
-export { login_err_weak_password as "login_err_weak_password" };
-
-/** @typedef {{}} Login_FacebookInputs */
-
-/**
-* | output |
-* | --- |
-* | "Sign in with Facebook" |
-**/
-const login_facebook = /** @type {__ParaglideOptionalMessage<Login_FacebookInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_facebook", () => /** @type {LocalizedString} */ (`使用 Facebook 登入`), () => /** @type {LocalizedString} */ (`Sign in with Facebook`), () => /** @type {LocalizedString} */ (`Iniciar sesión con Facebook`), () => /** @type {LocalizedString} */ (`Facebook でサインイン`)));
-export { login_facebook as "login_facebook" };
-
-/** @typedef {{}} Login_ForgotInputs */
-
-/**
-* | output |
-* | --- |
-* | "Forgot password?" |
-**/
-const login_forgot = /** @type {__ParaglideOptionalMessage<Login_ForgotInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_forgot", () => /** @type {LocalizedString} */ (`忘記密碼？`), () => /** @type {LocalizedString} */ (`Forgot password?`), () => /** @type {LocalizedString} */ (`¿Olvidaste tu contraseña?`), () => /** @type {LocalizedString} */ (`パスワードをお忘れですか？`)));
-export { login_forgot as "login_forgot" };

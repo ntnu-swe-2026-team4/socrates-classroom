@@ -48,6 +48,200 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Comic_Q1bInputs */
+
+/**
+* | output |
+* | --- |
+* | "Who decides what is fair?" |
+**/
+const comic_q1b = /** @type {__ParaglideOptionalMessage<Comic_Q1bInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q1b", () => /** @type {LocalizedString} */ (`誰來決定什麼才公平？`), () => /** @type {LocalizedString} */ (`Who decides what is fair?`), () => /** @type {LocalizedString} */ (`¿Quién decide qué es justo?`), () => /** @type {LocalizedString} */ (`何が公平かは誰が決めるのか？`)));
+export { comic_q1b as "comic_q1b" };
+
+/** @typedef {{}} Comic_Q1cInputs */
+
+/**
+* | output |
+* | --- |
+* | "Is the law always right?" |
+**/
+const comic_q1c = /** @type {__ParaglideOptionalMessage<Comic_Q1cInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q1c", () => /** @type {LocalizedString} */ (`法律一定是對的嗎？`), () => /** @type {LocalizedString} */ (`Is the law always right?`), () => /** @type {LocalizedString} */ (`¿La ley siempre tiene razón?`), () => /** @type {LocalizedString} */ (`法は常に正しいのか？`)));
+export { comic_q1c as "comic_q1c" };
+
+/** @typedef {{}} Comic_Q2Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Whom should I trust?" |
+**/
+const comic_q2 = /** @type {__ParaglideOptionalMessage<Comic_Q2Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q2", () => /** @type {LocalizedString} */ (`我該相信誰？`), () => /** @type {LocalizedString} */ (`Whom should I trust?`), () => /** @type {LocalizedString} */ (`¿En quién debo confiar?`), () => /** @type {LocalizedString} */ (`誰を信じるべきか？`)));
+export { comic_q2 as "comic_q2" };
+
+/** @typedef {{}} Comic_Q2bInputs */
+
+/**
+* | output |
+* | --- |
+* | "Is the majority always right?" |
+**/
+const comic_q2b = /** @type {__ParaglideOptionalMessage<Comic_Q2bInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q2b", () => /** @type {LocalizedString} */ (`多數人說的就是真的嗎？`), () => /** @type {LocalizedString} */ (`Is the majority always right?`), () => /** @type {LocalizedString} */ (`¿La mayoría siempre acierta?`), () => /** @type {LocalizedString} */ (`多数派が言うことが真なのか？`)));
+export { comic_q2b as "comic_q2b" };
+
+/** @typedef {{}} Comic_Q2cInputs */
+
+/**
+* | output |
+* | --- |
+* | "How do I know that I know?" |
+**/
+const comic_q2c = /** @type {__ParaglideOptionalMessage<Comic_Q2cInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q2c", () => /** @type {LocalizedString} */ (`我怎麼知道我真的知道？`), () => /** @type {LocalizedString} */ (`How do I know that I know?`), () => /** @type {LocalizedString} */ (`¿Cómo sé que de verdad sé?`), () => /** @type {LocalizedString} */ (`自分が知っていると、どうやって知るのか？`)));
+export { comic_q2c as "comic_q2c" };
+
+/** @typedef {{}} Comic_Q3Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Can an AI think?" |
+**/
+const comic_q3 = /** @type {__ParaglideOptionalMessage<Comic_Q3Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q3", () => /** @type {LocalizedString} */ (`AI 會思考嗎？`), () => /** @type {LocalizedString} */ (`Can an AI think?`), () => /** @type {LocalizedString} */ (`¿Puede pensar una IA?`), () => /** @type {LocalizedString} */ (`AI は思考できるのか？`)));
+export { comic_q3 as "comic_q3" };
+
+/** @typedef {{}} Comic_Q3bInputs */
+
+/**
+* | output |
+* | --- |
+* | "Can a machine know pain?" |
+**/
+const comic_q3b = /** @type {__ParaglideOptionalMessage<Comic_Q3bInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q3b", () => /** @type {LocalizedString} */ (`機器懂什麼是痛嗎？`), () => /** @type {LocalizedString} */ (`Can a machine know pain?`), () => /** @type {LocalizedString} */ (`¿Una máquina conoce el dolor?`), () => /** @type {LocalizedString} */ (`機械は痛みを理解できるのか？`)));
+export { comic_q3b as "comic_q3b" };
+
+/** @typedef {{}} Comic_Q3cInputs */
+
+/**
+* | output |
+* | --- |
+* | "Whose answer is it, then?" |
+**/
+const comic_q3c = /** @type {__ParaglideOptionalMessage<Comic_Q3cInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_q3c", () => /** @type {LocalizedString} */ (`答案算是誰想出來的？`), () => /** @type {LocalizedString} */ (`Whose answer is it, then?`), () => /** @type {LocalizedString} */ (`¿De quién es la respuesta?`), () => /** @type {LocalizedString} */ (`その答えは誰のものなのか？`)));
+export { comic_q3c as "comic_q3c" };
+
+/** @typedef {{}} Comic_RevivedInputs */
+
+/**
+* | output |
+* | --- |
+* | "He is awake." |
+**/
+const comic_revived = /** @type {__ParaglideOptionalMessage<Comic_RevivedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_revived", () => /** @type {LocalizedString} */ (`他醒了。`), () => /** @type {LocalizedString} */ (`He is awake.`), () => /** @type {LocalizedString} */ (`Ha despertado.`), () => /** @type {LocalizedString} */ (`彼は目を覚ましました。`)));
+export { comic_revived as "comic_revived" };
+
+/** @typedef {{}} Comic_ScrollInputs */
+
+/**
+* | output |
+* | --- |
+* | "Scroll" |
+**/
+const comic_scroll = /** @type {__ParaglideOptionalMessage<Comic_ScrollInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_scroll", () => /** @type {LocalizedString} */ (`向下捲動`), () => /** @type {LocalizedString} */ (`Scroll`), () => /** @type {LocalizedString} */ (`Desplázate`), () => /** @type {LocalizedString} */ (`スクロール`)));
+export { comic_scroll as "comic_scroll" };
+
+/** @typedef {{}} Comic_SkipInputs */
+
+/**
+* | output |
+* | --- |
+* | "Skip to the end" |
+**/
+const comic_skip = /** @type {__ParaglideOptionalMessage<Comic_SkipInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_skip", () => /** @type {LocalizedString} */ (`跳到結尾`), () => /** @type {LocalizedString} */ (`Skip to the end`), () => /** @type {LocalizedString} */ (`Saltar al final`), () => /** @type {LocalizedString} */ (`最後までスキップ`)));
+export { comic_skip as "comic_skip" };
+
+/** @typedef {{}} Comic_SpinInputs */
+
+/**
+* | output |
+* | --- |
+* | "Hold to spin" |
+**/
+const comic_spin = /** @type {__ParaglideOptionalMessage<Comic_SpinInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_spin", () => /** @type {LocalizedString} */ (`按住
+轉動`), () => /** @type {LocalizedString} */ (`Hold
+to spin`), () => /** @type {LocalizedString} */ (`Mantén
+para girar`), () => /** @type {LocalizedString} */ (`押して
+回す`)));
+export { comic_spin as "comic_spin" };
+
+/** @typedef {{}} Comic_Spin_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Hold to spin the whirlwind and the head" |
+**/
+const comic_spin_label = /** @type {__ParaglideOptionalMessage<Comic_Spin_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_spin_label", () => /** @type {LocalizedString} */ (`按住轉動，讓龍捲風和他一起轉動`), () => /** @type {LocalizedString} */ (`Hold to spin the whirlwind and the head`), () => /** @type {LocalizedString} */ (`Mantén para girar el torbellino y la cabeza`), () => /** @type {LocalizedString} */ (`押して回す——竜巻も一緒に回ります`)));
+export { comic_spin_label as "comic_spin_label" };
+
+/** @typedef {{}} Common_BackInputs */
+
+/**
+* | output |
+* | --- |
+* | "Back" |
+**/
+const common_back = /** @type {__ParaglideOptionalMessage<Common_BackInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_back", () => /** @type {LocalizedString} */ (`返回`), () => /** @type {LocalizedString} */ (`Back`), () => /** @type {LocalizedString} */ (`Volver`), () => /** @type {LocalizedString} */ (`戻る`)));
+export { common_back as "common_back" };
+
+/** @typedef {{}} Common_BusyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Working…" |
+**/
+const common_busy = /** @type {__ParaglideOptionalMessage<Common_BusyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_busy", () => /** @type {LocalizedString} */ (`處理中…`), () => /** @type {LocalizedString} */ (`Working…`), () => /** @type {LocalizedString} */ (`Procesando…`), () => /** @type {LocalizedString} */ (`処理中…`)));
+export { common_busy as "common_busy" };
+
+/** @typedef {{}} Common_CancelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Cancel" |
+**/
+const common_cancel = /** @type {__ParaglideOptionalMessage<Common_CancelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_cancel", () => /** @type {LocalizedString} */ (`取消`), () => /** @type {LocalizedString} */ (`Cancel`), () => /** @type {LocalizedString} */ (`Cancelar`), () => /** @type {LocalizedString} */ (`キャンセル`)));
+export { common_cancel as "common_cancel" };
+
+/** @typedef {{}} Common_ErrorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Something went wrong" |
+**/
+const common_error = /** @type {__ParaglideOptionalMessage<Common_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_error", () => /** @type {LocalizedString} */ (`出了點問題`), () => /** @type {LocalizedString} */ (`Something went wrong`), () => /** @type {LocalizedString} */ (`Algo salió mal`), () => /** @type {LocalizedString} */ (`問題が発生しました`)));
+export { common_error as "common_error" };
+
+/** @typedef {{}} Common_LoadingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Loading…" |
+**/
+const common_loading = /** @type {__ParaglideOptionalMessage<Common_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_loading", () => /** @type {LocalizedString} */ (`載入中…`), () => /** @type {LocalizedString} */ (`Loading…`), () => /** @type {LocalizedString} */ (`Cargando…`), () => /** @type {LocalizedString} */ (`読み込み中…`)));
+export { common_loading as "common_loading" };
+
+/** @typedef {{}} Common_Not_FoundInputs */
+
+/**
+* | output |
+* | --- |
+* | "Page not found" |
+**/
+const common_not_found = /** @type {__ParaglideOptionalMessage<Common_Not_FoundInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_not_found", () => /** @type {LocalizedString} */ (`找不到這個頁面`), () => /** @type {LocalizedString} */ (`Page not found`), () => /** @type {LocalizedString} */ (`No se encontró la página`), () => /** @type {LocalizedString} */ (`ページが見つかりません`)));
+export { common_not_found as "common_not_found" };
+
 /** @typedef {{}} Common_SaveInputs */
 
 /**
@@ -337,193 +531,3 @@ export { delete_err_reauth as "delete_err_reauth" };
 **/
 const delete_link = /** @type {__ParaglideOptionalMessage<Delete_LinkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_link", () => /** @type {LocalizedString} */ (`資料刪除說明頁`), () => /** @type {LocalizedString} */ (`data deletion instructions page`), () => /** @type {LocalizedString} */ (`página de instrucciones de eliminación de datos`), () => /** @type {LocalizedString} */ (`データ削除の説明ページ`)));
 export { delete_link as "delete_link" };
-
-/** @typedef {{}} Delete_SubmitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete account" |
-**/
-const delete_submit = /** @type {__ParaglideOptionalMessage<Delete_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_submit", () => /** @type {LocalizedString} */ (`刪除帳號`), () => /** @type {LocalizedString} */ (`Delete account`), () => /** @type {LocalizedString} */ (`Eliminar cuenta`), () => /** @type {LocalizedString} */ (`アカウントを削除`)));
-export { delete_submit as "delete_submit" };
-
-/** @typedef {{}} Delete_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete account" |
-**/
-const delete_title = /** @type {__ParaglideOptionalMessage<Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_title", () => /** @type {LocalizedString} */ (`刪除帳號`), () => /** @type {LocalizedString} */ (`Delete account`), () => /** @type {LocalizedString} */ (`Eliminar cuenta`), () => /** @type {LocalizedString} */ (`アカウント削除`)));
-export { delete_title as "delete_title" };
-
-/** @typedef {{}} Dev_Admin_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "The admin account opens /admin to manage accounts and system notices." |
-**/
-const dev_admin_hint = /** @type {__ParaglideOptionalMessage<Dev_Admin_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_admin_hint", () => /** @type {LocalizedString} */ (`管理員帳號可開啟 /admin 管理帳號與系統通知。`), () => /** @type {LocalizedString} */ (`The admin account opens /admin to manage accounts and system notices.`), () => /** @type {LocalizedString} */ (`La cuenta de administración abre /admin para gestionar cuentas y avisos del sistema.`), () => /** @type {LocalizedString} */ (`管理者アカウントは /admin を開いてアカウントとシステム通知を管理できます。`)));
-export { dev_admin_hint as "dev_admin_hint" };
-
-/** @typedef {{}} Dev_ClassroomsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Classrooms" |
-**/
-const dev_classrooms = /** @type {__ParaglideOptionalMessage<Dev_ClassroomsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_classrooms", () => /** @type {LocalizedString} */ (`班級`), () => /** @type {LocalizedString} */ (`Classrooms`), () => /** @type {LocalizedString} */ (`Aulas`), () => /** @type {LocalizedString} */ (`クラスルーム`)));
-export { dev_classrooms as "dev_classrooms" };
-
-/** @typedef {{}} Dev_EyebrowInputs */
-
-/**
-* | output |
-* | --- |
-* | "Dev fixtures" |
-**/
-const dev_eyebrow = /** @type {__ParaglideOptionalMessage<Dev_EyebrowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_eyebrow", () => /** @type {LocalizedString} */ (`開發用 fixture`), () => /** @type {LocalizedString} */ (`Dev fixtures`), () => /** @type {LocalizedString} */ (`Fixtures de desarrollo`), () => /** @type {LocalizedString} */ (`開発用フィクスチャ`)));
-export { dev_eyebrow as "dev_eyebrow" };
-
-/** @typedef {{}} Dev_IntroInputs */
-
-/**
-* | output |
-* | --- |
-* | "Open any fixture identity with one click, no password needed. Switching replaces the current session; use a private window to act as several roles at once." |
-**/
-const dev_intro = /** @type {__ParaglideOptionalMessage<Dev_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_intro", () => /** @type {LocalizedString} */ (`一鍵以 fixture 身分進入，不必輸入密碼。切換會覆蓋目前 session；要同時扮演多個角色請另開無痕視窗。`), () => /** @type {LocalizedString} */ (`Open any fixture identity with one click, no password needed. Switching replaces the current session; use a private window to act as several roles at once.`), () => /** @type {LocalizedString} */ (`Abre cualquier identidad de fixture con un clic, sin contraseña. Cambiar reemplaza la sesión actual; usa una ventana privada para actuar como varios roles a la vez.`), () => /** @type {LocalizedString} */ (`ワンクリックでフィクスチャの人物として入場できます。パスワード不要。切り替えは現在のセッションを上書きします。複数ロールを同時に演じるにはシークレットウィンドウを使ってください。`)));
-export { dev_intro as "dev_intro" };
-
-/** @typedef {{}} Dev_Join_LinkInputs */
-
-/**
-* | output |
-* | --- |
-* | "Invite link" |
-**/
-const dev_join_link = /** @type {__ParaglideOptionalMessage<Dev_Join_LinkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_join_link", () => /** @type {LocalizedString} */ (`邀請連結`), () => /** @type {LocalizedString} */ (`Invite link`), () => /** @type {LocalizedString} */ (`Enlace de invitación`), () => /** @type {LocalizedString} */ (`招待リンク`)));
-export { dev_join_link as "dev_join_link" };
-
-/** @typedef {{}} Dev_No_ClassroomsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Not a member of any classroom" |
-**/
-const dev_no_classrooms = /** @type {__ParaglideOptionalMessage<Dev_No_ClassroomsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_no_classrooms", () => /** @type {LocalizedString} */ (`尚未加入任何班級`), () => /** @type {LocalizedString} */ (`Not a member of any classroom`), () => /** @type {LocalizedString} */ (`No pertenece a ninguna aula`), () => /** @type {LocalizedString} */ (`どの教室にも所属していません`)));
-export { dev_no_classrooms as "dev_no_classrooms" };
-
-/** @typedef {{}} Dev_Not_SeededInputs */
-
-/**
-* | output |
-* | --- |
-* | "The local database has no fixtures yet. Run in another terminal:" |
-**/
-const dev_not_seeded = /** @type {__ParaglideOptionalMessage<Dev_Not_SeededInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_not_seeded", () => /** @type {LocalizedString} */ (`本地資料庫還沒有 fixture。在另一個終端機執行：`), () => /** @type {LocalizedString} */ (`The local database has no fixtures yet. Run in another terminal:`), () => /** @type {LocalizedString} */ (`La base de datos local aún no tiene fixtures. Ejecuta en otra terminal:`), () => /** @type {LocalizedString} */ (`ローカルデータベースにはフィクスチャがありません。別のターミナルで実行してください：`)));
-export { dev_not_seeded as "dev_not_seeded" };
-
-/** @typedef {{ password: NonNullable<unknown> }} Dev_PasswordInputs */
-
-/**
-* | output |
-* | --- |
-* | "Fixture password (also works in the normal login form): {password}" |
-**/
-const dev_password = /** @type {__ParaglideMessage<Dev_PasswordInputs>} */ (/* @__PURE__ */ __paraglideMessage("dev_password", i => /** @type {LocalizedString} */ (`fixture 密碼（一般登入表單可用）：${i?.password}`), i => /** @type {LocalizedString} */ (`Fixture password (also works in the normal login form): ${i?.password}`), i => /** @type {LocalizedString} */ (`Contraseña de las fixtures (también sirve en el formulario de acceso): ${i?.password}`), i => /** @type {LocalizedString} */ (`フィクスチャのパスワード（通常のログインフォームでも使えます）：${i?.password}`)));
-export { dev_password as "dev_password" };
-
-/** @typedef {{}} Dev_Role_AdminInputs */
-
-/**
-* | output |
-* | --- |
-* | "Admin" |
-**/
-const dev_role_admin = /** @type {__ParaglideOptionalMessage<Dev_Role_AdminInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_role_admin", () => /** @type {LocalizedString} */ (`管理員`), () => /** @type {LocalizedString} */ (`Admin`), () => /** @type {LocalizedString} */ (`Administración`), () => /** @type {LocalizedString} */ (`管理者`)));
-export { dev_role_admin as "dev_role_admin" };
-
-/** @typedef {{}} Dev_Role_StudentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Student" |
-**/
-const dev_role_student = /** @type {__ParaglideOptionalMessage<Dev_Role_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_role_student", () => /** @type {LocalizedString} */ (`學生`), () => /** @type {LocalizedString} */ (`Student`), () => /** @type {LocalizedString} */ (`Estudiante`), () => /** @type {LocalizedString} */ (`学生`)));
-export { dev_role_student as "dev_role_student" };
-
-/** @typedef {{}} Dev_Role_TeacherInputs */
-
-/**
-* | output |
-* | --- |
-* | "Teacher" |
-**/
-const dev_role_teacher = /** @type {__ParaglideOptionalMessage<Dev_Role_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_role_teacher", () => /** @type {LocalizedString} */ (`老師`), () => /** @type {LocalizedString} */ (`Teacher`), () => /** @type {LocalizedString} */ (`Docente`), () => /** @type {LocalizedString} */ (`教師`)));
-export { dev_role_teacher as "dev_role_teacher" };
-
-/** @typedef {{}} Dev_SwitchInputs */
-
-/**
-* | output |
-* | --- |
-* | "Open as this identity" |
-**/
-const dev_switch = /** @type {__ParaglideOptionalMessage<Dev_SwitchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_switch", () => /** @type {LocalizedString} */ (`以此身分開啟`), () => /** @type {LocalizedString} */ (`Open as this identity`), () => /** @type {LocalizedString} */ (`Abrir como esta identidad`), () => /** @type {LocalizedString} */ (`この人物で開く`)));
-export { dev_switch as "dev_switch" };
-
-/** @typedef {{}} Dev_SwitchingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Switching…" |
-**/
-const dev_switching = /** @type {__ParaglideOptionalMessage<Dev_SwitchingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_switching", () => /** @type {LocalizedString} */ (`切換中…`), () => /** @type {LocalizedString} */ (`Switching…`), () => /** @type {LocalizedString} */ (`Cambiando…`), () => /** @type {LocalizedString} */ (`切り替え中…`)));
-export { dev_switching as "dev_switching" };
-
-/** @typedef {{}} Dev_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Dev console" |
-**/
-const dev_title = /** @type {__ParaglideOptionalMessage<Dev_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_title", () => /** @type {LocalizedString} */ (`開發操作台`), () => /** @type {LocalizedString} */ (`Dev console`), () => /** @type {LocalizedString} */ (`Consola de desarrollo`), () => /** @type {LocalizedString} */ (`開発コンソール`)));
-export { dev_title as "dev_title" };
-
-/** @typedef {{}} Dev_UnavailableInputs */
-
-/**
-* | output |
-* | --- |
-* | "This page is only served when ENVIRONMENT=dev." |
-**/
-const dev_unavailable = /** @type {__ParaglideOptionalMessage<Dev_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_unavailable", () => /** @type {LocalizedString} */ (`這個頁面只在開發環境（ENVIRONMENT=dev）提供。`), () => /** @type {LocalizedString} */ (`This page is only served when ENVIRONMENT=dev.`), () => /** @type {LocalizedString} */ (`Esta página solo se sirve con ENVIRONMENT=dev.`), () => /** @type {LocalizedString} */ (`このページは ENVIRONMENT=dev のときにのみ提供されます。`)));
-export { dev_unavailable as "dev_unavailable" };
-
-/** @typedef {{}} Dlg_ConcludeInputs */
-
-/**
-* | output |
-* | --- |
-* | "End discussion" |
-**/
-const dlg_conclude = /** @type {__ParaglideOptionalMessage<Dlg_ConcludeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_conclude", () => /** @type {LocalizedString} */ (`結束討論`), () => /** @type {LocalizedString} */ (`End discussion`), () => /** @type {LocalizedString} */ (`Terminar la discusión`), () => /** @type {LocalizedString} */ (`議論を終える`)));
-export { dlg_conclude as "dlg_conclude" };
-
-/** @typedef {{}} Dlg_Conclude_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "The discussion has reached a natural close. You can end it now." |
-**/
-const dlg_conclude_hint = /** @type {__ParaglideOptionalMessage<Dlg_Conclude_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_conclude_hint", () => /** @type {LocalizedString} */ (`討論已告一段落，可以結束這次討論。`), () => /** @type {LocalizedString} */ (`The discussion has reached a natural close. You can end it now.`), () => /** @type {LocalizedString} */ (`La discusión ha llegado a un cierre. Puedes terminarla ahora.`), () => /** @type {LocalizedString} */ (`議論は自然な終わりに達しました。今終了できます。`)));
-export { dlg_conclude_hint as "dlg_conclude_hint" };

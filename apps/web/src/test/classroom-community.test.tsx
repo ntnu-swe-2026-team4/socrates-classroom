@@ -5,7 +5,12 @@ import type { ReactNode } from "react";
 import { contractFetch, fetchMockOf, must } from "./helpers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setLocale } from "@/i18n";
-import { activityOptions, classroomActivitiesOptions } from "@/api/queries";
+import {
+  activityOptions,
+  backgroundTasksScopeOptions,
+  classroomActivitiesOptions,
+  classroomsScopeOptions,
+} from "@/api/queries";
 import { parseJoinTarget } from "@/lib/joinCode";
 import { routeTree } from "@/routeTree.gen";
 
@@ -103,7 +108,7 @@ function mount(
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { fetch, router };
+  return { fetch, router, queryClient };
 }
 
 beforeEach(() => {
@@ -893,7 +898,7 @@ test("#929: finishing from classroom home invalidates the cached classroom summa
     finishedAt: null,
     translationStatus: "ready",
   };
-  const { router } = mount("/classrooms/room", (url, init) => {
+  const { router, queryClient } = mount("/classrooms/room", (url, init) => {
     if (url.pathname === "/api/classrooms") {
       classroomReads += 1;
       return Response.json([
@@ -911,10 +916,15 @@ test("#929: finishing from classroom home invalidates the cached classroom summa
     }
     if (url.pathname === "/api/activities/act-now/report") return Response.json({ status: "pending" });
   });
+  const invalidate = vi.spyOn(queryClient, "invalidateQueries");
   fireEvent.click(await screen.findByRole("button", { name: "Finish & view report" }));
   fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Finish & view report" }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/report/act-now"));
   await waitFor(() => expect(classroomReads).toBeGreaterThan(1));
+  await waitFor(() => {
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: classroomsScopeOptions.queryKey });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: backgroundTasksScopeOptions.queryKey });
+  });
   await act(async () => {
     await router.navigate({ to: "/classrooms/$classroomId", params: { classroomId: "room" } });
   });

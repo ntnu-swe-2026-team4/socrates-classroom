@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Confirm password" |
+*
+*/
+export const identity_password_confirm: __ParaglideOptionalMessage<Identity_Password_ConfirmInputs>;
+/**
+* | output |
+* | --- |
+* | "Password" |
+*
+*/
+export const identity_password_label: __ParaglideOptionalMessage<Identity_Password_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "The two passwords do not match." |
+*
+*/
+export const identity_password_mismatch: __ParaglideOptionalMessage<Identity_Password_MismatchInputs>;
+/**
+* | output |
+* | --- |
+* | "Cancel change" |
+*
+*/
+export const identity_pending_cancel: __ParaglideOptionalMessage<Identity_Pending_CancelInputs>;
+/**
+* | output |
+* | --- |
+* | "The new address {email} is not verified yet; the current address keeps working until then." |
+*
+*/
+export const identity_pending_hint: __ParaglideMessage<Identity_Pending_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Email change pending" |
+*
+*/
+export const identity_pending_title: __ParaglideOptionalMessage<Identity_Pending_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Before changing a sign-in method, confirm it is you with your current password or a linked SSO provider (valid for 10 minutes)." |
+*
+*/
+export const identity_reauth_desc: __ParaglideOptionalMessage<Identity_Reauth_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Confirm your identity first" |
+*
+*/
+export const identity_reauth_first: __ParaglideOptionalMessage<Identity_Reauth_FirstInputs>;
+/**
+* | output |
+* | --- |
+* | "Current password" |
+*
+*/
+export const identity_reauth_password: __ParaglideOptionalMessage<Identity_Reauth_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "Confirm with {name}" |
+*
+*/
+export const identity_reauth_sso: __ParaglideMessage<Identity_Reauth_SsoInputs>;
+/**
+* | output |
+* | --- |
+* | "Confirm" |
+*
+*/
+export const identity_reauth_submit: __ParaglideOptionalMessage<Identity_Reauth_SubmitInputs>;
+/**
+* | output |
+* | --- |
+* | "Confirm your identity" |
+*
+*/
+export const identity_reauth_title: __ParaglideOptionalMessage<Identity_Reauth_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Confirmed; you can change sign-in methods until {time}." |
+*
+*/
+export const identity_reauth_until: __ParaglideMessage<Identity_Reauth_UntilInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign-in methods" |
+*
+*/
+export const identity_title: __ParaglideOptionalMessage<Identity_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove" |
+*
+*/
+export const identity_unbind: __ParaglideOptionalMessage<Identity_UnbindInputs>;
+/**
+* | output |
+* | --- |
+* | "You will no longer be able to sign in this way. If it is your last sign-in method, the request is refused." |
+*
+*/
+export const identity_unbind_confirm_message: __ParaglideOptionalMessage<Identity_Unbind_Confirm_MessageInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove {name}?" |
+*
+*/
+export const identity_unbind_confirm_title: __ParaglideMessage<Identity_Unbind_Confirm_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Not verified" |
+*
+*/
+export const identity_unverified: __ParaglideOptionalMessage<Identity_UnverifiedInputs>;
+/**
+* | output |
+* | --- |
+* | "Verified" |
+*
+*/
+export const identity_verified: __ParaglideOptionalMessage<Identity_VerifiedInputs>;
+/**
+* | output |
+* | --- |
 * | "Activity invite" |
 *
 */
@@ -202,140 +335,26 @@ export const join_unavailable_title: __ParaglideOptionalMessage<Join_Unavailable
 *
 */
 export const join_with_account: __ParaglideOptionalMessage<Join_With_AccountInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter an invite code to join a classroom" |
-*
-*/
-export const landing_code_label: __ParaglideOptionalMessage<Landing_Code_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Sign in to start" |
-*
-*/
-export const landing_start: __ParaglideOptionalMessage<Landing_StartInputs>;
-/**
-* | output |
-* | --- |
-* | "Effective date: {date}" |
-*
-*/
-export const legal_effective: __ParaglideMessage<Legal_EffectiveInputs>;
-/**
-* | output |
-* | --- |
-* | "Related documents" |
-*
-*/
-export const legal_other_docs: __ParaglideOptionalMessage<Legal_Other_DocsInputs>;
-/**
-* | output |
-* | --- |
-* | "Privacy Policy" |
-*
-*/
-export const legal_privacy_link: __ParaglideOptionalMessage<Legal_Privacy_LinkInputs>;
-/**
-* | output |
-* | --- |
-* | "before continuing." |
-*
-*/
-export const legal_read_after: __ParaglideOptionalMessage<Legal_Read_AfterInputs>;
-/**
-* | output |
-* | --- |
-* | "and the" |
-*
-*/
-export const legal_read_and: __ParaglideOptionalMessage<Legal_Read_AndInputs>;
-/**
-* | output |
-* | --- |
-* | "Read the" |
-*
-*/
-export const legal_read_before: __ParaglideOptionalMessage<Legal_Read_BeforeInputs>;
-/**
-* | output |
-* | --- |
-* | "Terms of Service" |
-*
-*/
-export const legal_terms_link: __ParaglideOptionalMessage<Legal_Terms_LinkInputs>;
-/**
-* | output |
-* | --- |
-* | "Dismiss" |
-*
-*/
-export const live_alert_dismiss: __ParaglideOptionalMessage<Live_Alert_DismissInputs>;
-/**
-* | output |
-* | --- |
-* | "{name} was flagged" |
-*
-*/
-export const live_alert_flag: __ParaglideMessage<Live_Alert_FlagInputs>;
-/**
-* | output |
-* | --- |
-* | "All statuses" |
-*
-*/
-export const live_all_statuses: __ParaglideOptionalMessage<Live_All_StatusesInputs>;
-/**
-* | output |
-* | --- |
-* | "Back to classrooms" |
-*
-*/
-export const live_back_classrooms: __ParaglideOptionalMessage<Live_Back_ClassroomsInputs>;
-/**
-* | output |
-* | --- |
-* | "Flags" |
-*
-*/
-export const live_col_flags: __ParaglideOptionalMessage<Live_Col_FlagsInputs>;
-/**
-* | output |
-* | --- |
-* | "Last message" |
-*
-*/
-export const live_col_last: __ParaglideOptionalMessage<Live_Col_LastInputs>;
-/**
-* | output |
-* | --- |
-* | "Student" |
-*
-*/
-export const live_col_name: __ParaglideOptionalMessage<Live_Col_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Rounds" |
-*
-*/
-export const live_col_rounds: __ParaglideOptionalMessage<Live_Col_RoundsInputs>;
-/**
-* | output |
-* | --- |
-* | "Status" |
-*
-*/
-export const live_col_status: __ParaglideOptionalMessage<Live_Col_StatusInputs>;
-/**
-* | output |
-* | --- |
-* | "Tone" |
-*
-*/
-export const live_col_tone: __ParaglideOptionalMessage<Live_Col_ToneInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Identity_Password_ConfirmInputs = {};
+export type Identity_Password_LabelInputs = {};
+export type Identity_Password_MismatchInputs = {};
+export type Identity_Pending_CancelInputs = {};
+export type Identity_Pending_HintInputs = { email: NonNullable<unknown> };
+export type Identity_Pending_TitleInputs = {};
+export type Identity_Reauth_DescInputs = {};
+export type Identity_Reauth_FirstInputs = {};
+export type Identity_Reauth_PasswordInputs = {};
+export type Identity_Reauth_SsoInputs = { name: NonNullable<unknown> };
+export type Identity_Reauth_SubmitInputs = {};
+export type Identity_Reauth_TitleInputs = {};
+export type Identity_Reauth_UntilInputs = { time: NonNullable<unknown> };
+export type Identity_TitleInputs = {};
+export type Identity_UnbindInputs = {};
+export type Identity_Unbind_Confirm_MessageInputs = {};
+export type Identity_Unbind_Confirm_TitleInputs = { name: NonNullable<unknown> };
+export type Identity_UnverifiedInputs = {};
+export type Identity_VerifiedInputs = {};
 export type Invite_EyebrowInputs = {};
 export type Invite_Finished_HintInputs = {};
 export type Invite_Finished_TitleInputs = {};
@@ -365,22 +384,3 @@ export type Join_TitleInputs = {};
 export type Join_TosInputs = {};
 export type Join_Unavailable_TitleInputs = {};
 export type Join_With_AccountInputs = {};
-export type Landing_Code_LabelInputs = {};
-export type Landing_StartInputs = {};
-export type Legal_EffectiveInputs = { date: NonNullable<unknown> };
-export type Legal_Other_DocsInputs = {};
-export type Legal_Privacy_LinkInputs = {};
-export type Legal_Read_AfterInputs = {};
-export type Legal_Read_AndInputs = {};
-export type Legal_Read_BeforeInputs = {};
-export type Legal_Terms_LinkInputs = {};
-export type Live_Alert_DismissInputs = {};
-export type Live_Alert_FlagInputs = { name: NonNullable<unknown> };
-export type Live_All_StatusesInputs = {};
-export type Live_Back_ClassroomsInputs = {};
-export type Live_Col_FlagsInputs = {};
-export type Live_Col_LastInputs = {};
-export type Live_Col_NameInputs = {};
-export type Live_Col_RoundsInputs = {};
-export type Live_Col_StatusInputs = {};
-export type Live_Col_ToneInputs = {};

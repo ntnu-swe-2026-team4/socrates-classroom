@@ -2,6 +2,139 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Generate" |
+*
+*/
+export const setup_topic_generate: __ParaglideOptionalMessage<Setup_Topic_GenerateInputs>;
+/**
+* | output |
+* | --- |
+* | "Topic language" |
+*
+*/
+export const setup_topic_language: __ParaglideOptionalMessage<Setup_Topic_LanguageInputs>;
+/**
+* | output |
+* | --- |
+* | "Statement under discussion" |
+*
+*/
+export const setup_topic_statement: __ParaglideOptionalMessage<Setup_Topic_StatementInputs>;
+/**
+* | output |
+* | --- |
+* | "System topics" |
+*
+*/
+export const setup_topic_system: __ParaglideOptionalMessage<Setup_Topic_SystemInputs>;
+/**
+* | output |
+* | --- |
+* | "Custom topic title" |
+*
+*/
+export const setup_topic_title: __ParaglideOptionalMessage<Setup_Topic_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "This classroom has no topics yet." |
+*
+*/
+export const setup_topics_empty: __ParaglideOptionalMessage<Setup_Topics_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "The page failed to load. Please refresh." |
+*
+*/
+export const shell_failure_body: __ParaglideOptionalMessage<Shell_Failure_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Failed to load" |
+*
+*/
+export const shell_failure_title: __ParaglideOptionalMessage<Shell_Failure_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Mute interface sounds" |
+*
+*/
+export const sound_off: __ParaglideOptionalMessage<Sound_OffInputs>;
+/**
+* | output |
+* | --- |
+* | "Unmute interface sounds" |
+*
+*/
+export const sound_on: __ParaglideOptionalMessage<Sound_OnInputs>;
+/**
+* | output |
+* | --- |
+* | "Auto" |
+*
+*/
+export const stance_cluster_auto: __ParaglideOptionalMessage<Stance_Cluster_AutoInputs>;
+/**
+* | output |
+* | --- |
+* | "{axis}: average position {at}" |
+*
+*/
+export const stance_cluster_axis: __ParaglideMessage<Stance_Cluster_AxisInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} groups" |
+*
+*/
+export const stance_cluster_count: __ParaglideMessage<Stance_Cluster_CountInputs>;
+/**
+* | output |
+* | --- |
+* | "Fewer than 3 students took a position on all of these axes, so they cannot be grouped." |
+*
+*/
+export const stance_cluster_few: __ParaglideOptionalMessage<Stance_Cluster_FewInputs>;
+/**
+* | output |
+* | --- |
+* | "Too many students to group on this view." |
+*
+*/
+export const stance_cluster_many: __ParaglideOptionalMessage<Stance_Cluster_ManyInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} students" |
+*
+*/
+export const stance_cluster_members: __ParaglideMessage<Stance_Cluster_MembersInputs>;
+/**
+* | output |
+* | --- |
+* | "Group {n}" |
+*
+*/
+export const stance_cluster_name: __ParaglideMessage<Stance_Cluster_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "None" |
+*
+*/
+export const stance_cluster_off: __ParaglideOptionalMessage<Stance_Cluster_OffInputs>;
+/**
+* | output |
+* | --- |
+* | "Not enough students for that many groups; showing {n}." |
+*
+*/
+export const stance_cluster_short: __ParaglideMessage<Stance_Cluster_ShortInputs>;
+/**
+* | output |
+* | --- |
 * | "Groups" |
 *
 */
@@ -202,140 +335,26 @@ export const terms_contact_title: __ParaglideOptionalMessage<Terms_Contact_Title
 *
 */
 export const terms_intro: __ParaglideOptionalMessage<Terms_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "Using the service to write homework or code, or treating it as a test target." |
-*
-*/
-export const terms_prohibited_1: __ParaglideOptionalMessage<Terms_Prohibited_1Inputs>;
-/**
-* | output |
-* | --- |
-* | "Disrupting or breaking the normal operation of the service, including automated bulk requests or attempts to bypass system limits." |
-*
-*/
-export const terms_prohibited_2: __ParaglideOptionalMessage<Terms_Prohibited_2Inputs>;
-/**
-* | output |
-* | --- |
-* | "Submitting unlawful content, content that infringes others' rights, content unrelated to the classroom, or impersonating another person." |
-*
-*/
-export const terms_prohibited_3: __ParaglideOptionalMessage<Terms_Prohibited_3Inputs>;
-/**
-* | output |
-* | --- |
-* | "Accessing other accounts or data that is not yours without authorization." |
-*
-*/
-export const terms_prohibited_4: __ParaglideOptionalMessage<Terms_Prohibited_4Inputs>;
-/**
-* | output |
-* | --- |
-* | "Prohibited conduct" |
-*
-*/
-export const terms_prohibited_title: __ParaglideOptionalMessage<Terms_Prohibited_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "If these terms are violated (especially disrupting the service or abusive use), an administrator may disable the account or remove a guest's participation. A..." |
-*
-*/
-export const terms_suspension_body: __ParaglideOptionalMessage<Terms_Suspension_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Account suspension" |
-*
-*/
-export const terms_suspension_title: __ParaglideOptionalMessage<Terms_Suspension_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "This classroom exists for philosophical inquiry: dialoguing with the AI Socrates, practising expression and argument, taking part in classroom discussions, a..." |
-*
-*/
-export const terms_use_body: __ParaglideOptionalMessage<Terms_Use_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Permitted use" |
-*
-*/
-export const terms_use_title: __ParaglideOptionalMessage<Terms_Use_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Toggle dark / light" |
-*
-*/
-export const theme_toggle: __ParaglideOptionalMessage<Theme_ToggleInputs>;
-/**
-* | output |
-* | --- |
-* | "States the strongest reason for the other side and what would change their own mind." |
-*
-*/
-export const thinking_a1_criterion: __ParaglideOptionalMessage<Thinking_A1_CriterionInputs>;
-/**
-* | output |
-* | --- |
-* | "Opposing view" |
-*
-*/
-export const thinking_a1_name: __ParaglideOptionalMessage<Thinking_A1_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Their certainty about the same judgement changes from start to end, and they can say why." |
-*
-*/
-export const thinking_a2_criterion: __ParaglideOptionalMessage<Thinking_A2_CriterionInputs>;
-/**
-* | output |
-* | --- |
-* | "Shift in certainty" |
-*
-*/
-export const thinking_a2_name: __ParaglideOptionalMessage<Thinking_A2_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Points out an unexamined premise or a possible bias in their own thinking." |
-*
-*/
-export const thinking_c1_criterion: __ParaglideOptionalMessage<Thinking_C1_CriterionInputs>;
-/**
-* | output |
-* | --- |
-* | "Blind spots" |
-*
-*/
-export const thinking_c1_name: __ParaglideOptionalMessage<Thinking_C1_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Separates what the case gives from a premise they brought in without justifying it." |
-*
-*/
-export const thinking_c2_criterion: __ParaglideOptionalMessage<Thinking_C2_CriterionInputs>;
-/**
-* | output |
-* | --- |
-* | "Hidden premises" |
-*
-*/
-export const thinking_c2_name: __ParaglideOptionalMessage<Thinking_C2_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Thinking chart: {n} goals" |
-*
-*/
-export const thinking_chart_label: __ParaglideMessage<Thinking_Chart_LabelInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Setup_Topic_GenerateInputs = {};
+export type Setup_Topic_LanguageInputs = {};
+export type Setup_Topic_StatementInputs = {};
+export type Setup_Topic_SystemInputs = {};
+export type Setup_Topic_TitleInputs = {};
+export type Setup_Topics_EmptyInputs = {};
+export type Shell_Failure_BodyInputs = {};
+export type Shell_Failure_TitleInputs = {};
+export type Sound_OffInputs = {};
+export type Sound_OnInputs = {};
+export type Stance_Cluster_AutoInputs = {};
+export type Stance_Cluster_AxisInputs = { axis: NonNullable<unknown>, at: NonNullable<unknown> };
+export type Stance_Cluster_CountInputs = { n: NonNullable<unknown> };
+export type Stance_Cluster_FewInputs = {};
+export type Stance_Cluster_ManyInputs = {};
+export type Stance_Cluster_MembersInputs = { n: NonNullable<unknown> };
+export type Stance_Cluster_NameInputs = { n: NonNullable<unknown> };
+export type Stance_Cluster_OffInputs = {};
+export type Stance_Cluster_ShortInputs = { n: NonNullable<unknown> };
 export type Stance_ClustersInputs = {};
 export type Stance_EmptyInputs = {};
 export type Stance_HintInputs = { max: NonNullable<unknown> };
@@ -365,22 +384,3 @@ export type Terms_Changes_TitleInputs = {};
 export type Terms_Contact_BodyInputs = { email: NonNullable<unknown> };
 export type Terms_Contact_TitleInputs = {};
 export type Terms_IntroInputs = {};
-export type Terms_Prohibited_1Inputs = {};
-export type Terms_Prohibited_2Inputs = {};
-export type Terms_Prohibited_3Inputs = {};
-export type Terms_Prohibited_4Inputs = {};
-export type Terms_Prohibited_TitleInputs = {};
-export type Terms_Suspension_BodyInputs = {};
-export type Terms_Suspension_TitleInputs = {};
-export type Terms_Use_BodyInputs = {};
-export type Terms_Use_TitleInputs = {};
-export type Theme_ToggleInputs = {};
-export type Thinking_A1_CriterionInputs = {};
-export type Thinking_A1_NameInputs = {};
-export type Thinking_A2_CriterionInputs = {};
-export type Thinking_A2_NameInputs = {};
-export type Thinking_C1_CriterionInputs = {};
-export type Thinking_C1_NameInputs = {};
-export type Thinking_C2_CriterionInputs = {};
-export type Thinking_C2_NameInputs = {};
-export type Thinking_Chart_LabelInputs = { n: NonNullable<unknown> };

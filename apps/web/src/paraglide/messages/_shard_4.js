@@ -48,6 +48,196 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Brand_NameInputs */
+
+/**
+* | output |
+* | --- |
+* | "Enji" |
+**/
+const brand_name = /** @type {__ParaglideOptionalMessage<Brand_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("brand_name", () => /** @type {LocalizedString} */ (`Enji`), () => /** @type {LocalizedString} */ (`Enji`), () => /** @type {LocalizedString} */ (`Enji`), () => /** @type {LocalizedString} */ (`Enji`)));
+export { brand_name as "brand_name" };
+
+/** @typedef {{}} Btw_BubbleInputs */
+
+/**
+* | output |
+* | --- |
+* | "AI" |
+**/
+const btw_bubble = /** @type {__ParaglideOptionalMessage<Btw_BubbleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_bubble", () => /** @type {LocalizedString} */ (`助`), () => /** @type {LocalizedString} */ (`AI`), () => /** @type {LocalizedString} */ (`IA`), () => /** @type {LocalizedString} */ (`AI`)));
+export { btw_bubble as "btw_bubble" };
+
+/** @typedef {{}} Btw_CloseInputs */
+
+/**
+* | output |
+* | --- |
+* | "Close side questions" |
+**/
+const btw_close = /** @type {__ParaglideOptionalMessage<Btw_CloseInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_close", () => /** @type {LocalizedString} */ (`關閉順帶一問`), () => /** @type {LocalizedString} */ (`Close side questions`), () => /** @type {LocalizedString} */ (`Cerrar preguntas de paso`), () => /** @type {LocalizedString} */ (`脇質問を閉じる`)));
+export { btw_close as "btw_close" };
+
+/** @typedef {{}} Btw_ConnectingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Connecting…" |
+**/
+const btw_connecting = /** @type {__ParaglideOptionalMessage<Btw_ConnectingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_connecting", () => /** @type {LocalizedString} */ (`連線中…`), () => /** @type {LocalizedString} */ (`Connecting…`), () => /** @type {LocalizedString} */ (`Conectando…`), () => /** @type {LocalizedString} */ (`接続中…`)));
+export { btw_connecting as "btw_connecting" };
+
+/** @typedef {{}} Btw_Err_NothingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Say something to Socrates first, then ask on the side." |
+**/
+const btw_err_nothing = /** @type {__ParaglideOptionalMessage<Btw_Err_NothingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_err_nothing", () => /** @type {LocalizedString} */ (`先和蘇格拉底說一句話，才能順帶一問。`), () => /** @type {LocalizedString} */ (`Say something to Socrates first, then ask on the side.`), () => /** @type {LocalizedString} */ (`Primero dile algo a Sócrates y luego pregunta de paso.`), () => /** @type {LocalizedString} */ (`まずソクラテスに一言話してから、脇で質問してください。`)));
+export { btw_err_nothing as "btw_err_nothing" };
+
+/** @typedef {{}} Btw_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Step aside from Socrates to ask for a definition or background, e.g. “What is the trolley problem?”. Socrates can't see this conversation, and it is not part..." |
+**/
+const btw_hint = /** @type {__ParaglideOptionalMessage<Btw_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_hint", () => /** @type {LocalizedString} */ (`暫時離開蘇格拉底，問個定義或背景，例如「電車難題是什麼？」。蘇格拉底看不到這裡的對話，也不會列入報告。`), () => /** @type {LocalizedString} */ (`Step aside from Socrates to ask for a definition or background, e.g. “What is the trolley problem?”. Socrates can't see this conversation, and it is not part of your report.`), () => /** @type {LocalizedString} */ (`Apártate un momento de Sócrates para preguntar una definición o un contexto, p. ej. «¿Qué es el dilema del tranvía?». Sócrates no ve esta conversación y no forma parte de tu informe.`), () => /** @type {LocalizedString} */ (`ソクラテスから離れて、定義や背景を質問できます（例：「トロッコ問題とは？」）。ここでのやり取りはソクラテスには見えず、レポートにも含まれません。`)));
+export { btw_hint as "btw_hint" };
+
+/** @typedef {{}} Btw_New_TopicInputs */
+
+/**
+* | output |
+* | --- |
+* | "New topic" |
+**/
+const btw_new_topic = /** @type {__ParaglideOptionalMessage<Btw_New_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_new_topic", () => /** @type {LocalizedString} */ (`新話題`), () => /** @type {LocalizedString} */ (`New topic`), () => /** @type {LocalizedString} */ (`Nuevo tema`), () => /** @type {LocalizedString} */ (`新しい話題`)));
+export { btw_new_topic as "btw_new_topic" };
+
+/** @typedef {{}} Btw_PanelInputs */
+
+/**
+* | output |
+* | --- |
+* | "By the way" |
+**/
+const btw_panel = /** @type {__ParaglideOptionalMessage<Btw_PanelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_panel", () => /** @type {LocalizedString} */ (`順帶一問`), () => /** @type {LocalizedString} */ (`By the way`), () => /** @type {LocalizedString} */ (`Por cierto`), () => /** @type {LocalizedString} */ (`脇質問`)));
+export { btw_panel as "btw_panel" };
+
+/** @typedef {{}} Btw_PlaceholderInputs */
+
+/**
+* | output |
+* | --- |
+* | "Ask a side question…" |
+**/
+const btw_placeholder = /** @type {__ParaglideOptionalMessage<Btw_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_placeholder", () => /** @type {LocalizedString} */ (`想順帶問什麼？`), () => /** @type {LocalizedString} */ (`Ask a side question…`), () => /** @type {LocalizedString} */ (`¿Qué quieres preguntar de paso?`), () => /** @type {LocalizedString} */ (`脇で何を質問しますか？`)));
+export { btw_placeholder as "btw_placeholder" };
+
+/** @typedef {{}} Btw_Slash_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Type /btw and a question to ask on the side" |
+**/
+const btw_slash_hint = /** @type {__ParaglideOptionalMessage<Btw_Slash_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("btw_slash_hint", () => /** @type {LocalizedString} */ (`輸入 /btw 加問題，可直接順帶一問`), () => /** @type {LocalizedString} */ (`Type /btw and a question to ask on the side`), () => /** @type {LocalizedString} */ (`Escribe /btw y una pregunta para preguntar de paso`), () => /** @type {LocalizedString} */ (`/btw と質問を入力すると、そのまま脇質問できます`)));
+export { btw_slash_hint as "btw_slash_hint" };
+
+/** @typedef {{}} Bubble_MeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Me" |
+**/
+const bubble_me = /** @type {__ParaglideOptionalMessage<Bubble_MeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bubble_me", () => /** @type {LocalizedString} */ (`我`), () => /** @type {LocalizedString} */ (`Me`), () => /** @type {LocalizedString} */ (`Yo`), () => /** @type {LocalizedString} */ (`自分`)));
+export { bubble_me as "bubble_me" };
+
+/** @typedef {{}} Bubble_SocratesInputs */
+
+/**
+* | output |
+* | --- |
+* | "S" |
+**/
+const bubble_socrates = /** @type {__ParaglideOptionalMessage<Bubble_SocratesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bubble_socrates", () => /** @type {LocalizedString} */ (`蘇`), () => /** @type {LocalizedString} */ (`S`), () => /** @type {LocalizedString} */ (`S`), () => /** @type {LocalizedString} */ (`ソ`)));
+export { bubble_socrates as "bubble_socrates" };
+
+/** @typedef {{}} Calendar_AddInputs */
+
+/**
+* | output |
+* | --- |
+* | "New event" |
+**/
+const calendar_add = /** @type {__ParaglideOptionalMessage<Calendar_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_add", () => /** @type {LocalizedString} */ (`新增事件`), () => /** @type {LocalizedString} */ (`New event`), () => /** @type {LocalizedString} */ (`Nuevo evento`), () => /** @type {LocalizedString} */ (`予定を追加`)));
+export { calendar_add as "calendar_add" };
+
+/** @typedef {{}} Calendar_Classroom_BusyInputs */
+
+/**
+* | output |
+* | --- |
+* | "End the current classroom activity first." |
+**/
+const calendar_classroom_busy = /** @type {__ParaglideOptionalMessage<Calendar_Classroom_BusyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_classroom_busy", () => /** @type {LocalizedString} */ (`請先結束目前的教室活動。`), () => /** @type {LocalizedString} */ (`End the current classroom activity first.`), () => /** @type {LocalizedString} */ (`Finaliza primero la actividad actual del aula.`), () => /** @type {LocalizedString} */ (`先に現在のクラスルームのアクティビティを終了してください。`)));
+export { calendar_classroom_busy as "calendar_classroom_busy" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Calendar_CountInputs */
+
+/**
+* | output |
+* | --- |
+* | "{n} events" |
+**/
+const calendar_count = /** @type {__ParaglideMessage<Calendar_CountInputs>} */ (/* @__PURE__ */ __paraglideMessage("calendar_count", i => /** @type {LocalizedString} */ (`${i?.n} 個事件`), i => /** @type {LocalizedString} */ (`${i?.n} events`), i => /** @type {LocalizedString} */ (`${i?.n} eventos`), i => /** @type {LocalizedString} */ (`${i?.n} 件の予定`)));
+export { calendar_count as "calendar_count" };
+
+/** @typedef {{}} Calendar_Day_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No events on this day." |
+**/
+const calendar_day_empty = /** @type {__ParaglideOptionalMessage<Calendar_Day_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_day_empty", () => /** @type {LocalizedString} */ (`這一天沒有事件。`), () => /** @type {LocalizedString} */ (`No events on this day.`), () => /** @type {LocalizedString} */ (`No hay eventos este día.`), () => /** @type {LocalizedString} */ (`この日の予定はありません。`)));
+export { calendar_day_empty as "calendar_day_empty" };
+
+/** @typedef {{}} Calendar_Delete_ConfirmInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete this event?" |
+**/
+const calendar_delete_confirm = /** @type {__ParaglideOptionalMessage<Calendar_Delete_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_delete_confirm", () => /** @type {LocalizedString} */ (`確定要刪除這個事件嗎？`), () => /** @type {LocalizedString} */ (`Delete this event?`), () => /** @type {LocalizedString} */ (`¿Eliminar este evento?`), () => /** @type {LocalizedString} */ (`この予定を削除しますか？`)));
+export { calendar_delete_confirm as "calendar_delete_confirm" };
+
+/** @typedef {{}} Calendar_EditInputs */
+
+/**
+* | output |
+* | --- |
+* | "Edit" |
+**/
+const calendar_edit = /** @type {__ParaglideOptionalMessage<Calendar_EditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_edit", () => /** @type {LocalizedString} */ (`編輯`), () => /** @type {LocalizedString} */ (`Edit`), () => /** @type {LocalizedString} */ (`Editar`), () => /** @type {LocalizedString} */ (`編集`)));
+export { calendar_edit as "calendar_edit" };
+
+/** @typedef {{}} Calendar_Edit_EventInputs */
+
+/**
+* | output |
+* | --- |
+* | "Edit event" |
+**/
+const calendar_edit_event = /** @type {__ParaglideOptionalMessage<Calendar_Edit_EventInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("calendar_edit_event", () => /** @type {LocalizedString} */ (`編輯事件`), () => /** @type {LocalizedString} */ (`Edit event`), () => /** @type {LocalizedString} */ (`Editar evento`), () => /** @type {LocalizedString} */ (`予定を編集`)));
+export { calendar_edit_event as "calendar_edit_event" };
+
 /** @typedef {{}} Calendar_Event_DateInputs */
 
 /**
@@ -337,193 +527,3 @@ export { chat_delete_confirm as "chat_delete_confirm" };
 **/
 const chat_empty = /** @type {__ParaglideOptionalMessage<Chat_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_empty", () => /** @type {LocalizedString} */ (`還沒有對話，問一個問題開始吧。`), () => /** @type {LocalizedString} */ (`No chats yet — ask a question to begin.`), () => /** @type {LocalizedString} */ (`Aún no hay chats: haz una pregunta para empezar.`), () => /** @type {LocalizedString} */ (`チャットはまだありません。質問して始めましょう。`)));
 export { chat_empty as "chat_empty" };
-
-/** @typedef {{}} Chat_Group_OlderInputs */
-
-/**
-* | output |
-* | --- |
-* | "Older" |
-**/
-const chat_group_older = /** @type {__ParaglideOptionalMessage<Chat_Group_OlderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_group_older", () => /** @type {LocalizedString} */ (`更早`), () => /** @type {LocalizedString} */ (`Older`), () => /** @type {LocalizedString} */ (`Anteriores`), () => /** @type {LocalizedString} */ (`それより前`)));
-export { chat_group_older as "chat_group_older" };
-
-/** @typedef {{}} Chat_Group_TodayInputs */
-
-/**
-* | output |
-* | --- |
-* | "Today" |
-**/
-const chat_group_today = /** @type {__ParaglideOptionalMessage<Chat_Group_TodayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_group_today", () => /** @type {LocalizedString} */ (`今天`), () => /** @type {LocalizedString} */ (`Today`), () => /** @type {LocalizedString} */ (`Hoy`), () => /** @type {LocalizedString} */ (`今日`)));
-export { chat_group_today as "chat_group_today" };
-
-/** @typedef {{}} Chat_Group_WeekInputs */
-
-/**
-* | output |
-* | --- |
-* | "Previous 7 days" |
-**/
-const chat_group_week = /** @type {__ParaglideOptionalMessage<Chat_Group_WeekInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_group_week", () => /** @type {LocalizedString} */ (`過去 7 天`), () => /** @type {LocalizedString} */ (`Previous 7 days`), () => /** @type {LocalizedString} */ (`Últimos 7 días`), () => /** @type {LocalizedString} */ (`過去7日間`)));
-export { chat_group_week as "chat_group_week" };
-
-/** @typedef {{}} Chat_Group_YesterdayInputs */
-
-/**
-* | output |
-* | --- |
-* | "Yesterday" |
-**/
-const chat_group_yesterday = /** @type {__ParaglideOptionalMessage<Chat_Group_YesterdayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_group_yesterday", () => /** @type {LocalizedString} */ (`昨天`), () => /** @type {LocalizedString} */ (`Yesterday`), () => /** @type {LocalizedString} */ (`Ayer`), () => /** @type {LocalizedString} */ (`昨日`)));
-export { chat_group_yesterday as "chat_group_yesterday" };
-
-/** @typedef {{}} Chat_MissingInputs */
-
-/**
-* | output |
-* | --- |
-* | "This chat could not be found." |
-**/
-const chat_missing = /** @type {__ParaglideOptionalMessage<Chat_MissingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_missing", () => /** @type {LocalizedString} */ (`找不到這段對話。`), () => /** @type {LocalizedString} */ (`This chat could not be found.`), () => /** @type {LocalizedString} */ (`No se encontró este chat.`), () => /** @type {LocalizedString} */ (`このチャットは見つかりません。`)));
-export { chat_missing as "chat_missing" };
-
-/** @typedef {{}} Chat_NewInputs */
-
-/**
-* | output |
-* | --- |
-* | "New chat" |
-**/
-const chat_new = /** @type {__ParaglideOptionalMessage<Chat_NewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_new", () => /** @type {LocalizedString} */ (`新對話`), () => /** @type {LocalizedString} */ (`New chat`), () => /** @type {LocalizedString} */ (`Nuevo chat`), () => /** @type {LocalizedString} */ (`新しいチャット`)));
-export { chat_new as "chat_new" };
-
-/** @typedef {{}} Chat_No_MatchInputs */
-
-/**
-* | output |
-* | --- |
-* | "No matching chats." |
-**/
-const chat_no_match = /** @type {__ParaglideOptionalMessage<Chat_No_MatchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_no_match", () => /** @type {LocalizedString} */ (`沒有符合的對話。`), () => /** @type {LocalizedString} */ (`No matching chats.`), () => /** @type {LocalizedString} */ (`No hay chats coincidentes.`), () => /** @type {LocalizedString} */ (`一致するチャットはありません。`)));
-export { chat_no_match as "chat_no_match" };
-
-/** @typedef {{}} Chat_RenameInputs */
-
-/**
-* | output |
-* | --- |
-* | "Rename" |
-**/
-const chat_rename = /** @type {__ParaglideOptionalMessage<Chat_RenameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_rename", () => /** @type {LocalizedString} */ (`重新命名`), () => /** @type {LocalizedString} */ (`Rename`), () => /** @type {LocalizedString} */ (`Renombrar`), () => /** @type {LocalizedString} */ (`名前を変更`)));
-export { chat_rename as "chat_rename" };
-
-/** @typedef {{}} Chat_SearchInputs */
-
-/**
-* | output |
-* | --- |
-* | "Search chats…" |
-**/
-const chat_search = /** @type {__ParaglideOptionalMessage<Chat_SearchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_search", () => /** @type {LocalizedString} */ (`搜尋對話…`), () => /** @type {LocalizedString} */ (`Search chats…`), () => /** @type {LocalizedString} */ (`Buscar chats…`), () => /** @type {LocalizedString} */ (`チャットを検索…`)));
-export { chat_search as "chat_search" };
-
-/** @typedef {{}} Chat_SidebarInputs */
-
-/**
-* | output |
-* | --- |
-* | "Topics" |
-**/
-const chat_sidebar = /** @type {__ParaglideOptionalMessage<Chat_SidebarInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_sidebar", () => /** @type {LocalizedString} */ (`主題列表`), () => /** @type {LocalizedString} */ (`Topics`), () => /** @type {LocalizedString} */ (`Temas`), () => /** @type {LocalizedString} */ (`トピック一覧`)));
-export { chat_sidebar as "chat_sidebar" };
-
-/** @typedef {{}} Chat_Solo_SubtitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Solo dialogue" |
-**/
-const chat_solo_subtitle = /** @type {__ParaglideOptionalMessage<Chat_Solo_SubtitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_solo_subtitle", () => /** @type {LocalizedString} */ (`單人對話`), () => /** @type {LocalizedString} */ (`Solo dialogue`), () => /** @type {LocalizedString} */ (`Diálogo individual`), () => /** @type {LocalizedString} */ (`個人対話`)));
-export { chat_solo_subtitle as "chat_solo_subtitle" };
-
-/** @typedef {{}} Chat_Start_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Enter to send, Shift + Enter for a new line" |
-**/
-const chat_start_hint = /** @type {__ParaglideOptionalMessage<Chat_Start_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_start_hint", () => /** @type {LocalizedString} */ (`Enter 送出，Shift + Enter 換行`), () => /** @type {LocalizedString} */ (`Enter to send, Shift + Enter for a new line`), () => /** @type {LocalizedString} */ (`Enter para enviar, Shift + Enter para nueva línea`), () => /** @type {LocalizedString} */ (`Enter で送信、Shift + Enter で改行`)));
-export { chat_start_hint as "chat_start_hint" };
-
-/** @typedef {{}} Chat_Start_PlaceholderInputs */
-
-/**
-* | output |
-* | --- |
-* | "Type a question you want to think through…" |
-**/
-const chat_start_placeholder = /** @type {__ParaglideOptionalMessage<Chat_Start_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_start_placeholder", () => /** @type {LocalizedString} */ (`輸入一個你想想清楚的問題…`), () => /** @type {LocalizedString} */ (`Type a question you want to think through…`), () => /** @type {LocalizedString} */ (`Escribe una pregunta que quieras pensar a fondo…`), () => /** @type {LocalizedString} */ (`整理したい質問を入力…`)));
-export { chat_start_placeholder as "chat_start_placeholder" };
-
-/** @typedef {{}} Chat_Suggest_1Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Does effort always pay off?" |
-**/
-const chat_suggest_1 = /** @type {__ParaglideOptionalMessage<Chat_Suggest_1Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_suggest_1", () => /** @type {LocalizedString} */ (`努力就一定會有回報嗎？`), () => /** @type {LocalizedString} */ (`Does effort always pay off?`), () => /** @type {LocalizedString} */ (`¿El esfuerzo siempre se recompensa?`), () => /** @type {LocalizedString} */ (`努力は必ず報われるのか？`)));
-export { chat_suggest_1 as "chat_suggest_1" };
-
-/** @typedef {{}} Chat_Suggest_2Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Where are the limits of freedom?" |
-**/
-const chat_suggest_2 = /** @type {__ParaglideOptionalMessage<Chat_Suggest_2Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_suggest_2", () => /** @type {LocalizedString} */ (`自由的界線在哪裡？`), () => /** @type {LocalizedString} */ (`Where are the limits of freedom?`), () => /** @type {LocalizedString} */ (`¿Dónde están los límites de la libertad?`), () => /** @type {LocalizedString} */ (`自由の限界はどこにあるのか？`)));
-export { chat_suggest_2 as "chat_suggest_2" };
-
-/** @typedef {{}} Chat_Suggest_3Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Should I report a friend who did wrong?" |
-**/
-const chat_suggest_3 = /** @type {__ParaglideOptionalMessage<Chat_Suggest_3Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_suggest_3", () => /** @type {LocalizedString} */ (`朋友犯錯，我該不該檢舉？`), () => /** @type {LocalizedString} */ (`Should I report a friend who did wrong?`), () => /** @type {LocalizedString} */ (`¿Debo denunciar a un amigo que hizo algo mal?`), () => /** @type {LocalizedString} */ (`過ちを犯した友人を告発すべきか？`)));
-export { chat_suggest_3 as "chat_suggest_3" };
-
-/** @typedef {{}} Chat_UntitledInputs */
-
-/**
-* | output |
-* | --- |
-* | "Untitled chat" |
-**/
-const chat_untitled = /** @type {__ParaglideOptionalMessage<Chat_UntitledInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_untitled", () => /** @type {LocalizedString} */ (`未命名對話`), () => /** @type {LocalizedString} */ (`Untitled chat`), () => /** @type {LocalizedString} */ (`Chat sin título`), () => /** @type {LocalizedString} */ (`無題のチャット`)));
-export { chat_untitled as "chat_untitled" };
-
-/** @typedef {{}} Classroom_AboutInputs */
-
-/**
-* | output |
-* | --- |
-* | "About this classroom" |
-**/
-const classroom_about = /** @type {__ParaglideOptionalMessage<Classroom_AboutInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_about", () => /** @type {LocalizedString} */ (`關於這間教室`), () => /** @type {LocalizedString} */ (`About this classroom`), () => /** @type {LocalizedString} */ (`Sobre esta clase`), () => /** @type {LocalizedString} */ (`この教室について`)));
-export { classroom_about as "classroom_about" };
-
-/** @typedef {{}} Classroom_Activity_InviteInputs */
-
-/**
-* | output |
-* | --- |
-* | "Create an invite link" |
-**/
-const classroom_activity_invite = /** @type {__ParaglideOptionalMessage<Classroom_Activity_InviteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_activity_invite", () => /** @type {LocalizedString} */ (`產生邀請連結`), () => /** @type {LocalizedString} */ (`Create an invite link`), () => /** @type {LocalizedString} */ (`Crear enlace de invitación`), () => /** @type {LocalizedString} */ (`招待リンクを作成`)));
-export { classroom_activity_invite as "classroom_activity_invite" };

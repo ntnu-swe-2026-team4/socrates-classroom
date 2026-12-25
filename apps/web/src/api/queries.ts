@@ -16,7 +16,12 @@ import type {
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { ApiError, client } from "@/api";
-import { ActivityLiveSchema, GuestSoloSessionSchema, ReportStatusResponseSchema } from "@socrates/contract";
+import {
+  ActivityLiveSchema,
+  BackgroundTaskSchema,
+  GuestSoloSessionSchema,
+  ReportStatusResponseSchema,
+} from "@socrates/contract";
 import { readTermHistory } from "./local";
 
 export interface AdminActionFilters {
@@ -172,6 +177,18 @@ export function soloThreadOptions(userId: string, id: string) {
 
 export function reportScopeOptions(id: string) {
   return queryOptions({ queryKey: ["report", id] });
+}
+
+export const backgroundTasksScopeOptions = queryOptions({ queryKey: ["backgroundTasks"] });
+
+export function backgroundTasksOptions() {
+  return queryOptions({
+    queryKey: backgroundTasksScopeOptions.queryKey,
+    queryFn: () => client.backgroundTasks.list().then((data) => BackgroundTaskSchema.array().parse(data)),
+    refetchInterval: ({ state }) =>
+      state.data?.some((task) => task.status === "pending" || task.status === "running") ? 4_000 : false,
+    refetchOnWindowFocus: true,
+  });
 }
 
 export function reportOptions(id: string, lang: Lang) {

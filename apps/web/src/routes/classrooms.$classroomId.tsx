@@ -17,7 +17,12 @@ import {
 import { client } from "@/api";
 import { subscribeToClassroom } from "@/api/classroom-events";
 import { meOf } from "@/api/me";
-import { classroomActivitiesOptions, classroomsOptions, classroomsScopeOptions } from "@/api/queries";
+import {
+  backgroundTasksScopeOptions,
+  classroomActivitiesOptions,
+  classroomsOptions,
+  classroomsScopeOptions,
+} from "@/api/queries";
 import { ClassroomCalendar } from "@/components/ClassroomCalendar";
 import { ClassroomFeed, EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { ClassroomPeople } from "@/components/ClassroomPeople";
@@ -388,7 +393,11 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
   const current = room.current;
   const finish = useMutation({
     mutationFn: (id: string) => client.activity.finish({ id }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey }),
+        queryClient.invalidateQueries({ queryKey: backgroundTasksScopeOptions.queryKey }),
+      ]),
   });
 
   async function finishAndReport(id: string) {

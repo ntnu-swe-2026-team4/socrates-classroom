@@ -9,7 +9,16 @@ import {
   type PromptSection,
 } from "@earendil-works/pi-durable";
 import { conversationIdOf, entryIdOf } from "@socrates/dialogue/ws/protocol";
-import { ACTIVITY_MODES, type ActivityMode, type Lang, type ThinkingIndicators } from "@socrates/contract";
+import {
+  ACTIVITY_MODES,
+  type ActivityMode,
+  BackgroundTaskSchema,
+  type Lang,
+  type ThinkingIndicators,
+  type TopicDraft,
+  TopicGenerationBackgroundTaskSchema,
+} from "@socrates/contract";
+import { z } from "zod";
 import { studentIndicatorsOf, type ReportPipelineDeps } from "@socrates/classroom/report-pipeline";
 import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import { portsOf } from "@socrates/gateway/endpoint";
@@ -157,10 +166,38 @@ export function workerFetch(
     env,
     {
       waitUntil: (promise: Promise<unknown>) => {
+        pendingWork.push(promise);
         onWait?.(promise);
       },
     },
   );
+}
+
+const pendingWork: Promise<unknown>[] = [];
+
+export async function settleBackgroundWork(): Promise<void> {
+  while (pendingWork.length > 0) {
+    const batch = pendingWork.splice(0);
+    await Promise.allSettled(batch);
+  }
+}
+
+export async function settledTopicTask(cookie: string, response: Response) {
+  expect(response.status).toBe(202);
+  const task = TopicGenerationBackgroundTaskSchema.parse(await response.json());
+  await settleBackgroundWork();
+  const list = await call("/api/background-tasks", { headers: { Cookie: cookie } });
+  expect(list.status).toBe(200);
+  const tasks = z.array(BackgroundTaskSchema).parse(await list.json());
+  const settled = tasks.find((entry) => entry.id === task.id);
+  if (settled?.kind !== "topic_generation") throw new Error("background task missing");
+  return settled;
+}
+
+export async function settledTopicDrafts(cookie: string, response: Response): Promise<TopicDraft[]> {
+  const settled = await settledTopicTask(cookie, response);
+  expect(settled.status).toBe("ready");
+  return settled.drafts ?? [];
 }
 
 export async function call(path: string, init: RequestInit = {}): Promise<Response> {
