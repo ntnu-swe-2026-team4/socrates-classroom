@@ -1,5 +1,6 @@
 import { goto } from "./utils/navigate";
 import { expect, test } from "./utils/fixtures";
+import { BASE_URL } from "./utils/env";
 import { adminActions, createClassroom, createTopic, keyProviderModels, startActivity, usageTotals } from "./utils/api";
 import { sendAndAwaitReply } from "./utils/dialogue";
 import { uiText, uiTextIn } from "./utils/i18n";
@@ -277,6 +278,30 @@ test("admin console renders overview, users, audit, topics, and providers; stude
   await closeSession(student);
 });
 
+test("admin provider console shows the teacher key quota water level (#360)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const keyText = `sk-e2e-${uniqueName("quota")}`;
+  const upserted = await teacherApi.put("/api/settings/keys/openrouter", {
+    data: { key: keyText, monthlyQuotaUsd: 50 },
+  });
+  expect(upserted.status(), "upsert teacher key").toBe(200);
+  try {
+    const admin = await openSessionAs(browser, request, "admin", "/admin?tab=providers");
+    await expect(admin.page.getByText(uiText("admin_providers_teacher_title"))).toBeVisible();
+    const level = admin.page.getByText(uiText("admin_providers_quota_level", { n: 0 }));
+    await expect(level).toBeVisible();
+    await expect(admin.page.getByText(`····${keyText.slice(-4)}`)).toBeVisible();
+    expect(await admin.page.getByRole("main").textContent()).not.toContain(keyText);
+    await closeSession(admin);
+  } finally {
+    const removed = await teacherApi.delete("/api/settings/keys/openrouter");
+    expect([204, 404], "remove teacher key").toContain(removed.status());
+  }
+});
+
 test("admin bulk-creates accounts from CSV and reports per-row conflicts (#800)", async ({ browser, request }) => {
   const admin = await openSessionAs(browser, request, "admin", "/admin?tab=users");
   await expect(admin.page.getByRole("heading", { name: uiText("admin_title") })).toBeVisible();
@@ -346,4 +371,37 @@ test("teacher keys section shows the usage observation panel (#711)", async ({ b
   const teacher = await openSessionAs(browser, request, "teacher", "/settings?section=keys");
   await expect(teacher.page.getByText(uiText("usage_panel_title"))).toBeVisible({ timeout: 15_000 });
   await closeSession(teacher);
+});
+
+test("monthly spend statement appears on the keys page once a provider key exists (#446)", async ({
+  browser,
+  adminApi,
+}) => {
+  const email = `${uniqueName("monthly")}@socrates.tw`;
+  const password = "Pw7qx9Kz2Vt!mQe";
+  const created = await adminApi.post("/api/admin/users", {
+    data: { name: uniqueName("月報表"), email, password },
+  });
+  expect(created.status()).toBe(201);
+
+  const context = await browser.newContext({ baseURL: BASE_URL, locale: "zh-TW", timezoneId: "Asia/Taipei" });
+  const page = await context.newPage();
+  const login = await context.request.post("/api/auth/login", { data: { email, password } });
+  expect(login.status()).toBe(200);
+
+  await goto(page, "/settings?section=keys");
+  await expect(page.getByText(uiText("usage_month_title"))).toHaveCount(0);
+
+  const added = await context.request.put("/api/settings/keys/openrouter", {
+    data: { key: "sk-e2e-monthly-000001" },
+  });
+  expect(added.status()).toBe(200);
+
+  await goto(page, "/settings?section=keys");
+  await expect(page.getByText(uiText("usage_month_title"))).toBeVisible({ timeout: 15_000 });
+  const now = new Date();
+  const month = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+  await expect(page.getByText(uiText("usage_month_label", { month }))).toBeVisible();
+  await expect(page.getByText(uiText("usage_month_empty"))).toBeVisible();
+  await context.close();
 });

@@ -28,7 +28,7 @@ import {
 import { useSortableOrder, type SortHandleProps } from "@/hooks/useSortableOrder";
 import { useFormatDate, useT, type Translate } from "@/i18n";
 import { focusNextIn, focusRestoreOnUnmount } from "@/lib/focus";
-import { providerKind, type ProviderKind } from "@/lib/providers";
+import { providerKind, quotaLevelOf, type ProviderKind } from "@/lib/providers";
 
 type ConfirmTarget = { kind: "provider" } | { kind: "model"; model: string };
 type LimitEdit = { model: string; draft: string };
@@ -877,6 +877,7 @@ function TeacherKeysSurvey() {
                 <span className="text-[11.5px] text-ink-faint">
                   {t("admin_providers_month_usage", { cost: row.monthCostUsd.toFixed(2), tokens: row.monthTokens })}
                 </span>
+                <QuotaLevel cost={row.monthCostUsd} quota={row.monthlyQuotaUsd} />
                 <span className="text-[11.5px] text-ink-faint">{formatDate(row.updatedAt)}</span>
                 <Button
                   variant="outline"
@@ -919,6 +920,31 @@ function TeacherKeysSurvey() {
         onCancel={() => setTarget(null)}
       />
     </section>
+  );
+}
+
+function QuotaLevel({ cost, quota }: { cost: number; quota: number | null }) {
+  const t = useT();
+  if (quota === null) {
+    return <span className="text-[11.5px] text-ink-faint">{t("settings_keys_quota_none")}</span>;
+  }
+  const level = quotaLevelOf(cost, quota);
+  return (
+    <span
+      className={cn("flex items-center gap-1.5 text-[11.5px] tabular-nums", level.warn ? "text-flag" : "text-moss")}
+    >
+      <span
+        aria-hidden
+        className={cn("h-1.5 w-14 overflow-hidden rounded-full", level.warn ? "bg-flag-wash" : "bg-moss-wash")}
+      >
+        <span
+          aria-hidden
+          className={cn("block h-full rounded-full", level.warn ? "bg-flag" : "bg-moss")}
+          style={{ width: `${level.level}%` }}
+        />
+      </span>
+      {t("admin_providers_quota_level", { n: level.percent })}
+    </span>
   );
 }
 
