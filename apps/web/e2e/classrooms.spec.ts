@@ -6,6 +6,7 @@ import { goto, reload } from "./utils/navigate";
 import { closeSession, openSessionAs } from "./utils/server";
 
 const TAB_LABELS = () => [
+  uiText("room_tab_activity"),
   uiText("room_tab_topics"),
   uiText("room_tab_announcements"),
   uiText("room_tab_board"),
@@ -13,7 +14,7 @@ const TAB_LABELS = () => [
   uiText("room_tab_members"),
 ];
 
-test("five classroom channels render for the teacher", async ({ browser, request, teacherApi }) => {
+test("six classroom channels render for the teacher", async ({ browser, request, teacherApi }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("tabs"));
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
   const tabs = teacher.page.getByRole("navigation", { name: uiText("room_tabs") });
@@ -40,7 +41,7 @@ test("teacher adds a custom topic and it appears in the classroom library", asyn
   teacherApi,
 }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("topic"));
-  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=topics`);
   const topicTitle = `圓形監獄與監視 ${uniqueName("t")}`;
   await teacher.page.getByLabel(uiText("setup_topic_title")).fill(topicTitle);
   await teacher.page.getByLabel(uiText("setup_topic_statement")).fill("被全面監視的社會還有正義嗎？");
@@ -51,7 +52,7 @@ test("teacher adds a custom topic and it appears in the classroom library", asyn
 
 test("AI topic generation produces candidates from the mock LLM (#629)", async ({ browser, request, teacherApi }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("ai-topic"));
-  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=topics`);
   await teacher.page.getByRole("tab", { name: uiText("setup_topic_ai") }).click();
   const generate = teacher.page.getByRole("button", { name: uiText("setup_topic_generate") });
   await teacher.page.getByPlaceholder(uiText("setup_topic_direction")).fill("友誼與誠實的兩難");
@@ -74,7 +75,7 @@ test("AI generation returns the seeded default topic when the direction names it
   teacherApi,
 }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("default-topic"));
-  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=topics`);
   const add = teacher.page
     .locator("section")
     .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_topics"), exact: true }) });
@@ -163,6 +164,8 @@ test("value axes live on the topic and are inherited by the start-activity flow 
   await expect(start).toBeDisabled();
   await expect(teacher.page.getByText(uiText("setup_axes_needed"))).toBeVisible();
 
+  const tabs = teacher.page.getByRole("navigation", { name: uiText("room_tabs") });
+  await tabs.getByRole("link", { name: uiText("room_tab_topics") }).click();
   await teacher.page.getByRole("button", { name: uiText("topic_edit_label", { title: noAxes.title }) }).click();
   const dialog = teacher.page.getByRole("dialog");
   await dialog.getByRole("button", { name: uiText("setup_axis_add") }).click();
@@ -171,6 +174,11 @@ test("value axes live on the topic and are inherited by the start-activity flow 
   await dialog.getByLabel(`${uiText("setup_axis_right")} 1`).fill("因人而異");
   await dialog.getByRole("button", { name: uiText("topic_edit_save") }).click();
   await expect(teacher.page.getByText(uiText("topic_edit_saved"))).toBeVisible({ timeout: 15_000 });
+
+  await tabs.getByRole("link", { name: uiText("room_tab_activity") }).click();
+  await startSection()
+    .getByRole("button", { name: new RegExp(noAxes.title) })
+    .click();
   await expect(start).toBeEnabled();
   await expect(teacher.page.getByText(uiText("setup_axes_needed"))).toBeHidden();
   await start.click();
@@ -286,7 +294,7 @@ test("a topic scheduled from the calendar starts as the classroom's current acti
 }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("sched"));
   const topic = await createTopic(teacherApi, classroom.classroomId, { title: "排定題", statement: "排定的討論" });
-  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=topics`);
   await teacher.page
     .getByRole("listitem")
     .filter({ hasText: topic.title })
@@ -319,7 +327,7 @@ test("the teacher demo path: start a live activity from the topic list lands on 
   teacherApi,
 }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("walkthrough"));
-  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=topics`);
   const topicTitle = `無知之幕 ${uniqueName("w")}`;
   await teacher.page.getByLabel(uiText("setup_topic_title")).fill(topicTitle);
   await teacher.page.getByLabel(uiText("setup_topic_statement")).fill("正義的原則能在無知之幕後達成嗎？");
@@ -336,6 +344,10 @@ test("the teacher demo path: start a live activity from the topic list lands on 
   await dialog.getByRole("button", { name: uiText("topic_edit_save") }).click();
   await expect(teacher.page.getByText(uiText("topic_edit_saved"))).toBeVisible({ timeout: 15_000 });
 
+  await teacher.page
+    .getByRole("navigation", { name: uiText("room_tabs") })
+    .getByRole("link", { name: uiText("room_tab_activity") })
+    .click();
   const startSection = teacher.page
     .locator("section")
     .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_new_topic"), exact: true }) });
@@ -465,5 +477,43 @@ test("classroom home finishes an active activity through a danger confirmation d
   await expect(finishedCurrent.getByRole("button", { name: uiText("live_finish") })).toHaveCount(0);
   await viewReport.click();
   await expect(teacher.page).toHaveURL(new RegExp(`/report/${started.activityId}`));
+  await closeSession(teacher);
+});
+
+test("classroom activity and topic tabs keep deep links and reloads working (#933)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("tabs-split"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: `分頁主題 ${uniqueName("t")}`,
+    statement: "活動與主題分開管理",
+  });
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const tabs = teacher.page.getByRole("navigation", { name: uiText("room_tabs") });
+  await expect(tabs.getByRole("link", { name: uiText("room_tab_activity") })).toHaveAttribute("aria-current", "page");
+  await expect(teacher.page.getByRole("heading", { name: uiText("classroom_current") })).toBeVisible();
+  await expect(teacher.page.getByRole("heading", { name: uiText("room_activity_history") })).toBeVisible();
+  await expect(teacher.page.getByRole("heading", { name: uiText("classroom_new_topic") })).toBeVisible();
+  await expect(teacher.page.getByLabel(uiText("setup_topic_title"))).toHaveCount(0);
+
+  await tabs.getByRole("link", { name: uiText("room_tab_topics") }).click();
+  await expect(teacher.page).toHaveURL(/tab=topics/);
+  await expect(teacher.page.getByRole("heading", { name: uiText("classroom_topics"), exact: true })).toBeVisible();
+  await expect(teacher.page.getByLabel(uiText("setup_topic_title"))).toBeVisible();
+  await expect(
+    teacher.page.getByRole("button", { name: uiText("topic_edit_label", { title: topic.title }) }),
+  ).toBeVisible();
+  await expect(teacher.page.getByRole("heading", { name: uiText("classroom_current") })).toHaveCount(0);
+
+  await reload(teacher.page);
+  await expect(teacher.page.getByRole("heading", { name: uiText("classroom_topics"), exact: true })).toBeVisible();
+  await teacher.page
+    .getByRole("navigation", { name: uiText("room_tabs") })
+    .getByRole("link", { name: uiText("room_tab_activity") })
+    .click();
+  await expect(teacher.page).not.toHaveURL(/tab=topics/);
+  await expect(teacher.page.getByRole("heading", { name: uiText("classroom_current") })).toBeVisible();
   await closeSession(teacher);
 });

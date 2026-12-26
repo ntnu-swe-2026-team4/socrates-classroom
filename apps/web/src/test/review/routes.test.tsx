@@ -407,7 +407,7 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
       }),
     ),
   );
-  const dispose = await mountRoute("/classrooms/class-9");
+  const dispose = await mountRoute("/classrooms/class-9?tab=topics");
   try {
     fireEvent.click(await screen.findByRole("tab", { name: "AI generate" }));
     const direction = await screen.findByPlaceholderText("Topic direction");
@@ -415,8 +415,10 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
     fireEvent.click(await screen.findByRole("button", { name: /Generated topic/ }));
     fireEvent.click(screen.getByRole("button", { name: "Add to topics" }));
+    await waitFor(() => expect(calls.some((call) => call.path === "/api/classrooms/class-9/topics")).toBe(true));
+    fireEvent.click(screen.getByRole("link", { name: "Activities" }));
 
-    const startSection = screen.getByRole("button", { name: "Start activity" }).closest("section");
+    const startSection = (await screen.findByRole("button", { name: "Start activity" })).closest("section");
     expect(startSection).not.toBeNull();
     if (!(startSection instanceof HTMLElement)) throw new Error("start activity section not found");
     const activitySection = within(startSection);
@@ -519,7 +521,7 @@ test("#123: picking a generated candidate adds the resolved default topic withou
       }),
     ),
   );
-  const dispose = await mountRoute("/classrooms/class-9");
+  const dispose = await mountRoute("/classrooms/class-9?tab=topics");
   try {
     fireEvent.click(await screen.findByRole("tab", { name: "AI generate" }));
     const direction = await screen.findByPlaceholderText("Topic direction");
@@ -1547,7 +1549,7 @@ test("#314: starting a new live activity on the classroom page resets the activi
     fireEvent.click(create);
     expect(await screen.findByText(/\/join\/i\/tok-a/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("link", { name: "Topics" }));
+    fireEvent.click(screen.getByRole("link", { name: "Activities" }));
     expect(await screen.findByRole("heading", { name: "Topic A" })).toBeTruthy();
     const [firstTopicButton] = await screen.findAllByRole("button", { name: /Topic B/ });
     if (!firstTopicButton) throw new Error("topic button missing");
@@ -1590,7 +1592,7 @@ test("#314: an in-flight invite creation for the previous activity does not popu
     fireEvent.click(create);
     await waitFor(() => expect(pending.resolve).not.toBeNull());
 
-    fireEvent.click(screen.getByRole("link", { name: "Topics" }));
+    fireEvent.click(screen.getByRole("link", { name: "Activities" }));
     expect(await screen.findByRole("heading", { name: "Topic A" })).toBeTruthy();
     const [firstTopicButton] = await screen.findAllByRole("button", { name: /Topic B/ });
     if (!firstTopicButton) throw new Error("topic button missing");

@@ -284,7 +284,7 @@ test("#791: pending current and historical topics refresh in place and stop poll
 });
 
 test("#791: teachers can preview translations and identify fallback without changing the classroom language", async () => {
-  mount("/classrooms/room", (url, init) => {
+  mount("/classrooms/room?tab=topics", (url, init) => {
     if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher" }]);
     if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
     if (url.pathname === "/api/topics") return Response.json([]);
@@ -305,18 +305,17 @@ test("#791: teachers can preview translations and identify fallback without chan
     }
   });
   const preview = await screen.findByRole("combobox", { name: "Preview language" });
-  await waitFor(() => expect(screen.getAllByText(/Translation failed/)).toHaveLength(2));
+  await waitFor(() => expect(screen.getAllByText(/Translation failed/)).toHaveLength(1));
   fireEvent.change(preview, { target: { value: "es" } });
   expect(await screen.findByText("¿Prohibir los móviles?")).toBeTruthy();
   expect(screen.getByText("Móviles")).toBeTruthy();
-  expect(screen.getByText("校園手機")).toBeTruthy();
   expect(document.documentElement.lang).toBe("en");
   fireEvent.change(preview, { target: { value: "zh" } });
-  await waitFor(() => expect(screen.getAllByText("校園手機")).toHaveLength(2));
+  await waitFor(() => expect(screen.getAllByText("校園手機")).toHaveLength(1));
   expect(screen.queryByText("Móviles")).toBeNull();
   act(() => setLocale("es"));
-  await waitFor(() => expect(screen.getAllByText("Móviles")).toHaveLength(2));
-  expect(screen.getAllByText("¿Prohibir los móviles?")).toHaveLength(2);
+  await waitFor(() => expect(screen.getAllByText("Móviles")).toHaveLength(1));
+  expect(screen.getAllByText("¿Prohibir los móviles?")).toHaveLength(1);
   expect(screen.queryByText("校園手機")).toBeNull();
 });
 
@@ -470,7 +469,7 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
   };
   let event: Record<string, unknown> | undefined;
   let startBody: unknown;
-  const { router } = mount("/classrooms/room", (url, init) => {
+  const { router } = mount("/classrooms/room?tab=topics", (url, init) => {
     if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher" }]);
     if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
     if (url.pathname === "/api/topics") return Response.json([]);
@@ -930,4 +929,60 @@ test("#929: finishing from classroom home invalidates the cached classroom summa
   });
   expect(await screen.findByRole("button", { name: "View report" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Finish & view report" })).toBeNull();
+});
+
+test("#933: activity and topic management live in separate classroom tabs with role gating", async () => {
+  const topic = {
+    id: "topic-a",
+    classroomId: "room",
+    title: "Topic A",
+    statement: "Statement A",
+    prompts: [],
+    axes: [],
+    sourceLang: "zh",
+    translationStatus: "ready",
+  };
+  const current = {
+    activityId: "activity-a",
+    topicId: "topic-a",
+    topicTitle: "Topic A",
+    topicStatement: "Statement A",
+    status: "active",
+    finishedAt: null,
+    translationStatus: "ready",
+  };
+  const makeMount = (role: "teacher" | "student", path: string) =>
+    mount(path, (url) => {
+      if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role, current }]);
+      if (url.pathname === "/api/classrooms/room/topics") return Response.json([topic]);
+      if (url.pathname === "/api/topics") return Response.json([]);
+      if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
+    });
+
+  makeMount("teacher", "/classrooms/room");
+  const nav = await screen.findByRole("navigation", { name: "Classroom sections" });
+  expect(within(nav).getByRole("link", { name: "Activities" }).getAttribute("aria-current")).toBe("page");
+  expect(await screen.findByRole("heading", { name: "Current topic" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Activity history" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Start a new topic" })).toBeTruthy();
+  expect(screen.queryByLabelText("Custom topic title")).toBeNull();
+
+  fireEvent.click(within(nav).getByRole("link", { name: "Topics" }));
+  expect(await screen.findByRole("heading", { name: "Discussion topics" })).toBeTruthy();
+  expect(await screen.findByLabelText("Custom topic title")).toBeTruthy();
+  expect(await screen.findByRole("button", { name: 'Edit topic "Topic A"' })).toBeTruthy();
+  expect(screen.getByText("Copy an existing topic")).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Current topic" })).toBeNull();
+  cleanup();
+
+  makeMount("student", "/classrooms/room?tab=topics");
+  expect(await screen.findByRole("heading", { name: "Discussion topics" })).toBeTruthy();
+  expect(await screen.findByText("Topic A")).toBeTruthy();
+  expect(screen.queryByLabelText("Custom topic title")).toBeNull();
+  expect(screen.queryByRole("button", { name: 'Edit topic "Topic A"' })).toBeNull();
+  expect(screen.queryByText("Copy an existing topic")).toBeNull();
+  cleanup();
+
+  makeMount("teacher", "/classrooms/room?tab=topics");
+  expect(await screen.findByRole("heading", { name: "Discussion topics" })).toBeTruthy();
 });
