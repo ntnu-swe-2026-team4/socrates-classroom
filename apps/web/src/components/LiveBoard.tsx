@@ -337,7 +337,7 @@ export function LiveBoard({
                       <span className="block">{t("live_status_proposed")}</span>
                     )}
                     {student.status !== "unknown" && (
-                      <span className="block text-xs text-ink-faint">
+                      <span className="block text-xs">
                         {student.lastActiveAt === null ? (
                           t("live_last_never")
                         ) : (
