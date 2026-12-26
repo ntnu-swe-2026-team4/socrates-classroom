@@ -4465,6 +4465,149 @@
         "required": ["id", "name", "joinedAt"],
         "type": "object"
       },
+      "RoutingBindings": {
+        "additionalProperties": false,
+        "properties": {
+          "batch": {
+            "type": ["string", "null"]
+          },
+          "interactive": {
+            "type": ["string", "null"]
+          },
+          "judgment": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["interactive", "judgment", "batch"],
+        "type": "object"
+      },
+      "RoutingBindingsInput": {
+        "additionalProperties": false,
+        "properties": {
+          "batch": {
+            "type": ["string", "null"]
+          },
+          "interactive": {
+            "type": ["string", "null"]
+          },
+          "judgment": {
+            "type": ["string", "null"]
+          }
+        },
+        "type": "object"
+      },
+      "RoutingGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "provider": {
+                  "type": "string"
+                },
+                "sortOrder": {
+                  "type": "number"
+                }
+              },
+              "required": ["provider", "model", "sortOrder"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "strategy": {
+            "enum": ["order"],
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "strategy", "sortOrder", "createdAt", "updatedAt", "members"],
+        "type": "object"
+      },
+      "RoutingGroupInput": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": ["name"],
+        "type": "object"
+      },
+      "RoutingGroupUpdateInput": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "RoutingMembersInput": {
+        "additionalProperties": false,
+        "properties": {
+          "members": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "model": {
+                  "maxLength": 200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "provider": {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": ["provider", "model"],
+              "type": "object"
+            },
+            "maxItems": 200,
+            "type": "array"
+          }
+        },
+        "required": ["members"],
+        "type": "object"
+      },
+      "RoutingSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "bindings": {
+            "$ref": "#/components/schemas/RoutingBindings"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/RoutingGroup"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["groups", "bindings"],
+        "type": "object"
+      },
       "SoloThread": {
         "additionalProperties": false,
         "properties": {
@@ -12712,6 +12855,326 @@
         "x-socrates-auth": "user"
       }
     },
+    "/api/settings/routing": {
+      "get": {
+        "operationId": "routing.settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingSettings"
+                }
+              }
+            },
+            "description": "Routing groups with members and bindings"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Own routing groups and traffic class bindings",
+        "tags": ["routing"],
+        "x-socrates-auth": "user"
+      }
+    },
+    "/api/settings/routing/bindings": {
+      "put": {
+        "operationId": "routing.bindings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "batch": {
+                    "type": ["string", "null"]
+                  },
+                  "interactive": {
+                    "type": ["string", "null"]
+                  },
+                  "judgment": {
+                    "type": ["string", "null"]
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingBindings"
+                }
+              }
+            },
+            "description": "Applied bindings"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Bind groups to traffic classes (null falls back to the key chain)",
+        "tags": ["routing"],
+        "x-socrates-auth": "user"
+      }
+    },
+    "/api/settings/routing/groups": {
+      "post": {
+        "operationId": "routing.groupCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "name": {
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": ["name"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingGroup"
+                }
+              }
+            },
+            "description": "Created group"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Create a routing group (order strategy)",
+        "tags": ["routing"],
+        "x-socrates-auth": "user"
+      }
+    },
+    "/api/settings/routing/groups/{id}": {
+      "delete": {
+        "operationId": "routing.groupDelete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Delete a routing group (members and bindings cascade)",
+        "tags": ["routing"],
+        "x-socrates-auth": "user"
+      },
+      "put": {
+        "operationId": "routing.groupRename",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "name": {
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingGroup"
+                }
+              }
+            },
+            "description": "Updated group"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Rename a routing group",
+        "tags": ["routing"],
+        "x-socrates-auth": "user"
+      }
+    },
+    "/api/settings/routing/groups/{id}/members": {
+      "put": {
+        "operationId": "routing.groupMembers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "members": {
+                    "items": {
+                      "properties": {
+                        "model": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "provider": {
+                          "maxLength": 100,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": ["provider", "model"],
+                      "type": "object"
+                    },
+                    "maxItems": 200,
+                    "type": "array"
+                  }
+                },
+                "required": ["members"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutingGroup"
+                }
+              }
+            },
+            "description": "Group with applied member order"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Replace a routing group's members in order",
+        "tags": ["routing"],
+        "x-socrates-auth": "user"
+      }
+    },
     "/api/settings/usage/breakdown": {
       "get": {
         "operationId": "settings.usage.breakdown",
@@ -14043,6 +14506,9 @@
     },
     {
       "name": "report"
+    },
+    {
+      "name": "routing"
     },
     {
       "name": "solo"

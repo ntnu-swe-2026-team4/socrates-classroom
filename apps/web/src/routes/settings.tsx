@@ -9,6 +9,7 @@ import { DeleteAccountCard } from "@/components/DeleteAccountCard";
 import { PasswordCard } from "@/components/PasswordCard";
 import { ProfileCard } from "@/components/ProfileCard";
 import { ProviderKeys } from "@/components/ProviderKeys";
+import { RoutingGroups } from "@/components/RoutingGroups";
 import { MonthlyUsageCard } from "@/components/usage/MonthlyUsageCard";
 import { UsageObservation } from "@/components/usage/UsageObservation";
 import { apiLangOf, locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
@@ -38,6 +39,7 @@ import {
   Volume1,
   Volume2,
   VolumeX,
+  Waypoints,
 } from "lucide-react";
 import { useOnUnmount } from "@/hooks/useSubscription";
 
@@ -46,6 +48,7 @@ const SECTIONS = [
   { id: "general", label: "settings_nav_general", icon: SlidersHorizontal },
   { id: "dialogue", label: "settings_nav_dialogue", icon: MessagesSquare },
   { id: "keys", label: "settings_nav_keys", icon: KeyRound },
+  { id: "routing", label: "settings_nav_routing", icon: Waypoints },
 ] as const satisfies ReadonlyArray<{ id: string; label: MessageKey; icon: typeof KeyRound }>;
 type Section = (typeof SECTIONS)[number]["id"];
 
@@ -138,7 +141,7 @@ function SettingsPage() {
   const wanted = Route.useSearch().section ?? "general";
   const section = SECTIONS.some((item) => item.id === wanted) ? wanted : "general";
   const current = SECTIONS.find((item) => item.id === section) ?? SECTIONS[1];
-  const hasOwnHeading = section === "keys";
+  const hasOwnHeading = section === "keys" || section === "routing";
 
   return (
     <div className="flex min-h-full flex-col bg-paper-deep pb-10">
@@ -260,6 +263,7 @@ function SettingsPage() {
               <UsageObservation variant="teacher" />
             </div>
           )}
+          {section === "routing" && <RoutingGroups />}
         </section>
       </div>
     </div>
