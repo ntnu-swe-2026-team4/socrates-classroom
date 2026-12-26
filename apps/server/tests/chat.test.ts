@@ -64,9 +64,12 @@ async function joinStudent(name: string): Promise<{ cookie: string; participantI
   return { cookie: guest.cookie, participantId: guest.participantId };
 }
 
-async function connect(thread: string, cookie?: string, lang?: string): Promise<WebSocket> {
+async function connect(thread: string, cookie?: string, lang?: string, guidance?: string): Promise<WebSocket> {
+  const search = new URLSearchParams();
+  if (lang) search.set("lang", lang);
+  if (guidance) search.set("guidance", guidance);
   const response = await routeAgentRequest(
-    new Request(`https://example.com/agents/chat/${thread}${lang ? `?lang=${lang}` : ""}`, {
+    new Request(`https://example.com/agents/chat/${thread}?${search}`, {
       headers: {
         Upgrade: "websocket",
         "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
@@ -157,7 +160,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
   it("Socrates' run context carries the activity's topic (#162)", async () => {
     const student = await joinStudent("辯題生");
     const thread = `${activityId}:${student.participantId}`;
-    const socket = await connect(thread, student.cookie);
+    const socket = await connect(thread, student.cookie, "zh", "absolutist");
     const rx = frames(socket);
     await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
     socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
@@ -167,6 +170,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     socket.close();
 
     const topic = await activityTopic();
+    expect(await sessionContext(thread, ROOT_SESSION)).toContain("先用白話說明這裡沒有標準答案");
     expect(await sessionContext(thread, ROOT_SESSION)).toContain(
       JSON.stringify(topicBlock(topic.title, topic.statement)).slice(1, -1),
     );
@@ -251,6 +255,30 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     } finally {
       socket.close();
     }
+  });
+
+  it("pins the student's first valid guidance in the dialogue and teacher report regardless of later preferences", async () => {
+    const student = await joinStudent("引導量");
+    const thread = `${activityId}:${student.participantId}`;
+    const stub = env.Chat.get(env.Chat.idFromName(thread));
+    const visit = async (cookie: string, guidance: string) => {
+      const socket = await connect(thread, cookie, "en", guidance);
+      await frames(socket).until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+      socket.close();
+    };
+    const readChoice = () =>
+      runInDurableObject<Chat, unknown>(stub, async (_instance, state) => state.storage.get("dialogueGuidance"));
+    await visit(teacherCookie, "evaluativist");
+    await visit(student.cookie, "anything");
+    expect(await readChoice()).toBeUndefined();
+    await visit(student.cookie, "absolutist");
+    await visit(student.cookie, "multiplist");
+    expect(await readChoice()).toBe("absolutist");
+    expect(
+      await one(env.DB, "SELECT dialogue_guidance FROM activity_participants WHERE id = $id", {
+        id: student.participantId,
+      }),
+    ).toEqual({ dialogue_guidance: "absolutist" });
   });
 
   it("a student connected with ?lang=en is answered through the English prompt", async () => {

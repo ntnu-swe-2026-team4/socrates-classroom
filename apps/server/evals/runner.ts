@@ -11,7 +11,8 @@ import {
   submitStudentAnalysis,
   submitStudentIndicators,
 } from "@socrates/classroom/report-submit";
-import { StudentAnalysisSchema, ThinkingIndicatorsSchema, type Lang } from "@socrates/contract";
+import { StudentAnalysisSchema, ThinkingIndicatorsSchema, type DialogueGuidance, type Lang } from "@socrates/contract";
+import { GUIDANCE_PROMPTS } from "@socrates/dialogue/extensions/guidance";
 import {
   MODE_ROOTS,
   SET_MODE_TOOL,
@@ -23,6 +24,7 @@ import {
 } from "@socrates/dialogue/extensions/socrates-mode";
 import { topicBlock, withReplyLanguage } from "@socrates/dialogue/prompts/assemble";
 import { completeOf, targetModelOf, transcriptContextOf } from "./client";
+import { variantLabelOf, type EvalTarget } from "./targets";
 import type { EvalCase } from "./cases";
 
 export interface EvalRunRecord {
@@ -43,6 +45,7 @@ export interface EvalAssets {
   readonly studentReport: string;
   readonly studentIndicators: string;
   readonly classReportAxes: string;
+  readonly guidance?: DialogueGuidance;
 }
 
 export const EVAL_ASSETS: EvalAssets = {
@@ -102,9 +105,12 @@ export function requestOf(testCase: EvalCase, assets: EvalAssets): CaseRequest {
       };
     case "dialogue":
       return {
-        systemPrompt: [MODE_ROOTS.zh, modeMenu("zh"), topicBlock(testCase.topic.title, testCase.topic.statement)].join(
-          "\n\n",
-        ),
+        systemPrompt: [
+          MODE_ROOTS.zh,
+          modeMenu("zh"),
+          topicBlock(testCase.topic.title, testCase.topic.statement),
+          ...(assets.guidance ? [GUIDANCE_PROMPTS[assets.guidance].zh] : []),
+        ].join("\n\n"),
         input: "",
         tool: SET_MODE_TOOL,
         validate: (output) => typeof output === "string" && output.trim() !== "",
@@ -208,4 +214,40 @@ export async function runCase(
   const payload = structuredPayloadOf(message, request.tool.name);
   if (payload === undefined) return record(messageTextOf(message), "no_structured_answer");
   return record(request.outputOf(message, payload), request.validate(payload) ? null : "invalid_payload");
+}
+
+function levelsOf(testCase: EvalCase, target: EvalTarget) {
+  return testCase.kind === "dialogue" && target.guidance.length ? target.guidance : [undefined];
+}
+
+export function expectedRunCount(cases: readonly EvalCase[], target: EvalTarget): number {
+  const perRepeat = cases.reduce((total, testCase) => total + levelsOf(testCase, target).length, 0);
+  return perRepeat * target.efforts.length * target.repeats;
+}
+
+export async function runCaseVariants(
+  testCase: EvalCase,
+  target: EvalTarget,
+  effort: ThinkingLevel,
+  repeat: number,
+  complete: typeof completeOf = completeOf,
+): Promise<EvalRunRecord[]> {
+  const variant = variantLabelOf(target, effort);
+  const records: EvalRunRecord[] = [];
+  for (const guidance of levelsOf(testCase, target)) {
+    records.push(
+      await runCase(
+        testCase,
+        { ...EVAL_ASSETS, guidance },
+        target.providerId,
+        target.modelId,
+        target.apiKey,
+        effort,
+        guidance ? `${variant}/${guidance}` : variant,
+        repeat,
+        complete,
+      ),
+    );
+  }
+  return records;
 }

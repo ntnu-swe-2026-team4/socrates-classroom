@@ -314,6 +314,11 @@ function ReportPage() {
                     {t("guest_badge")}
                   </span>
                 )}
+                {student.dialogueGuidance && (
+                  <span className="ml-1.5 text-xs text-ink-soft">
+                    {t("guidance_report", { level: t(`guidance_${student.dialogueGuidance}_label`) })}
+                  </span>
+                )}
                 {student.participantName === student.pseudonym ? null : (
                   <span className="ml-1.5 text-ink-faint">· {student.pseudonym}</span>
                 )}

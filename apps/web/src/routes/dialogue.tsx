@@ -87,6 +87,7 @@ function DialoguePage() {
         </div>
       )}
       <DialogueView
+        guidanceFor={isGuest ? null : (me.data?.id ?? null)}
         key={`${activityId}:${participantId}`}
         threadId={activityId}
         userId={participantId}
@@ -95,7 +96,7 @@ function DialoguePage() {
         intro={topic ? { kind: "topic", statement: topic.statement } : undefined}
         prompts={topic?.prompts}
         closedNotice={
-          activityQuery.isError
+          activityQuery.isError || (!isGuest && !me.data)
             ? t("common_error")
             : activityQuery.data?.status === "finished"
               ? t("dlg_err_finished")

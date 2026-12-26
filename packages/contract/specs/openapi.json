@@ -2216,6 +2216,10 @@
           "companionVisible": {
             "type": "boolean"
           },
+          "dialogueGuidance": {
+            "enum": ["absolutist", "multiplist", "evaluativist"],
+            "type": "string"
+          },
           "termHistory": {
             "items": {
               "additionalProperties": false,
@@ -2288,6 +2292,10 @@
           },
           "companionVisible": {
             "type": "boolean"
+          },
+          "dialogueGuidance": {
+            "enum": ["absolutist", "multiplist", "evaluativist"],
+            "type": "string"
           },
           "termHistory": {
             "items": {
@@ -2704,6 +2712,10 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "dialogueGuidance": {
+                              "enum": ["absolutist", "multiplist", "evaluativist"],
+                              "type": "string"
                             },
                             "engagement": {
                               "oneOf": [
@@ -3648,6 +3660,10 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "dialogueGuidance": {
+                              "enum": ["absolutist", "multiplist", "evaluativist"],
+                              "type": "string"
                             },
                             "engagement": {
                               "oneOf": [

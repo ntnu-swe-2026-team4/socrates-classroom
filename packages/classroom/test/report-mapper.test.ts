@@ -32,15 +32,17 @@ describe("toApiTeacherReport", () => {
     const apiReport = toApiTeacherReport(stored, reports, {
       topicTitle: "正義",
       engagementVisibility: { classReport: false, student: false },
+      participantGuidance: new Map([["p_guest", "evaluativist"]]),
       participantKinds: new Map([
         ["p_member", "member"],
         ["p_guest", "guest"],
       ]),
     });
 
+    expect(apiReport.students[0]).not.toHaveProperty("dialogueGuidance");
     expect(apiReport.students).toEqual([
       expect.objectContaining({ participantId: "p_member", participantKind: "member" }),
-      expect.objectContaining({ participantId: "p_guest", participantKind: "guest" }),
+      expect.objectContaining({ participantId: "p_guest", participantKind: "guest", dialogueGuidance: "evaluativist" }),
     ]);
   });
 });

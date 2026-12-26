@@ -1,4 +1,5 @@
 import { builtinProviders } from "@earendil-works/pi-ai/providers/all";
+import { DialogueGuidanceSchema, type DialogueGuidance } from "@socrates/contract";
 import type { ThinkingLevel } from "@earendil-works/pi-ai";
 
 export interface EvalTarget {
@@ -8,6 +9,7 @@ export interface EvalTarget {
   readonly efforts: readonly ThinkingLevel[];
   readonly repeats: number;
   readonly suites: readonly string[];
+  readonly guidance: readonly DialogueGuidance[];
   readonly judgeEffort: ThinkingLevel;
 }
 
@@ -37,6 +39,10 @@ function integerOf(raw: string | undefined, fallback: number): number {
 export function targetFromEnv(env: Record<string, string | undefined> = process.env): EvalTarget | null {
   const apiKey = env.EVAL_API_KEY;
   if (!apiKey?.trim()) return null;
+  const rawGuidance = env.EVAL_GUIDANCE?.trim();
+  const level = DialogueGuidanceSchema.safeParse(rawGuidance);
+  if (rawGuidance && rawGuidance !== "all" && !level.success) throw new Error("unknown EVAL_GUIDANCE");
+  const guidance = rawGuidance === "all" ? DialogueGuidanceSchema.options : level.success ? [level.data] : [];
   const providerId = env.EVAL_PROVIDER?.trim() || "zai";
   const provider = builtinProviders().find((candidate) => candidate.id === providerId);
   if (!provider) throw new Error(`unknown EVAL_PROVIDER ${providerId}`);
@@ -47,6 +53,7 @@ export function targetFromEnv(env: Record<string, string | undefined> = process.
   return {
     providerId,
     modelId,
+    guidance,
     apiKey: apiKey.trim(),
     efforts: effortListOf(env.EVAL_EFFORTS, DEFAULT_EFFORTS),
     repeats: integerOf(env.EVAL_REPEATS, 3),

@@ -5,6 +5,7 @@ import { Lifecycle, type LifecycleJobContext } from "agents/lifecycle";
 import { WebSockets } from "agents/websockets";
 import type { DialogueEnv } from "./env";
 import { PRINCIPAL_HEADER, parsePrincipal, normalizeLang, run, nowIso } from "@socrates/lib";
+import { guidanceOf, rememberGuidance } from "./student-guidance";
 import { DialogueConclusion } from "./conclusion";
 import type { Lang } from "@socrates/contract";
 import { forkBtw } from "./extensions/btw";
@@ -28,6 +29,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   readonly core = createDialogueCore(this.env, {
     credentialScope: async () => this.#credentialScope(),
     getLang: () => this.studentLang(),
+    getGuidance: () => guidanceOf(this.ctx.storage),
     onConclusionProposed: () => this.conclusion.markProposed(),
   });
 
@@ -44,7 +46,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   readonly sockets: ChatSockets = new ChatSockets(this.core.harness, this.core.registry, {
     authorize: async (request) => {
       const identity = this.principalOf(request);
-      if (identity) await this.rememberStudentLang(request, identity);
+      if (identity && this.canSubmit(identity)) await this.rememberStudentPreferences(request, identity);
       return identity;
     },
     submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),
@@ -103,10 +105,10 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     return (await this.ctx.storage.get<Lang>(STUDENT_LANG_KEY)) ?? "zh";
   }
 
-  private async rememberStudentLang(request: Request, identity: SocketIdentity): Promise<void> {
+  private async rememberStudentPreferences(request: Request, identity: SocketIdentity): Promise<void> {
     const lang = new URL(request.url).searchParams.get("lang");
-    if (!lang || !/^(zh|en|es)\b/i.test(lang) || !this.canSubmit(identity)) return;
-    await this.ctx.storage.put(STUDENT_LANG_KEY, normalizeLang(lang));
+    if (lang && /^(zh|en|es)\b/i.test(lang)) await this.ctx.storage.put(STUDENT_LANG_KEY, normalizeLang(lang));
+    await rememberGuidance(this.ctx.storage, this.env.DB, identity, request);
   }
 
   private async routeSubmit(handle: PiSession, input: UserInput, options: PiSubmitOptions): Promise<PiReceipt> {

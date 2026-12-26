@@ -143,6 +143,7 @@ beforeEach(() => {
         if (ttsGate) await ttsGate;
         return ttsResponse();
       }
+      if (path === "/api/me/preferences") return Response.json({ dialogueGuidance: "multiplist" });
       if (path === "/api/me") {
         return new Response(
           JSON.stringify({

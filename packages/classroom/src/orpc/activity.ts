@@ -3,6 +3,7 @@ import {
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   type ActivitySlot,
+  type DialogueGuidance,
   type EngagementVisibility,
   type ParticipantKindValue,
 } from "@socrates/contract";
@@ -390,15 +391,22 @@ export function registerActivity(implementer: ClassroomImplementer) {
       if (teacher === undefined || students === undefined) {
         return { status: "failed" as const, error: { code: "corrupted_report" as const } };
       }
-      const participantRows = await all<{ id: string; kind: ParticipantKindValue }>(
-        ports.db,
-        "SELECT id, kind FROM activity_participants WHERE activity_id = $aid",
-        { aid: activity.id },
-      );
+      const participantRows = await all<{
+        id: string;
+        kind: ParticipantKindValue;
+        dialogue_guidance: DialogueGuidance | null;
+      }>(ports.db, "SELECT id, kind, dialogue_guidance FROM activity_participants WHERE activity_id = $aid", {
+        aid: activity.id,
+      });
       const participantKinds = new Map<string, ParticipantKindValue>(
         participantRows.map((entry) => [entry.id, entry.kind]),
       );
-      const teacherReport = toApiTeacherReport(teacher, students, { ...reportContext, participantKinds });
+      const participantGuidance = new Map(participantRows.map((entry) => [entry.id, entry.dialogue_guidance]));
+      const teacherReport = toApiTeacherReport(teacher, students, {
+        ...reportContext,
+        participantKinds,
+        participantGuidance,
+      });
       if (row.status !== "partial" && teacherReport.classReport !== null) {
         return { status: "ready" as const, report: { ...teacherReport, classReport: teacherReport.classReport } };
       }

@@ -81,6 +81,7 @@ beforeEach(() => {
       const responses: Record<string, unknown> = {
         "/api/me": { id: "student-1", name: "Student", isAdmin: false },
         "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
+        "/api/me/preferences": { dialogueGuidance: "multiplist" },
         "/api/activities/activity-1": {
           id: "activity-1",
           classroomId: "class-1",
@@ -2248,6 +2249,7 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
                 {
                   participantId: "p1",
                   participantName: "Ana",
+                  dialogueGuidance: "multiplist",
                   participantKind: "member",
                   pseudonym: "S1",
                   analysis: null,
@@ -2266,6 +2268,17 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
   );
   return puts;
 }
+
+test("#941: teachers see each student's saved guidance alongside their individual report", async () => {
+  stubTeacherReport({ classReport: false, student: false });
+  const dispose = await mountRoute("/report/activity-1");
+  try {
+    fireEvent.click(await screen.findByRole("tab", { name: "Individual" }));
+    expect(screen.getByText("Guidance for this dialogue · Compare reasons")).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
 
 test("#452: teachers can download the group report and a combined set of student reports", async () => {
   stubTeacherReport({ classReport: false, student: false });

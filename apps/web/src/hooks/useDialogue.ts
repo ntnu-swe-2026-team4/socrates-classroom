@@ -17,6 +17,7 @@ import {
   type TranscriptView,
 } from "@earendil-works/pi-durable";
 import {
+  type DialogueGuidance,
   SOCRATES_WS_PROTOCOL,
   WS_PROTOCOL_MISMATCH_CLOSE,
   WS_PROTOCOL_MISMATCH_REASON,
@@ -134,6 +135,7 @@ export function readEmotion(data: unknown): DialogueEmotion {
 }
 
 export interface DialogueOptions {
+  guidance?: DialogueGuidance;
   agent?: DialogueAgent;
   autoSend?: string;
   autoSendOperationId?: string;
@@ -465,7 +467,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
   const socket = useAgent({
     agent,
     name: dialogueName(agent, threadId, userId),
-    query: { lang: locale },
+    query: { lang: locale, ...(options?.guidance ? { guidance: options.guidance } : {}) },
     protocols: SOCRATES_WS_PROTOCOL,
     maxRetries: WS_MAX_RETRIES,
     onOpen: (event) => {

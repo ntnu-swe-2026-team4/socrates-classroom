@@ -170,7 +170,19 @@ test("/try starts a guest solo session with zero sign-up, shows guest trial bann
     return Response.json({ code: "not_found" }, { status: 404 });
   });
 
-  await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: "guest:g_abc:solo_initial" }));
+  const pick = await screen.findByRole("radio", { name: /I often want to know the right answer/i });
+  expect(socket.options).toBeNull();
+  const start = screen.getByRole("button", { name: "Start dialogue" });
+  expect(start.hasAttribute("disabled")).toBe(true);
+  fireEvent.click(pick);
+  fireEvent.click(start);
+  await waitFor(() =>
+    expect(socket.options).toMatchObject({
+      agent: "solo-chat",
+      name: "guest:g_abc:solo_initial",
+      query: { guidance: "absolutist" },
+    }),
+  );
   expect(screen.getByRole("status").textContent).toContain("Guest trial");
   expect(screen.getByRole("link", { name: /Sign in to save/i }).getAttribute("href")).toBe("/login");
 
@@ -178,8 +190,61 @@ test("/try starts a guest solo session with zero sign-up, shows guest trial bann
   fireEvent.click(restartButton);
 
   await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: "guest:g_abc:solo_fresh_2" }));
+  expect(screen.queryByRole("radio")).toBeNull();
+  expect(socket.options).toMatchObject({ query: { guidance: "absolutist" } });
   const guestCalls = fetchMock.mock.calls.filter(([input]) => fetchUrl(input) === "/api/solo/guest");
   expect(guestCalls.length).toBeGreaterThanOrEqual(2);
+});
+
+test("members must save once before connecting, can retry and can change the choice in settings", async () => {
+  let preferences: Record<string, unknown> = { tourSeen: true };
+  let writes = 0;
+  const respond = (pathname: string, init?: RequestInit) => {
+    if (pathname === "/api/me")
+      return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true });
+    if (pathname === "/api/me/preferences") {
+      if (init?.method === "PATCH") {
+        writes++;
+        if (writes === 1) return Response.json({ code: "internal" }, { status: 500 });
+        preferences = { ...preferences, ...JSON.parse(String(init.body)) };
+      }
+      return Response.json(preferences);
+    }
+    if (pathname === "/api/notifications") return Response.json({ items: [] });
+    if (pathname === "/api/activities/act-1")
+      return Response.json({
+        id: "act-1",
+        classroomId: "cls-1",
+        classroomName: "Ethics",
+        participantId: "p_member",
+        participantKind: "member",
+        mode: "live",
+        topic,
+        finishedAt: null,
+      });
+    return Response.json({ code: "not_found" }, { status: 404 });
+  };
+  const path = "/dialogue?activityId=act-1";
+  mount(path, respond);
+  fireEvent.click(await screen.findByRole("radio", { name: /my opinion/i }));
+  fireEvent.click(screen.getByRole("button", { name: "Start dialogue" }));
+  expect(await screen.findByText("Couldn’t save your choice. Please try again.")).toBeTruthy();
+  expect(socket.options).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Start dialogue" }));
+  await waitFor(() => expect(socket.options).toMatchObject({ name: "act-1:p_member" }));
+  expect(preferences).toEqual({ tourSeen: true, dialogueGuidance: "multiplist" });
+  cleanup();
+  socket.options = null;
+  mount(path, respond);
+  await waitFor(() => expect(socket.options).toMatchObject({ name: "act-1:p_member" }));
+  expect(screen.queryByRole("radio")).toBeNull();
+  cleanup();
+  mount("/settings?section=dialogue", respond);
+  expect(await screen.findByRole("radio", { name: /my opinion/i, checked: true })).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: /stronger case/i }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(preferences).toEqual({ tourSeen: true, dialogueGuidance: "evaluativist" }));
+  expect(writes).toBe(3);
 });
 
 test("/try redirects signed-in users straight to /chat", async () => {
@@ -222,6 +287,7 @@ test("/dialogue shows the guest mode banner for classroom guests and hides it fo
       return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true });
     }
     if (pathname === "/api/notifications") return Response.json({ items: [] });
+    if (pathname === "/api/me/preferences") return Response.json({ dialogueGuidance: "multiplist" });
     if (pathname === "/api/activities/act-1") {
       return Response.json({
         id: "act-1",
