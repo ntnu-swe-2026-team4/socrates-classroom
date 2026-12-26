@@ -54,11 +54,12 @@ Environment variables (defaults in parentheses):
 1. `runs-*.json`: raw per-call records (case, variant, repeat, latency, token usage, payload, schema validation result).
 2. `blind-packet-*.json`: seeded-shuffle (seed 2026) anonymized blind packet (response A/response B/…); `assignments` maps labels ↔ variants for backfill by human or LLM judges.
 3. `judged-*.json`: LLM judge verdicts (score 1–5, unavailable, notes). Unavailable criteria follow the blind test: factual errors, taking the student's side, fabrication, unparseable, simplified-Chinese or mainland vocabulary.
-4. `scored-*.json` + `summary-*.json`: per-variant n, mean score, unavailable rate, latency p50/p95 — computed by pure functions in `packages/lib/src/evals.ts` (unit tests in `packages/lib/test/evals.test.ts`).
+4. `length-*.json`: student-report length check (#924) — per-variant `checked` / `over` / `maxLength` against `STUDENT_REPORT_BUDGET` (`packages/classroom/src/report-length.ts`: zh 200 characters, en/es 120 words, claim + reasons + tension or `doing`), plus every over-budget run. The suite fails when any student report is over budget, after all artifacts are written.
+5. `scored-*.json` + `summary-*.json`: per-variant n, mean score, unavailable rate, latency p50/p95 — computed by pure functions in `packages/lib/src/evals.ts` (unit tests in `packages/lib/test/evals.test.ts`).
 
 ## Limits
 
 - The harness calls pi-ai `streamSimple` directly, not `runStructured`: it measures single-shot quality; the schema-mismatch repair turn (#754) is off the eval path. The repair turn's message sequence and cross-provider wire conversion are covered by `packages/agent/test/structured.test.ts` and `packages/agent/test/structured-wire.test.ts` against real pi-ai adapters (OpenAI Completions / Anthropic Messages).
 - Latency is a local public-network measurement, not production Worker-over-binding numbers; compare variants relatively.
 - One LLM judge (the original blind test used two); for major adoption decisions, have two judges (human or model) score the same `blind-packet` and compare deltas.
-- Cases are a fixed small sample (4 report, 4 dialogue) — a signal, not proof; update these counts when extending the case set.
+- Cases are a fixed small sample (6 report, 4 dialogue) — a signal, not proof; update these counts when extending the case set.
