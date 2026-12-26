@@ -145,6 +145,42 @@ beforeAll(async () => {
   expect(finish.status).toBe(202);
 });
 
+describe("interrupted report launch (#737)", () => {
+  it("exposes a missing reservation only after the activity has been finished for a full run budget", async () => {
+    const { activityId: id } = await classroomWithActivity(teacherCookie, "啟動中斷");
+    const read = async () => {
+      const res = await call(`/api/activities/${id}/report`, { headers: { Cookie: teacherCookie } });
+      expect(res.status).toBe(200);
+      return ReportStatusResponseSchema.parse(await res.json());
+    };
+    const at = new Date().toISOString();
+    const old = "2020-01-01T00:00:00.000Z";
+    await run(env.DB, "UPDATE activities SET finished_at = $at WHERE id = $id", { id, at });
+    expect(await read()).toEqual({ status: "pending" });
+    await run(env.DB, "UPDATE activities SET finished_at = $old WHERE id = $id", { id, old });
+    expect(await read()).toEqual({ status: "failed", error: { code: "generation_failed" } });
+    expect(await one(env.DB, "SELECT 1 FROM reports WHERE activity_id = $id", { id })).toBeNull();
+    await run(
+      env.DB,
+      "INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at) VALUES ($id, 'pending', 2, $old, $at)",
+      { id, old, at },
+    );
+    expect(await read()).toEqual({ status: "pending" });
+    await run(env.DB, "UPDATE reports SET progress = 45, updated_at = $old WHERE activity_id = $id", { id, old });
+    expect(await read()).toEqual({ status: "failed", error: { code: "generation_failed" } });
+    expect(
+      await one(env.DB, "SELECT status, run_episode, failure_code, progress FROM reports WHERE activity_id = $id", {
+        id,
+      }),
+    ).toEqual({
+      status: "failed",
+      run_episode: 2,
+      failure_code: "generation_failed",
+      progress: 0,
+    });
+  });
+});
+
 describe("report status union (#638)", () => {
   it("an unfinished activity reports pending, a seeded generating row reports generating with startedAt, a missing activity is 404", async () => {
     const created = await classroomWithActivity(teacherCookie, "狀態聯集班");
