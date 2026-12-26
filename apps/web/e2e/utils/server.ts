@@ -139,6 +139,7 @@ export async function openSessionFor(
   const normalized = await context.request.patch("/api/me", { data: { lang } });
   expect(normalized.status() === 200 || normalized.status() === 404, `PATCH /api/me lang=${lang}`).toBe(true);
   const preferencePatches: Record<string, unknown>[] = [{ tourSeen: true }];
+  if (!options.preferences?.dialogueGuidance) preferencePatches.push({ dialogueGuidance: "multiplist" });
   if (options.preferences) preferencePatches.unshift(options.preferences);
   const stored = await storedPreferences(context.request);
   for (const patch of preferencePatches) {

@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { byCodeUnit, LANGUAGES, LANG_CODES } from "@socrates/contract";
+import { GUIDANCE_PROMPTS } from "../src/extensions/guidance";
+import { byCodeUnit, DialogueGuidanceSchema, LANGUAGES, LANG_CODES } from "@socrates/contract";
 import { describe, expect, it } from "vitest";
 
 const PROMPT_TREES = [
@@ -72,6 +73,38 @@ describe("prompt all-language parity", () => {
     it(`${treeName}: prompt files all resolve to a known locale suffix`, () => {
       const odd = walkRel(tree).filter((rel) => rel.endsWith(".md") && groupKeyOf(rel) === null);
       expect(odd).toEqual([]);
+    });
+  }
+});
+
+describe("self-selected dialogue guidance", () => {
+  const expected = {
+    absolutist: {
+      zh: ["沒有標準答案", "日常", "confirming"],
+      en: ["no single right answer", "everyday", "confirming"],
+      es: ["respuesta correcta", "cotidiano", "confirming"],
+      ja: ["正解は一つではない", "日常", "confirming"],
+    },
+    multiplist: {
+      zh: ["標準", "反例"],
+      en: ["criterion", "counterexample"],
+      es: ["criterio", "contraejemplo"],
+      ja: ["基準", "反例"],
+    },
+    evaluativist: {
+      zh: ["前提", "邊界", "最強"],
+      en: ["premises", "boundary", "strongest"],
+      es: ["premisas", "límite", "más sólido"],
+      ja: ["前提", "境界", "最も説得力"],
+    },
+  };
+  for (const level of DialogueGuidanceSchema.options) {
+    it(`${level} gives distinct instructions in every supported language`, () => {
+      const prompts = GUIDANCE_PROMPTS[level];
+      for (const lang of LANG_CODES) {
+        for (const term of expected[level][lang]) expect(prompts[lang]).toContain(term);
+        expect(prompts[lang]).not.toContain("set_mode");
+      }
     });
   }
 });

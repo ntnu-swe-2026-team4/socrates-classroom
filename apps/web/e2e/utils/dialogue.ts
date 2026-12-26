@@ -1,6 +1,13 @@
 import { expect, type Page, type WebSocket } from "@playwright/test";
 import { uiTextIn } from "./i18n";
 
+export async function chooseGuidance(page: Page, locale: Parameters<typeof uiTextIn>[0] = "zh-TW") {
+  const start = page.getByRole("button", { name: uiTextIn(locale, "guidance_start") });
+  await expect(start).toBeDisabled();
+  await page.getByRole("radio", { name: uiTextIn(locale, "guidance_multiplist_label") }).check();
+  await start.click();
+}
+
 export function fauxReplyOf(message: string, locale: "zh-TW" | "en" = "zh-TW"): string {
   return locale === "en"
     ? `You said "${message}". What is your first judgment, and why?`

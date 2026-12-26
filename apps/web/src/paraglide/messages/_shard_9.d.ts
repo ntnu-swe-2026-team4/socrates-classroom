@@ -198,6 +198,97 @@ export const guest_try_sub: __ParaglideOptionalMessage<Guest_Try_SubInputs>;
 /**
 * | output |
 * | --- |
+* | "I often want to know the right answer." |
+*
+*/
+export const guidance_absolutist: __ParaglideOptionalMessage<Guidance_AbsolutistInputs>;
+/**
+* | output |
+* | --- |
+* | "More guidance" |
+*
+*/
+export const guidance_absolutist_label: __ParaglideOptionalMessage<Guidance_Absolutist_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "You can change this in Settings under Dialogue. Changes apply to new dialogues." |
+*
+*/
+export const guidance_account: __ParaglideOptionalMessage<Guidance_AccountInputs>;
+/**
+* | output |
+* | --- |
+* | "Couldn’t save your choice. Please try again." |
+*
+*/
+export const guidance_error: __ParaglideOptionalMessage<Guidance_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Both sides may have a point, but one makes a stronger case." |
+*
+*/
+export const guidance_evaluativist: __ParaglideOptionalMessage<Guidance_EvaluativistInputs>;
+/**
+* | output |
+* | --- |
+* | "Deeper challenge" |
+*
+*/
+export const guidance_evaluativist_label: __ParaglideOptionalMessage<Guidance_Evaluativist_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Your guest choice is saved in this browser." |
+*
+*/
+export const guidance_guest: __ParaglideOptionalMessage<Guidance_GuestInputs>;
+/**
+* | output |
+* | --- |
+* | "Which sounds most like you? Choose how much guidance you want. Your choice won’t affect your score." |
+*
+*/
+export const guidance_intro: __ParaglideOptionalMessage<Guidance_IntroInputs>;
+/**
+* | output |
+* | --- |
+* | "I know there’s no single right answer. This is just my opinion and everyone is different." |
+*
+*/
+export const guidance_multiplist: __ParaglideOptionalMessage<Guidance_MultiplistInputs>;
+/**
+* | output |
+* | --- |
+* | "Compare reasons" |
+*
+*/
+export const guidance_multiplist_label: __ParaglideOptionalMessage<Guidance_Multiplist_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Guidance for this dialogue · {level}" |
+*
+*/
+export const guidance_report: __ParaglideMessage<Guidance_ReportInputs>;
+/**
+* | output |
+* | --- |
+* | "Start dialogue" |
+*
+*/
+export const guidance_start: __ParaglideOptionalMessage<Guidance_StartInputs>;
+/**
+* | output |
+* | --- |
+* | "Dialogue difficulty" |
+*
+*/
+export const guidance_title: __ParaglideOptionalMessage<Guidance_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Platform BYOK key" |
 *
 */
@@ -244,97 +335,6 @@ export const health_failure_general: __ParaglideOptionalMessage<Health_Failure_G
 *
 */
 export const health_failure_quota: __ParaglideOptionalMessage<Health_Failure_QuotaInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider is rate limiting requests" |
-*
-*/
-export const health_failure_rate_limit: __ParaglideOptionalMessage<Health_Failure_Rate_LimitInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} consecutive failures" |
-*
-*/
-export const health_failures: __ParaglideMessage<Health_FailuresInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} in flight" |
-*
-*/
-export const health_in_flight: __ParaglideMessage<Health_In_FlightInputs>;
-/**
-* | output |
-* | --- |
-* | "AI routing status is temporarily incomplete; the data below may be missing entries." |
-*
-*/
-export const health_ledger_degraded: __ParaglideOptionalMessage<Health_Ledger_DegradedInputs>;
-/**
-* | output |
-* | --- |
-* | "AI routing is healthy; no provider is cooling down." |
-*
-*/
-export const health_ledger_healthy: __ParaglideOptionalMessage<Health_Ledger_HealthyInputs>;
-/**
-* | output |
-* | --- |
-* | "AI provider routing" |
-*
-*/
-export const health_ledger_title: __ParaglideOptionalMessage<Health_Ledger_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading…" |
-*
-*/
-export const health_loading: __ParaglideOptionalMessage<Health_LoadingInputs>;
-/**
-* | output |
-* | --- |
-* | "System health" |
-*
-*/
-export const health_panel_title: __ParaglideOptionalMessage<Health_Panel_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Retry" |
-*
-*/
-export const health_retry: __ParaglideOptionalMessage<Health_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "The AI service is temporarily busy; it will recover on its own." |
-*
-*/
-export const health_state_cooldown: __ParaglideOptionalMessage<Health_State_CooldownInputs>;
-/**
-* | output |
-* | --- |
-* | "Serving normally" |
-*
-*/
-export const health_state_ready: __ParaglideOptionalMessage<Health_State_ReadyInputs>;
-/**
-* | output |
-* | --- |
-* | "Storage is near the D1 limit; writes will soon fail. Clean up or shard now." |
-*
-*/
-export const health_storage_critical: __ParaglideOptionalMessage<Health_Storage_CriticalInputs>;
-/**
-* | output |
-* | --- |
-* | "Plenty of headroom." |
-*
-*/
-export const health_storage_ok: __ParaglideOptionalMessage<Health_Storage_OkInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Dlg_Tts_SkippedInputs = {};
 export type Dlg_Voice_ModeInputs = {};
@@ -364,6 +364,19 @@ export type Guest_Trial_TitleInputs = {};
 export type Guest_Try_CtaInputs = {};
 export type Guest_Try_ShortInputs = {};
 export type Guest_Try_SubInputs = {};
+export type Guidance_AbsolutistInputs = {};
+export type Guidance_Absolutist_LabelInputs = {};
+export type Guidance_AccountInputs = {};
+export type Guidance_ErrorInputs = {};
+export type Guidance_EvaluativistInputs = {};
+export type Guidance_Evaluativist_LabelInputs = {};
+export type Guidance_GuestInputs = {};
+export type Guidance_IntroInputs = {};
+export type Guidance_MultiplistInputs = {};
+export type Guidance_Multiplist_LabelInputs = {};
+export type Guidance_ReportInputs = { level: NonNullable<unknown> };
+export type Guidance_StartInputs = {};
+export type Guidance_TitleInputs = {};
 export type Health_Credential_AdminInputs = {};
 export type Health_Credential_PlatformInputs = {};
 export type Health_EmptyInputs = {};
@@ -371,16 +384,3 @@ export type Health_ErrorInputs = {};
 export type Health_Failure_CreditInputs = {};
 export type Health_Failure_GeneralInputs = {};
 export type Health_Failure_QuotaInputs = {};
-export type Health_Failure_Rate_LimitInputs = {};
-export type Health_FailuresInputs = { n: NonNullable<unknown> };
-export type Health_In_FlightInputs = { n: NonNullable<unknown> };
-export type Health_Ledger_DegradedInputs = {};
-export type Health_Ledger_HealthyInputs = {};
-export type Health_Ledger_TitleInputs = {};
-export type Health_LoadingInputs = {};
-export type Health_Panel_TitleInputs = {};
-export type Health_RetryInputs = {};
-export type Health_State_CooldownInputs = {};
-export type Health_State_ReadyInputs = {};
-export type Health_Storage_CriticalInputs = {};
-export type Health_Storage_OkInputs = {};

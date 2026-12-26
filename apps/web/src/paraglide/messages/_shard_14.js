@@ -48,6 +48,136 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Live_Stat_TotalInputs */
+
+/**
+* | output |
+* | --- |
+* | "Students" |
+**/
+const live_stat_total = /** @type {__ParaglideOptionalMessage<Live_Stat_TotalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_stat_total", () => /** @type {LocalizedString} */ (`學生人數`), () => /** @type {LocalizedString} */ (`Students`), () => /** @type {LocalizedString} */ (`Estudiantes`), () => /** @type {LocalizedString} */ (`学生数`)));
+export { live_stat_total as "live_stat_total" };
+
+/** @typedef {{}} Live_Status_ActiveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Recently active" |
+**/
+const live_status_active = /** @type {__ParaglideOptionalMessage<Live_Status_ActiveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_active", () => /** @type {LocalizedString} */ (`近期有發言`), () => /** @type {LocalizedString} */ (`Recently active`), () => /** @type {LocalizedString} */ (`Actividad reciente`), () => /** @type {LocalizedString} */ (`直近に発言`)));
+export { live_status_active as "live_status_active" };
+
+/** @typedef {{}} Live_Status_ConcludedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Ended" |
+**/
+const live_status_concluded = /** @type {__ParaglideOptionalMessage<Live_Status_ConcludedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_concluded", () => /** @type {LocalizedString} */ (`已結束`), () => /** @type {LocalizedString} */ (`Ended`), () => /** @type {LocalizedString} */ (`Finalizado`), () => /** @type {LocalizedString} */ (`終了`)));
+export { live_status_concluded as "live_status_concluded" };
+
+/** @typedef {{}} Live_Status_IdleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Idle" |
+**/
+const live_status_idle = /** @type {__ParaglideOptionalMessage<Live_Status_IdleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_idle", () => /** @type {LocalizedString} */ (`閒置`), () => /** @type {LocalizedString} */ (`Idle`), () => /** @type {LocalizedString} */ (`Inactivo`), () => /** @type {LocalizedString} */ (`停滞`)));
+export { live_status_idle as "live_status_idle" };
+
+/** @typedef {{}} Live_Status_ProposedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Proposed to end" |
+**/
+const live_status_proposed = /** @type {__ParaglideOptionalMessage<Live_Status_ProposedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_proposed", () => /** @type {LocalizedString} */ (`已提議結束`), () => /** @type {LocalizedString} */ (`Proposed to end`), () => /** @type {LocalizedString} */ (`Fin propuesto`), () => /** @type {LocalizedString} */ (`終了の提案あり`)));
+export { live_status_proposed as "live_status_proposed" };
+
+/** @typedef {{}} Live_Status_SilentInputs */
+
+/**
+* | output |
+* | --- |
+* | "Not started" |
+**/
+const live_status_silent = /** @type {__ParaglideOptionalMessage<Live_Status_SilentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_silent", () => /** @type {LocalizedString} */ (`還沒開口`), () => /** @type {LocalizedString} */ (`Not started`), () => /** @type {LocalizedString} */ (`Sin empezar`), () => /** @type {LocalizedString} */ (`未発言`)));
+export { live_status_silent as "live_status_silent" };
+
+/** @typedef {{}} Live_Status_UnknownInputs */
+
+/**
+* | output |
+* | --- |
+* | "Syncing" |
+**/
+const live_status_unknown = /** @type {__ParaglideOptionalMessage<Live_Status_UnknownInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_unknown", () => /** @type {LocalizedString} */ (`同步中`), () => /** @type {LocalizedString} */ (`Syncing`), () => /** @type {LocalizedString} */ (`Sincronizando`), () => /** @type {LocalizedString} */ (`同期中`)));
+export { live_status_unknown as "live_status_unknown" };
+
+/** @typedef {{}} Live_Test_BadgeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Test mode" |
+**/
+const live_test_badge = /** @type {__ParaglideOptionalMessage<Live_Test_BadgeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_test_badge", () => /** @type {LocalizedString} */ (`測試模式`), () => /** @type {LocalizedString} */ (`Test mode`), () => /** @type {LocalizedString} */ (`Modo de prueba`), () => /** @type {LocalizedString} */ (`テストモード`)));
+export { live_test_badge as "live_test_badge" };
+
+/** @typedef {{}} Live_Test_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Only you can see this activity. Each test dialogue is a full, independent conversation; finishing the activity still produces a report." |
+**/
+const live_test_body = /** @type {__ParaglideOptionalMessage<Live_Test_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_test_body", () => /** @type {LocalizedString} */ (`只有你看得到這個活動。每一條測試對話都是獨立、互不干擾的完整對話；結束活動時照常產生報告。`), () => /** @type {LocalizedString} */ (`Only you can see this activity. Each test dialogue is a full, independent conversation; finishing the activity still produces a report.`), () => /** @type {LocalizedString} */ (`Solo tú puedes ver esta actividad. Cada diálogo de prueba es una conversación completa e independiente; al finalizar la actividad se genera el informe igual que siempre.`), () => /** @type {LocalizedString} */ (`このアクティビティはあなたにしか見えません。各テスト対話は独立した完全な会話です。終了時は通常どおりレポートが生成されます。`)));
+export { live_test_body as "live_test_body" };
+
+/** @typedef {{}} Live_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Live dashboard" |
+**/
+const live_title = /** @type {__ParaglideOptionalMessage<Live_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_title", () => /** @type {LocalizedString} */ (`即時面板`), () => /** @type {LocalizedString} */ (`Live dashboard`), () => /** @type {LocalizedString} */ (`Panel en vivo`), () => /** @type {LocalizedString} */ (`ライブパネル`)));
+export { live_title as "live_title" };
+
+/** @typedef {{}} Live_Tone_ConfusedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Confused" |
+**/
+const live_tone_confused = /** @type {__ParaglideOptionalMessage<Live_Tone_ConfusedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_confused", () => /** @type {LocalizedString} */ (`困惑`), () => /** @type {LocalizedString} */ (`Confused`), () => /** @type {LocalizedString} */ (`Confundido`), () => /** @type {LocalizedString} */ (`困惑`)));
+export { live_tone_confused as "live_tone_confused" };
+
+/** @typedef {{}} Live_Tone_DismissiveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Dismissive" |
+**/
+const live_tone_dismissive = /** @type {__ParaglideOptionalMessage<Live_Tone_DismissiveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_dismissive", () => /** @type {LocalizedString} */ (`敷衍`), () => /** @type {LocalizedString} */ (`Dismissive`), () => /** @type {LocalizedString} */ (`Displicente`), () => /** @type {LocalizedString} */ (`おざなり`)));
+export { live_tone_dismissive as "live_tone_dismissive" };
+
+/** @typedef {{}} Live_Tone_EngagedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Engaged" |
+**/
+const live_tone_engaged = /** @type {__ParaglideOptionalMessage<Live_Tone_EngagedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_tone_engaged", () => /** @type {LocalizedString} */ (`投入`), () => /** @type {LocalizedString} */ (`Engaged`), () => /** @type {LocalizedString} */ (`Implicado`), () => /** @type {LocalizedString} */ (`没入`)));
+export { live_tone_engaged as "live_tone_engaged" };
+
 /** @typedef {{}} Live_Tone_NeutralInputs */
 
 /**
@@ -401,133 +531,3 @@ export { login_notice_megaphone as "login_notice_megaphone" };
 **/
 const login_or = /** @type {__ParaglideOptionalMessage<Login_OrInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_or", () => /** @type {LocalizedString} */ (`或`), () => /** @type {LocalizedString} */ (`or`), () => /** @type {LocalizedString} */ (`o`), () => /** @type {LocalizedString} */ (`または`)));
 export { login_or as "login_or" };
-
-/** @typedef {{}} Login_PasswordInputs */
-
-/**
-* | output |
-* | --- |
-* | "Password" |
-**/
-const login_password = /** @type {__ParaglideOptionalMessage<Login_PasswordInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_password", () => /** @type {LocalizedString} */ (`密碼`), () => /** @type {LocalizedString} */ (`Password`), () => /** @type {LocalizedString} */ (`Contraseña`), () => /** @type {LocalizedString} */ (`パスワード`)));
-export { login_password as "login_password" };
-
-/** @typedef {{}} Login_Provider_OffInputs */
-
-/**
-* | output |
-* | --- |
-* | "Not configured" |
-**/
-const login_provider_off = /** @type {__ParaglideOptionalMessage<Login_Provider_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_provider_off", () => /** @type {LocalizedString} */ (`尚未設定`), () => /** @type {LocalizedString} */ (`Not configured`), () => /** @type {LocalizedString} */ (`No configurado`), () => /** @type {LocalizedString} */ (`未設定`)));
-export { login_provider_off as "login_provider_off" };
-
-/** @typedef {{}} Login_Switch_AccountInputs */
-
-/**
-* | output |
-* | --- |
-* | "Sign out and switch account" |
-**/
-const login_switch_account = /** @type {__ParaglideOptionalMessage<Login_Switch_AccountInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_switch_account", () => /** @type {LocalizedString} */ (`登出並切換帳號`), () => /** @type {LocalizedString} */ (`Sign out and switch account`), () => /** @type {LocalizedString} */ (`Cerrar sesión y cambiar de cuenta`), () => /** @type {LocalizedString} */ (`サインアウトしてアカウントを切り替え`)));
-export { login_switch_account as "login_switch_account" };
-
-/** @typedef {{}} Login_Switch_To_LoginInputs */
-
-/**
-* | output |
-* | --- |
-* | "I already have an account" |
-**/
-const login_switch_to_login = /** @type {__ParaglideOptionalMessage<Login_Switch_To_LoginInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_switch_to_login", () => /** @type {LocalizedString} */ (`我已經有帳號`), () => /** @type {LocalizedString} */ (`I already have an account`), () => /** @type {LocalizedString} */ (`Ya tengo cuenta`), () => /** @type {LocalizedString} */ (`アカウントを持っています`)));
-export { login_switch_to_login as "login_switch_to_login" };
-
-/** @typedef {{}} Login_Switch_To_RegisterInputs */
-
-/**
-* | output |
-* | --- |
-* | "I don't have an account" |
-**/
-const login_switch_to_register = /** @type {__ParaglideOptionalMessage<Login_Switch_To_RegisterInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_switch_to_register", () => /** @type {LocalizedString} */ (`我沒有帳號`), () => /** @type {LocalizedString} */ (`I don't have an account`), () => /** @type {LocalizedString} */ (`No tengo cuenta`), () => /** @type {LocalizedString} */ (`アカウントを持っていません`)));
-export { login_switch_to_register as "login_switch_to_register" };
-
-/** @typedef {{}} Login_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Sign in" |
-**/
-const login_title = /** @type {__ParaglideOptionalMessage<Login_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_title", () => /** @type {LocalizedString} */ (`登入`), () => /** @type {LocalizedString} */ (`Sign in`), () => /** @type {LocalizedString} */ (`Iniciar sesión`), () => /** @type {LocalizedString} */ (`サインイン`)));
-export { login_title as "login_title" };
-
-/** @typedef {{}} Logout_Guest_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your guest pass belongs to this activity only — once you sign out you can't get back into it." |
-**/
-const logout_guest_body = /** @type {__ParaglideOptionalMessage<Logout_Guest_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("logout_guest_body", () => /** @type {LocalizedString} */ (`訪客身分只屬於這場活動，登出後就無法再回到這個身分。`), () => /** @type {LocalizedString} */ (`Your guest pass belongs to this activity only — once you sign out you can't get back into it.`), () => /** @type {LocalizedString} */ (`Tu acceso de invitado es solo para esta actividad; si cierras sesión no podrás recuperarlo.`), () => /** @type {LocalizedString} */ (`ゲスト権限はこのアクティビティだけに属します——サインアウトすると二度と戻れません。`)));
-export { logout_guest_body as "logout_guest_body" };
-
-/** @typedef {{}} Logout_Guest_ConfirmInputs */
-
-/**
-* | output |
-* | --- |
-* | "Sign out anyway" |
-**/
-const logout_guest_confirm = /** @type {__ParaglideOptionalMessage<Logout_Guest_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("logout_guest_confirm", () => /** @type {LocalizedString} */ (`仍要登出`), () => /** @type {LocalizedString} */ (`Sign out anyway`), () => /** @type {LocalizedString} */ (`Salir de todos modos`), () => /** @type {LocalizedString} */ (`それでもサインアウト`)));
-export { logout_guest_confirm as "logout_guest_confirm" };
-
-/** @typedef {{}} Logout_Guest_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Sign out of this guest account?" |
-**/
-const logout_guest_title = /** @type {__ParaglideOptionalMessage<Logout_Guest_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("logout_guest_title", () => /** @type {LocalizedString} */ (`確定要登出訪客身分嗎？`), () => /** @type {LocalizedString} */ (`Sign out of this guest account?`), () => /** @type {LocalizedString} */ (`¿Cerrar la sesión de invitado?`), () => /** @type {LocalizedString} */ (`このゲストアカウントからサインアウトしますか？`)));
-export { logout_guest_title as "logout_guest_title" };
-
-/** @typedef {{}} Menu_OpenInputs */
-
-/**
-* | output |
-* | --- |
-* | "Toggle sidebar" |
-**/
-const menu_open = /** @type {__ParaglideOptionalMessage<Menu_OpenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("menu_open", () => /** @type {LocalizedString} */ (`開合側欄`), () => /** @type {LocalizedString} */ (`Toggle sidebar`), () => /** @type {LocalizedString} */ (`Alternar barra lateral`), () => /** @type {LocalizedString} */ (`サイドバーの開閉`)));
-export { menu_open as "menu_open" };
-
-/** @typedef {{}} Nav_ActivityInputs */
-
-/**
-* | output |
-* | --- |
-* | "Activity" |
-**/
-const nav_activity = /** @type {__ParaglideOptionalMessage<Nav_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_activity", () => /** @type {LocalizedString} */ (`活動`), () => /** @type {LocalizedString} */ (`Activity`), () => /** @type {LocalizedString} */ (`Actividad`), () => /** @type {LocalizedString} */ (`アクティビティ`)));
-export { nav_activity as "nav_activity" };
-
-/** @typedef {{}} Nav_Back_To_SiteInputs */
-
-/**
-* | output |
-* | --- |
-* | "View site" |
-**/
-const nav_back_to_site = /** @type {__ParaglideOptionalMessage<Nav_Back_To_SiteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_back_to_site", () => /** @type {LocalizedString} */ (`檢視網站`), () => /** @type {LocalizedString} */ (`View site`), () => /** @type {LocalizedString} */ (`Ver sitio`), () => /** @type {LocalizedString} */ (`サイトを見る`)));
-export { nav_back_to_site as "nav_back_to_site" };
-
-/** @typedef {{}} Nav_ChatInputs */
-
-/**
-* | output |
-* | --- |
-* | "Ask" |
-**/
-const nav_chat = /** @type {__ParaglideOptionalMessage<Nav_ChatInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_chat", () => /** @type {LocalizedString} */ (`提問`), () => /** @type {LocalizedString} */ (`Ask`), () => /** @type {LocalizedString} */ (`Preguntar`), () => /** @type {LocalizedString} */ (`問い`)));
-export { nav_chat as "nav_chat" };

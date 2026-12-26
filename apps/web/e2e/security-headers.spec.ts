@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { collectCspViolations, expectHardeningHeaders } from "./utils/csp";
 import { goto } from "./utils/navigate";
-import { sendAndAwaitReply } from "./utils/dialogue";
+import { chooseGuidance, sendAndAwaitReply } from "./utils/dialogue";
 import { uiText } from "./utils/i18n";
 
 test("SPA shell, API success, and API error responses carry the hardening headers (#739)", async ({ page }) => {
@@ -28,6 +28,7 @@ test("landing loads and streams a guest dialogue with zero CSP violations (#739)
   await expect(page.getByRole("img", { name: uiText("brand_name") })).toBeVisible();
 
   await goto(page, "/try");
+  await chooseGuidance(page);
   await sendAndAwaitReply(page, "我認為應該拉桿，五條生命明顯多於一條。");
 
   expect(watcher.violations()).toEqual([]);

@@ -41,6 +41,7 @@ function ChatPage() {
 
   return (
     <DialogueView
+      guidanceFor={soloUserId}
       key={`${soloUserId}:${chatId}`}
       threadId={chatId}
       userId={soloUserId}

@@ -1,3 +1,4 @@
+import { chooseGuidance } from "./utils/dialogue";
 import { goto } from "./utils/navigate";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -40,6 +41,9 @@ test("guest trial dialogue has no serious or critical axe violations in every lo
     const context = await browser.newContext({ locale });
     const page = await context.newPage();
     await goto(page, "/try");
+    await expect(page.getByRole("radio")).toHaveCount(3);
+    expect(await reportFor(page), `guidance ${locale}`).toEqual([]);
+    await chooseGuidance(page, locale);
     await expect(page.getByRole("textbox")).toBeEnabled();
     const violations = await reportFor(page);
     expect(violations, `locale ${locale}`).toEqual([]);

@@ -7,6 +7,7 @@ import type { DialogueEnv } from "./env";
 import { PRINCIPAL_HEADER, parsePrincipal, normalizeLang, run, nowIso } from "@socrates/lib";
 import { DialogueConclusion } from "./conclusion";
 import type { Lang } from "@socrates/contract";
+import { guidanceOf, rememberGuidance } from "./student-guidance";
 import { forkBtw } from "./extensions/btw";
 import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";
 import { parseSoloThreadName } from "./thread-name";
@@ -28,6 +29,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   readonly core = createDialogueCore(this.env, {
     credentialScope: async () => this.#credentialScope(),
     getLang: () => this.studentLang(),
+    getGuidance: () => guidanceOf(this.ctx.storage),
     onConclusionProposed: () => this.conclusion.markProposed(),
   });
 
@@ -45,6 +47,9 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     authorize: async (request) => {
       const identity = this.principalOf(request);
       if (identity) await this.rememberStudentLang(request, identity);
+      if (identity && this.canSubmit(identity)) {
+        await rememberGuidance(this.ctx.storage, this.env.DB, identity, request);
+      }
       return identity;
     },
     submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),

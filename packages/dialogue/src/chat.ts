@@ -7,6 +7,7 @@ import type { DialogueEnv } from "./env";
 import { one, PRINCIPAL_HEADER, parsePrincipal, normalizeLang, type Principal } from "@socrates/lib";
 import { LIVE_PROGRESS_JOB, TurnProjection } from "./turn-projection";
 import { forkBtw } from "./extensions/btw";
+import { guidanceOf, rememberGuidance } from "./student-guidance";
 import { DialogueConclusion } from "./conclusion";
 import type { Lang } from "@socrates/contract";
 import type { Topic } from "./prompts/assemble";
@@ -47,6 +48,7 @@ export class Chat extends DurableObject<DialogueEnv> {
   readonly core = createDialogueCore(this.env, {
     credentialScope: () => this.credentialScope(),
     getLang: () => this.studentLang(),
+    getGuidance: () => guidanceOf(this.ctx.storage),
     getTopic: () => this.topic(),
     onConclusionProposed: () => this.conclusion.markProposed(),
   });
@@ -68,6 +70,10 @@ export class Chat extends DurableObject<DialogueEnv> {
     authorize: async (request) => {
       const identity = this.principalOf(request);
       if (identity) await this.rememberStudentLang(request, identity);
+      if (identity && this.canSubmit(identity)) {
+        const thread = parseChatThreadName(this.ctx.id.name);
+        if (thread) await rememberGuidance(this.ctx.storage, this.env.DB, identity, request, thread.activityId);
+      }
       return identity;
     },
     submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),

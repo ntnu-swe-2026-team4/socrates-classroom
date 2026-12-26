@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "The sign-in email has been updated." |
+*
+*/
+export const verify_change_done: __ParaglideOptionalMessage<Verify_Change_DoneInputs>;
+/**
+* | output |
+* | --- |
+* | "This link switches the account sign-in email to this address." |
+*
+*/
+export const verify_change_hint: __ParaglideOptionalMessage<Verify_Change_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Complete the change" |
+*
+*/
+export const verify_change_submit: __ParaglideOptionalMessage<Verify_Change_SubmitInputs>;
+/**
+* | output |
+* | --- |
+* | "Confirm the email change" |
+*
+*/
+export const verify_change_title: __ParaglideOptionalMessage<Verify_Change_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Go to the classroom" |
+*
+*/
+export const verify_continue: __ParaglideOptionalMessage<Verify_ContinueInputs>;
+/**
+* | output |
+* | --- |
+* | "Your email is verified. Password resets and notices will go to this address." |
+*
+*/
+export const verify_done: __ParaglideOptionalMessage<Verify_DoneInputs>;
+/**
+* | output |
+* | --- |
+* | "We sent a verification email to" |
+*
+*/
+export const verify_gate_email_to: __ParaglideOptionalMessage<Verify_Gate_Email_ToInputs>;
+/**
+* | output |
+* | --- |
+* | "Resend failed. Please try again later." |
+*
+*/
+export const verify_gate_failed: __ParaglideOptionalMessage<Verify_Gate_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Open the link in the email to finish verifying and continue. Didn't get it? Resend below." |
+*
+*/
+export const verify_gate_hint: __ParaglideOptionalMessage<Verify_Gate_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Log out" |
+*
+*/
+export const verify_gate_logout: __ParaglideOptionalMessage<Verify_Gate_LogoutInputs>;
+/**
+* | output |
+* | --- |
+* | "Resend verification email" |
+*
+*/
+export const verify_gate_resend: __ParaglideOptionalMessage<Verify_Gate_ResendInputs>;
+/**
+* | output |
+* | --- |
+* | "Resent" |
+*
+*/
+export const verify_gate_sent: __ParaglideOptionalMessage<Verify_Gate_SentInputs>;
+/**
+* | output |
+* | --- |
+* | "Verify your email first" |
+*
+*/
+export const verify_gate_title: __ParaglideOptionalMessage<Verify_Gate_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Wrong address? Log out and register again with the correct email." |
 *
 */
@@ -255,6 +346,19 @@ export { $$9032$$5165$$6559$$5ba4$ as "進入教室" };
 declare const ____label_____: __ParaglideMessage<____Label_____Inputs>;
 export { ____label_____ as "重播「{label}」的插畫" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Verify_Change_DoneInputs = {};
+export type Verify_Change_HintInputs = {};
+export type Verify_Change_SubmitInputs = {};
+export type Verify_Change_TitleInputs = {};
+export type Verify_ContinueInputs = {};
+export type Verify_DoneInputs = {};
+export type Verify_Gate_Email_ToInputs = {};
+export type Verify_Gate_FailedInputs = {};
+export type Verify_Gate_HintInputs = {};
+export type Verify_Gate_LogoutInputs = {};
+export type Verify_Gate_ResendInputs = {};
+export type Verify_Gate_SentInputs = {};
+export type Verify_Gate_TitleInputs = {};
 export type Verify_Gate_Wrong_EmailInputs = {};
 export type Verify_HintInputs = {};
 export type Verify_InvalidInputs = {};

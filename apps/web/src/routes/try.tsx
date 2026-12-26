@@ -75,6 +75,7 @@ function GuestTrialPage() {
         </Link>
       </div>
       <DialogueView
+        guidanceFor={null}
         key={`${owner}:${current.threadId}`}
         threadId={current.threadId}
         userId={owner}

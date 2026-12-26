@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { DialogueView, type DialogueIntro } from "@/components/DialogueView";
+import { preferencesQueryOptions } from "@/api/me";
 import { setLocale } from "@/i18n";
 import type { EntryRecord } from "@earendil-works/pi-durable";
 import type { ServerMessage } from "@socrates/contract";
@@ -120,9 +121,10 @@ function assistantEntry(id: number, text: string): EntryRecord {
 
 function mountView(props: { intro?: DialogueIntro; prompts?: string[] }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queryClient.setQueryData(preferencesQueryOptions("u_1").queryKey, { dialogueGuidance: "multiplist" });
   return render(
     <QueryClientProvider client={queryClient}>
-      <DialogueView threadId="activity-1" userId="u_1" title="Justice" {...props} />
+      <DialogueView guidanceFor="u_1" threadId="activity-1" userId="u_1" title="Justice" {...props} />
     </QueryClientProvider>,
   );
 }

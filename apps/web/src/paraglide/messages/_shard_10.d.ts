@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Provider is rate limiting requests" |
+*
+*/
+export const health_failure_rate_limit: __ParaglideOptionalMessage<Health_Failure_Rate_LimitInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} consecutive failures" |
+*
+*/
+export const health_failures: __ParaglideMessage<Health_FailuresInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} in flight" |
+*
+*/
+export const health_in_flight: __ParaglideMessage<Health_In_FlightInputs>;
+/**
+* | output |
+* | --- |
+* | "AI routing status is temporarily incomplete; the data below may be missing entries." |
+*
+*/
+export const health_ledger_degraded: __ParaglideOptionalMessage<Health_Ledger_DegradedInputs>;
+/**
+* | output |
+* | --- |
+* | "AI routing is healthy; no provider is cooling down." |
+*
+*/
+export const health_ledger_healthy: __ParaglideOptionalMessage<Health_Ledger_HealthyInputs>;
+/**
+* | output |
+* | --- |
+* | "AI provider routing" |
+*
+*/
+export const health_ledger_title: __ParaglideOptionalMessage<Health_Ledger_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Loading…" |
+*
+*/
+export const health_loading: __ParaglideOptionalMessage<Health_LoadingInputs>;
+/**
+* | output |
+* | --- |
+* | "System health" |
+*
+*/
+export const health_panel_title: __ParaglideOptionalMessage<Health_Panel_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Retry" |
+*
+*/
+export const health_retry: __ParaglideOptionalMessage<Health_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "The AI service is temporarily busy; it will recover on its own." |
+*
+*/
+export const health_state_cooldown: __ParaglideOptionalMessage<Health_State_CooldownInputs>;
+/**
+* | output |
+* | --- |
+* | "Serving normally" |
+*
+*/
+export const health_state_ready: __ParaglideOptionalMessage<Health_State_ReadyInputs>;
+/**
+* | output |
+* | --- |
+* | "Storage is near the D1 limit; writes will soon fail. Clean up or shard now." |
+*
+*/
+export const health_storage_critical: __ParaglideOptionalMessage<Health_Storage_CriticalInputs>;
+/**
+* | output |
+* | --- |
+* | "Plenty of headroom." |
+*
+*/
+export const health_storage_ok: __ParaglideOptionalMessage<Health_Storage_OkInputs>;
+/**
+* | output |
+* | --- |
 * | "Database storage (D1)" |
 *
 */
@@ -244,98 +335,20 @@ export const identity_change_submit: __ParaglideOptionalMessage<Identity_Change_
 *
 */
 export const identity_change_title: __ParaglideOptionalMessage<Identity_Change_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "An account can have several sign-in methods, but at least one must remain. You confirm your identity again before linking or removing one." |
-*
-*/
-export const identity_desc: __ParaglideOptionalMessage<Identity_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Email and password" |
-*
-*/
-export const identity_email: __ParaglideOptionalMessage<Identity_EmailInputs>;
-/**
-* | output |
-* | --- |
-* | "Email" |
-*
-*/
-export const identity_email_label: __ParaglideOptionalMessage<Identity_Email_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "That did not work. Please try again." |
-*
-*/
-export const identity_err_generic: __ParaglideOptionalMessage<Identity_Err_GenericInputs>;
-/**
-* | output |
-* | --- |
-* | "That account is already linked to another user." |
-*
-*/
-export const identity_err_identity_taken: __ParaglideOptionalMessage<Identity_Err_Identity_TakenInputs>;
-/**
-* | output |
-* | --- |
-* | "You have already linked this sign-in method." |
-*
-*/
-export const identity_err_provider_already_linked: __ParaglideOptionalMessage<Identity_Err_Provider_Already_LinkedInputs>;
-/**
-* | output |
-* | --- |
-* | "The account you verified with is not the account that is signed in." |
-*
-*/
-export const identity_err_reauth_identity_mismatch: __ParaglideOptionalMessage<Identity_Err_Reauth_Identity_MismatchInputs>;
-/**
-* | output |
-* | --- |
-* | "Confirm your identity again first." |
-*
-*/
-export const identity_err_reauth_required: __ParaglideOptionalMessage<Identity_Err_Reauth_RequiredInputs>;
-/**
-* | output |
-* | --- |
-* | "This is your only sign-in method right now — at least one must remain." |
-*
-*/
-export const identity_last_method_hint: __ParaglideOptionalMessage<Identity_Last_Method_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Linked {date}" |
-*
-*/
-export const identity_linked_at: __ParaglideMessage<Identity_Linked_AtInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading sign-in methods…" |
-*
-*/
-export const identity_loading: __ParaglideOptionalMessage<Identity_LoadingInputs>;
-/**
-* | output |
-* | --- |
-* | "Not linked" |
-*
-*/
-export const identity_not_linked: __ParaglideOptionalMessage<Identity_Not_LinkedInputs>;
-/**
-* | output |
-* | --- |
-* | "{name} is linked." |
-*
-*/
-export const identity_notice_linked: __ParaglideMessage<Identity_Notice_LinkedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Health_Failure_Rate_LimitInputs = {};
+export type Health_FailuresInputs = { n: NonNullable<unknown> };
+export type Health_In_FlightInputs = { n: NonNullable<unknown> };
+export type Health_Ledger_DegradedInputs = {};
+export type Health_Ledger_HealthyInputs = {};
+export type Health_Ledger_TitleInputs = {};
+export type Health_LoadingInputs = {};
+export type Health_Panel_TitleInputs = {};
+export type Health_RetryInputs = {};
+export type Health_State_CooldownInputs = {};
+export type Health_State_ReadyInputs = {};
+export type Health_Storage_CriticalInputs = {};
+export type Health_Storage_OkInputs = {};
 export type Health_Storage_TitleInputs = {};
 export type Health_Storage_UnknownInputs = {};
 export type Health_Storage_UsageInputs = { used: NonNullable<unknown>, limit: NonNullable<unknown>, percent: NonNullable<unknown> };
@@ -371,16 +384,3 @@ export type Identity_Change_HintInputs = {};
 export type Identity_Change_SentInputs = {};
 export type Identity_Change_SubmitInputs = {};
 export type Identity_Change_TitleInputs = {};
-export type Identity_DescInputs = {};
-export type Identity_EmailInputs = {};
-export type Identity_Email_LabelInputs = {};
-export type Identity_Err_GenericInputs = {};
-export type Identity_Err_Identity_TakenInputs = {};
-export type Identity_Err_Provider_Already_LinkedInputs = {};
-export type Identity_Err_Reauth_Identity_MismatchInputs = {};
-export type Identity_Err_Reauth_RequiredInputs = {};
-export type Identity_Last_Method_HintInputs = {};
-export type Identity_Linked_AtInputs = { date: NonNullable<unknown> };
-export type Identity_LoadingInputs = {};
-export type Identity_Not_LinkedInputs = {};
-export type Identity_Notice_LinkedInputs = { name: NonNullable<unknown> };

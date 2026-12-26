@@ -2,12 +2,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { blindPacketOf, summarizeEvalSamples, type EvalSample } from "@socrates/lib";
 import { expect, it } from "vitest";
-import { REPORT_CASES, SOCRATES_CASES } from "./cases";
+import { casesOf, SOCRATES_CASES } from "./cases";
 import { completeOf, targetModelOf, transcriptContextOf } from "./client";
 import { judgeEntry } from "./judge";
 import { runKeyOf, scoresOf, type JudgeVerdict } from "./judging";
-import { EVAL_ASSETS, runCase, type EvalRunRecord } from "./runner";
-import { targetFromEnv, variantLabelOf } from "./targets";
+import { expectedRunCount, runCaseVariants, type EvalRunRecord } from "./runner";
+import { targetFromEnv } from "./targets";
 
 const target = targetFromEnv();
 const guardedIt = it.skipIf(!target);
@@ -57,26 +57,15 @@ guardedIt(
   "runs the configured suites against the real provider, blind-judges and writes results",
   async () => {
     if (!target) throw new Error("EVAL_API_KEY is required; see .agents/skills/llm-evals");
-    const cases = [...REPORT_CASES, ...SOCRATES_CASES].filter((testCase) =>
-      target.suites.includes(testCase.kind === "dialogue" ? "socrates" : "report"),
-    );
+    const cases = casesOf(target.suites);
     const records: EvalRunRecord[] = [];
     for (const effort of target.efforts) {
-      const variant = variantLabelOf(target, effort);
       for (let repeat = 1; repeat <= target.repeats; repeat += 1) {
         for (const testCase of cases) {
-          const record = await runCase(
-            testCase,
-            EVAL_ASSETS,
-            target.providerId,
-            target.modelId,
-            target.apiKey,
-            effort,
-            variant,
-            repeat,
-          );
-          records.push(record);
-          console.log(`[eval] ${record.caseId} ${record.variant} #${repeat} -> ${record.failure ?? "ok"}`);
+          for (const record of await runCaseVariants(testCase, target, effort, repeat)) {
+            records.push(record);
+            console.log(`[eval] ${record.caseId} ${record.variant} #${repeat} -> ${record.failure ?? "ok"}`);
+          }
         }
       }
     }
@@ -122,7 +111,7 @@ guardedIt(
     const summary = summarize(scored);
     writeJson("summary", summary);
     console.log("[eval] summary", JSON.stringify(summary, null, 2));
-    expect(records.length).toBe(cases.length * target.efforts.length * target.repeats);
+    expect(records).toHaveLength(expectedRunCount(cases, target));
   },
   3_600_000,
 );

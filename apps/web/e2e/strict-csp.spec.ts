@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { SECURITY_HEADERS } from "@socrates/contract";
 import { collectCspViolations } from "./utils/csp";
-import { sendAndAwaitReply } from "./utils/dialogue";
+import { chooseGuidance, sendAndAwaitReply } from "./utils/dialogue";
 import { uiText } from "./utils/i18n";
 import { goto } from "./utils/navigate";
 
@@ -22,6 +22,7 @@ test("the built shell runs under the strict policy in a real browser with zero C
   expect(["light", "dark"]).toContain(theme);
 
   await goto(page, "/try");
+  await chooseGuidance(page);
   await sendAndAwaitReply(page, "我認為應該拉桿，五條生命明顯多於一條。");
 
   expect(watcher.violations()).toEqual([]);

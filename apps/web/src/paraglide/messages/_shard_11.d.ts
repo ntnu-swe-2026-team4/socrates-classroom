@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "An account can have several sign-in methods, but at least one must remain. You confirm your identity again before linking or removing one." |
+*
+*/
+export const identity_desc: __ParaglideOptionalMessage<Identity_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Email and password" |
+*
+*/
+export const identity_email: __ParaglideOptionalMessage<Identity_EmailInputs>;
+/**
+* | output |
+* | --- |
+* | "Email" |
+*
+*/
+export const identity_email_label: __ParaglideOptionalMessage<Identity_Email_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "That did not work. Please try again." |
+*
+*/
+export const identity_err_generic: __ParaglideOptionalMessage<Identity_Err_GenericInputs>;
+/**
+* | output |
+* | --- |
+* | "That account is already linked to another user." |
+*
+*/
+export const identity_err_identity_taken: __ParaglideOptionalMessage<Identity_Err_Identity_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "You have already linked this sign-in method." |
+*
+*/
+export const identity_err_provider_already_linked: __ParaglideOptionalMessage<Identity_Err_Provider_Already_LinkedInputs>;
+/**
+* | output |
+* | --- |
+* | "The account you verified with is not the account that is signed in." |
+*
+*/
+export const identity_err_reauth_identity_mismatch: __ParaglideOptionalMessage<Identity_Err_Reauth_Identity_MismatchInputs>;
+/**
+* | output |
+* | --- |
+* | "Confirm your identity again first." |
+*
+*/
+export const identity_err_reauth_required: __ParaglideOptionalMessage<Identity_Err_Reauth_RequiredInputs>;
+/**
+* | output |
+* | --- |
+* | "This is your only sign-in method right now — at least one must remain." |
+*
+*/
+export const identity_last_method_hint: __ParaglideOptionalMessage<Identity_Last_Method_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Linked {date}" |
+*
+*/
+export const identity_linked_at: __ParaglideMessage<Identity_Linked_AtInputs>;
+/**
+* | output |
+* | --- |
+* | "Loading sign-in methods…" |
+*
+*/
+export const identity_loading: __ParaglideOptionalMessage<Identity_LoadingInputs>;
+/**
+* | output |
+* | --- |
+* | "Not linked" |
+*
+*/
+export const identity_not_linked: __ParaglideOptionalMessage<Identity_Not_LinkedInputs>;
+/**
+* | output |
+* | --- |
+* | "{name} is linked." |
+*
+*/
+export const identity_notice_linked: __ParaglideMessage<Identity_Notice_LinkedInputs>;
+/**
+* | output |
+* | --- |
 * | "Identity confirmed. You can change sign-in methods now." |
 *
 */
@@ -244,98 +335,20 @@ export const join_failed: __ParaglideOptionalMessage<Join_FailedInputs>;
 *
 */
 export const join_invalid: __ParaglideOptionalMessage<Join_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "Your name" |
-*
-*/
-export const join_name_label: __ParaglideOptionalMessage<Join_Name_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Shown to your teacher" |
-*
-*/
-export const join_name_placeholder: __ParaglideOptionalMessage<Join_Name_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "Use my account" |
-*
-*/
-export const join_option_account: __ParaglideOptionalMessage<Join_Option_AccountInputs>;
-/**
-* | output |
-* | --- |
-* | "Sign in or register (email or Google) — your history stays with your account" |
-*
-*/
-export const join_option_account_hint: __ParaglideOptionalMessage<Join_Option_Account_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Join as a guest" |
-*
-*/
-export const join_option_guest: __ParaglideOptionalMessage<Join_Option_GuestInputs>;
-/**
-* | output |
-* | --- |
-* | "Join just this activity, no sign-up. Expires 24 hours after the activity ends." |
-*
-*/
-export const join_option_guest_hint: __ParaglideOptionalMessage<Join_Option_Guest_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Choose an activity to join" |
-*
-*/
-export const join_pick_activity: __ParaglideOptionalMessage<Join_Pick_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "This classroom has several active activities. Choose which one to join first." |
-*
-*/
-export const join_pick_activity_hint: __ParaglideOptionalMessage<Join_Pick_Activity_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Start the dialogue" |
-*
-*/
-export const join_start: __ParaglideOptionalMessage<Join_StartInputs>;
-/**
-* | output |
-* | --- |
-* | "Go to your classroom" |
-*
-*/
-export const join_teacher_goto: __ParaglideOptionalMessage<Join_Teacher_GotoInputs>;
-/**
-* | output |
-* | --- |
-* | "Teachers don't join their own classroom with an invite code — you are not counted as a student." |
-*
-*/
-export const join_teacher_hint: __ParaglideOptionalMessage<Join_Teacher_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "This is your own classroom" |
-*
-*/
-export const join_teacher_title: __ParaglideOptionalMessage<Join_Teacher_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "You're about to begin" |
-*
-*/
-export const join_title: __ParaglideOptionalMessage<Join_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Identity_DescInputs = {};
+export type Identity_EmailInputs = {};
+export type Identity_Email_LabelInputs = {};
+export type Identity_Err_GenericInputs = {};
+export type Identity_Err_Identity_TakenInputs = {};
+export type Identity_Err_Provider_Already_LinkedInputs = {};
+export type Identity_Err_Reauth_Identity_MismatchInputs = {};
+export type Identity_Err_Reauth_RequiredInputs = {};
+export type Identity_Last_Method_HintInputs = {};
+export type Identity_Linked_AtInputs = { date: NonNullable<unknown> };
+export type Identity_LoadingInputs = {};
+export type Identity_Not_LinkedInputs = {};
+export type Identity_Notice_LinkedInputs = { name: NonNullable<unknown> };
 export type Identity_Notice_ReauthInputs = {};
 export type Identity_Password_ConfirmInputs = {};
 export type Identity_Password_LabelInputs = {};
@@ -371,16 +384,3 @@ export type Join_Err_Name_TakenInputs = {};
 export type Join_Err_Name_Taken_AccountInputs = {};
 export type Join_FailedInputs = {};
 export type Join_InvalidInputs = {};
-export type Join_Name_LabelInputs = {};
-export type Join_Name_PlaceholderInputs = {};
-export type Join_Option_AccountInputs = {};
-export type Join_Option_Account_HintInputs = {};
-export type Join_Option_GuestInputs = {};
-export type Join_Option_Guest_HintInputs = {};
-export type Join_Pick_ActivityInputs = {};
-export type Join_Pick_Activity_HintInputs = {};
-export type Join_StartInputs = {};
-export type Join_Teacher_GotoInputs = {};
-export type Join_Teacher_HintInputs = {};
-export type Join_Teacher_TitleInputs = {};
-export type Join_TitleInputs = {};

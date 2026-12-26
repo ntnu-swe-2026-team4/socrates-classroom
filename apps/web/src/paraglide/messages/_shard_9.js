@@ -328,6 +328,136 @@ export { guest_try_short as "guest_try_short" };
 const guest_try_sub = /** @type {__ParaglideOptionalMessage<Guest_Try_SubInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guest_try_sub", () => /** @type {LocalizedString} */ (`不需註冊帳號，立即與蘇格拉底對話`), () => /** @type {LocalizedString} */ (`Start a Socratic dialogue instantly, no account needed`), () => /** @type {LocalizedString} */ (`Inicia un diálogo socrático al instante, sin crear cuenta`), () => /** @type {LocalizedString} */ (`アカウント不要で、すぐにソクラテス式対話を始められます`)));
 export { guest_try_sub as "guest_try_sub" };
 
+/** @typedef {{}} Guidance_AbsolutistInputs */
+
+/**
+* | output |
+* | --- |
+* | "I often want to know the right answer." |
+**/
+const guidance_absolutist = /** @type {__ParaglideOptionalMessage<Guidance_AbsolutistInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_absolutist", () => /** @type {LocalizedString} */ (`我常想知道這題的正確答案。`), () => /** @type {LocalizedString} */ (`I often want to know the right answer.`), () => /** @type {LocalizedString} */ (`A menudo quiero saber cuál es la respuesta correcta.`), () => /** @type {LocalizedString} */ (`この問いの正解を知りたいと思うことが多い。`)));
+export { guidance_absolutist as "guidance_absolutist" };
+
+/** @typedef {{}} Guidance_Absolutist_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "More guidance" |
+**/
+const guidance_absolutist_label = /** @type {__ParaglideOptionalMessage<Guidance_Absolutist_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_absolutist_label", () => /** @type {LocalizedString} */ (`多一點引導`), () => /** @type {LocalizedString} */ (`More guidance`), () => /** @type {LocalizedString} */ (`Más apoyo`), () => /** @type {LocalizedString} */ (`ヒントを多めに`)));
+export { guidance_absolutist_label as "guidance_absolutist_label" };
+
+/** @typedef {{}} Guidance_AccountInputs */
+
+/**
+* | output |
+* | --- |
+* | "You can change this in Settings under Dialogue. Changes apply to new dialogues." |
+**/
+const guidance_account = /** @type {__ParaglideOptionalMessage<Guidance_AccountInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_account", () => /** @type {LocalizedString} */ (`可在「設定」的「對話體驗」調整，從下一場新對話生效。`), () => /** @type {LocalizedString} */ (`You can change this in Settings under Dialogue. Changes apply to new dialogues.`), () => /** @type {LocalizedString} */ (`Puedes cambiarlo en Diálogo dentro de Ajustes. Los cambios se aplican a los diálogos nuevos.`), () => /** @type {LocalizedString} */ (`「設定」の「対話」で変更できます。次に新しく始める対話から反映されます。`)));
+export { guidance_account as "guidance_account" };
+
+/** @typedef {{}} Guidance_ErrorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Couldn’t save your choice. Please try again." |
+**/
+const guidance_error = /** @type {__ParaglideOptionalMessage<Guidance_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_error", () => /** @type {LocalizedString} */ (`無法儲存引導量，請再試一次。`), () => /** @type {LocalizedString} */ (`Couldn’t save your choice. Please try again.`), () => /** @type {LocalizedString} */ (`No se pudo guardar tu elección. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`ガイドの度合いを保存できませんでした。もう一度お試しください。`)));
+export { guidance_error as "guidance_error" };
+
+/** @typedef {{}} Guidance_EvaluativistInputs */
+
+/**
+* | output |
+* | --- |
+* | "Both sides may have a point, but one makes a stronger case." |
+**/
+const guidance_evaluativist = /** @type {__ParaglideOptionalMessage<Guidance_EvaluativistInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_evaluativist", () => /** @type {LocalizedString} */ (`兩邊都可能有對的地方，但一邊比較站得住腳。`), () => /** @type {LocalizedString} */ (`Both sides may have a point, but one makes a stronger case.`), () => /** @type {LocalizedString} */ (`Ambas partes pueden tener razón, pero una tiene argumentos más sólidos.`), () => /** @type {LocalizedString} */ (`両方に一理あるかもしれないけれど、どちらかのほうが説得力があると思う。`)));
+export { guidance_evaluativist as "guidance_evaluativist" };
+
+/** @typedef {{}} Guidance_Evaluativist_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Deeper challenge" |
+**/
+const guidance_evaluativist_label = /** @type {__ParaglideOptionalMessage<Guidance_Evaluativist_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_evaluativist_label", () => /** @type {LocalizedString} */ (`深入挑戰`), () => /** @type {LocalizedString} */ (`Deeper challenge`), () => /** @type {LocalizedString} */ (`Mayor desafío`), () => /** @type {LocalizedString} */ (`さらに深く考える`)));
+export { guidance_evaluativist_label as "guidance_evaluativist_label" };
+
+/** @typedef {{}} Guidance_GuestInputs */
+
+/**
+* | output |
+* | --- |
+* | "Your guest choice is saved in this browser." |
+**/
+const guidance_guest = /** @type {__ParaglideOptionalMessage<Guidance_GuestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_guest", () => /** @type {LocalizedString} */ (`訪客的選擇會保留在這個瀏覽器。`), () => /** @type {LocalizedString} */ (`Your guest choice is saved in this browser.`), () => /** @type {LocalizedString} */ (`Tu elección como invitado se guarda en este navegador.`), () => /** @type {LocalizedString} */ (`ゲストの選択はこのブラウザに保存されます。`)));
+export { guidance_guest as "guidance_guest" };
+
+/** @typedef {{}} Guidance_IntroInputs */
+
+/**
+* | output |
+* | --- |
+* | "Which sounds most like you? Choose how much guidance you want. Your choice won’t affect your score." |
+**/
+const guidance_intro = /** @type {__ParaglideOptionalMessage<Guidance_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_intro", () => /** @type {LocalizedString} */ (`哪一句最像你？選擇你希望得到的引導量。這不影響評分。`), () => /** @type {LocalizedString} */ (`Which sounds most like you? Choose how much guidance you want. Your choice won’t affect your score.`), () => /** @type {LocalizedString} */ (`¿Qué frase te describe mejor? Elige cuánto apoyo quieres. Tu elección no afecta a la puntuación.`), () => /** @type {LocalizedString} */ (`あなたの考えに一番近いものはどれですか？どの程度のガイドが欲しいかを選んでください。成績には影響しません。`)));
+export { guidance_intro as "guidance_intro" };
+
+/** @typedef {{}} Guidance_MultiplistInputs */
+
+/**
+* | output |
+* | --- |
+* | "I know there’s no single right answer. This is just my opinion and everyone is different." |
+**/
+const guidance_multiplist = /** @type {__ParaglideOptionalMessage<Guidance_MultiplistInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_multiplist", () => /** @type {LocalizedString} */ (`我知道沒有標準答案，但這只是我的看法，每個人都不一樣。`), () => /** @type {LocalizedString} */ (`I know there’s no single right answer. This is just my opinion and everyone is different.`), () => /** @type {LocalizedString} */ (`Sé que no hay una única respuesta correcta. Es solo mi opinión y cada persona piensa distinto.`), () => /** @type {LocalizedString} */ (`正解が一つではないのはわかる。でもこれは私の意見で、人それぞれだと思う。`)));
+export { guidance_multiplist as "guidance_multiplist" };
+
+/** @typedef {{}} Guidance_Multiplist_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Compare reasons" |
+**/
+const guidance_multiplist_label = /** @type {__ParaglideOptionalMessage<Guidance_Multiplist_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_multiplist_label", () => /** @type {LocalizedString} */ (`一起比較理由`), () => /** @type {LocalizedString} */ (`Compare reasons`), () => /** @type {LocalizedString} */ (`Comparar razones`), () => /** @type {LocalizedString} */ (`理由を一緒に比較`)));
+export { guidance_multiplist_label as "guidance_multiplist_label" };
+
+/** @typedef {{ level: NonNullable<unknown> }} Guidance_ReportInputs */
+
+/**
+* | output |
+* | --- |
+* | "Guidance for this dialogue · {level}" |
+**/
+const guidance_report = /** @type {__ParaglideMessage<Guidance_ReportInputs>} */ (/* @__PURE__ */ __paraglideMessage("guidance_report", i => /** @type {LocalizedString} */ (`本次引導量為${i?.level}`), i => /** @type {LocalizedString} */ (`Guidance for this dialogue · ${i?.level}`), i => /** @type {LocalizedString} */ (`Apoyo en este diálogo · ${i?.level}`), i => /** @type {LocalizedString} */ (`今回のガイドの度合いは「${i?.level}」です`)));
+export { guidance_report as "guidance_report" };
+
+/** @typedef {{}} Guidance_StartInputs */
+
+/**
+* | output |
+* | --- |
+* | "Start dialogue" |
+**/
+const guidance_start = /** @type {__ParaglideOptionalMessage<Guidance_StartInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_start", () => /** @type {LocalizedString} */ (`開始對話`), () => /** @type {LocalizedString} */ (`Start dialogue`), () => /** @type {LocalizedString} */ (`Iniciar diálogo`), () => /** @type {LocalizedString} */ (`対話を始める`)));
+export { guidance_start as "guidance_start" };
+
+/** @typedef {{}} Guidance_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Dialogue difficulty" |
+**/
+const guidance_title = /** @type {__ParaglideOptionalMessage<Guidance_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_title", () => /** @type {LocalizedString} */ (`對話難易度`), () => /** @type {LocalizedString} */ (`Dialogue difficulty`), () => /** @type {LocalizedString} */ (`Dificultad del diálogo`), () => /** @type {LocalizedString} */ (`対話の難易度`)));
+export { guidance_title as "guidance_title" };
+
 /** @typedef {{}} Health_Credential_AdminInputs */
 
 /**
@@ -397,133 +527,3 @@ export { health_failure_general as "health_failure_general" };
 **/
 const health_failure_quota = /** @type {__ParaglideOptionalMessage<Health_Failure_QuotaInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_quota", () => /** @type {LocalizedString} */ (`供應商配額用盡`), () => /** @type {LocalizedString} */ (`Provider quota exhausted`), () => /** @type {LocalizedString} */ (`Cuota del proveedor agotada`), () => /** @type {LocalizedString} */ (`プロバイダーのクォータを使い切りました`)));
 export { health_failure_quota as "health_failure_quota" };
-
-/** @typedef {{}} Health_Failure_Rate_LimitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Provider is rate limiting requests" |
-**/
-const health_failure_rate_limit = /** @type {__ParaglideOptionalMessage<Health_Failure_Rate_LimitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_rate_limit", () => /** @type {LocalizedString} */ (`供應商回報請求過多（速率限制）`), () => /** @type {LocalizedString} */ (`Provider is rate limiting requests`), () => /** @type {LocalizedString} */ (`El proveedor está limitando las solicitudes`), () => /** @type {LocalizedString} */ (`プロバイダーがリクエスト過多（レート制限）を返しています`)));
-export { health_failure_rate_limit as "health_failure_rate_limit" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Health_FailuresInputs */
-
-/**
-* | output |
-* | --- |
-* | "{n} consecutive failures" |
-**/
-const health_failures = /** @type {__ParaglideMessage<Health_FailuresInputs>} */ (/* @__PURE__ */ __paraglideMessage("health_failures", i => /** @type {LocalizedString} */ (`連續失敗 ${i?.n}`), i => /** @type {LocalizedString} */ (`${i?.n} consecutive failures`), i => /** @type {LocalizedString} */ (`${i?.n} fallos consecutivos`), i => /** @type {LocalizedString} */ (`連続失敗 ${i?.n}`)));
-export { health_failures as "health_failures" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Health_In_FlightInputs */
-
-/**
-* | output |
-* | --- |
-* | "{n} in flight" |
-**/
-const health_in_flight = /** @type {__ParaglideMessage<Health_In_FlightInputs>} */ (/* @__PURE__ */ __paraglideMessage("health_in_flight", i => /** @type {LocalizedString} */ (`進行中 ${i?.n}`), i => /** @type {LocalizedString} */ (`${i?.n} in flight`), i => /** @type {LocalizedString} */ (`${i?.n} en curso`), i => /** @type {LocalizedString} */ (`処理中 ${i?.n}`)));
-export { health_in_flight as "health_in_flight" };
-
-/** @typedef {{}} Health_Ledger_DegradedInputs */
-
-/**
-* | output |
-* | --- |
-* | "AI routing status is temporarily incomplete; the data below may be missing entries." |
-**/
-const health_ledger_degraded = /** @type {__ParaglideOptionalMessage<Health_Ledger_DegradedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_ledger_degraded", () => /** @type {LocalizedString} */ (`AI 路由狀態暫時無法完整讀取，以下資料可能缺漏。`), () => /** @type {LocalizedString} */ (`AI routing status is temporarily incomplete; the data below may be missing entries.`), () => /** @type {LocalizedString} */ (`El estado del enrutamiento de IA está temporalmente incompleto; los datos pueden faltar.`), () => /** @type {LocalizedString} */ (`AI ルーティングの状態を一時的に完全には取得できません。以下のデータに欠落がある可能性があります。`)));
-export { health_ledger_degraded as "health_ledger_degraded" };
-
-/** @typedef {{}} Health_Ledger_HealthyInputs */
-
-/**
-* | output |
-* | --- |
-* | "AI routing is healthy; no provider is cooling down." |
-**/
-const health_ledger_healthy = /** @type {__ParaglideOptionalMessage<Health_Ledger_HealthyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_ledger_healthy", () => /** @type {LocalizedString} */ (`AI 路由正常，目前沒有冷卻中的供應商。`), () => /** @type {LocalizedString} */ (`AI routing is healthy; no provider is cooling down.`), () => /** @type {LocalizedString} */ (`El enrutamiento de IA está sano; ningún proveedor está en enfriamiento.`), () => /** @type {LocalizedString} */ (`AI ルーティングは正常です。クールダウン中のプロバイダーはありません。`)));
-export { health_ledger_healthy as "health_ledger_healthy" };
-
-/** @typedef {{}} Health_Ledger_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "AI provider routing" |
-**/
-const health_ledger_title = /** @type {__ParaglideOptionalMessage<Health_Ledger_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_ledger_title", () => /** @type {LocalizedString} */ (`AI 供應商路由`), () => /** @type {LocalizedString} */ (`AI provider routing`), () => /** @type {LocalizedString} */ (`Enrutamiento de proveedores de IA`), () => /** @type {LocalizedString} */ (`AI プロバイダーのルーティング`)));
-export { health_ledger_title as "health_ledger_title" };
-
-/** @typedef {{}} Health_LoadingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Loading…" |
-**/
-const health_loading = /** @type {__ParaglideOptionalMessage<Health_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_loading", () => /** @type {LocalizedString} */ (`載入中…`), () => /** @type {LocalizedString} */ (`Loading…`), () => /** @type {LocalizedString} */ (`Cargando…`), () => /** @type {LocalizedString} */ (`読み込み中…`)));
-export { health_loading as "health_loading" };
-
-/** @typedef {{}} Health_Panel_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "System health" |
-**/
-const health_panel_title = /** @type {__ParaglideOptionalMessage<Health_Panel_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_panel_title", () => /** @type {LocalizedString} */ (`系統健康`), () => /** @type {LocalizedString} */ (`System health`), () => /** @type {LocalizedString} */ (`Salud del sistema`), () => /** @type {LocalizedString} */ (`システムヘルス`)));
-export { health_panel_title as "health_panel_title" };
-
-/** @typedef {{}} Health_RetryInputs */
-
-/**
-* | output |
-* | --- |
-* | "Retry" |
-**/
-const health_retry = /** @type {__ParaglideOptionalMessage<Health_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
-export { health_retry as "health_retry" };
-
-/** @typedef {{}} Health_State_CooldownInputs */
-
-/**
-* | output |
-* | --- |
-* | "The AI service is temporarily busy; it will recover on its own." |
-**/
-const health_state_cooldown = /** @type {__ParaglideOptionalMessage<Health_State_CooldownInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_state_cooldown", () => /** @type {LocalizedString} */ (`AI 服務暫時忙碌，稍後會自動恢復。`), () => /** @type {LocalizedString} */ (`The AI service is temporarily busy; it will recover on its own.`), () => /** @type {LocalizedString} */ (`El servicio de IA está temporalmente ocupado; se recuperará solo.`), () => /** @type {LocalizedString} */ (`AI サービスは一時的に混雑しています。しばらくすると自動的に回復します。`)));
-export { health_state_cooldown as "health_state_cooldown" };
-
-/** @typedef {{}} Health_State_ReadyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Serving normally" |
-**/
-const health_state_ready = /** @type {__ParaglideOptionalMessage<Health_State_ReadyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_state_ready", () => /** @type {LocalizedString} */ (`正常服務中`), () => /** @type {LocalizedString} */ (`Serving normally`), () => /** @type {LocalizedString} */ (`Sirviendo con normalidad`), () => /** @type {LocalizedString} */ (`正常に稼働中`)));
-export { health_state_ready as "health_state_ready" };
-
-/** @typedef {{}} Health_Storage_CriticalInputs */
-
-/**
-* | output |
-* | --- |
-* | "Storage is near the D1 limit; writes will soon fail. Clean up or shard now." |
-**/
-const health_storage_critical = /** @type {__ParaglideOptionalMessage<Health_Storage_CriticalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_storage_critical", () => /** @type {LocalizedString} */ (`空間接近 D1 上限，寫入即將失敗，請立即清理或分片。`), () => /** @type {LocalizedString} */ (`Storage is near the D1 limit; writes will soon fail. Clean up or shard now.`), () => /** @type {LocalizedString} */ (`El espacio está cerca del límite de D1; las escrituras fallarán pronto. Limpia o divide ahora.`), () => /** @type {LocalizedString} */ (`容量が D1 の上限に近づいており、書き込みがまもなく失敗します。今すぐ整理またはシャーディングしてください。`)));
-export { health_storage_critical as "health_storage_critical" };
-
-/** @typedef {{}} Health_Storage_OkInputs */
-
-/**
-* | output |
-* | --- |
-* | "Plenty of headroom." |
-**/
-const health_storage_ok = /** @type {__ParaglideOptionalMessage<Health_Storage_OkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_storage_ok", () => /** @type {LocalizedString} */ (`空間充裕。`), () => /** @type {LocalizedString} */ (`Plenty of headroom.`), () => /** @type {LocalizedString} */ (`Hay espacio de sobra.`), () => /** @type {LocalizedString} */ (`容量に余裕があります。`)));
-export { health_storage_ok as "health_storage_ok" };

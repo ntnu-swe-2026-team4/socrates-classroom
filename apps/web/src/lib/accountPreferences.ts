@@ -74,7 +74,9 @@ function sameValue(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-const BINDINGS: { [K in PreferenceKey]: Binding<PreferenceValues[K]> } = {
+type MirroredKey = Exclude<PreferenceKey, "dialogueGuidance">;
+
+const BINDINGS: { [K in MirroredKey]: Binding<PreferenceValues[K]> } = {
   theme: { scope: "browser", stored: explicitTheme, apply: (_, value) => setTheme(value), reset: followSystemTheme },
   companionVisible: {
     scope: "browser",
@@ -135,7 +137,7 @@ const BINDINGS: { [K in PreferenceKey]: Binding<PreferenceValues[K]> } = {
   },
 };
 
-function adoptKey<K extends PreferenceKey>(
+function adoptKey<K extends MirroredKey>(
   key: K,
   userId: string,
   account: Partial<PreferenceValues>,
@@ -164,7 +166,9 @@ export function adoptAccountPreferences(userId: string, account: Preferences): b
   const ownsBrowser = owner === null || owner === userId;
   const writeBack: PreferencesPatch = {};
   withoutPreferenceWrites(() => {
-    for (const key of PREFERENCE_KEYS) adoptKey(key, userId, account, ownsBrowser, writeBack);
+    for (const key of PREFERENCE_KEYS) {
+      if (key !== "dialogueGuidance") adoptKey(key, userId, account, ownsBrowser, writeBack);
+    }
   });
   writeLocalSetting(PREFERENCES_OWNER_KEY, userId);
   connectPreferences(userId, (patch) => client.me.preferences.update(patch));

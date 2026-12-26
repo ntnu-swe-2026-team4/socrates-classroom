@@ -48,6 +48,136 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Setup_Axis_AddInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add an axis" |
+**/
+const setup_axis_add = /** @type {__ParaglideOptionalMessage<Setup_Axis_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_add", () => /** @type {LocalizedString} */ (`新增一條`), () => /** @type {LocalizedString} */ (`Add an axis`), () => /** @type {LocalizedString} */ (`Añadir un eje`), () => /** @type {LocalizedString} */ (`軸を追加`)));
+export { setup_axis_add as "setup_axis_add" };
+
+/** @typedef {{}} Setup_Axis_DuplicateInputs */
+
+/**
+* | output |
+* | --- |
+* | "Axis names must differ." |
+**/
+const setup_axis_duplicate = /** @type {__ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_duplicate", () => /** @type {LocalizedString} */ (`軸的名稱不能重複。`), () => /** @type {LocalizedString} */ (`Axis names must differ.`), () => /** @type {LocalizedString} */ (`Los nombres de los ejes deben ser distintos.`), () => /** @type {LocalizedString} */ (`軸の名前は重複できません。`)));
+export { setup_axis_duplicate as "setup_axis_duplicate" };
+
+/** @typedef {{}} Setup_Axis_LeftInputs */
+
+/**
+* | output |
+* | --- |
+* | "Left end" |
+**/
+const setup_axis_left = /** @type {__ParaglideOptionalMessage<Setup_Axis_LeftInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_left", () => /** @type {LocalizedString} */ (`左端`), () => /** @type {LocalizedString} */ (`Left end`), () => /** @type {LocalizedString} */ (`Extremo izquierdo`), () => /** @type {LocalizedString} */ (`左端`)));
+export { setup_axis_left as "setup_axis_left" };
+
+/** @typedef {{}} Setup_Axis_NameInputs */
+
+/**
+* | output |
+* | --- |
+* | "What this axis asks" |
+**/
+const setup_axis_name = /** @type {__ParaglideOptionalMessage<Setup_Axis_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_name", () => /** @type {LocalizedString} */ (`這條軸在問什麼`), () => /** @type {LocalizedString} */ (`What this axis asks`), () => /** @type {LocalizedString} */ (`Qué pregunta este eje`), () => /** @type {LocalizedString} */ (`この軸が問うこと`)));
+export { setup_axis_name as "setup_axis_name" };
+
+/** @typedef {{}} Setup_Axis_RemoveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove this axis" |
+**/
+const setup_axis_remove = /** @type {__ParaglideOptionalMessage<Setup_Axis_RemoveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_remove", () => /** @type {LocalizedString} */ (`移除這條`), () => /** @type {LocalizedString} */ (`Remove this axis`), () => /** @type {LocalizedString} */ (`Quitar este eje`), () => /** @type {LocalizedString} */ (`この軸を削除`)));
+export { setup_axis_remove as "setup_axis_remove" };
+
+/** @typedef {{}} Setup_Axis_RightInputs */
+
+/**
+* | output |
+* | --- |
+* | "Right end" |
+**/
+const setup_axis_right = /** @type {__ParaglideOptionalMessage<Setup_Axis_RightInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_right", () => /** @type {LocalizedString} */ (`右端`), () => /** @type {LocalizedString} */ (`Right end`), () => /** @type {LocalizedString} */ (`Extremo derecho`), () => /** @type {LocalizedString} */ (`右端`)));
+export { setup_axis_right as "setup_axis_right" };
+
+/** @typedef {{}} Setup_Class_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Classroom name" |
+**/
+const setup_class_label = /** @type {__ParaglideOptionalMessage<Setup_Class_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_class_label", () => /** @type {LocalizedString} */ (`教室名稱`), () => /** @type {LocalizedString} */ (`Classroom name`), () => /** @type {LocalizedString} */ (`Nombre del aula`), () => /** @type {LocalizedString} */ (`教室名`)));
+export { setup_class_label as "setup_class_label" };
+
+/** @typedef {{}} Setup_Class_PlaceholderInputs */
+
+/**
+* | output |
+* | --- |
+* | "e.g. Civics · Week 4" |
+**/
+const setup_class_placeholder = /** @type {__ParaglideOptionalMessage<Setup_Class_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_class_placeholder", () => /** @type {LocalizedString} */ (`例如：公民課 · 第四週`), () => /** @type {LocalizedString} */ (`e.g. Civics · Week 4`), () => /** @type {LocalizedString} */ (`p. ej. Cívica · Semana 4`), () => /** @type {LocalizedString} */ (`例：公民 · 第4週`)));
+export { setup_class_placeholder as "setup_class_placeholder" };
+
+/** @typedef {{}} Setup_CopiedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Copied" |
+**/
+const setup_copied = /** @type {__ParaglideOptionalMessage<Setup_CopiedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_copied", () => /** @type {LocalizedString} */ (`已複製`), () => /** @type {LocalizedString} */ (`Copied`), () => /** @type {LocalizedString} */ (`Copiado`), () => /** @type {LocalizedString} */ (`コピーしました`)));
+export { setup_copied as "setup_copied" };
+
+/** @typedef {{}} Setup_CopyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Copy link" |
+**/
+const setup_copy = /** @type {__ParaglideOptionalMessage<Setup_CopyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_copy", () => /** @type {LocalizedString} */ (`複製連結`), () => /** @type {LocalizedString} */ (`Copy link`), () => /** @type {LocalizedString} */ (`Copiar enlace`), () => /** @type {LocalizedString} */ (`リンクをコピー`)));
+export { setup_copy as "setup_copy" };
+
+/** @typedef {{}} Setup_CreateInputs */
+
+/**
+* | output |
+* | --- |
+* | "Create classroom" |
+**/
+const setup_create = /** @type {__ParaglideOptionalMessage<Setup_CreateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_create", () => /** @type {LocalizedString} */ (`建立教室`), () => /** @type {LocalizedString} */ (`Create classroom`), () => /** @type {LocalizedString} */ (`Crear aula`), () => /** @type {LocalizedString} */ (`教室を作成`)));
+export { setup_create as "setup_create" };
+
+/** @typedef {{}} Setup_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "New class" |
+**/
+const setup_title = /** @type {__ParaglideOptionalMessage<Setup_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_title", () => /** @type {LocalizedString} */ (`開課`), () => /** @type {LocalizedString} */ (`New class`), () => /** @type {LocalizedString} */ (`Nueva clase`), () => /** @type {LocalizedString} */ (`授業を開く`)));
+export { setup_title as "setup_title" };
+
+/** @typedef {{}} Setup_Topic_AddInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add to topics" |
+**/
+const setup_topic_add = /** @type {__ParaglideOptionalMessage<Setup_Topic_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_add", () => /** @type {LocalizedString} */ (`加入議題集`), () => /** @type {LocalizedString} */ (`Add to topics`), () => /** @type {LocalizedString} */ (`Añadir a los temas`), () => /** @type {LocalizedString} */ (`題材に追加`)));
+export { setup_topic_add as "setup_topic_add" };
+
 /** @typedef {{}} Setup_Topic_AddedInputs */
 
 /**
@@ -397,133 +527,3 @@ export { stance_stage_label as "stance_stage_label" };
 **/
 const stance_title = /** @type {__ParaglideOptionalMessage<Stance_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_title", () => /** @type {LocalizedString} */ (`立場星圖`), () => /** @type {LocalizedString} */ (`Stance map`), () => /** @type {LocalizedString} */ (`Mapa de posturas`), () => /** @type {LocalizedString} */ (`立場星図`)));
 export { stance_title as "stance_title" };
-
-/** @typedef {{}} Story_End_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Ready to be questioned?" |
-**/
-const story_end_title = /** @type {__ParaglideOptionalMessage<Story_End_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("story_end_title", () => /** @type {LocalizedString} */ (`準備好接受詰問了嗎？`), () => /** @type {LocalizedString} */ (`Ready to be questioned?`), () => /** @type {LocalizedString} */ (`¿Listo para el interrogatorio?`), () => /** @type {LocalizedString} */ (`問い詰められる準備はできましたか？`)));
-export { story_end_title as "story_end_title" };
-
-/** @typedef {{}} Student_Profile_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your teacher manages your name and password — ask them to reset it if you forget." |
-**/
-const student_profile_hint = /** @type {__ParaglideOptionalMessage<Student_Profile_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("student_profile_hint", () => /** @type {LocalizedString} */ (`姓名與密碼由老師管理；忘記密碼請找老師重設。`), () => /** @type {LocalizedString} */ (`Your teacher manages your name and password — ask them to reset it if you forget.`), () => /** @type {LocalizedString} */ (`Tu docente gestiona tu nombre y contraseña; pídele que la restablezca si la olvidas.`), () => /** @type {LocalizedString} */ (`名前とパスワードは教師が管理します。忘れたら教師に再設定を依頼してください。`)));
-export { student_profile_hint as "student_profile_hint" };
-
-/** @typedef {{}} Term_Back_ToInputs */
-
-/**
-* | output |
-* | --- |
-* | "Back to" |
-**/
-const term_back_to = /** @type {__ParaglideOptionalMessage<Term_Back_ToInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("term_back_to", () => /** @type {LocalizedString} */ (`回到`), () => /** @type {LocalizedString} */ (`Back to`), () => /** @type {LocalizedString} */ (`Volver a`), () => /** @type {LocalizedString} */ (`戻る：`)));
-export { term_back_to as "term_back_to" };
-
-/** @typedef {{}} Term_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Select a word in the dialogue or the explanation to look it up. Your queries stay here." |
-**/
-const term_hint = /** @type {__ParaglideOptionalMessage<Term_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("term_hint", () => /** @type {LocalizedString} */ (`在對話或解釋中框選一個詞，即可查詢精確定義。查詢紀錄會留在這裡。`), () => /** @type {LocalizedString} */ (`Select a word in the dialogue or the explanation to look it up. Your queries stay here.`), () => /** @type {LocalizedString} */ (`Selecciona una palabra del diálogo o de la explicación para consultarla. Tus consultas quedan aquí.`), () => /** @type {LocalizedString} */ (`対話や解説の中の言葉を選択すると、正確な定義を調べられます。調べた記録はここに残ります。`)));
-export { term_hint as "term_hint" };
-
-/** @typedef {{}} Term_HistoryInputs */
-
-/**
-* | output |
-* | --- |
-* | "Query history" |
-**/
-const term_history = /** @type {__ParaglideOptionalMessage<Term_HistoryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("term_history", () => /** @type {LocalizedString} */ (`查詢紀錄`), () => /** @type {LocalizedString} */ (`Query history`), () => /** @type {LocalizedString} */ (`Historial de consultas`), () => /** @type {LocalizedString} */ (`検索履歴`)));
-export { term_history as "term_history" };
-
-/** @typedef {{}} Term_LookupInputs */
-
-/**
-* | output |
-* | --- |
-* | "Look up" |
-**/
-const term_lookup = /** @type {__ParaglideOptionalMessage<Term_LookupInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("term_lookup", () => /** @type {LocalizedString} */ (`查詢`), () => /** @type {LocalizedString} */ (`Look up`), () => /** @type {LocalizedString} */ (`Consultar`), () => /** @type {LocalizedString} */ (`検索`)));
-export { term_lookup as "term_lookup" };
-
-/** @typedef {{}} Term_No_QueryInputs */
-
-/**
-* | output |
-* | --- |
-* | "No queries yet" |
-**/
-const term_no_query = /** @type {__ParaglideOptionalMessage<Term_No_QueryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("term_no_query", () => /** @type {LocalizedString} */ (`還沒有查詢紀錄`), () => /** @type {LocalizedString} */ (`No queries yet`), () => /** @type {LocalizedString} */ (`Aún no hay consultas`), () => /** @type {LocalizedString} */ (`検索履歴はまだありません`)));
-export { term_no_query as "term_no_query" };
-
-/** @typedef {{}} Term_PanelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Lookup" |
-**/
-const term_panel = /** @type {__ParaglideOptionalMessage<Term_PanelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("term_panel", () => /** @type {LocalizedString} */ (`查詢`), () => /** @type {LocalizedString} */ (`Lookup`), () => /** @type {LocalizedString} */ (`Consulta`), () => /** @type {LocalizedString} */ (`検索`)));
-export { term_panel as "term_panel" };
-
-/** @typedef {{}} Term_RetryInputs */
-
-/**
-* | output |
-* | --- |
-* | "Look up again" |
-**/
-const term_retry = /** @type {__ParaglideOptionalMessage<Term_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("term_retry", () => /** @type {LocalizedString} */ (`重新查詢`), () => /** @type {LocalizedString} */ (`Look up again`), () => /** @type {LocalizedString} */ (`Volver a buscar`), () => /** @type {LocalizedString} */ (`もう一度検索`)));
-export { term_retry as "term_retry" };
-
-/** @typedef {{}} Terms_Ai_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Socrates' replies are generated by AI and may be wrong, incomplete or factually incorrect; report summaries, indicators and stance readings are likewise gene..." |
-**/
-const terms_ai_body = /** @type {__ParaglideOptionalMessage<Terms_Ai_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_ai_body", () => /** @type {LocalizedString} */ (`蘇格拉底的回覆由 AI 生成，可能有誤、不完整或與事實不符；報告中的摘要、指標與立場判讀同為自動產生，僅供課堂討論與自我檢視參考，不是成績。`), () => /** @type {LocalizedString} */ (`Socrates' replies are generated by AI and may be wrong, incomplete or factually incorrect; report summaries, indicators and stance readings are likewise generated automatically and are for classroom discussion and self-review only — they are not grades.`), () => /** @type {LocalizedString} */ (`Las respuestas de Sócrates las genera una IA y pueden ser erróneas, incompletas o inexactas; los resúmenes, indicadores y lecturas de postura de los informes también se generan automáticamente y son solo para la discusión del aula y la autorrevisión — no son notas.`), () => /** @type {LocalizedString} */ (`ソクラテスの返信は AI によって生成され、誤りや不完全な内容、事実と異なる内容を含むことがあります。レポートの要約、指標、立場の読み取りも同様に自動生成され、教室での討論と自己点検の参考のみであり、成績ではありません。`)));
-export { terms_ai_body as "terms_ai_body" };
-
-/** @typedef {{}} Terms_Ai_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Nature of AI replies" |
-**/
-const terms_ai_title = /** @type {__ParaglideOptionalMessage<Terms_Ai_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_ai_title", () => /** @type {LocalizedString} */ (`AI 回覆的性質`), () => /** @type {LocalizedString} */ (`Nature of AI replies`), () => /** @type {LocalizedString} */ (`Naturaleza de las respuestas de la IA`), () => /** @type {LocalizedString} */ (`AI の返信の性質`)));
-export { terms_ai_title as "terms_ai_title" };
-
-/** @typedef {{}} Terms_Ai_VerifyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Verify important judgements with your teacher or the original sources." |
-**/
-const terms_ai_verify = /** @type {__ParaglideOptionalMessage<Terms_Ai_VerifyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_ai_verify", () => /** @type {LocalizedString} */ (`重要判斷請與任課老師或原始資料核對。`), () => /** @type {LocalizedString} */ (`Verify important judgements with your teacher or the original sources.`), () => /** @type {LocalizedString} */ (`Contrasta los juicios importantes con tu docente o con las fuentes originales.`), () => /** @type {LocalizedString} */ (`重要な判断は担当教師または一次資料と照らし合わせてください。`)));
-export { terms_ai_verify as "terms_ai_verify" };
-
-/** @typedef {{}} Terms_Changes_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "When these terms change, we will update this page and revise the effective date; material changes will also be announced through system announcements. Contin..." |
-**/
-const terms_changes_body = /** @type {__ParaglideOptionalMessage<Terms_Changes_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_changes_body", () => /** @type {LocalizedString} */ (`本條款如有變更，我們會在本頁更新並修改生效日期；重大變更會另以系統公告通知。變更後你繼續使用本服務，即視為同意修改後的條款；不同意時請停止使用，並可依隱私權政策申請刪除資料。`), () => /** @type {LocalizedString} */ (`When these terms change, we will update this page and revise the effective date; material changes will also be announced through system announcements. Continuing to use the service after a change means you accept the updated terms; if you do not accept them, stop using the service and request data deletion as described in the Privacy Policy.`), () => /** @type {LocalizedString} */ (`Si estos términos cambian, actualizaremos esta página y revisaremos la fecha de entrada en vigor; los cambios importantes se anunciarán además mediante avisos del sistema. Si sigues usando el servicio después de un cambio, se entiende que aceptas los términos actualizados; si no los aceptas, deja de usar el servicio y solicita la eliminación de tus datos como se describe en la Política de privacidad.`), () => /** @type {LocalizedString} */ (`本規約に変更がある場合は、このページを更新し発効日を変更します。重要な変更は別途システムのお知らせで通知します。変更後も本サービスの利用を続けることは、変更後の規約に同意したものとみなされます。同意しない場合は利用を停止し、プライバシーポリシーに従ってデータ削除を申請できます。`)));
-export { terms_changes_body as "terms_changes_body" };

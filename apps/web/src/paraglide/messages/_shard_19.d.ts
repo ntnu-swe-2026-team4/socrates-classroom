@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Join the activity as a guest" |
+*
+*/
+export const room_invite_guest: __ParaglideOptionalMessage<Room_Invite_GuestInputs>;
+/**
+* | output |
+* | --- |
+* | "Start a live activity to create an invitation for it." |
+*
+*/
+export const room_invite_no_activity: __ParaglideOptionalMessage<Room_Invite_No_ActivityInputs>;
+/**
+* | output |
+* | --- |
+* | "Copy or share this link before leaving this screen." |
+*
+*/
+export const room_invite_once: __ParaglideOptionalMessage<Room_Invite_OnceInputs>;
+/**
+* | output |
+* | --- |
+* | "Choose an active activity" |
+*
+*/
+export const room_invite_pick_activity: __ParaglideOptionalMessage<Room_Invite_Pick_ActivityInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in or create an account to accept this invitation." |
+*
+*/
+export const room_invite_requires_account: __ParaglideOptionalMessage<Room_Invite_Requires_AccountInputs>;
+/**
+* | output |
+* | --- |
+* | "Revoke invitation" |
+*
+*/
+export const room_invite_revoke: __ParaglideOptionalMessage<Room_Invite_RevokeInputs>;
+/**
+* | output |
+* | --- |
+* | "Revoke this invitation?" |
+*
+*/
+export const room_invite_revoke_title: __ParaglideOptionalMessage<Room_Invite_Revoke_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Revoked" |
+*
+*/
+export const room_invite_revoked: __ParaglideOptionalMessage<Room_Invite_RevokedInputs>;
+/**
+* | output |
+* | --- |
+* | "Invitation type" |
+*
+*/
+export const room_invite_scope: __ParaglideOptionalMessage<Room_Invite_ScopeInputs>;
+/**
+* | output |
+* | --- |
+* | "Invitation links" |
+*
+*/
+export const room_invites: __ParaglideOptionalMessage<Room_InvitesInputs>;
+/**
+* | output |
+* | --- |
+* | "No invitation links yet." |
+*
+*/
+export const room_invites_empty: __ParaglideOptionalMessage<Room_Invites_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Leave classroom" |
+*
+*/
+export const room_leave: __ParaglideOptionalMessage<Room_LeaveInputs>;
+/**
+* | output |
+* | --- |
+* | "You'll need an invite code to rejoin. Your posts stay." |
+*
+*/
+export const room_leave_body: __ParaglideOptionalMessage<Room_Leave_BodyInputs>;
+/**
+* | output |
+* | --- |
 * | "Leave this classroom?" |
 *
 */
@@ -244,98 +335,20 @@ export const settings_keys_added: __ParaglideOptionalMessage<Settings_Keys_Added
 *
 */
 export const settings_keys_added_open: __ParaglideMessage<Settings_Keys_Added_OpenInputs>;
-/**
-* | output |
-* | --- |
-* | "Back" |
-*
-*/
-export const settings_keys_back: __ParaglideOptionalMessage<Settings_Keys_BackInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel" |
-*
-*/
-export const settings_keys_cancel: __ParaglideOptionalMessage<Settings_Keys_CancelInputs>;
-/**
-* | output |
-* | --- |
-* | "Close" |
-*
-*/
-export const settings_keys_close: __ParaglideOptionalMessage<Settings_Keys_CloseInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} at once" |
-*
-*/
-export const settings_keys_concurrency: __ParaglideMessage<Settings_Keys_ConcurrencyInputs>;
-/**
-* | output |
-* | --- |
-* | "Follow default" |
-*
-*/
-export const settings_keys_concurrency_default: __ParaglideOptionalMessage<Settings_Keys_Concurrency_DefaultInputs>;
-/**
-* | output |
-* | --- |
-* | "Save concurrency limit" |
-*
-*/
-export const settings_keys_concurrency_save: __ParaglideOptionalMessage<Settings_Keys_Concurrency_SaveInputs>;
-/**
-* | output |
-* | --- |
-* | "This deletes the key and every model entry on it — their order and concurrency settings go with them, and the key must be pasted again." |
-*
-*/
-export const settings_keys_confirm_delete_provider_message: __ParaglideOptionalMessage<Settings_Keys_Confirm_Delete_Provider_MessageInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove {name}?" |
-*
-*/
-export const settings_keys_confirm_delete_provider_title: __ParaglideMessage<Settings_Keys_Confirm_Delete_Provider_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove" |
-*
-*/
-export const settings_keys_confirm_remove: __ParaglideOptionalMessage<Settings_Keys_Confirm_RemoveInputs>;
-/**
-* | output |
-* | --- |
-* | "This model entry is removed from your chain; you can add it back later." |
-*
-*/
-export const settings_keys_confirm_remove_model_message: __ParaglideOptionalMessage<Settings_Keys_Confirm_Remove_Model_MessageInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove model {model}?" |
-*
-*/
-export const settings_keys_confirm_remove_model_title: __ParaglideMessage<Settings_Keys_Confirm_Remove_Model_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete provider" |
-*
-*/
-export const settings_keys_delete: __ParaglideOptionalMessage<Settings_Keys_DeleteInputs>;
-/**
-* | output |
-* | --- |
-* | "“{name}” will be removed from the priority order." |
-*
-*/
-export const settings_keys_delete_body: __ParaglideMessage<Settings_Keys_Delete_BodyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Invite_GuestInputs = {};
+export type Room_Invite_No_ActivityInputs = {};
+export type Room_Invite_OnceInputs = {};
+export type Room_Invite_Pick_ActivityInputs = {};
+export type Room_Invite_Requires_AccountInputs = {};
+export type Room_Invite_RevokeInputs = {};
+export type Room_Invite_Revoke_TitleInputs = {};
+export type Room_Invite_RevokedInputs = {};
+export type Room_Invite_ScopeInputs = {};
+export type Room_InvitesInputs = {};
+export type Room_Invites_EmptyInputs = {};
+export type Room_LeaveInputs = {};
+export type Room_Leave_BodyInputs = {};
 export type Room_Leave_TitleInputs = {};
 export type Room_Load_MoreInputs = {};
 export type Room_LoadingInputs = {};
@@ -371,16 +384,3 @@ export type Settings_Keys_Add_ProviderInputs = {};
 export type Settings_Keys_Add_TitleInputs = {};
 export type Settings_Keys_AddedInputs = {};
 export type Settings_Keys_Added_OpenInputs = { name: NonNullable<unknown> };
-export type Settings_Keys_BackInputs = {};
-export type Settings_Keys_CancelInputs = {};
-export type Settings_Keys_CloseInputs = {};
-export type Settings_Keys_ConcurrencyInputs = { n: NonNullable<unknown> };
-export type Settings_Keys_Concurrency_DefaultInputs = {};
-export type Settings_Keys_Concurrency_SaveInputs = {};
-export type Settings_Keys_Confirm_Delete_Provider_MessageInputs = {};
-export type Settings_Keys_Confirm_Delete_Provider_TitleInputs = { name: NonNullable<unknown> };
-export type Settings_Keys_Confirm_RemoveInputs = {};
-export type Settings_Keys_Confirm_Remove_Model_MessageInputs = {};
-export type Settings_Keys_Confirm_Remove_Model_TitleInputs = { model: NonNullable<unknown> };
-export type Settings_Keys_DeleteInputs = {};
-export type Settings_Keys_Delete_BodyInputs = { name: NonNullable<unknown> };

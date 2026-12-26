@@ -49,6 +49,7 @@ Environment variables (defaults in parentheses):
 | `EVAL_EFFORTS`      | `low,high`                                    | comma-separated thinking levels (`low`/`medium`/`high`/`max`)    |
 | `EVAL_REPEATS`      | `3`                                           | repeats per case per variant                                     |
 | `EVAL_SUITES`       | `report,socrates`                             | which suites to run                                              |
+| `EVAL_GUIDANCE`     | unset (use the unmodified baseline)        | `absolutist`, `multiplist`, `evaluativist`, or `all` to run each dialogue case at all three levels. This triples dialogue requests and judging only when set to `all`. |
 | `EVAL_JUDGE_EFFORT` | `high`                                        | effort for the LLM judge                                         |
 
 ## Artifacts (`apps/server/evals/results/`)

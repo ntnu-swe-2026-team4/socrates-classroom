@@ -1,5 +1,7 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Keyboard, MessageCircleQuestionMark, Mic, Send, Square, TextSearch } from "lucide-react";
+import type { DialogueGuidance } from "@socrates/contract";
+import { GuidanceChoice } from "@/components/GuidanceChoice";
 import { BtwPanel, type BtwPanelHandle } from "@/components/BtwPanel";
 import { SidebarToggle, useSidebarOverlay } from "@/components/ChatLayout";
 import { Diagram } from "@/components/Diagram";
@@ -62,7 +64,17 @@ export type DialogueIntro =
   | { readonly kind: "socrates"; readonly text: string }
   | { readonly kind: "topic"; readonly statement: string };
 
-export function DialogueView({
+export function DialogueView({ guidanceFor, ...props }: DialogueViewProps & { guidanceFor: string | null }) {
+  if (props.closedNotice) return <ConnectedDialogue {...props} />;
+  return (
+    <GuidanceChoice userId={guidanceFor}>
+      {(guidance) => <ConnectedDialogue {...props} guidance={guidance} />}
+    </GuidanceChoice>
+  );
+}
+
+function ConnectedDialogue({
+  guidance,
   threadId,
   userId,
   agent,
@@ -81,7 +93,7 @@ export function DialogueView({
   headerActions,
   closedNotice,
   initialVoiceMode = false,
-}: DialogueViewProps) {
+}: DialogueViewProps & { guidance?: DialogueGuidance }) {
   const t = useT();
   const {
     items,
@@ -102,6 +114,7 @@ export function DialogueView({
     conclusion,
     conclude,
   } = useDialogue(threadId, userId, {
+    guidance,
     agent,
     autoSend,
     autoSendOperationId,
