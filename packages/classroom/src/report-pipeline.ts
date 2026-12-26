@@ -17,7 +17,13 @@ import {
   ThinkingIndicatorsSchema,
   byCodeUnit,
 } from "@socrates/contract";
-import { runStructured, type StructuredFailureReason, type StructuredResult } from "@socrates/agent/agents/structured";
+import {
+  issuePathLabel,
+  runStructured,
+  type SchemaIssue,
+  type StructuredFailureReason,
+  type StructuredResult,
+} from "@socrates/agent/agents/structured";
 import { instructionsFor } from "@socrates/agent/agents/profiles";
 import { ProviderStallError, type LlmEndpoint } from "@socrates/gateway/endpoint/contract";
 import type { ZodType } from "zod";
@@ -25,7 +31,7 @@ import { all, one, run } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { teacherOfActivity } from "./services/members";
-import { storedTranscriptsOf } from "./services/chat-transcripts";
+import { storedTranscriptsOf, type StoredTranscript } from "./services/chat-transcripts";
 import { ReportExecution, ReportTimeoutError, type ReportTimeoutCode } from "./report-execution";
 import { studentReportInput } from "./prompts/inputs";
 import { REPORT_PROFILES, type ReportProfileName } from "./profiles";
@@ -71,7 +77,7 @@ export function collapseViolations(violations: readonly ViolationSlice[]): Viola
 
 function renderTranscript(
   participantId: string,
-  transcript: RawTranscript | null | undefined,
+  transcript: RawTranscript | undefined,
   pseudonyms: Map<string, string>,
 ): { text: string; violations: ViolationSlice[] } {
   const pseudonym = pseudonyms.get(participantId) ?? participantId;
@@ -138,8 +144,8 @@ export async function loadActivityContext(deps: ReportPipelineDeps, activityId: 
   const participants = await all<{ id: string; display_name: string }>(
     deps.db,
     `SELECT p.id, p.display_name
-     FROM activity_participants p
-     WHERE p.activity_id = $aid
+     FROM activity_participants p JOIN activities a ON a.id = p.activity_id JOIN classrooms c ON c.id = a.classroom_id
+     WHERE p.activity_id = $aid AND (p.kind = 'teacher' OR p.user_id IS NULL OR p.user_id IS NOT c.teacher_id)
      ORDER BY p.joined_at, p.id`,
     { aid: activityId },
   );
@@ -166,42 +172,40 @@ export async function collectTranscripts(
   deps: ReportPipelineDeps,
   activityId: string,
   participants: readonly { id: string }[],
-  batchSize: number,
-): Promise<Record<string, RawTranscript | null>> {
-  const transcripts: Record<string, RawTranscript | null> = {};
-  for (let i = 0; i < participants.length; i += batchSize) {
-    const batch = participants.slice(i, i + batchSize);
-    try {
-      await Promise.allSettled(batch.map((participant) => deps.drainProjection(activityId, participant.id)));
-      const stored = await storedTranscriptsOf(
-        deps.db,
-        activityId,
-        batch.map((participant) => participant.id),
-      );
-      for (const participant of batch) {
-        const transcript = stored.get(participant.id);
-        const messages = transcript?.messages ?? [];
-        transcripts[participant.id] = {
-          messages,
-          turns: messages.filter((message) => message.role === "user").length,
-          violations: collapseViolations(transcript?.violations ?? []),
-        };
-      }
-    } catch (error) {
-      console.error("[report] transcript fetch failed", error instanceof Error ? error.name : typeof error);
-      for (const participant of batch) transcripts[participant.id] = null;
-    }
+): Promise<Record<string, RawTranscript>> {
+  await Promise.all(participants.map((participant) => deps.drainProjection(activityId, participant.id)));
+  const stored = await storedTranscriptsOf(
+    deps.db,
+    activityId,
+    participants.map((participant) => participant.id),
+  );
+  return transcriptRecordOf(participants, stored);
+}
+
+export function transcriptRecordOf(
+  participants: readonly { id: string }[],
+  stored: ReadonlyMap<string, StoredTranscript>,
+): Record<string, RawTranscript> {
+  const transcripts: Record<string, RawTranscript> = {};
+  for (const participant of participants) {
+    const transcript = stored.get(participant.id);
+    const messages = transcript?.messages ?? [];
+    transcripts[participant.id] = {
+      messages,
+      turns: messages.filter((message) => message.role === "user").length,
+      violations: collapseViolations(transcript?.violations ?? []),
+    };
   }
   return transcripts;
 }
 
 export function rosterOf<T extends { id: string }>(
   participants: readonly T[],
-  transcripts: Record<string, RawTranscript | null | undefined>,
+  transcripts: Record<string, RawTranscript | undefined>,
 ): T[] {
   return participants.filter((participant) => {
     const transcript = transcripts[participant.id];
-    return transcript === undefined || transcript === null || transcript.turns > 0;
+    return transcript === undefined || transcript.turns > 0;
   });
 }
 
@@ -269,16 +273,21 @@ async function structuredAttempt<T>(
   execution.assertActive();
   const profile = REPORT_PROFILES[profileName];
   const startedAt = Date.now();
-  const logFailure = (code: StructuredFailureReason | ReportTimeoutCode | "request_failed") =>
+  const logFailure = (
+    code: StructuredFailureReason | ReportTimeoutCode | "request_failed",
+    issues?: readonly SchemaIssue[],
+  ) =>
     console.error("[report] model call failed", {
       stage: profileName,
       callAttempt,
       elapsedMs: Date.now() - startedAt,
       code,
+      ...(issues ? { issuePaths: issues.map((issue) => issuePathLabel(issue.path)) } : {}),
     });
   let result: StructuredResult<T>;
   try {
-    deps.endpoint.faux?.appendResponses([fauxReportScript]);
+    const repairRounds = gatewayConfig.report.repairRounds;
+    deps.endpoint.faux?.appendResponses(Array.from({ length: 1 + repairRounds }, () => fauxReportScript));
     result = await execution.call(
       (callSignal) =>
         runStructured({
@@ -289,6 +298,7 @@ async function structuredAttempt<T>(
           input,
           tool: profile.tool,
           thinkingLevel: profile.thinkingLevel,
+          repairRounds,
           parse,
           signal: callSignal,
         }),
@@ -310,7 +320,7 @@ async function structuredAttempt<T>(
     throw new Error("report_model_request_failed");
   }
   if (result.kind === "failed") {
-    logFailure(result.reason);
+    logFailure(result.reason, result.reason === "invalid_payload" ? result.issues : undefined);
     if (result.reason === "stream_error" || result.reason === "stream_aborted" || result.reason === "no_answer") {
       throw new Error("report_model_request_failed");
     }
@@ -482,7 +492,7 @@ export function emptyClassReportOf(lang: Lang): ClassReport {
 
 export function renderedTranscriptsOf(
   roster: readonly { id: string }[],
-  transcripts: Record<string, RawTranscript | null | undefined>,
+  transcripts: Record<string, RawTranscript | undefined>,
   pseudonyms: Record<string, string>,
 ): Map<string, { text: string; violations: ViolationSlice[] }> {
   const map = new Map<string, string>(Object.entries(pseudonyms));
@@ -496,7 +506,7 @@ export function renderedTranscriptsOf(
 export async function judgeBatch<T>(
   judge: (transcript: string, spokenLines: number, participantId: string, signal: AbortSignal) => Promise<T | null>,
   batch: readonly { id: string }[],
-  transcripts: Record<string, RawTranscript | null | undefined>,
+  transcripts: Record<string, RawTranscript | undefined>,
   rendered: Map<string, { text: string; violations: ViolationSlice[] }>,
   parentSignal?: AbortSignal,
 ): Promise<Record<string, T | null>> {
@@ -598,6 +608,9 @@ export function positionsOf(classReport: ClassReport | null, pseudonym: string):
   return positions;
 }
 
+export const JUDGMENT_KINDS = ["analyses", "indicators", "engagement"] as const;
+export type JudgmentKind = (typeof JUDGMENT_KINDS)[number];
+
 export interface PersistedJudgments {
   analyses: Record<string, StudentAnalysis | null>;
   indicators: Record<string, ThinkingIndicators | null>;
@@ -606,6 +619,10 @@ export interface PersistedJudgments {
 
 export function emptyJudgments(): PersistedJudgments {
   return { analyses: {}, indicators: {}, engagement: {} };
+}
+
+export function judgedCountOf(judgments: PersistedJudgments): number {
+  return JUDGMENT_KINDS.reduce((count, kind) => count + Object.keys(judgments[kind]).length, 0);
 }
 
 export function studentsPayloadOf(

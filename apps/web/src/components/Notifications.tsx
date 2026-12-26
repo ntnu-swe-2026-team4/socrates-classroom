@@ -125,7 +125,7 @@ export function NotificationBell({ userId, className }: { userId: string; classN
           <button
             type="button"
             aria-label={t("notify_close")}
-            className="flex size-8 shrink-0 cursor-pointer items-center justify-center text-ink-soft hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-vermilion"
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center text-ink-soft hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-ember"
             onClick={popover.close}
           >
             <X className="size-4" aria-hidden />

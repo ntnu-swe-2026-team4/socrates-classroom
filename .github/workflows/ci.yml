@@ -141,8 +141,6 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: apps/web vitest with jsdom
-        run: pnpm --filter @socrates/web test
       - name: cf build production
         run: pnpm exec cf build --mode production
         working-directory: apps/web
@@ -150,6 +148,9 @@ jobs:
           AUTH_SECRET: ci-only-placeholder
           BYOK_ENC_KEY: ci-only-placeholder
           SEED_TOKEN: ci-only-placeholder
+      - name: Built shell smoke check
+        run: pnpm exec node dev/check-built-shell.ts
+        working-directory: apps/web
       - name: Dry-run deploy production with secret check
         run: |
           pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v0/workers/default/worker.config.json
@@ -159,6 +160,8 @@ jobs:
           AUTH_SECRET: ci-only-placeholder
           BYOK_ENC_KEY: ci-only-placeholder
           SEED_TOKEN: ci-only-placeholder
+      - name: apps/web vitest with jsdom
+        run: pnpm --filter @socrates/web test
       - name: Dry-run deploy dev with secret check
         run: |
           pnpm exec cf build --mode dev
@@ -244,7 +247,7 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Resolve Playwright version
+      - name: Resolve runner and Playwright versions
         id: pw-version
         run: |
           version="$(grep -m1 -oE '@playwright/test@[0-9]+\.[0-9]+\.[0-9]+' pnpm-lock.yaml | sed 's/@playwright\/test@//')"
@@ -253,20 +256,28 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "os=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         id: pw-cache
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.pw-version.outputs.version }}
+          key: playwright-browsers-${{ steps.pw-version.outputs.os }}-${{ runner.arch }}-${{ matrix.browser }}-${{ steps.pw-version.outputs.version }}
+      - name: Cache Playwright system packages
+        id: pw-deps-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/playwright-debs
+          key: playwright-debs-${{ steps.pw-version.outputs.image }}-${{ runner.arch }}-${{ matrix.browser }}-${{ steps.pw-version.outputs.version }}
       - name: Install Playwright browser
         working-directory: apps/web
-        run: |
-          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
-            pnpm exec playwright install-deps ${{ matrix.browser }}
-          else
-            pnpm exec playwright install --with-deps ${{ matrix.browser }}
-          fi
+        env:
+          PW_BROWSER: ${{ matrix.browser }}
+          PW_BROWSER_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+          PW_DEPS_CACHE_HIT: ${{ steps.pw-deps-cache.outputs.cache-hit }}
+          PW_DEPS_CACHE_DIR: ${{ runner.temp }}/playwright-debs
+        run: bash ../../scripts/install-playwright-deps.sh
       - name: Playwright e2e tests
         run: pnpm --filter @socrates/web exec playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/${{ matrix.total }}
       - name: Upload Playwright traces on failure
@@ -274,6 +285,63 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: playwright-traces-${{ matrix.browser }}-${{ matrix.shard }}
+          path: apps/web/test-results/
+          retention-days: 7
+
+  strict-csp:
+    name: Web e2e (strict CSP production build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: detect
+    if: needs.detect.outputs.e2e == 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Resolve runner and Playwright versions
+        id: pw-version
+        run: |
+          version="$(grep -m1 -oE '@playwright/test@[0-9]+\.[0-9]+\.[0-9]+' pnpm-lock.yaml | sed 's/@playwright\/test@//')"
+          if [ -z "$version" ]; then
+            echo "::error::could not resolve the @playwright/test version from pnpm-lock.yaml"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "os=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ steps.pw-version.outputs.os }}-${{ runner.arch }}-chromium-${{ steps.pw-version.outputs.version }}
+      - name: Cache Playwright system packages
+        id: pw-deps-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/playwright-debs
+          key: playwright-debs-${{ steps.pw-version.outputs.image }}-${{ runner.arch }}-chromium-${{ steps.pw-version.outputs.version }}
+      - name: Install Playwright browser
+        working-directory: apps/web
+        env:
+          PW_BROWSER: chromium
+          PW_BROWSER_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+          PW_DEPS_CACHE_HIT: ${{ steps.pw-deps-cache.outputs.cache-hit }}
+          PW_DEPS_CACHE_DIR: ${{ runner.temp }}/playwright-debs
+        run: bash ../../scripts/install-playwright-deps.sh
+      - name: Playwright strict CSP production e2e
+        run: pnpm --filter @socrates/web run test:e2e:strict
+      - name: Upload Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-traces-strict-csp
           path: apps/web/test-results/
           retention-days: 7
 
@@ -314,7 +382,7 @@ jobs:
 
   ci-ok:
     name: CI gate
-    needs: [detect, static, packages-unit, web, e2e, server-integration, formal]
+    needs: [detect, static, packages-unit, web, e2e, strict-csp, server-integration, formal]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -324,7 +392,7 @@ jobs:
           echo "detect=${{ needs.detect.result }} static=${{ needs.static.result }}"
           echo "packages-unit=${{ needs.packages-unit.result }} web=${{ needs.web.result }}"
           echo "server-integration=${{ needs.server-integration.result }} e2e=${{ needs.e2e.result }}"
-          echo "formal=${{ needs.formal.result }}"
+          echo "strict-csp=${{ needs.strict-csp.result }} formal=${{ needs.formal.result }}"
           if [ "${{ needs.detect.result }}" != "success" ] || \
             [ "${{ needs.static.result }}" != "success" ] || \
             [ "${{ needs.packages-unit.result }}" != "success" ] || \
@@ -339,6 +407,10 @@ jobs:
           case "${{ needs.e2e.result }}" in
             success | skipped) ;;
             *) echo "::error::e2e failed"; exit 1 ;;
+          esac
+          case "${{ needs.strict-csp.result }}" in
+            success | skipped) ;;
+            *) echo "::error::strict-csp failed"; exit 1 ;;
           esac
           case "${{ needs.server-integration.result }}" in
             success | skipped) exit 0 ;;

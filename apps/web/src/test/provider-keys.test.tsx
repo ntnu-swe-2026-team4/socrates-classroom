@@ -20,6 +20,14 @@ const calls = vi.hoisted(() => ({
     monthlyQuotaUsd: null,
   }),
   listTeacherKeys: vi.fn(),
+  upsertTeacherKey: vi.fn(),
+  listKeyProviders: vi.fn(),
+  listKeyProviderModels: vi.fn(),
+  putTeacherKeyModel: vi.fn().mockResolvedValue({
+    provider: "openrouter",
+    model: "",
+    maxConcurrency: null,
+  }),
 }));
 
 vi.mock("@/api/client", async (importOriginal) => ({
@@ -27,15 +35,24 @@ vi.mock("@/api/client", async (importOriginal) => ({
   client: {
     teacherKeys: {
       list: calls.listTeacherKeys,
-      providers: vi.fn().mockResolvedValue([]),
+      providers: calls.listKeyProviders,
+      providerModels: calls.listKeyProviderModels,
       remove: calls.deleteTeacherKey,
       modelRemove: calls.deleteTeacherKeyModel,
       order: calls.orderTeacherKeys,
       providerModelsOrder: calls.orderTeacherKeyModels,
-      upsert: (input: { provider: string; maxConcurrency?: number | null; monthlyQuotaUsd?: number | null }) =>
-        "monthlyQuotaUsd" in input
-          ? calls.putTeacherKeyMonthlyQuota(input.provider, input.monthlyQuotaUsd)
-          : calls.putTeacherKeyProviderLimit(input.provider, input.maxConcurrency),
+      modelUpsert: calls.putTeacherKeyModel,
+      upsert: (input: {
+        provider: string;
+        key?: string;
+        maxConcurrency?: number | null;
+        monthlyQuotaUsd?: number | null;
+      }) =>
+        "key" in input
+          ? calls.upsertTeacherKey(input)
+          : "monthlyQuotaUsd" in input
+            ? calls.putTeacherKeyMonthlyQuota(input.provider, input.monthlyQuotaUsd)
+            : calls.putTeacherKeyProviderLimit(input.provider, input.maxConcurrency),
     },
   },
 }));
@@ -69,15 +86,27 @@ function renderKeys() {
   );
 }
 
+const modelCatalog = [
+  { id: "z-ai/glm-4.7-flash", name: "GLM-4.7 Flash" },
+  { id: "z-ai/glm-5.3", name: "GLM-5.3" },
+  { id: "openai/gpt-5.2", name: "GPT-5.2" },
+];
+
+const candidate = (model: string, name: string) => screen.getByRole("button", { name: `${model} ${name}` });
+
 beforeEach(() => {
   setLocale("en");
   calls.listTeacherKeys.mockResolvedValue([fixture]);
+  calls.listKeyProviderModels.mockResolvedValue(modelCatalog);
   calls.deleteTeacherKey.mockClear();
   calls.deleteTeacherKeyModel.mockClear();
   calls.orderTeacherKeys.mockClear();
   calls.orderTeacherKeyModels.mockClear();
   calls.putTeacherKeyProviderLimit.mockClear();
   calls.putTeacherKeyMonthlyQuota.mockClear();
+  calls.upsertTeacherKey.mockClear();
+  calls.putTeacherKeyModel.mockClear();
+  calls.listKeyProviders.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -88,7 +117,68 @@ const expandRow = async () => {
   await screen.findByRole("button", { name: /Drag to reorder/ });
   fireEvent.click(screen.getByRole("button", { expanded: false }));
   await screen.findByRole("button", { name: "Delete provider" });
+  await screen.findByRole("button", { name: "openai/gpt-5.2 GPT-5.2" });
 };
+
+test("#768: every catalog model is listed before anything is typed", async () => {
+  renderKeys();
+  await expandRow();
+  expect(candidate("z-ai/glm-5.3", "GLM-5.3")).toBeTruthy();
+  expect(candidate("openai/gpt-5.2", "GPT-5.2")).toBeTruthy();
+  expect(screen.getByLabelText("Search models…")).toBeTruthy();
+});
+
+test("the picker never offers a model the key already owns", async () => {
+  renderKeys();
+  await expandRow();
+  expect(screen.queryByRole("button", { name: "z-ai/glm-4.7-flash GLM-4.7 Flash" })).toBeNull();
+});
+
+test("typing narrows the pre-listed options by id and name", async () => {
+  renderKeys();
+  await expandRow();
+  const input = screen.getByLabelText("Search models…");
+  fireEvent.change(input, { target: { value: "gpt" } });
+  expect(candidate("openai/gpt-5.2", "GPT-5.2")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "z-ai/glm-5.3 GLM-5.3" })).toBeNull();
+  fireEvent.change(input, { target: { value: "GLM" } });
+  expect(candidate("z-ai/glm-5.3", "GLM-5.3")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "openai/gpt-5.2 GPT-5.2" })).toBeNull();
+});
+
+test("a query with no matches reports it instead of rendering an empty list", async () => {
+  renderKeys();
+  await expandRow();
+  fireEvent.change(screen.getByLabelText("Search models…"), { target: { value: "gemini" } });
+  expect(screen.getByText("No matching model")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "z-ai/glm-5.3 GLM-5.3" })).toBeNull();
+});
+
+test("picking a listed model adds it and clears the query", async () => {
+  renderKeys();
+  await expandRow();
+  fireEvent.click(candidate("z-ai/glm-5.3", "GLM-5.3"));
+  await waitFor(() =>
+    expect(calls.putTeacherKeyModel).toHaveBeenCalledWith({ provider: "openrouter", model: "z-ai/glm-5.3" }),
+  );
+  expect(screen.getByLabelText<HTMLInputElement>("Search models…").value).toBe("");
+});
+
+test("adding a model from the pre-listed options makes it disappear from the picker", async () => {
+  calls.listTeacherKeys.mockResolvedValue([
+    {
+      ...fixture,
+      models: [
+        { model: "z-ai/glm-4.7-flash", maxConcurrency: null, sortOrder: 0 },
+        { model: "z-ai/glm-5.3", maxConcurrency: null, sortOrder: 1 },
+      ],
+    },
+  ]);
+  renderKeys();
+  await expandRow();
+  expect(candidate("openai/gpt-5.2", "GPT-5.2")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "z-ai/glm-5.3 GLM-5.3" })).toBeNull();
+});
 
 test("#471: the key field hints at no particular provider's key format", async () => {
   renderKeys();
@@ -256,6 +346,21 @@ test("a failed order save rolls the visual order back and reports the error", as
   fireEvent.keyDown(dragHandle("openrouter"), { altKey: true, key: "ArrowDown" });
   expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
   expect(sortIds()).toEqual(["openrouter", "deepseek", "kimi"]);
+});
+
+test("saving a rejected key in the add-provider sheet shows the localized validation copy", async () => {
+  calls.listKeyProviders.mockResolvedValue([{ id: "deepseek", name: "DeepSeek" }]);
+  calls.upsertTeacherKey.mockRejectedValueOnce(new ApiError("validation", "provider rejected the key"));
+  renderKeys();
+  await screen.findAllByRole("button", { name: /Drag to reorder/ });
+  fireEvent.click(screen.getByRole("button", { name: "+ Add a provider" }));
+  fireEvent.click(await screen.findByRole("button", { name: "DeepSeek" }));
+  const input = await screen.findByLabelText("API key");
+  fireEvent.change(input, { target: { value: "bad-key" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save key" }));
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain("The submitted data is invalid");
+  expect(alert.textContent).not.toContain("provider rejected the key");
 });
 
 test("model entries reorder through the same handle semantics", async () => {

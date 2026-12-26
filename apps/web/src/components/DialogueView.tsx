@@ -1,14 +1,18 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Keyboard, MessageCircleQuestionMark, Mic, Send, Square, TextSearch } from "lucide-react";
 import { BtwPanel, type BtwPanelHandle } from "@/components/BtwPanel";
 import { SidebarToggle, useSidebarOverlay } from "@/components/ChatLayout";
+import { Diagram } from "@/components/Diagram";
 import { SocratesWindow } from "@/components/SocratesCompanion";
 import { TermPanel, type TermPanelHandle } from "@/components/TermPanel";
 import { cn, Truncate } from "@/components/ui";
+import { dialogueSegmentsOf, plainSegmentOf } from "@/lib/diagram";
 import { textOf, useDialogue, type DialogueAgent } from "@/hooks/useDialogue";
 import { selectionPopoverClass, useSelectionPopover } from "@/hooks/useSelectionPopover";
 import { useElapsed } from "@/hooks/useSubscription";
 import { useVoiceInput, type VoiceInput, type VoiceState } from "@/hooks/useVoiceInput";
+import { useDialogueSound } from "@/hooks/useSound";
+import { playSound } from "@/lib/sound";
 import { useT, type MessageKey } from "@/i18n";
 
 export const VOICE_HINT_KEY: Record<VoiceState, MessageKey> = {
@@ -25,6 +29,8 @@ export const VOICE_ERROR_KEY: Record<"denied" | "unsupported" | "failed", Messag
 
 const onAmplitudeNoop = () => {};
 
+type DialogueSoundError = { kind: "dialogue"; error: unknown } | { kind: "tts" } | { kind: "voice" };
+
 const BTW_COMMAND = /^\/btw(?:\s+([\s\S]*))?$/i;
 
 type SidePanel = "term" | "btw" | null;
@@ -37,7 +43,7 @@ export interface DialogueViewProps {
   agent?: DialogueAgent;
   title: string;
   subtitle?: string;
-  statement?: string;
+  intro?: DialogueIntro;
   prompts?: string[];
   autoSend?: string;
   autoSendOperationId?: string;
@@ -52,13 +58,17 @@ export interface DialogueViewProps {
   initialVoiceMode?: boolean;
 }
 
+export type DialogueIntro =
+  | { readonly kind: "socrates"; readonly text: string }
+  | { readonly kind: "topic"; readonly statement: string };
+
 export function DialogueView({
   threadId,
   userId,
   agent,
   title,
   subtitle,
-  statement,
+  intro,
   prompts = [],
   autoSend,
   autoSendOperationId,
@@ -136,16 +146,31 @@ export function DialogueView({
   const submit = useCallback(
     (value: string) => {
       const sent = send(value.slice(0, 2000));
+      if (sent) playSound("send");
       if (sent && !hasEntries) onFirstSend?.(value);
       return sent;
     },
     [send, hasEntries, onFirstSend],
   );
 
-  const onVoiceFinal = useCallback((text: string) => void submit(text), [submit]);
+  const [text, setText] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  function onVoiceFinal(transcript: string) {
+    setText(transcript.slice(0, 2000));
+    switchMode(false);
+  }
   const voice = useVoiceInput(onVoiceFinal, onAmplitudeNoop);
 
   const [voiceMode, setVoiceMode] = useState(initialVoiceMode);
+  const soundError: DialogueSoundError | null = error
+    ? { kind: "dialogue", error }
+    : ttsFailed
+      ? { kind: "tts" }
+      : voice.error
+        ? { kind: "voice" }
+        : null;
+  useDialogueSound(phase, soundError);
   const sidebarOverlay = useSidebarOverlay();
   const modeSwitched = useRef(false);
   const attachHold = useCallback((node: HTMLButtonElement | null) => {
@@ -177,8 +202,6 @@ export function DialogueView({
     setVoiceMode(next);
   }
 
-  const [text, setText] = useState("");
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const attachInput = useCallback((node: HTMLTextAreaElement | null) => {
     inputRef.current = node;
     if (!modeSwitched.current || !node) return;
@@ -243,7 +266,9 @@ export function DialogueView({
     if (submit(text)) setText("");
   }
 
+  const showPrompts = !hasEntries && !draft;
   const showIntro = !hasEntries && !draft;
+  const topicStatement = intro?.kind === "topic" ? intro.statement : undefined;
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -317,25 +342,33 @@ export function DialogueView({
             aria-busy={busy}
           >
             <div className="flex w-full flex-col gap-4 py-5">
-              {showIntro && statement && (
-                <>
-                  <Turn speaker="assistant" text={statement} />
-                  {prompts.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pl-11">
-                      {prompts.map((prompt) => (
-                        <button
-                          type="button"
-                          key={prompt}
-                          disabled={awaitingReply || !viewReady || Boolean(closed)}
-                          onClick={() => void submit(prompt)}
-                          className="cursor-pointer rounded-full border border-line-strong px-4 py-1.5 text-[13px] text-ink-soft transition-colors hover:border-ember hover:text-ink disabled:opacity-50"
-                        >
-                          {prompt}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </>
+              {showIntro && intro?.kind === "socrates" && <Turn speaker="assistant" text={intro.text} />}
+              {showIntro && topicStatement && <Turn speaker="assistant" text={t("dlg_intro_guidance")} />}
+              {topicStatement && (
+                <div className="pl-11">
+                  <p className="text-[11px] tracking-wider text-ink-faint">{t("dlg_intro_statement_label")}</p>
+                  <p
+                    data-intro-statement=""
+                    className="mt-1 max-w-[56rem] border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 wrap-anywhere text-ink-soft"
+                  >
+                    {topicStatement}
+                  </p>
+                </div>
+              )}
+              {showPrompts && prompts.length > 0 && (
+                <div className="flex flex-wrap gap-2 pl-11">
+                  {prompts.map((prompt) => (
+                    <button
+                      type="button"
+                      key={prompt}
+                      disabled={awaitingReply || !viewReady || Boolean(closed)}
+                      onClick={() => void submit(prompt)}
+                      className="cursor-pointer rounded-full border border-line-strong px-4 py-1.5 text-[13px] text-ink-soft transition-colors hover:border-ember hover:text-ink disabled:opacity-50"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
               )}
               {canLoadEarlier && (
                 <button
@@ -685,9 +718,14 @@ export function ThinkingTurn() {
   );
 }
 
-function Turn({ speaker, text, caret }: { speaker: "user" | "assistant"; text: string; caret?: boolean }) {
+export function Turn({ speaker, text, caret }: { speaker: "user" | "assistant"; text: string; caret?: boolean }) {
   const t = useT();
+  const idPrefix = useId();
   const mine = speaker === "user";
+  const segments = useMemo(
+    () => (mine ? plainSegmentOf(text) : dialogueSegmentsOf(text, idPrefix)),
+    [mine, text, idPrefix],
+  );
   return (
     <div className={cn("anim-rise flex items-start gap-3", mine && "flex-row-reverse")}>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line-strong bg-paper-deep font-serif text-sm text-ember">
@@ -695,14 +733,22 @@ function Turn({ speaker, text, caret }: { speaker: "user" | "assistant"; text: s
       </span>
       <div
         className={cn(
-          "min-w-0 whitespace-pre-wrap font-serif text-[14.5px] leading-7 wrap-anywhere text-ink",
+          "min-w-0 font-serif text-[14.5px] leading-7 wrap-anywhere text-ink",
           mine
             ? "max-w-[min(80%,56rem)] rounded-2xl border border-line bg-ember-wash px-4 py-2.5"
             : "max-w-[56rem] flex-1 pt-0.5",
           caret && "caret",
         )}
       >
-        {text}
+        {segments.map((segment) =>
+          segment.kind === "text" ? (
+            <p key={segment.at} className="whitespace-pre-wrap">
+              {segment.text}
+            </p>
+          ) : (
+            <Diagram key={segment.at} diagram={segment.diagram} />
+          ),
+        )}
       </div>
     </div>
   );

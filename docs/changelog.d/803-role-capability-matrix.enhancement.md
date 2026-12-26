@@ -1,0 +1,1 @@
+- 帳號與權限技能新增 admin／teacher／student／guest 角色×能力對照表（`.agents/skills/accounts/references/role-matrix.md`），逐項對照 oRPC contract 的 `RestMeta` gate 與 handler 授權語意核對，讓閱讀者直接理解各角色可做什麼。

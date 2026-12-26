@@ -1,13 +1,13 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations, runInDurableObject } from "cloudflare:test";
-import { beforeAll, describe, expect, inject, it, onTestFinished, vi } from "vitest";
+import { beforeAll, describe, expect, inject, it } from "vitest";
 import { ApiError } from "@socrates/contract";
 import { fail, sha256Hex, withIdentifierGateByEnv, type GateVerdict } from "@socrates/lib";
 import { hashPassword, passwordResetBinding, sealAccountToken } from "@socrates/lib/session";
 import { one, run } from "@socrates/lib/d1";
 import type { RateLimiter } from "@socrates/auth/rate-limiter";
 import type { Env } from "../src/env";
-import { call, callWith, must, str } from "./helpers";
+import { call, callWith, must, stepClock, str } from "./helpers";
 
 beforeAll(async () => {
   await applyD1Migrations(env.DB, inject("d1Migrations"));
@@ -39,14 +39,12 @@ describe("RateLimiter DO (#157)", () => {
   });
 
   it("drops hits once the window has passed", async () => {
-    let now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    onTestFinished(() => clock.mockRestore());
+    const clock = stepClock();
 
     const stub = limiter(keyOf("stt"));
     expect(await stub.allow(1, 10_000)).toBe(true);
     expect(await stub.allow(1, 10_000)).toBe(false);
-    now += 10_000;
+    clock.advance(10_000);
     expect(await stub.allow(1, 10_000)).toBe(true);
   });
 
@@ -55,7 +53,7 @@ describe("RateLimiter DO (#157)", () => {
     const init = (): RequestInit => ({
       method: "POST",
       headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip },
-      body: JSON.stringify({ token: "not-a-token", password: "new-password-1" }),
+      body: JSON.stringify({ token: "not-a-token", password: "Tt8wmRc4Yhn!Zp6f" }),
     });
     for (let i = 0; i < 10; i += 1) {
       expect((await call("/api/auth/password/reset", init())).status).toBe(400);
@@ -94,7 +92,7 @@ describe("RateLimiter DO (#157)", () => {
     const response = await callWith({ RateLimiter: unavailable }, "/api/auth/password/reset", {
       method: "POST",
       headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.158" },
-      body: JSON.stringify({ token: "not-a-token", password: "new-password-1" }),
+      body: JSON.stringify({ token: "not-a-token", password: "Tt8wmRc4Yhn!Zp6f" }),
     });
     expect(response.status).toBe(400);
   });
@@ -119,9 +117,7 @@ async function seedAccount(password = "correct-pass-1"): Promise<{ id: string; e
 
 describe("per-identifier lockout (#393)", () => {
   it("supports gate, release, clear, and window expiry per key on a single DO shard", async () => {
-    let now = Date.now();
-    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
-    onTestFinished(() => clock.mockRestore());
+    const clock = stepClock();
 
     const stub = limiter(keyOf("shard"));
     const k1 = `k1-${crypto.randomUUID()}`;
@@ -142,7 +138,7 @@ describe("per-identifier lockout (#393)", () => {
     const expiringKey = `expiring-${crypto.randomUUID()}`;
     await stub.gate(expiringKey, 1, 10_000);
     expect((await stub.gate(expiringKey, 1, 10_000)).kind).toBe("blocked");
-    now += 10_000;
+    clock.advance(10_000);
     expect((await stub.gate(expiringKey, 1, 10_000)).kind).toBe("allowed");
   });
 
@@ -188,14 +184,14 @@ describe("per-identifier lockout (#393)", () => {
   });
 
   it("locks out an account after 10 failures across distinct IPs and mixed email casing", async () => {
-    const { email } = await seedAccount("valid-pass-1");
+    const { email } = await seedAccount("Pw7qx9Kz2Vt!mQe");
     for (let i = 0; i < 10; i += 1) {
       const target = i % 2 === 0 ? email : email.toUpperCase();
       const res = await call("/api/auth/login", loginRequest(target, "wrong-pass-1", `198.51.100.${i + 1}`));
       expect(res.status).toBe(401);
     }
 
-    const blocked = await call("/api/auth/login", loginRequest(email, "valid-pass-1", "198.51.100.99"));
+    const blocked = await call("/api/auth/login", loginRequest(email, "Pw7qx9Kz2Vt!mQe", "198.51.100.99"));
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get("Retry-After")).toBeNull();
     expect(str(await blocked.json(), "code")).toBe("rate_limited");
@@ -213,13 +209,13 @@ describe("per-identifier lockout (#393)", () => {
   });
 
   it("clears failed login count after a successful login", async () => {
-    const { email } = await seedAccount("valid-pass-1");
+    const { email } = await seedAccount("Pw7qx9Kz2Vt!mQe");
     for (let i = 0; i < 9; i += 1) {
       expect((await call("/api/auth/login", loginRequest(email, "wrong-pass-1", `198.51.100.${i + 20}`))).status).toBe(
         401,
       );
     }
-    expect((await call("/api/auth/login", loginRequest(email, "valid-pass-1", "198.51.100.40"))).status).toBe(200);
+    expect((await call("/api/auth/login", loginRequest(email, "Pw7qx9Kz2Vt!mQe", "198.51.100.40"))).status).toBe(200);
     for (let i = 0; i < 9; i += 1) {
       expect((await call("/api/auth/login", loginRequest(email, "wrong-pass-1", `198.51.100.${i + 50}`))).status).toBe(
         401,
@@ -228,24 +224,24 @@ describe("per-identifier lockout (#393)", () => {
   });
 
   it("does not count disabled accounts with a valid password as failed logins", async () => {
-    const { id, email } = await seedAccount("valid-pass-1");
+    const { id, email } = await seedAccount("Pw7qx9Kz2Vt!mQe");
     await run(env.DB, "UPDATE users SET disabled_at = $at WHERE id = $id", { id, at: new Date().toISOString() });
 
     for (let i = 0; i < 11; i += 1) {
-      const res = await call("/api/auth/login", loginRequest(email, "valid-pass-1", `198.51.100.${i + 70}`));
+      const res = await call("/api/auth/login", loginRequest(email, "Pw7qx9Kz2Vt!mQe", `198.51.100.${i + 70}`));
       expect(res.status).toBe(403);
       expect(str(await res.json(), "code")).toBe("account_disabled");
     }
   });
 
   it("clears login lockout when password reset succeeds", async () => {
-    const { id, email } = await seedAccount("old-pass-1");
+    const { id, email } = await seedAccount("Pw7qx9Kz2Vt!mQe");
     for (let i = 0; i < 10; i += 1) {
       expect((await call("/api/auth/login", loginRequest(email, "wrong-pass-1", `198.51.100.${i + 100}`))).status).toBe(
         401,
       );
     }
-    expect((await call("/api/auth/login", loginRequest(email, "old-pass-1", "198.51.100.120"))).status).toBe(429);
+    expect((await call("/api/auth/login", loginRequest(email, "Pw7qx9Kz2Vt!mQe", "198.51.100.120"))).status).toBe(429);
 
     const row = must(
       await one<{ password_hash: string; email: string }>(
@@ -264,15 +260,15 @@ describe("per-identifier lockout (#393)", () => {
     const resetRes = await call("/api/auth/password/reset", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, password: "fresh-pass-1" }),
+      body: JSON.stringify({ token, password: "Tt8wmRc4Yhn!Zp6f" }),
     });
     expect(resetRes.status).toBe(204);
 
-    expect((await call("/api/auth/login", loginRequest(email, "fresh-pass-1", "198.51.100.121"))).status).toBe(200);
+    expect((await call("/api/auth/login", loginRequest(email, "Tt8wmRc4Yhn!Zp6f", "198.51.100.121"))).status).toBe(200);
   });
 
   it("falls open on login when the RateLimiter DO is unreachable", async () => {
-    const { email } = await seedAccount("valid-pass-1");
+    const { email } = await seedAccount("Pw7qx9Kz2Vt!mQe");
     const unavailable: Env["RateLimiter"] = new Proxy(env.RateLimiter, {
       get() {
         throw new Error("limiter unavailable");
@@ -287,7 +283,7 @@ describe("per-identifier lockout (#393)", () => {
     const ok = await callWith(
       { RateLimiter: unavailable },
       "/api/auth/login",
-      loginRequest(email, "valid-pass-1", "203.0.113.201"),
+      loginRequest(email, "Pw7qx9Kz2Vt!mQe", "203.0.113.201"),
     );
     expect(ok.status).toBe(200);
   });

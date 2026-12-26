@@ -1,13 +1,15 @@
 import { ORPCError } from "@orpc/client";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
+import { ValidationError } from "@orpc/server";
 import { ResponseHeadersPlugin } from "@orpc/server/plugins";
 import type { AuthContext, AuthPorts } from "@socrates/auth/orpc/ports";
 import { createAuthRouter } from "@socrates/auth/orpc/router";
 import type { ClassroomContext, ClassroomPorts } from "@socrates/classroom/orpc/ports";
 import { createClassroomRouter } from "@socrates/classroom/orpc/router";
-import { ApiError } from "@socrates/contract";
+import { ApiError, schemaApiErrorOf } from "@socrates/contract";
 import { isRestMeta, type RestContext, type RestMeta } from "@socrates/contract/orpc";
 import type { DialogueContext, DialoguePorts } from "@socrates/dialogue/orpc/ports";
+import { dialogueCallerIdentifierOf } from "@socrates/dialogue/orpc/ports";
 import { createDialogueRouter } from "@socrates/dialogue/orpc/router";
 import { fail } from "@socrates/lib";
 import { enforceRestRateLimit } from "@socrates/lib/http";
@@ -97,6 +99,7 @@ const openApiHandler = new OpenAPIHandler<ServerOrpcContext>(serverRouter, {
           context.principal,
           context.connectingIp,
           meta.rateLimit,
+          () => dialogueCallerIdentifierOf(context),
         );
       }
       return next();
@@ -120,6 +123,14 @@ const openApiHandler = new OpenAPIHandler<ServerOrpcContext>(serverRouter, {
           });
         }
         if (error instanceof ORPCError && error.code === "BAD_REQUEST" && !error.defined) {
+          const issues = error.cause instanceof ValidationError ? error.cause.issues : [];
+          const declared = schemaApiErrorOf(issues);
+          if (declared) {
+            throw new ORPCError(declared.code, {
+              status: declared.status,
+              message: localize(declared.code, interceptorContext.lang, declared.vars),
+            });
+          }
           throw new ORPCError("validation", {
             status: 422,
             message: localize("validation", interceptorContext.lang),

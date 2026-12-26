@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { subscribeToClassroom } from "@/api/classroom-events";
 import { meOf } from "@/api/me";
-import { classroomActivitiesOptions, classroomActivitiesScopeOptions, classroomsOptions } from "@/api/queries";
+import { classroomActivitiesOptions, classroomsOptions } from "@/api/queries";
 import { ClassroomCalendar } from "@/components/ClassroomCalendar";
 import { ClassroomFeed, EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { ClassroomPeople } from "@/components/ClassroomPeople";
@@ -30,6 +30,7 @@ import {
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Button, Card, SectionTitle, buttonStyles, cn } from "@/components/ui";
 import { apiLangOf, localeOfLang, useFormatDate, useI18n, useT } from "@/i18n";
+import { takeClassroomInvite } from "@/lib/classroomInvite";
 
 const channels = {
   topics: { label: "room_tab_topics", icon: BookOpen },
@@ -53,9 +54,11 @@ export const Route = createFileRoute("/classrooms/$classroomId")({
   validateSearch: (search: Record<string, unknown>): { tab?: Tab } => ({
     tab: typeof search.tab === "string" && isTab(search.tab) ? search.tab : undefined,
   }),
-  beforeLoad: async ({ context, location }) => {
+  beforeLoad: async ({ context, location, preload }) => {
     const me = await meOf(context.queryClient);
     if (!me) throw redirect({ to: "/login", search: { next: location.href }, replace: true });
+    const invite = preload ? undefined : takeClassroomInvite();
+    if (invite) throw redirect({ href: invite, replace: true });
     return { viewerId: me.id };
   },
   component: ClassroomPage,
@@ -503,19 +506,10 @@ function Topics({ room, onSchedule }: TopicsProps) {
 
 function NewActivity({ room }: { room: ClassroomSummary }) {
   const t = useT();
-  const navigate = useNavigate();
-  const client = useQueryClient();
   return (
     <section>
       <SectionTitle>{t("classroom_new_topic")}</SectionTitle>
-      <StartActivity
-        classroomId={room.id}
-        allowTest
-        onStarted={(started) => {
-          void client.invalidateQueries({ queryKey: classroomActivitiesScopeOptions(room.id).queryKey });
-          if (started.mode === "test") void navigate({ to: "/t/live/$id", params: { id: started.activityId } });
-        }}
-      />
+      <StartActivity classroomId={room.id} allowTest />
     </section>
   );
 }

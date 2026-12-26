@@ -6,6 +6,7 @@ import { batch, one, run } from "@socrates/lib/d1";
 import { nowIso } from "@socrates/lib";
 import { ApiError, type StudentLive } from "@socrates/contract";
 import {
+  beginReportRetry,
   beginReportRun,
   completeReport,
   failPendingReport,
@@ -14,7 +15,7 @@ import {
   markReportGenerating,
   REPORT_STATUSES,
 } from "@socrates/classroom/report-store";
-import { startReport } from "@socrates/classroom/report-launch";
+import { retryReport, startReport } from "@socrates/classroom/report-launch";
 import type { ReportWorkflowParams } from "@socrates/classroom/env";
 import { reportStepConfig } from "@socrates/classroom/report-workflow";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
@@ -62,13 +63,15 @@ async function reportRow(activityId: string): Promise<{
   status: string;
   run_episode: number;
   started_at: string | null;
+  failure_code: string | null;
   teacher_report: string | null;
   student_reports: string | null;
+  progress: number;
   updated_at: string;
 } | null> {
   return await one(
     env.DB,
-    "SELECT status, run_episode, started_at, teacher_report, student_reports, updated_at FROM reports WHERE activity_id = $id",
+    "SELECT status, run_episode, started_at, failure_code, teacher_report, student_reports, progress, updated_at FROM reports WHERE activity_id = $id",
     {
       id: activityId,
     },
@@ -170,18 +173,66 @@ describe("report store conditional writes", () => {
     expect(await reportRow(superseded.activityId)).toMatchObject({ status: "generating", run_episode: 1 });
   });
 
+  it("beginReportRetry restarts only a failed row exactly once per call and reports the live state otherwise", async () => {
+    const failed = await classroomWithActivity(teacherCookie, "報告狀態班 I");
+    expect(await beginReportRetry(env.DB, failed.activityId, nowIso())).toEqual({
+      status: "unchanged",
+      current: "none",
+    });
+
+    await beginReportRun(env.DB, failed.activityId, nowIso());
+    await failPendingReport(env.DB, failed.activityId, 1, "generation_timeout", nowIso());
+    expect(await beginReportRetry(env.DB, failed.activityId, nowIso())).toEqual({ status: "reset", episode: 2 });
+    expect(await reportRow(failed.activityId)).toMatchObject({
+      status: "pending",
+      run_episode: 2,
+      failure_code: null,
+      teacher_report: null,
+      student_reports: null,
+    });
+    expect(await beginReportRetry(env.DB, failed.activityId, nowIso())).toEqual({
+      status: "unchanged",
+      current: "pending",
+    });
+
+    await markReportGenerating(env.DB, failed.activityId, 2, nowIso());
+    expect(await beginReportRetry(env.DB, failed.activityId, nowIso())).toEqual({
+      status: "unchanged",
+      current: "generating",
+    });
+
+    const partial = await classroomWithActivity(teacherCookie, "報告狀態班 J");
+    await beginReportRun(env.DB, partial.activityId, nowIso());
+    await run(env.DB, "UPDATE reports SET status = 'partial' WHERE activity_id = $id", { id: partial.activityId });
+    expect(await beginReportRetry(env.DB, partial.activityId, nowIso())).toEqual({
+      status: "unchanged",
+      current: "partial",
+    });
+    expect(await reportRow(partial.activityId)).toMatchObject({ status: "partial", run_episode: 1 });
+
+    const ready = await classroomWithActivity(teacherCookie, "報告狀態班 K");
+    await beginReportRun(env.DB, ready.activityId, nowIso());
+    await run(env.DB, "UPDATE reports SET status = 'ready' WHERE activity_id = $id", { id: ready.activityId });
+    expect(await beginReportRetry(env.DB, ready.activityId, nowIso())).toEqual({
+      status: "unchanged",
+      current: "ready",
+    });
+    expect(await reportRow(ready.activityId)).toMatchObject({ status: "ready", run_episode: 1 });
+  });
+
   it("failPendingReport flips only pending rows of the same episode and clears their data", async () => {
     const created = await classroomWithActivity(teacherCookie, "報告狀態班 C");
     await beginReportRun(env.DB, created.activityId, nowIso());
     await run(env.DB, "UPDATE reports SET student_reports = '{}' WHERE activity_id = $id", { id: created.activityId });
-    expect(await failPendingReport(env.DB, created.activityId, 1, nowIso())).toBe(true);
+    expect(await failPendingReport(env.DB, created.activityId, 1, "generation_timeout", nowIso())).toBe(true);
     expect(await reportRow(created.activityId)).toMatchObject({
       status: "failed",
+      failure_code: "generation_timeout",
       teacher_report: null,
       student_reports: null,
     });
-    expect(await failPendingReport(env.DB, created.activityId, 1, nowIso())).toBe(false);
-    expect(await reportRow(created.activityId)).toMatchObject({ status: "failed" });
+    expect(await failPendingReport(env.DB, created.activityId, 1, "generation_failed", nowIso())).toBe(false);
+    expect(await reportRow(created.activityId)).toMatchObject({ status: "failed", failure_code: "generation_timeout" });
   });
 
   it("completeReport writes envelope-wrapped JSON and only over pending", async () => {
@@ -230,14 +281,16 @@ describe("report store conditional writes", () => {
       await completeReport(env.DB, created.activityId, 1, { kind: "partial" }, { topicTitle: "t", students }, nowIso()),
     ).toBe(false);
     expect((await reportRow(created.activityId))?.status).toBe("ready");
-    expect(await failPendingReport(env.DB, created.activityId, 1, nowIso())).toBe(false);
+    expect(await failPendingReport(env.DB, created.activityId, 1, "generation_failed", nowIso())).toBe(false);
     expect(await beginReportRun(env.DB, created.activityId, nowIso())).toEqual({ status: "already_ready" });
     expect(await reportRow(created.activityId)).toEqual(readyRow);
 
     const rerun = await classroomWithActivity(teacherCookie, "報告狀態班 E");
     expect(await beginReportRun(env.DB, rerun.activityId, nowIso())).toEqual({ status: "reset", episode: 1 });
-    expect(await failPendingReport(env.DB, rerun.activityId, 1, nowIso())).toBe(true);
+    expect(await failPendingReport(env.DB, rerun.activityId, 1, "generation_failed", nowIso())).toBe(true);
+    expect(await reportRow(rerun.activityId)).toMatchObject({ status: "failed", failure_code: "generation_failed" });
     expect(await beginReportRun(env.DB, rerun.activityId, nowIso())).toEqual({ status: "reset", episode: 2 });
+    expect(await reportRow(rerun.activityId)).toMatchObject({ status: "pending", failure_code: null });
     expect(
       await completeReport(env.DB, rerun.activityId, 2, { kind: "partial" }, { topicTitle: "t", students }, nowIso()),
     ).toBe(true);
@@ -275,7 +328,7 @@ describe("report store conditional writes", () => {
       student_reports: null,
     });
 
-    expect(await failPendingReport(env.DB, created.activityId, 1, nowIso())).toBe(false);
+    expect(await failPendingReport(env.DB, created.activityId, 1, "generation_failed", nowIso())).toBe(false);
     expect(await reportRow(created.activityId)).toMatchObject({ status: "pending", run_episode: 2 });
 
     expect(
@@ -285,10 +338,110 @@ describe("report store conditional writes", () => {
   });
 });
 
+describe("report retry recovery (#672)", () => {
+  async function finishedActivity(name: string) {
+    const { activityId } = await classroomWithActivity(teacherCookie, name);
+    await run(env.DB, "UPDATE activities SET finished_at = $at WHERE id = $id", { id: activityId, at: nowIso() });
+    return activityId;
+  }
+
+  it.each(["missing", "failed"])("launches one Workflow for concurrent retries with a %s report", async (state) => {
+    const activityId = await finishedActivity(`併發重試 ${state}`);
+    if (state === "failed") {
+      await beginReportRun(env.DB, activityId, nowIso());
+      await failPendingReport(env.DB, activityId, 1, "generation_failed", nowIso());
+    }
+    const starts: number[] = [];
+    const deps = {
+      ...env,
+      REPORT_WORKFLOW: {
+        create: async ({ params }: { params: ReportWorkflowParams }) => {
+          starts.push(params.episode);
+        },
+      },
+    };
+    const results = await Promise.all([retryReport(deps, { activityId }), retryReport(deps, { activityId })]);
+    const episode = state === "missing" ? 1 : 2;
+    expect(starts).toEqual([episode]);
+    expect(results).toContain("started");
+    expect(results).toContain("generating");
+    expect(await reportRow(activityId)).toMatchObject({ status: "pending", run_episode: episode, failure_code: null });
+  });
+
+  it("allows another retry after Workflow creation fails on both initial launch and retry", async () => {
+    const activityId = await finishedActivity("啟動失敗");
+    const starts: number[] = [];
+    const deps = {
+      ...env,
+      REPORT_WORKFLOW: {
+        create: async ({ params }: { params: ReportWorkflowParams }) => {
+          starts.push(params.episode);
+          if (starts.length < 3) throw new Error("simulated rejection");
+        },
+      },
+    };
+    await expect(startReport(deps, { activityId })).rejects.toThrow();
+    expect(await reportRow(activityId)).toMatchObject({
+      status: "failed",
+      failure_code: "generation_failed",
+      run_episode: 1,
+    });
+    await expect(retryReport(deps, { activityId })).rejects.toThrow();
+    expect(await reportRow(activityId)).toMatchObject({ status: "failed", run_episode: 2 });
+    expect(await retryReport(deps, { activityId })).toBe("started");
+    expect(await reportRow(activityId)).toMatchObject({ status: "pending", run_episode: 3, failure_code: null });
+    expect(starts).toEqual([1, 2, 3]);
+  });
+
+  it("stops a delayed Workflow for an episode already marked failed", async () => {
+    const activityId = await finishedActivity("延遲啟動");
+    await beginReportRun(env.DB, activityId, nowIso());
+    await failPendingReport(env.DB, activityId, 1, "generation_failed", nowIso());
+    const id = `${activityId}-1`;
+    await using late = await introspectWorkflowInstance(env.REPORT_WORKFLOW, id);
+    await env.REPORT_WORKFLOW.create({ id, params: { activityId, episode: 1 } });
+    await late.waitForStatus("errored");
+    expect(await reportRow(activityId)).toMatchObject({ status: "failed", run_episode: 1, started_at: null });
+  }, 30_000);
+
+  it("preserves a running Workflow when its create acknowledgement is lost", async () => {
+    const activityId = await finishedActivity("啟動回應遺失");
+    const deps = {
+      ...env,
+      REPORT_WORKFLOW: {
+        create: async ({ params }: { params: ReportWorkflowParams }) => {
+          await markReportGenerating(env.DB, activityId, params.episode, nowIso());
+          throw new Error("ack lost");
+        },
+      },
+    };
+    expect(await startReport(deps, { activityId })).toBe("started");
+    expect(await reportRow(activityId)).toMatchObject({ status: "generating", run_episode: 1 });
+    expect(await retryReport(deps, { activityId })).toBe("generating");
+  });
+
+  it("does not fail a newer pending episode when an earlier launch rejects", async () => {
+    const activityId = await finishedActivity("舊的啟動失敗");
+    const deps = {
+      ...env,
+      REPORT_WORKFLOW: {
+        create: async () => {
+          await beginReportRun(env.DB, activityId, nowIso());
+          throw new Error("superseded launch");
+        },
+      },
+    };
+    await startReport(deps, { activityId });
+    expect(await reportRow(activityId)).toMatchObject({ status: "pending", run_episode: 2, failure_code: null });
+  });
+});
+
 describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
   it("generation steps never retry paid work and reserve time for cleanup before native timeout", () => {
     const config = reportStepConfig();
     expect(config.retries?.limit).toBe(0);
+    expect(reportStepConfig("progress").retries?.limit).toBe(0);
+    expect(reportStepConfig("finalize").retries?.limit).toBeGreaterThan(0);
     expect(config.timeout).toBeGreaterThan(gatewayConfig.report.stepTimeoutMs + gatewayConfig.report.cleanupGraceMs);
   });
 
@@ -302,11 +455,9 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
         },
       },
     });
-    await expect(startReport(failingEnv, { activityId: created.activityId })).rejects.toThrow(
-      "workflow_create_unavailable",
-    );
+    await expect(startReport(failingEnv, { activityId: created.activityId })).rejects.toThrow("report_launch_failed");
     expect(await reportRow(created.activityId)).toMatchObject({ status: "failed", run_episode: 1 });
-    expect(await failPendingReport(env.DB, created.activityId, 1, nowIso())).toBe(false);
+    expect(await failPendingReport(env.DB, created.activityId, 1, "generation_failed", nowIso())).toBe(false);
   });
 
   it("a native step timeout on a paid step fails the report without retrying the timed-out step", async () => {
@@ -487,6 +638,83 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
       data: { [guest.participantId]: { analysis } },
     });
   });
+
+  it("keeps the report when the 25 percent progress write fails (#435)", async () => {
+    const { activityId, code } = await classroomWithActivity(teacherCookie, "報告進度寫入");
+    const guest = await joinGuest(code, "Progress student");
+    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${activityId}-1`);
+    await workflow.modify(async (modifier) => {
+      await modifier.disableRetryDelays();
+    });
+    await run(
+      env.DB,
+      `CREATE TRIGGER block_progress BEFORE UPDATE OF progress ON reports
+       WHEN NEW.status = 'generating' AND NEW.progress = 25
+       BEGIN SELECT RAISE(ABORT, 'injected progress-only write failure'); END`,
+    );
+    try {
+      await startReport(env, { activityId });
+      await expect
+        .poll(async () => (await reportRow(activityId))?.status, { timeout: 30_000 })
+        .toSatisfy((status: string | undefined) => status === "failed" || status === "ready" || status === "partial");
+      expect(await reportRow(activityId)).toMatchObject({ status: "ready", teacher_report: expect.any(String) });
+      await workflow.waitForStatus("complete");
+    } finally {
+      await run(env.DB, "DROP TRIGGER block_progress");
+    }
+  }, 45_000);
+
+  it("never writes 100 percent progress while the report is generating (#435)", async () => {
+    const { activityId, code } = await classroomWithActivity(teacherCookie, "報告進度上限");
+    const guest = await joinGuest(code, "Progress cap");
+    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    await run(
+      env.DB,
+      `CREATE TABLE progress_hundred_writes (at TEXT NOT NULL);
+       CREATE TRIGGER forbid_progress_100 AFTER UPDATE OF progress ON reports
+       WHEN NEW.progress = 100 AND NEW.status = 'generating'
+       BEGIN INSERT INTO progress_hundred_writes (at) VALUES (datetime('now')); END`,
+    );
+    try {
+      await startReport(env, { activityId });
+      await expect
+        .poll(async () => (await reportRow(activityId))?.status, { timeout: 30_000 })
+        .toSatisfy((status: string | undefined) => status === "ready" || status === "partial");
+      expect(await reportRow(activityId)).toMatchObject({ status: "ready", progress: 0 });
+      expect(await one(env.DB, "SELECT COUNT(*) AS n FROM progress_hundred_writes")).toMatchObject({ n: 0 });
+    } finally {
+      await run(env.DB, "DROP TRIGGER forbid_progress_100");
+      await run(env.DB, "DROP TABLE progress_hundred_writes");
+    }
+  }, 45_000);
+
+  it("continues after a native progress timeout and still runs the remaining judgments", async () => {
+    const { activityId, code } = await classroomWithActivity(teacherCookie, "進度逾時班");
+    const guest = await joinGuest(code, "Progress timeout");
+    await speak(`${activityId}:${guest.participantId}`, guest.cookie, "I value contracts over sentiment");
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${activityId}-1`);
+    await workflow.modify(async (modifier) => {
+      await modifier.forceStepTimeout({ name: "progress:analyses:0" });
+      await modifier.disableRetryDelays();
+    });
+    await startReport(env, { activityId });
+    await workflow.waitForStatus("complete");
+    expect(await reportRow(activityId)).toMatchObject({ status: "ready", teacher_report: expect.any(String) });
+    expect(await workflow.waitForStepResult({ name: `engagement:${guest.participantId}` })).toBeDefined();
+  }, 30_000);
+
+  it("marks a report failed when persistence exhausts its retries", async () => {
+    const { activityId } = await classroomWithActivity(teacherCookie, "報告無法儲存");
+    await using workflow = await introspectWorkflowInstance(env.REPORT_WORKFLOW, `${activityId}-1`);
+    await workflow.modify(async (modifier) => {
+      await modifier.mockStepError({ name: "persist" }, new Error("persist_failed"));
+      await modifier.disableRetryDelays();
+    });
+    await startReport(env, { activityId });
+    await workflow.waitForStatus("errored");
+    expect(await reportRow(activityId)).toMatchObject({ status: "failed", teacher_report: null });
+  }, 30_000);
 
   it("terminates the previous workflow instance when starting a newer report episode", async () => {
     const created = await classroomWithActivity(teacherCookie, "取代終止班");

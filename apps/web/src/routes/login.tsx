@@ -7,13 +7,14 @@ import { flushSync } from "react-dom";
 import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Megaphone, X } from "lucide-react";
-import { ApiError, login, signup, type User } from "@/api";
+import { ApiError, login, signup, type SignupResult, type User } from "@/api";
 import { readNoticeSeenAt, writeNoticeSeenAt } from "@/api/local";
 import { StoaField } from "@/components/StoaField";
+import { LegalLinks } from "@/components/Legal";
 import { cn, Spinner, Truncate } from "@/components/ui";
 import { LANGS, LANG_SHORT, locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
-import { OAUTH_PROVIDERS, type ErrorCode, type OAuthProvider } from "@socrates/contract";
+import { OAUTH_PROVIDERS, PASSWORD_MAX, PASSWORD_MIN, type ErrorCode, type OAuthProvider } from "@socrates/contract";
 
 type Mode = "login" | "register";
 
@@ -54,9 +55,17 @@ const SUBMIT_ERROR_KEYS: Partial<Record<ErrorCode, MessageKey>> = {
   conflict: "login_err_email_taken",
   email_taken: "login_err_email_taken",
   validation: "login_err_validation",
+  weak_password: "login_err_weak_password",
+  common_password: "login_err_common_password",
   account_disabled: "login_err_account_disabled",
   rate_limited: "login_err_rate_limited",
 };
+
+function submitErrorKey(mode: Mode, caught: unknown): MessageKey {
+  if (!(caught instanceof ApiError)) return "common_error";
+  if (mode === "register" && caught.code === "validation") return "register_err_validation";
+  return SUBMIT_ERROR_KEYS[caught.code] ?? "common_error";
+}
 
 const PROVIDER_LABELS: Record<OAuthProvider, MessageKey> = {
   google: "login_google",
@@ -66,7 +75,7 @@ const PROVIDER_LABELS: Record<OAuthProvider, MessageKey> = {
 const RIGHT_COLUMN_PX = 680;
 const FLIP_HALF_MS = 260;
 const BOX = "border-[1.5px] border-comic-ink";
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember";
 const INPUT_HEIGHT = "h-[42px] lg:short:h-9";
 const FORM_GAP = "flex flex-col gap-3.5 lg:short:gap-2.5";
 const TOS = "flex cursor-pointer items-start gap-2.5 text-[12.5px] leading-relaxed";
@@ -267,16 +276,18 @@ function LoginPage() {
   const providers = useQuery(authProvidersOptions);
   const me = useQuery({ ...meQueryOptions, enabled: false });
 
-  async function run(action: () => Promise<User>) {
+  async function run(action: () => Promise<User | SignupResult>) {
     if (busy) return;
     setErrorKey(null);
     setBusy(true);
     try {
-      const user = await action();
-      queryClient.setQueryData(meQueryOptions.queryKey, user);
-      await navigate({ href: user.isAdmin && !search.next ? "/admin" : next });
+      const resolved = await action();
+      const classroomId = "classroomId" in resolved ? resolved.classroomId : null;
+      queryClient.setQueryData(meQueryOptions.queryKey, resolved);
+      const fallback = resolved.isAdmin && !search.next ? "/admin" : next;
+      await navigate({ href: classroomId && !search.next ? `/classrooms/${classroomId}` : fallback });
     } catch (caught) {
-      setErrorKey((caught instanceof ApiError && SUBMIT_ERROR_KEYS[caught.code]) || "common_error");
+      setErrorKey(submitErrorKey(mode, caught));
     } finally {
       setBusy(false);
     }
@@ -315,7 +326,11 @@ function LoginPage() {
     else void navigate({ to: "/home" });
   }
 
-  const formReady = email.trim() && password.length >= 8 && (mode === "login" || (name.trim() && tos)) && !busy;
+  const formReady =
+    email.trim() &&
+    password.length >= (mode === "login" ? 8 : PASSWORD_MIN) &&
+    (mode === "login" || (name.trim() && tos)) &&
+    !busy;
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-hidden bg-comic-ground font-sans text-comic-ink [color-scheme:light] lg:grid lg:min-h-[max(100dvh,640px)] lg:grid-cols-[minmax(0,1fr)_minmax(600px,58%)] lg:overflow-clip">
@@ -482,7 +497,7 @@ function LoginPage() {
               })}
             </div>
 
-            <div className="my-[18px] flex items-center gap-3 text-[12px] text-comic-soft lg:short:my-2">
+            <div className="my-4.5 flex items-center gap-3 text-[12px] text-comic-soft lg:short:my-2">
               <span className="flex-1 border-t-2 border-dotted border-comic-ink" />
               {t("login_or")}
               <span className="flex-1 border-t-2 border-dotted border-comic-ink" />
@@ -535,7 +550,8 @@ function LoginPage() {
                   id="login-password"
                   type={showPassword ? "text" : "password"}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  minLength={8}
+                  minLength={mode === "login" ? 8 : PASSWORD_MIN}
+                  aria-describedby={mode === "register" ? "login-password-hint" : undefined}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   required
@@ -551,6 +567,11 @@ function LoginPage() {
                   {showPassword ? t("password_hide") : t("password_show")}
                 </button>
               </span>
+              {mode === "register" && (
+                <p id="login-password-hint" className="text-[12px] text-comic-soft">
+                  {t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
+                </p>
+              )}
               {mode === "register" ? (
                 <label className={TOS}>
                   <input
@@ -582,7 +603,7 @@ function LoginPage() {
                 </div>
               )}
               {errorKey && (
-                <p role="alert" className="text-[12.5px] text-vermilion">
+                <p role="alert" className="text-[12.5px] text-ember">
                   {t(errorKey)}
                 </p>
               )}
@@ -592,7 +613,7 @@ function LoginPage() {
                 aria-busy={busy}
                 className={cn(
                   BOX,
-                  "comic-sink flex h-[46px] cursor-pointer items-center justify-between bg-ht-accent px-[18px] text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-55",
+                  "comic-sink flex h-[46px] cursor-pointer items-center justify-between bg-ht-accent px-4.5 text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-55",
                   FOCUS,
                 )}
               >
@@ -605,6 +626,10 @@ function LoginPage() {
                   </span>
                 )}
               </button>
+              <LegalLinks
+                className="text-[12px] leading-relaxed text-comic-soft"
+                linkClassName="text-comic-ink underline underline-offset-4 hover:text-comic-graphite"
+              />
             </form>
           </div>
         </div>
@@ -635,7 +660,7 @@ function LoginPage() {
               disabled={!joinCode.trim()}
               className={cn(
                 BOX,
-                "comic-sink shrink-0 cursor-pointer bg-comic-ink px-[18px] text-[14px] font-bold text-comic-paper disabled:cursor-not-allowed disabled:opacity-55",
+                "comic-sink shrink-0 cursor-pointer bg-comic-ink px-4.5 text-[14px] font-bold text-comic-paper disabled:cursor-not-allowed disabled:opacity-55",
                 FOCUS,
               )}
             >

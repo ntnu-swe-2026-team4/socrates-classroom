@@ -193,23 +193,23 @@ catalogs:
       specifier: ^5.20261101.1
       version: 5.20261101.1
     '@earendil-works/chord':
-      specifier: ~1.6.1
-      version: 1.6.1
+      specifier: ~1.9.0
+      version: 1.9.1
     '@earendil-works/pi-ai':
-      specifier: ~1.6.1
-      version: 1.6.1
+      specifier: ~1.9.0
+      version: 1.9.1
     '@earendil-works/pi-durable':
-      specifier: ~1.6.1
-      version: 1.6.1
+      specifier: ~1.9.0
+      version: 1.9.1
     '@earendil-works/pi-schema':
-      specifier: ~1.6.1
-      version: 1.6.1
+      specifier: ~1.9.0
+      version: 1.9.1
     '@orpc/server':
       specifier: ^1.17.3
       version: 1.17.3
     agents:
-      specifier: ^0.34.1
-      version: 0.34.1
+      specifier: ^0.36.0
+      version: 0.36.2
     typescript:
       specifier: ^7.0.2
       version: 7.0.2
@@ -278,7 +278,7 @@ importers:
         version: link:../../packages/lib
       agents:
         specifier: 'catalog:'
-        version: 0.34.1(@babel/core@8.0.10)(@babel/runtime@7.29.10)(@earendil-works/chord@1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0))(@earendil-works/pi-ai@1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-durable@1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-schema@1.6.1)(@modelcontextprotocol/client@2.4.0)(react@19.3.1)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.6)
+        version: 0.36.2(@babel/core@8.0.10)(@babel/runtime@7.29.10)(@earendil-works/chord@1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0))(@earendil-works/pi-ai@1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-durable@1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-schema@1.9.1)(@earendil-works/pi-telemetry@1.9.1)(@modelcontextprotocol/client@2.4.0)(react@19.3.1)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.6)
     devDependencies:
       '@cloudflare/vite-plugin':
         specifier: 2.0.0-beta.v.9
@@ -291,19 +291,22 @@ importers:
         version: 5.20261101.1
       '@earendil-works/chord':
         specifier: 'catalog:'
-        version: 1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
+        version: 1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+        version: 1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
       '@earendil-works/pi-durable':
         specifier: 'catalog:'
-        version: 1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+        version: 1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
       '@earendil-works/pi-schema':
         specifier: 'catalog:'
-        version: 1.6.1
+        version: 1.9.1
       '@socrates/agent':
         specifier: workspace:*
         version: link:../../packages/agent
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
       cf:
         specifier: 1.0.0-beta.26
         version: 1.0.0-beta.26(@types/node@26.6.6)
@@ -319,6 +322,9 @@ importers:
       wrangler:
         specifier: ^4.156.1
         version: 4.156.1(@cloudflare/workers-types@5.20261101.1)(@types/node@26.6.6)
+      ws:
+        specifier: 8.21.0
+        version: 8.21.0
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -330,13 +336,13 @@ importers:
     dependencies:
       '@earendil-works/chord':
         specifier: 'catalog:'
-        version: 1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
+        version: 1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+        version: 1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
       '@earendil-works/pi-durable':
         specifier: 'catalog:'
-        version: 1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+        version: 1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
       '@fontsource-variable/noto-sans-tc':
         specifier: ^5.2.5
         version: 5.3.1
@@ -366,7 +372,7 @@ importers:
         version: 1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       agents:
         specifier: 'catalog:'
-        version: 0.34.1(@babel/core@8.0.10)(@babel/runtime@7.29.10)(@earendil-works/chord@1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0))(@earendil-works/pi-ai@1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-durable@1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-schema@1.6.1)(@modelcontextprotocol/client@2.4.0)(react@19.3.1)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.6)
+        version: 0.36.2(@babel/core@8.0.10)(@babel/runtime@7.29.10)(@earendil-works/chord@1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0))(@earendil-works/pi-ai@1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-durable@1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-schema@1.9.1)(@earendil-works/pi-telemetry@1.9.1)(@modelcontextprotocol/client@2.4.0)(react@19.3.1)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.6)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -487,16 +493,16 @@ importers:
     dependencies:
       '@earendil-works/chord':
         specifier: 'catalog:'
-        version: 1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
+        version: 1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+        version: 1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
       '@earendil-works/pi-durable':
         specifier: 'catalog:'
-        version: 1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+        version: 1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
       '@earendil-works/pi-schema':
         specifier: 'catalog:'
-        version: 1.6.1
+        version: 1.9.1
       '@socrates/contract':
         specifier: workspace:*
         version: link:../contract
@@ -510,6 +516,9 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.6
 
   packages/auth:
     dependencies:
@@ -525,6 +534,12 @@ importers:
       '@socrates/lib':
         specifier: workspace:*
         version: link:../lib
+      '@zxcvbn-ts/core':
+        specifier: ^4.3.0
+        version: 4.3.0
+      '@zxcvbn-ts/language-common':
+        specifier: ^4.2.0
+        version: 4.2.0
       zod:
         specifier: 'catalog:'
         version: 4.6.6
@@ -543,13 +558,13 @@ importers:
     dependencies:
       '@earendil-works/chord':
         specifier: 'catalog:'
-        version: 1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
+        version: 1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+        version: 1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
       '@earendil-works/pi-durable':
         specifier: 'catalog:'
-        version: 1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+        version: 1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
       '@orpc/server':
         specifier: 'catalog:'
         version: 1.17.3(@opentelemetry/api@1.10.0)(ws@8.21.0)
@@ -593,10 +608,10 @@ importers:
     devDependencies:
       '@earendil-works/chord':
         specifier: 'catalog:'
-        version: 1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
+        version: 1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
       '@earendil-works/pi-durable':
         specifier: 'catalog:'
-        version: 1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+        version: 1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
       fast-check:
         specifier: ^4.11.0
         version: 4.11.0
@@ -611,16 +626,16 @@ importers:
     dependencies:
       '@earendil-works/chord':
         specifier: 'catalog:'
-        version: 1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
+        version: 1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+        version: 1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
       '@earendil-works/pi-durable':
         specifier: 'catalog:'
-        version: 1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+        version: 1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
       '@earendil-works/pi-schema':
         specifier: 'catalog:'
-        version: 1.6.1
+        version: 1.9.1
       '@orpc/server':
         specifier: 'catalog:'
         version: 1.17.3(@opentelemetry/api@1.10.0)(ws@8.21.0)
@@ -638,7 +653,10 @@ importers:
         version: link:../lib
       agents:
         specifier: 'catalog:'
-        version: 0.34.1(@babel/core@8.0.10)(@babel/runtime@7.29.10)(@earendil-works/chord@1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0))(@earendil-works/pi-ai@1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-durable@1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-schema@1.6.1)(@modelcontextprotocol/client@2.4.0)(react@19.3.1)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.6)
+        version: 0.36.2(@babel/core@8.0.10)(@babel/runtime@7.29.10)(@earendil-works/chord@1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0))(@earendil-works/pi-ai@1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-durable@1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-schema@1.9.1)(@earendil-works/pi-telemetry@1.9.1)(@modelcontextprotocol/client@2.4.0)(react@19.3.1)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.6)
+      franc-min:
+        specifier: ^6.2.0
+        version: 6.2.0
       zod:
         specifier: 'catalog:'
         version: 4.6.6
@@ -657,7 +675,7 @@ importers:
     dependencies:
       '@earendil-works/pi-ai':
         specifier: 'catalog:'
-        version: 1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+        version: 1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
       '@socrates/contract':
         specifier: workspace:*
         version: link:../contract
@@ -666,7 +684,7 @@ importers:
         version: link:../lib
       agents:
         specifier: 'catalog:'
-        version: 0.34.1(@babel/core@8.0.10)(@babel/runtime@7.29.10)(@earendil-works/chord@1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0))(@earendil-works/pi-ai@1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-durable@1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-schema@1.6.1)(@modelcontextprotocol/client@2.4.0)(react@19.3.1)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.6)
+        version: 0.36.2(@babel/core@8.0.10)(@babel/runtime@7.29.10)(@earendil-works/chord@1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0))(@earendil-works/pi-ai@1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-durable@1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-schema@1.9.1)(@earendil-works/pi-telemetry@1.9.1)(@modelcontextprotocol/client@2.4.0)(react@19.3.1)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.6)
       zod:
         specifier: 'catalog:'
         version: 4.6.6
@@ -1207,8 +1225,8 @@ packages:
   '@dimforge/rapier3d-compat@0.12.0':
     resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
 
-  '@earendil-works/chord@1.6.1':
-    resolution: {integrity: sha512-uoMFLrKMAOnfHhGdOuJgKyYsfn160djhs+sYJbW5zQ0qgVbkFQXaUEs8YdFcaTpYsASoL5AvIGvRVC2TUD7gXw==}
+  '@earendil-works/chord@1.9.1':
+    resolution: {integrity: sha512-lnKKkVTbUOTk4O/rJt2RTDd0RHL8LUd5BloPrWUNCVPpN/uf+iUZzIfwugcGo2YkmPPlg4C/tiAXa93XWH2JnQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
       esbuild: ^0.28.2
@@ -1222,25 +1240,29 @@ packages:
       ws:
         optional: true
 
-  '@earendil-works/pi-ai@1.6.1':
-    resolution: {integrity: sha512-EyorgVyA2s4MxNl7YOapzOpdxrc8HUgxHEIOo8QRMK35P7PCOsSiWzMLf6ixKl3/obkg7I3wGJWHq+FdbUz43g==}
+  '@earendil-works/pi-ai@1.9.1':
+    resolution: {integrity: sha512-FggSmghKAXQ6eV+Miyh92BND/T8/4ovgffeQfdylMNHtu9Rfw06ziRUtPhByNKPGKnOphytIyrHzFZZl6pkLdQ==}
     engines: {node: '>=22.19.0'}
     hasBin: true
 
-  '@earendil-works/pi-codemode@1.6.1':
-    resolution: {integrity: sha512-xogcFe38Ek/9cabCz6sP52FjUKtuNDwLmqeM1aQiwOF5rg7jZ//FRpnMeYyhvRyod2UYhhf/ojfg6rRdXi0peQ==}
+  '@earendil-works/pi-codemode@1.9.1':
+    resolution: {integrity: sha512-hl5xmJAuHgJFcn/5L3TXqu3ylsJDyskHrwGEQXDt9YLE7PB6764hwUrkjyrc9XaD30Cs/bO+rwy99fFlW3Fg8w==}
     engines: {node: '>=22.19.0'}
 
-  '@earendil-works/pi-durable@1.6.1':
-    resolution: {integrity: sha512-hhKQg7FDsp25+pvIodqYZEEYTqKA/lBvHYJqHwwqb/zIc0hHq45HK6hQ7BnMHIyjsI7ev9P8qLCQlwxiFblm8A==}
+  '@earendil-works/pi-durable@1.9.1':
+    resolution: {integrity: sha512-O6miezd1GCO+7y3JDNTBqKhINDqFp2/3VuCpUNw/kRxJpblCeV0WmunzE101+bZvFiQPmKGffYGQxVkmS17YGA==}
     engines: {node: '>=22.19.0'}
 
-  '@earendil-works/pi-schema@1.6.1':
-    resolution: {integrity: sha512-Q/6W4IiDdIQUochCuvXFpglTByNTFTuMYvMqXjcRiOnxOl/3mQYLAZpZTpBSRWiS4WgeV7NyH/8dQp6ipYZeNg==}
+  '@earendil-works/pi-images@0.1.1':
+    resolution: {integrity: sha512-VJ9BmagUew162uPN8fpHbqeCwNmAzrolbrTtssw8L+Lt+U6MKPjadfGywrLrj1XMxLD56kEXID+2fS6sQYjmvw==}
     engines: {node: '>=22.19.0'}
 
-  '@earendil-works/pi-telemetry@1.6.1':
-    resolution: {integrity: sha512-3gyjVQlVrPwEq7ZCea8++prMwUkuNXM3v/mzTJ9knJAhqrYLxSVAjYzA1iC3KLq8ismmSQIcnFp++qTwQwNToA==}
+  '@earendil-works/pi-schema@1.9.1':
+    resolution: {integrity: sha512-ytlBmE+JpuitEl0Hx41mMIt1h5T9yqBd89uF8Q4KLpvibXOa58VSGEBV6X6b3WNQ2lcLZ9fENT7Yt0upiTpzCg==}
+    engines: {node: '>=22.19.0'}
+
+  '@earendil-works/pi-telemetry@1.9.1':
+    resolution: {integrity: sha512-9uywDQ+U8pa9HXTTVKHPZkOpNFMQDstflmORF+jCCWLmquYcxkXnm70HgmAvCYStoN8VF7ktvJv99+Bso2ne7g==}
     engines: {node: '>=22.19.0'}
 
   '@emnapi/runtime@1.11.3':
@@ -2554,6 +2576,15 @@ packages:
   '@vitest/spy@5.1.0':
     resolution: {integrity: sha512-2DPO5OMHWKrBngC+fCmTQqemNF0gidRhp3lxbBmRhW+M1XJrfgPpqNqWVevXtn2f2ufD5ZaR1B6B641aAlcX5A==}
 
+  '@zxcvbn-ts/core@4.3.0':
+    resolution: {integrity: sha512-Y5Nes+T9TweCdA/X1zji6KZiepThNP52kNXAo9omdyI5fltlDqIBgFeIwEepehzVUiGdYvL+YsbCYyyS3yn2nw==}
+
+  '@zxcvbn-ts/dictionary-compression@3.0.1':
+    resolution: {integrity: sha512-p3KyPzxGc3vWSap5hHA6SllbUCmh7s+NtpGyC3qEWrxYJT9t9TUAzjPm48Okipo+UUyPQfDlIvTcs9JRShBFiQ==}
+
+  '@zxcvbn-ts/language-common@4.2.0':
+    resolution: {integrity: sha512-LPcIu73i+ZV2fYPRDAd/JfaBblFUMVXSjupxkr0NU04wViVkYuzZ6ncw6pDgUdm7MMM5llMMzkbzhKrwXgv1tg==}
+
   agent-base@7.1.4:
     resolution: {integrity: sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==}
     engines: {node: '>= 14'}
@@ -2562,22 +2593,23 @@ packages:
     resolution: {integrity: sha512-TQf59BsZnytt8GdJKLPfUZ54g/iaUL2OWDSFCCvMOhsHduDQxO8xC4PNeyIkVcA5KwL2phPSv0douC0fgWzmnA==}
     engines: {node: '>= 20'}
 
-  agents@0.34.1:
-    resolution: {integrity: sha512-ogQPBFHZf4GSrJBxp/2gDOe+N94UnEUNbi9bYoRFRJ861VZovxNSnCDI3/dr/W6+75bgUlg6UJiF6EToMp1xoA==}
+  agents@0.36.2:
+    resolution: {integrity: sha512-xskh+1jzh1JAo7o5V7Kz3f51Q0V9N6ItVzO0TxW0A1S4JJSA3ZhoOKP/TcfGCIpH2J6XckZHg5navEt83um31A==}
     hasBin: true
     peerDependencies:
-      '@ai-sdk/provider': ^4.0.0
+      '@ai-sdk/provider': ^4.0.22
       '@ai-sdk/react': ^3.0.0 || ^4.0.0
       '@cloudflare/codemode': '>=0.5.0'
-      '@earendil-works/chord': ~1.6.1
-      '@earendil-works/pi-ai': ~1.6.1
-      '@earendil-works/pi-durable': ~1.6.1
-      '@earendil-works/pi-schema': ~1.6.1
+      '@earendil-works/chord': ~1.9.0 || ~1.10.0
+      '@earendil-works/pi-ai': ~1.9.0 || ~1.10.0
+      '@earendil-works/pi-durable': ~1.9.0 || ~1.10.0
+      '@earendil-works/pi-schema': ~1.9.0 || ~1.10.0
+      '@earendil-works/pi-telemetry': ~1.9.0 || ~1.10.0
       '@modelcontextprotocol/client': 2.4.0
       '@modelcontextprotocol/sdk': 1.32.2
       '@modelcontextprotocol/server': 2.4.0
-      '@opencode/plugin': ^2.0.24
-      '@opencode/sdk': ^2.0.24
+      '@opencode/plugin': ^2.2.3
+      '@opencode/sdk': ^2.2.3
       '@tanstack/ai': '>=0.10.2 <2.0.0'
       '@x402/core': ^2.0.0
       '@x402/evm': ^2.0.0
@@ -2601,6 +2633,8 @@ packages:
       '@earendil-works/pi-durable':
         optional: true
       '@earendil-works/pi-schema':
+        optional: true
+      '@earendil-works/pi-telemetry':
         optional: true
       '@modelcontextprotocol/sdk':
         optional: true
@@ -2752,6 +2786,9 @@ packages:
     resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
     engines: {node: '>=6'}
 
+  collapse-white-space@2.1.0:
+    resolution: {integrity: sha512-loKTxY1zCOuG4j9f6EPnuyyYkf58RnhhWTvRoZEokgB+WbdXehfjFviyOVYkqzEWz1Q5kRiZdBYS5SwxbQYwzw==}
+
   color-convert@2.0.1:
     resolution: {integrity: sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==}
     engines: {node: '>=7.0.0'}
@@ -2827,6 +2864,9 @@ packages:
 
   devlop@1.1.0:
     resolution: {integrity: sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA==}
+
+  devtools-protocol@0.0.1752859:
+    resolution: {integrity: sha512-3W50vDp/n5eDCw6ibWNwGgzslPVoUp5/y4JZgf2e1X4nrEJCaa3tig9LcL50ZkMdVwtMWKKGGKt7cp8FO3DR8g==}
 
   dfa@2.0.0:
     resolution: {integrity: sha512-4Z/ig4JY/6CyXaPvkjuJu7q5+6SikugixA/1wf/52A9Z+WOJr8NFKd60pv6KCwsdVdDmCCE3JrGwPFYxNcw8xw==}
@@ -2916,6 +2956,10 @@ packages:
   fast-sha256@1.3.0:
     resolution: {integrity: sha512-n11RGP/lrWEFI/bWdygLxhI+pVeo1ZYIVwvvPkW7azl/rOy+F3HYRZ2K5zeE9mmkhQppyv9sQFx0JM9UabnpPQ==}
 
+  fastest-levenshtein@1.0.16:
+    resolution: {integrity: sha512-eRnCtTTtGZFpQCwhJiUOuxPQWRXVKYDn0b2PeHfXL6/Zi53SLAzAHfVhVWK2AryC/WH05kGfxhFIPvTF0SXQzg==}
+    engines: {node: '>= 4.9.1'}
+
   fdir@6.5.0:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
     engines: {node: '>=12.0.0'}
@@ -2949,6 +2993,9 @@ packages:
   formdata-polyfill@4.0.10:
     resolution: {integrity: sha512-buewHzMvYL29jdeQTVILecSaZKnt/RJWjoZCF5OW60Z67/GmSLBkOFM7qh1PI3zFNtJbaZL5eQu1vLfazOwj4g==}
     engines: {node: '>=12.20.0'}
+
+  franc-min@6.2.0:
+    resolution: {integrity: sha512-1uDIEUSlUZgvJa2AKYR/dmJC66v/PvGQ9mWfI9nOr/kPpMFyvswK0gPXOwpYJYiYD008PpHLkGfG58SPjQJFxw==}
 
   fsevents@2.3.3:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
@@ -3470,6 +3517,9 @@ packages:
 
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
+
+  n-gram@2.0.2:
+    resolution: {integrity: sha512-S24aGsn+HLBxUGVAUFOwGpKs7LBcG4RudKU//eWzt/mQ97/NMKQxDWHyHx63UNWk/OOdihgmzoETn1tf5nQDzQ==}
 
   nanoid@3.3.20:
     resolution: {integrity: sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==}
@@ -4013,6 +4063,9 @@ packages:
   tr46@7.0.0:
     resolution: {integrity: sha512-BcDSDW+SIGWVOns1Zm6Yg91q9AEj7eaID0QDY9oIqJD1A8dscNwMcl9Sms2DeuWCNov1X0/oXanHGYQBSLwZsg==}
     engines: {node: ^22.14.0 || >=24.0.0}
+
+  trigram-utils@2.0.1:
+    resolution: {integrity: sha512-nfWIXHEaB+HdyslAfMxSqWKDdmqY9I32jS7GnqpdWQnLH89r6A5sdk3fDVYqGAZ0CrT8ovAFSAo6HRiWcWNIGQ==}
 
   trim-lines@3.0.1:
     resolution: {integrity: sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg==}
@@ -4978,22 +5031,22 @@ snapshots:
 
   '@dimforge/rapier3d-compat@0.12.0': {}
 
-  '@earendil-works/chord@1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)':
+  '@earendil-works/chord@1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)':
     dependencies:
-      '@earendil-works/pi-schema': 1.6.1
-      '@earendil-works/pi-telemetry': 1.6.1
+      '@earendil-works/pi-schema': 1.9.1
+      '@earendil-works/pi-telemetry': 1.9.1
     optionalDependencies:
       esbuild: 0.28.2
       react: 19.3.1
       ws: 8.21.0
 
-  '@earendil-works/pi-ai@1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)':
+  '@earendil-works/pi-ai@1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)':
     dependencies:
       '@anthropic-ai/sdk': 0.129.0(zod@4.6.6)
       '@aws-sdk/client-bedrock-runtime': 3.1127.0
       '@aws-sdk/credential-provider-node': 3.972.82
-      '@earendil-works/pi-schema': 1.6.1
-      '@earendil-works/pi-telemetry': 1.6.1
+      '@earendil-works/pi-schema': 1.9.1
+      '@earendil-works/pi-telemetry': 1.9.1
       '@google/genai': 3.6.1(supports-color@10.2.2)
       '@smithy/node-http-handler': 4.12.1
       http-proxy-agent: 9.1.0(supports-color@10.2.2)
@@ -5013,17 +5066,18 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-codemode@1.6.1':
+  '@earendil-works/pi-codemode@1.9.1':
     dependencies:
       quickjs-wasi: 3.6.2
 
-  '@earendil-works/pi-durable@1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)':
+  '@earendil-works/pi-durable@1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)':
     dependencies:
-      '@earendil-works/chord': 1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
-      '@earendil-works/pi-ai': 1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
-      '@earendil-works/pi-codemode': 1.6.1
-      '@earendil-works/pi-schema': 1.6.1
-      '@earendil-works/pi-telemetry': 1.6.1
+      '@earendil-works/chord': 1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
+      '@earendil-works/pi-ai': 1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+      '@earendil-works/pi-codemode': 1.9.1
+      '@earendil-works/pi-images': 0.1.1
+      '@earendil-works/pi-schema': 1.9.1
+      '@earendil-works/pi-telemetry': 1.9.1
       '@silvia-odwyer/photon': 0.3.3
       diff: 8.0.4
     transitivePeerDependencies:
@@ -5041,9 +5095,11 @@ snapshots:
       - ws
       - zod
 
-  '@earendil-works/pi-schema@1.6.1': {}
+  '@earendil-works/pi-images@0.1.1': {}
 
-  '@earendil-works/pi-telemetry@1.6.1': {}
+  '@earendil-works/pi-schema@1.9.1': {}
+
+  '@earendil-works/pi-telemetry@1.9.1': {}
 
   '@emnapi/runtime@1.11.3':
     dependencies:
@@ -6061,11 +6117,21 @@ snapshots:
 
   '@vitest/spy@5.1.0': {}
 
+  '@zxcvbn-ts/core@4.3.0':
+    dependencies:
+      fastest-levenshtein: 1.0.16
+
+  '@zxcvbn-ts/dictionary-compression@3.0.1': {}
+
+  '@zxcvbn-ts/language-common@4.2.0':
+    dependencies:
+      '@zxcvbn-ts/dictionary-compression': 3.0.1
+
   agent-base@7.1.4: {}
 
   agent-base@9.0.0: {}
 
-  agents@0.34.1(@babel/core@8.0.10)(@babel/runtime@7.29.10)(@earendil-works/chord@1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0))(@earendil-works/pi-ai@1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-durable@1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-schema@1.6.1)(@modelcontextprotocol/client@2.4.0)(react@19.3.1)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.6):
+  agents@0.36.2(@babel/core@8.0.10)(@babel/runtime@7.29.10)(@earendil-works/chord@1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0))(@earendil-works/pi-ai@1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-durable@1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6))(@earendil-works/pi-schema@1.9.1)(@earendil-works/pi-telemetry@1.9.1)(@modelcontextprotocol/client@2.4.0)(react@19.3.1)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(zod@4.6.6):
     dependencies:
       '@babel/plugin-proposal-decorators': 8.0.2(@babel/core@8.0.10)
       '@cfworker/json-schema': 4.1.4
@@ -6074,6 +6140,7 @@ snapshots:
       '@rolldown/plugin-babel': 0.2.4(@babel/core@8.0.10)(@babel/runtime@7.29.10)(rolldown@1.2.16)(vite@8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       capnweb: 0.12.0
       cron-schedule: 6.0.0
+      devtools-protocol: 0.0.1752859
       mimetext: 3.0.28
       nanoid: 5.1.16
       partysocket: 1.3.0(react@19.3.1)
@@ -6081,10 +6148,11 @@ snapshots:
       yaml: 2.9.1
       zod: 4.6.6
     optionalDependencies:
-      '@earendil-works/chord': 1.6.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
-      '@earendil-works/pi-ai': 1.6.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
-      '@earendil-works/pi-durable': 1.6.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
-      '@earendil-works/pi-schema': 1.6.1
+      '@earendil-works/chord': 1.9.1(esbuild@0.28.2)(react@19.3.1)(ws@8.21.0)
+      '@earendil-works/pi-ai': 1.9.1(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+      '@earendil-works/pi-durable': 1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.21.0)(zod@4.6.6)
+      '@earendil-works/pi-schema': 1.9.1
+      '@earendil-works/pi-telemetry': 1.9.1
       react: 19.3.1
       vite: 8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
     transitivePeerDependencies:
@@ -6205,6 +6273,8 @@ snapshots:
 
   clsx@2.1.1: {}
 
+  collapse-white-space@2.1.0: {}
+
   color-convert@2.0.1:
     dependencies:
       color-name: 1.1.4
@@ -6266,6 +6336,8 @@ snapshots:
   devlop@1.1.0:
     dependencies:
       dequal: 2.0.3
+
+  devtools-protocol@0.0.1752859: {}
 
   dfa@2.0.0: {}
 
@@ -6355,6 +6427,8 @@ snapshots:
 
   fast-sha256@1.3.0: {}
 
+  fastest-levenshtein@1.0.16: {}
+
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
@@ -6387,6 +6461,10 @@ snapshots:
   formdata-polyfill@4.0.10:
     dependencies:
       fetch-blob: 3.2.0
+
+  franc-min@6.2.0:
+    dependencies:
+      trigram-utils: 2.0.1
 
   fsevents@2.3.3:
     optional: true
@@ -7131,6 +7209,8 @@ snapshots:
 
   ms@2.1.3: {}
 
+  n-gram@2.0.2: {}
+
   nanoid@3.3.20: {}
 
   nanoid@5.1.16: {}
@@ -7563,6 +7643,11 @@ snapshots:
   tr46@7.0.0:
     dependencies:
       punycode: 2.3.1
+
+  trigram-utils@2.0.1:
+    dependencies:
+      collapse-white-space: 2.1.0
+      n-gram: 2.0.2
 
   trim-lines@3.0.1: {}
 

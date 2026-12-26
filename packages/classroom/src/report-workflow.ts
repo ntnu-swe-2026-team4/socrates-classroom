@@ -6,17 +6,26 @@ import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import { portsOf } from "@socrates/gateway/endpoint";
 import type { ClassReport } from "@socrates/contract";
 import type { ClassroomEnv, ReportWorkflowParams } from "./env";
-import { completeReport, failPendingReport, markReportGenerating } from "./report-store";
+import {
+  advanceReportProgress,
+  completeReport,
+  failPendingReport,
+  isTerminalReportStatus,
+  markReportGenerating,
+} from "./report-store";
 import { classReportInput } from "./prompts/inputs";
-import { ReportExecution, ReportTimeoutError, reportTimeoutCode } from "./report-execution";
+import { ReportExecution, ReportTimeoutError, reportFailureCode, reportTimeoutCode } from "./report-execution";
 import {
   type PersistedJudgments,
   type RawTranscript,
   type ReportPipelineDeps,
+  JUDGMENT_KINDS,
+  type JudgmentKind,
   assignPseudonyms,
   collectTranscripts,
   emptyClassReportOf,
   emptyJudgments,
+  judgedCountOf,
   judgeBatch,
   loadActivityContext,
   openClassReportOf,
@@ -29,11 +38,11 @@ import {
   studentsPayloadOf,
 } from "./report-pipeline";
 
-export function reportStepConfig(kind: "generation" | "finalize" = "generation"): WorkflowStepConfig {
+export function reportStepConfig(kind: "generation" | "progress" | "finalize" = "generation"): WorkflowStepConfig {
   const { report } = gatewayConfig;
   return {
     retries: {
-      limit: kind === "generation" ? 0 : report.alarmAttempts - 1,
+      limit: kind === "finalize" ? report.alarmAttempts - 1 : 0,
       delay: report.alarmBackoffMs,
       backoff: "linear",
     },
@@ -47,6 +56,7 @@ const REPORT_STAGES = [
   "load-context",
   "transcripts",
   "pseudonyms",
+  "progress",
   "analyses",
   "indicators",
   "engagement",
@@ -61,11 +71,20 @@ function isSuperseded(error: unknown): boolean {
   );
 }
 
-async function assertCurrentRun(deps: ReportPipelineDeps, activityId: string, episode: number): Promise<void> {
-  const row = await one<{ run_episode: number }>(deps.db, "SELECT run_episode FROM reports WHERE activity_id = $id", {
-    id: activityId,
-  });
-  if (row && row.run_episode > episode) throw new NonRetryableError("report_run_superseded");
+async function assertCurrentRun(
+  deps: ReportPipelineDeps,
+  activityId: string,
+  episode: number,
+  phase: "work" | "finalize",
+): Promise<void> {
+  const row = await one<{ run_episode: number; status: string }>(
+    deps.db,
+    "SELECT run_episode, status FROM reports WHERE activity_id = $id",
+    { id: activityId },
+  );
+  if (!row || row.run_episode !== episode || (phase === "work" && isTerminalReportStatus(row.status))) {
+    throw new NonRetryableError("report_run_superseded");
+  }
 }
 
 export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkflowParams> {
@@ -90,18 +109,20 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
     );
     const deps = { ...this.deps, execution };
     try {
-      await this.runSetupStep(step, "verify-current", execution, () => assertCurrentRun(deps, activityId, episode));
+      await this.runSetupStep(step, "verify-current", execution, () =>
+        assertCurrentRun(deps, activityId, episode, "work"),
+      );
       await this.runSetupStep(step, "mark-generating", execution, () =>
         markReportGenerating(deps.db, activityId, episode, nowIso()),
       );
       const ctx = await this.runSetupStep(step, "load-context", execution, () => loadActivityContext(deps, activityId));
-      const transcripts: Record<string, RawTranscript | null> = {};
+      const transcripts: Record<string, RawTranscript> = {};
       for (let i = 0; i < ctx.participants.length; i += ctx.batchSize) {
         const batch = ctx.participants.slice(i, i + ctx.batchSize);
         Object.assign(
           transcripts,
           await this.runSetupStep(step, `transcripts:${i / ctx.batchSize}`, execution, () =>
-            collectTranscripts(deps, activityId, batch, ctx.batchSize),
+            collectTranscripts(deps, activityId, batch),
           ),
         );
       }
@@ -130,43 +151,56 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         indicators: () => studentIndicatorsOf(deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang, signal),
         engagement: () => studentEngagementOf(deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang, signal),
       });
+      const totalUnits = roster.length * JUDGMENT_KINDS.length + 1;
+      const judgeKind = async <T>(
+        kind: JudgmentKind,
+        target: Record<string, T | null>,
+        judge: (transcript: string, spoken: number, participantId: string, signal: AbortSignal) => Promise<T | null>,
+        batch: readonly { id: string }[],
+        batchIndex: number,
+      ): Promise<void> => {
+        Object.assign(target, await judgeBatch(judge, batch, transcripts, rendered));
+        try {
+          await this.tracedStep(step, `progress:${kind}:${batchIndex}`, reportStepConfig("progress"), async () => {
+            if (execution.signal.aborted || Date.now() >= execution.deadlineAt) return;
+            await advanceReportProgress(deps.db, activityId, episode, judgedCountOf(judgments), totalUnits);
+          });
+        } catch (error) {
+          if (isSuperseded(error) || execution.signal.aborted) throw error;
+        }
+      };
       for (let i = 0; i < roster.length; i += ctx.batchSize) {
         const batch = roster.slice(i, i + ctx.batchSize);
-        Object.assign(
+        const batchIndex = i / ctx.batchSize;
+        await judgeKind(
+          "analyses",
           judgments.analyses,
-          await judgeBatch(
-            (t, s, id, signal) =>
-              this.runGenerationStep(step, `analyses:${id}`, activityId, episode, execution, (stepSignal) =>
-                judges(t, s, AbortSignal.any([signal, stepSignal])).analyses(),
-              ),
-            batch,
-            transcripts,
-            rendered,
-          ),
+          (t, s, id, signal) =>
+            this.runGenerationStep(step, `analyses:${id}`, activityId, episode, execution, (stepSignal) =>
+              judges(t, s, AbortSignal.any([signal, stepSignal])).analyses(),
+            ),
+          batch,
+          batchIndex,
         );
-        Object.assign(
+        await judgeKind(
+          "indicators",
           judgments.indicators,
-          await judgeBatch(
-            (t, s, id, signal) =>
-              this.runGenerationStep(step, `indicators:${id}`, activityId, episode, execution, (stepSignal) =>
-                judges(t, s, AbortSignal.any([signal, stepSignal])).indicators(),
-              ),
-            batch,
-            transcripts,
-            rendered,
-          ),
+          (t, s, id, signal) =>
+            this.runGenerationStep(step, `indicators:${id}`, activityId, episode, execution, (stepSignal) =>
+              judges(t, s, AbortSignal.any([signal, stepSignal])).indicators(),
+            ),
+          batch,
+          batchIndex,
         );
-        Object.assign(
+        await judgeKind(
+          "engagement",
           judgments.engagement,
-          await judgeBatch(
-            (t, s, id, signal) =>
-              this.runGenerationStep(step, `engagement:${id}`, activityId, episode, execution, (stepSignal) =>
-                judges(t, s, AbortSignal.any([signal, stepSignal])).engagement(),
-              ),
-            batch,
-            transcripts,
-            rendered,
-          ),
+          (t, s, id, signal) =>
+            this.runGenerationStep(step, `engagement:${id}`, activityId, episode, execution, (stepSignal) =>
+              judges(t, s, AbortSignal.any([signal, stepSignal])).engagement(),
+            ),
+          batch,
+          batchIndex,
         );
       }
       const classRoster = roster.map((p) => pseudonyms[p.id] ?? "").filter(Boolean);
@@ -198,8 +232,8 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         code: stopped.kind === "cleanup_timeout" ? "report_cleanup_timeout" : (code ?? "generation_failed"),
       });
       await this.tracedStep(step, "mark-failed", reportStepConfig("finalize"), async () => {
-        const written = await failPendingReport(this.deps.db, activityId, episode, nowIso());
-        if (!written) await assertCurrentRun(this.deps, activityId, episode);
+        const written = await failPendingReport(this.deps.db, activityId, episode, reportFailureCode(error), nowIso());
+        if (!written) await assertCurrentRun(this.deps, activityId, episode, "finalize");
       });
       throw error;
     } finally {
@@ -229,7 +263,7 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
   ): Promise<T> {
     return this.tracedStep(step, name, reportStepConfig(), async () => {
       const remaining = execution.assertActive();
-      await assertCurrentRun(this.deps, activityId, episode);
+      await assertCurrentRun(this.deps, activityId, episode, "work");
       const budget = Math.min(remaining, gatewayConfig.report.stepTimeoutMs);
       const code = remaining <= gatewayConfig.report.stepTimeoutMs ? "report_deadline_exceeded" : "report_step_timeout";
       const timer = setTimeout(() => execution.cancel(new ReportTimeoutError(code)), budget);
@@ -305,7 +339,7 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         },
         nowIso(),
       );
-      if (!written) await assertCurrentRun(this.deps, activityId, episode);
+      if (!written) await assertCurrentRun(this.deps, activityId, episode, "finalize");
     });
   }
 }

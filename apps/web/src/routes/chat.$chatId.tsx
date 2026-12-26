@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/api";
 import { soloThreadOptions, soloThreadsOptions } from "@/api/queries";
 import { DialogueView } from "@/components/DialogueView";
-import { Spinner } from "@/components/ui";
+import { Pending } from "@/components/ui";
 import { useT } from "@/i18n";
 
 export const Route = createFileRoute("/chat/$chatId")({
@@ -36,11 +36,7 @@ function ChatPage() {
     );
   }
   if (!chat.data) {
-    return (
-      <div className="flex flex-1 items-center justify-center" aria-busy="true">
-        <Spinner className="h-5 w-5" />
-      </div>
-    );
+    return <Pending className="flex-1" label={t("common_loading")} />;
   }
 
   return (

@@ -2,14 +2,17 @@ import { z } from "zod";
 
 export type HttpAuth = "public" | "session" | "user" | "admin" | "dev";
 
-export type RateLimitPolicy =
-  | { readonly kind: "perIp"; readonly name: string; readonly limit: number }
-  | { readonly kind: "perUser"; readonly name: string; readonly limit: number }
-  | { readonly kind: "none"; readonly reason: string };
+export type PerIpPolicy = { readonly kind: "perIp"; readonly name: string; readonly limit: number };
+export type PerUserPolicy = { readonly kind: "perUser"; readonly name: string; readonly limit: number };
+export type PerCallerPolicy = { readonly kind: "perCaller"; readonly name: string; readonly limit: number };
+export type NoLimitPolicy = { readonly kind: "none"; readonly reason: string };
 
-export const perIp = (name: string, limit: number): RateLimitPolicy => ({ kind: "perIp", name, limit });
-export const perUser = (name: string, limit: number): RateLimitPolicy => ({ kind: "perUser", name, limit });
-export const noLimit = (reason: string): RateLimitPolicy => ({ kind: "none", reason });
+export type RateLimitPolicy = PerIpPolicy | PerUserPolicy | PerCallerPolicy | NoLimitPolicy;
+
+export const perIp = (name: string, limit: number): PerIpPolicy => ({ kind: "perIp", name, limit });
+export const perUser = (name: string, limit: number): PerUserPolicy => ({ kind: "perUser", name, limit });
+export const perCaller = (name: string, limit: number): PerCallerPolicy => ({ kind: "perCaller", name, limit });
+export const noLimit = (reason: string): NoLimitPolicy => ({ kind: "none", reason });
 
 export const LangSchema = z.enum(["zh", "en", "es"]);
 export type Lang = z.infer<typeof LangSchema>;
@@ -38,6 +41,7 @@ export const ERROR_CODES = [
   "name_taken",
   "account_disabled",
   "activity_finished",
+  "activity_running",
   "llm_unavailable",
   "byok_provider_invalid",
   "byok_model_no_tools",
@@ -55,6 +59,10 @@ export const ERROR_CODES = [
   "reauth_required",
   "invalid_credentials",
   "password_not_set",
+  "weak_password",
+  "common_password",
+  "password_too_short",
+  "password_too_long",
   "identity_taken",
   "provider_already_linked",
   "email_already_linked",

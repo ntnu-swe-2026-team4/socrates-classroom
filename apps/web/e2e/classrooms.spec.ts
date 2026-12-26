@@ -1,4 +1,4 @@
-import { createClassroom, createTopic } from "./utils/api";
+import { createClassroom, createTopic, startActivity } from "./utils/api";
 import { expect, test } from "./utils/fixtures";
 import { uiText } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
@@ -67,6 +67,43 @@ test("AI topic generation produces candidates from the mock LLM (#629)", async (
   await closeSession(teacher);
 });
 
+test("AI generation returns the seeded default topic when the direction names it (#123)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("default-topic"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const add = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_topics"), exact: true }) });
+  await add.getByRole("tab", { name: uiText("setup_topic_ai") }).click();
+  await add.getByPlaceholder(uiText("setup_topic_direction")).fill("電車難題");
+  await add.getByRole("button", { name: uiText("setup_topic_generate") }).click();
+  const candidate = add.getByRole("button", { name: /電車難題：你會拉桿嗎？/ });
+  await expect(candidate).toBeVisible({ timeout: 15_000 });
+  await candidate.click();
+  await expect(add.getByLabel(`${uiText("setup_axis_name")} 1`)).toHaveCount(0);
+  const addGenerated = add.getByRole("button", { name: uiText("setup_topic_add") });
+  await expect(addGenerated).toBeEnabled();
+  await addGenerated.click();
+  await expect(add.getByText(/電車難題：你會拉桿嗎？/).first()).toBeVisible({ timeout: 15_000 });
+  await closeSession(teacher);
+});
+
+test("trilingual AI-homework system topic seeded by migration appears in the topic picker (#629)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("system-topic"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const systemTopic = teacher.page.getByRole("button", { name: "作業與考試的 AI 使用" });
+  await expect(systemTopic).toBeVisible({ timeout: 15_000 });
+  await expect(systemTopic).toContainText("當今業界已逐漸整合 AI 共同協作");
+  await closeSession(teacher);
+});
+
 test("teacher starts a live activity from a picked topic and enters the live board", async ({
   browser,
   request,
@@ -80,14 +117,49 @@ test("teacher starts a live activity from a picked topic and enters the live boa
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
   await teacher.page.getByRole("button", { name: topic.title }).first().click();
   await teacher.page.getByRole("button", { name: uiText("setup_activity_start") }).click();
-  await expect(teacher.page.getByRole("heading", { name: uiText("classroom_current") })).toBeVisible();
-  await teacher.page
-    .getByRole("button", { name: uiText("nav_live") })
-    .first()
-    .click();
   await expect(teacher.page).toHaveURL(/\/t\/live\//);
   await expect(teacher.page.getByRole("heading", { name: uiText("live_roster_title") })).toBeVisible();
   await expect(teacher.page.getByText(uiText("live_empty"))).toBeVisible();
+  await closeSession(teacher);
+});
+
+test("value axes are configured only in the start-activity flow, prefilled from the topic (#447)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("axes"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "軸單一入口題",
+    statement: "在開活動流程設定軸",
+    axes: [{ name: "正義", left: "規則", right: "結果" }],
+  });
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+
+  await teacher.page.getByLabel(uiText("setup_topic_title")).fill(`無軸新增題 ${uniqueName("t")}`);
+  await teacher.page.getByLabel(uiText("setup_topic_statement")).fill("新增議題不再設定價值軸");
+  await expect(teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_name")} 1` })).toHaveCount(0);
+  await expect(teacher.page.getByRole("button", { name: uiText("setup_axis_add") })).toHaveCount(0);
+
+  await teacher.page.getByRole("button", { name: topic.title }).first().click();
+  const ask = teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_name")} 1` });
+  await expect(ask).toHaveValue("正義");
+  await expect(teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_left")} 1` })).toHaveValue("規則");
+  await expect(teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_right")} 1` })).toHaveValue("結果");
+
+  const start = teacher.page.getByRole("button", { name: uiText("setup_activity_start") });
+  await teacher.page.getByRole("button", { name: `${uiText("setup_axis_remove")} 1` }).click();
+  await expect(ask).toHaveCount(0);
+  await expect(start).toBeDisabled();
+
+  await teacher.page.getByRole("button", { name: uiText("setup_axis_add") }).click();
+  await teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_name")} 1` }).fill("公平");
+  await teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_left")} 1` }).fill("相同");
+  await teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_right")} 1` }).fill("因人而異");
+  await expect(start).toBeEnabled();
+  await start.click();
+  await expect(teacher.page).toHaveURL(/\/t\/live\//);
+  await expect(teacher.page.getByRole("heading", { name: uiText("live_title") })).toBeVisible();
   await closeSession(teacher);
 });
 
@@ -212,10 +284,75 @@ test("a topic scheduled from the calendar starts as the classroom's current acti
   await expect(teacher.page.getByText(topic.title).first()).toBeVisible();
   await teacher.page.getByRole("button", { name: uiText("calendar_start_discussion") }).click();
   await teacher.page.getByRole("button", { name: uiText("setup_activity_start") }).click();
-  await teacher.page.getByRole("link", { name: uiText("room_tab_topics") }).click();
+  await expect(teacher.page).toHaveURL(/\/t\/live\//);
+  await teacher.page.getByRole("link", { name: uiText("classroom_back_to_room") }).click();
+  await expect(teacher.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}`));
   await expect(teacher.page.getByRole("heading", { name: uiText("classroom_current") })).toBeVisible({
     timeout: 15_000,
   });
   await expect(teacher.page.getByText(topic.title).first()).toBeVisible();
+  await closeSession(teacher);
+});
+
+test("the teacher demo path: start a live activity from the topic list lands on its panel with a way back (#571)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("walkthrough"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const topicTitle = `無知之幕 ${uniqueName("w")}`;
+  await teacher.page.getByLabel(uiText("setup_topic_title")).fill(topicTitle);
+  await teacher.page.getByLabel(uiText("setup_topic_statement")).fill("正義的原則能在無知之幕後達成嗎？");
+
+  await teacher.page.getByRole("button", { name: uiText("setup_topic_add") }).click();
+  await expect(teacher.page.getByText(uiText("setup_topic_added"))).toBeVisible();
+
+  const start = teacher.page.getByRole("button", { name: uiText("setup_activity_start") });
+  await teacher.page.getByRole("button", { name: topicTitle }).click();
+  await expect(start).toBeDisabled();
+  await expect(teacher.page.getByText(uiText("setup_axes_needed"))).toBeVisible();
+
+  await teacher.page.getByLabel(`${uiText("setup_axis_name")} 1`).fill("自由 ↔ 平等");
+  await teacher.page.getByLabel(`${uiText("setup_axis_left")} 1`).fill("自由");
+  await teacher.page.getByLabel(`${uiText("setup_axis_right")} 1`).fill("平等");
+  await expect(start).toBeEnabled();
+  await expect(teacher.page.getByText(uiText("setup_axes_needed"))).toBeHidden();
+
+  await start.click();
+  await expect(teacher.page).toHaveURL(/\/t\/live\//);
+  await expect(teacher.page.getByRole("heading", { name: uiText("live_title") })).toBeVisible();
+
+  const back = teacher.page.getByRole("link", { name: uiText("classroom_back_to_room") });
+  await expect(back).toBeVisible();
+  await back.click();
+  await expect(teacher.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}`));
+  await closeSession(teacher);
+});
+
+test("teacher visiting their own join link is not enrolled as a student (#772)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("teacher-join"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: `老師拜訪自己的班級 ${uniqueName("t")}`,
+    statement: "老師開自己的邀請連結不會變成學生。",
+    prompts: ["你覺得老師需要加入自己的班嗎？"],
+  });
+  await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+
+  const teacher = await openSessionAs(browser, request, "teacher", `/join/${classroom.code}`);
+  await expect(teacher.page.getByRole("heading", { name: topic.title })).toBeVisible();
+  const startButton = teacher.page.getByRole("button", { name: uiText("join_start") });
+  await teacher.page.getByText(uiText("join_tos")).click();
+  await startButton.click();
+  await expect(teacher.page.getByRole("heading", { name: uiText("join_teacher_title") })).toBeVisible();
+  await teacher.page.getByRole("button", { name: uiText("join_teacher_goto") }).click();
+  await expect(teacher.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}`));
+  const tabs = teacher.page.getByRole("navigation", { name: uiText("room_tabs") });
+  await tabs.getByText(uiText("room_tab_members")).click();
+  await expect(teacher.page.getByText(uiText("room_members_empty"))).toBeVisible();
   await closeSession(teacher);
 });

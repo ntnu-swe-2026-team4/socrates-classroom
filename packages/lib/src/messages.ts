@@ -71,6 +71,11 @@ const M: Record<ErrorCode, Entry> = {
     en: "This activity has finished.",
     es: "Esta actividad ha terminado.",
   },
+  activity_running: {
+    zh: "你開的班級還有進行中的活動，請先結束活動再刪除帳號。",
+    en: "A classroom you own still has a running activity. Finish it before deleting your account.",
+    es: "Un aula tuya todavía tiene una actividad en curso. Finalízala antes de eliminar tu cuenta.",
+  },
   llm_unavailable: {
     zh: "蘇格拉底暫時無法回應，請再試一次。",
     en: "Socrates cannot respond right now. Try again.",
@@ -160,6 +165,26 @@ const M: Record<ErrorCode, Entry> = {
     zh: "這個帳號沒有密碼，請改用已綁定的登入方式驗證。",
     en: "This account has no password. Verify with a linked sign-in method instead.",
     es: "Esta cuenta no tiene contraseña. Verifícate con un método de acceso vinculado.",
+  },
+  weak_password: {
+    zh: "這個密碼太容易猜測（常見密碼、鍵盤排列或重複樣式），請換一組新的。",
+    en: "This password is too easy to guess (a common password, keyboard pattern, or repetition). Choose another one.",
+    es: "Esta contraseña es demasiado fácil de adivinar (una contraseña común, un patrón de teclado o una repetición). Elige otra.",
+  },
+  common_password: {
+    zh: "這個密碼曾出現在大規模資料外洩的名單中，請換一組新的。",
+    en: "This password has appeared in large data breaches. Choose another one.",
+    es: "Esta contraseña ha aparecido en filtraciones de datos masivas. Elige otra.",
+  },
+  password_too_short: {
+    zh: "密碼長度至少需要 {min} 個字元。",
+    en: "The password must be at least {min} characters.",
+    es: "La contraseña debe tener al menos {min} caracteres.",
+  },
+  password_too_long: {
+    zh: "密碼長度最多 {max} 個字元。",
+    en: "The password must be at most {max} characters.",
+    es: "La contraseña debe tener como máximo {max} caracteres.",
   },
   identity_taken: {
     zh: "這個帳號已經綁在另一個使用者身上了。",

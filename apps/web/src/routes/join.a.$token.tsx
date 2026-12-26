@@ -4,7 +4,9 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, client, persistActivityId } from "@/api";
 import { meQueryOptions } from "@/api/me";
-import { Button, Card, Checkbox, Field, Input, PageHeader, Spinner } from "@/components/ui";
+import { JoinBackButton } from "@/components/JoinBack";
+import { LegalLinks } from "@/components/Legal";
+import { Button, Card, Checkbox, Field, Input, PageHeader, Pending, Spinner } from "@/components/ui";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { apiLangOf, useI18n } from "@/i18n";
 
@@ -25,6 +27,7 @@ function InvitePage() {
   const [tos, setTos] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const [teacherNotice, setTeacherNotice] = useState<string | null>(null);
   const info = useQuery(inviteOptions(token, apiLangOf(locale)));
   const me = useQuery(meQueryOptions);
 
@@ -37,6 +40,10 @@ function InvitePage() {
     setFailed(null);
     try {
       const joined = await client.invites.join({ token, name: name.trim() || undefined, tosAccepted: tos });
+      if (joined.kind === "teacher") {
+        setTeacherNotice(joined.classroomId);
+        return;
+      }
       persistActivityId(joined.activityId);
       await navigate({
         to: "/dialogue",
@@ -64,27 +71,36 @@ function InvitePage() {
       <PageHeader
         width="max-w-xl"
         eyebrow={t("invite_eyebrow")}
-        title={info.data?.classroomName ?? t("invite_eyebrow")}
+        title={
+          info.isPending || topic ? (info.data?.classroomName ?? t("invite_eyebrow")) : t("join_unavailable_title")
+        }
       />
       <div className="mx-auto w-full max-w-xl px-6 py-8">
         <Card className="p-7">
           {info.isPending ? (
-            <div className="flex justify-center py-8">
-              <Spinner className="h-6 w-6" />
-            </div>
+            <Pending label={t("common_loading")} />
           ) : info.isError || !topic ? (
             <div className="flex flex-col items-start gap-4">
               <p className="text-[15px] text-ink-soft">{t("invite_invalid")}</p>
-              <Button variant="outline" onClick={() => void navigate({ to: "/" })}>
-                {t("common_back")}
-              </Button>
+              <JoinBackButton />
             </div>
           ) : info.data.finishedAt ? (
             <div className="flex flex-col items-start gap-4">
               <h2 className="font-serif text-2xl leading-snug">{t("invite_finished_title")}</h2>
               <p className="text-[15px] leading-relaxed text-ink-soft">{t("invite_finished_hint")}</p>
-              <Button variant="outline" onClick={() => void navigate({ to: "/" })}>
-                {t("common_back")}
+              <JoinBackButton />
+            </div>
+          ) : teacherNotice ? (
+            <div className="flex flex-col items-start gap-4">
+              <h2 className="font-serif text-2xl leading-snug">{t("join_teacher_title")}</h2>
+              <p className="text-[15px] leading-relaxed text-ink-soft">{t("join_teacher_hint")}</p>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  void navigate({ to: "/classrooms/$classroomId", params: { classroomId: teacherNotice } })
+                }
+              >
+                {t("join_teacher_goto")}
               </Button>
             </div>
           ) : (
@@ -113,6 +129,10 @@ function InvitePage() {
                 </Field>
               )}
               <Checkbox label={t("join_tos")} checked={tos} onCheckedChange={setTos} />
+              <LegalLinks
+                className="text-[12px] leading-relaxed text-ink-faint"
+                linkClassName="underline underline-offset-2 hover:text-ink"
+              />
               <Button size="lg" disabled={!ready} onClick={() => void start()}>
                 {submitting ? <Spinner /> : t("join_start")}
               </Button>

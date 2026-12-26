@@ -5,7 +5,13 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const STORE_DIR = join(REPO_ROOT, "node_modules", ".pnpm");
 
-const PI_PACKAGES = ["@earendil-works+pi-durable@", "@earendil-works+pi-ai@", "@earendil-works+chord@"];
+const PI_PACKAGES = [
+  "@earendil-works+pi-durable@",
+  "@earendil-works+pi-ai@",
+  "@earendil-works+chord@",
+  "@earendil-works+pi-schema@",
+  "@earendil-works+pi-telemetry@",
+];
 
 const lines: string[] = [];
 let failed = false;

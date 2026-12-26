@@ -1,9 +1,9 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { inject } from "vitest";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
-import { run } from "@socrates/lib/d1";
+import { all, one, run } from "@socrates/lib/d1";
 import { seedFixture } from "../src/seed";
 import { z } from "zod";
 import {
@@ -34,6 +34,13 @@ import {
 } from "@socrates/classroom/report-pipeline";
 import { REPORT_PROFILES } from "@socrates/classroom/profiles";
 import { startReport } from "@socrates/classroom/report-launch";
+import type { ClassroomEnv, ReportWorkflowStarter } from "@socrates/classroom/env";
+import {
+  advanceReportProgress,
+  beginReportRun,
+  failPendingReport,
+  markReportGenerating,
+} from "@socrates/classroom/report-store";
 import {
   call,
   classroomWithActivity,
@@ -158,6 +165,7 @@ describe("report status union (#638)", () => {
     expect(ReportStatusResponseSchema.parse(await generating.json())).toEqual({
       status: "generating",
       startedAt: "2026-01-01T00:00:00.000Z",
+      progress: 0,
     });
 
     const missing = await call("/api/activities/a_missing/report", { headers: { Cookie: teacherCookie } });
@@ -184,6 +192,126 @@ describe("report status union (#638)", () => {
     expect(again.headers.get("Location")).toBe(`/api/activities/${created.activityId}/report`);
     expect(await again.json()).toEqual({ status: "started" });
   });
+});
+
+describe("report generation progress (#435)", () => {
+  it("keeps the highest completed milestone when an earlier write arrives late", async () => {
+    const { activityId } = await classroomWithActivity(teacherCookie, "進度補寫");
+    const at = "2026-01-01T00:00:00.000Z";
+    await beginReportRun(env.DB, activityId, at);
+    await markReportGenerating(env.DB, activityId, 1, at);
+    const read = async () =>
+      (
+        await one<{ progress: number }>(env.DB, "SELECT progress FROM reports WHERE activity_id = $id", {
+          id: activityId,
+        })
+      )?.progress;
+    await advanceReportProgress(env.DB, activityId, 1, 3, 4);
+    const reached = await read();
+    await advanceReportProgress(env.DB, activityId, 1, 1, 4);
+    const late = await read();
+    await markReportGenerating(env.DB, activityId, 1, at);
+    expect([reached, late, await read()]).toEqual([75, 75, 75]);
+  });
+
+  it("advances progress under episode and status guards and resets on regeneration", async () => {
+    const created = await classroomWithActivity(teacherCookie, "進度條班");
+    const id = created.activityId;
+    const at = "2026-01-01T00:00:00.000Z";
+    const begun = await beginReportRun(env.DB, id, at);
+    if (begun.status !== "reset") throw new Error("expected a fresh report run");
+    const episode = begun.episode;
+    const progressOf = async () =>
+      must(
+        await one<{ progress: number }>(env.DB, "SELECT progress FROM reports WHERE activity_id = $id", { id }),
+        "report row",
+      ).progress;
+
+    await markReportGenerating(env.DB, id, episode, at);
+    expect(await progressOf()).toBe(0);
+    await advanceReportProgress(env.DB, id, episode, 1, 3);
+    expect(await progressOf()).toBe(33);
+    await advanceReportProgress(env.DB, id, episode, 2, 3);
+    expect(await progressOf()).toBe(67);
+    const response = await call(`/api/activities/${id}/report`, { headers: { Cookie: teacherCookie } });
+    expect(await response.json()).toEqual({ status: "generating", startedAt: at, progress: 67 });
+
+    await advanceReportProgress(env.DB, id, episode + 1, 3, 3);
+    expect(await progressOf()).toBe(67);
+
+    await advanceReportProgress(env.DB, id, episode, 3, 3);
+    expect(await progressOf()).toBe(100);
+
+    await markReportGenerating(env.DB, id, episode, at);
+    expect(await progressOf()).toBe(100);
+
+    await failPendingReport(env.DB, id, episode, "generation_failed", at);
+    await advanceReportProgress(env.DB, id, episode, 3, 3);
+    expect(await progressOf()).toBe(0);
+
+    const rebegun = await beginReportRun(env.DB, id, at);
+    if (rebegun.status !== "reset") throw new Error("expected a reset report run");
+    expect(rebegun.episode).toBe(episode + 1);
+    expect(await progressOf()).toBe(0);
+  });
+
+  it("streams non-decreasing progress while generating and settles with valid percentages", async () => {
+    const classroom = await createClassroom(teacherCookie, "進度觀察班");
+    const started = await call(`/api/classrooms/${classroom.classroomId}/activities`, {
+      method: "POST",
+      headers: { Cookie: teacherCookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ topicId: await systemTopicId(teacherCookie), reportAxes: "ai" }),
+    });
+    expect(started.status).toBe(201);
+    const activityId = str(await started.json(), "activityId");
+    const account = await registerStudent(classroom.code, "小進");
+    const participantId = await participantIdOf(activityId, account.cookie);
+    await speak(`${activityId}:${participantId}`, account.cookie, "我認為進度應該被看見");
+    await run(env.DB, "CREATE TABLE report_milestones (activity_id TEXT, progress INTEGER)");
+    onTestFinished(async () => {
+      await run(env.DB, "DROP TRIGGER IF EXISTS record_progress");
+      await run(env.DB, "DROP TABLE report_milestones");
+    });
+    await run(
+      env.DB,
+      `CREATE TRIGGER record_progress AFTER UPDATE OF progress ON reports
+       WHEN NEW.status = 'generating' AND NEW.progress > OLD.progress
+       BEGIN INSERT INTO report_milestones VALUES (NEW.activity_id, NEW.progress); END`,
+    );
+    const finish = await call(`/api/activities/${activityId}/finish`, {
+      method: "POST",
+      headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.41" },
+    });
+    expect(finish.status).toBe(202);
+
+    const observed: number[] = [];
+    const settled = await vi.waitFor(
+      async () => {
+        const response = await call(`/api/activities/${activityId}/report`, { headers: { Cookie: teacherCookie } });
+        const body = ReportStatusResponseSchema.parse(await response.json());
+        if (body.status === "generating") {
+          expect(Number.isInteger(body.progress)).toBe(true);
+          expect(body.progress).toBeGreaterThanOrEqual(0);
+          expect(body.progress).toBeLessThanOrEqual(100);
+          if (observed.at(-1) !== body.progress) observed.push(body.progress);
+          throw new Error("report still generating");
+        }
+        if (body.status === "pending") throw new Error("report still pending");
+        return body;
+      },
+      { timeout: 60_000, interval: 100 },
+    );
+    const milestones = await all<{ progress: number }>(
+      env.DB,
+      "SELECT progress FROM report_milestones WHERE activity_id = $id ORDER BY rowid",
+      { id: activityId },
+    );
+    expect(milestones.map((row) => row.progress)).toEqual([25, 50, 75]);
+    for (let i = 1; i < observed.length; i += 1) {
+      expect(observed[i]).toBeGreaterThanOrEqual(must(observed[i - 1], "previous progress"));
+    }
+    expect(settled.status === "ready" || settled.status === "partial").toBe(true);
+  }, 90_000);
 });
 
 describe("report pipeline (transcript from Chat DO → ReportWorkflow → §7 shape)", () => {
@@ -342,6 +470,25 @@ describe("report pipeline (transcript from Chat DO → ReportWorkflow → §7 sh
     expect(settled.status).toBe("failed");
     if (settled.status !== "failed") throw new Error("unreachable");
     expect(settled.error.code).toBe("generation_failed");
+
+    const retry = await call(`/api/activities/${created.activityId}/report/retry`, {
+      method: "POST",
+      headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.21" },
+    });
+    expect(retry.status).toBe(202);
+    expect(await retry.json()).toEqual({ status: "started" });
+    expect(retry.headers.get("Location")).toBe(`/api/activities/${created.activityId}/report`);
+    expect(retry.headers.get("Retry-After")).toBe("4");
+
+    const retried = await waitForReportSettled(created.activityId, teacherCookie, {
+      timeout: 50_000,
+      interval: 1_000,
+    });
+    expect(retried.status, JSON.stringify(retried.body)).toBe(200);
+    const rerun = ReportStatusResponseSchema.parse(retried.body);
+    expect(rerun.status).toBe("failed");
+    if (rerun.status !== "failed") throw new Error("unreachable");
+    expect(rerun.error.code).toBe("generation_failed");
   }, 90_000);
 
   it("class-report failure with student analyses stored → partial per §7 (200, classReport null, positions empty)", async () => {
@@ -353,7 +500,7 @@ describe("report pipeline (transcript from Chat DO → ReportWorkflow → §7 sh
         code: created.code,
         name: "小標",
         email: `partial-${crypto.randomUUID()}@socrates.tw`,
-        password: "student-pass-1",
+        password: "Pw7qx9Kz2Vt!mQe",
         tosAccepted: true,
       }),
     });
@@ -900,4 +1047,143 @@ describe("stored report read-back validation", () => {
     if (settled.status !== "failed") throw new Error("unreachable");
     expect(settled.error.code).toBe("corrupted_report");
   });
+});
+
+describe("report retry (#672)", () => {
+  it("the failed union distinguishes timeout from other failures; legacy rows fall back to generation_failed", async () => {
+    const created = await classroomWithActivity(teacherCookie, "失敗原因班");
+    const at = new Date().toISOString();
+    await run(
+      env.DB,
+      `INSERT INTO reports (activity_id, status, run_episode, failure_code, created_at, updated_at)
+       VALUES ($id, 'failed', 1, 'generation_timeout', $at, $at)`,
+      { id: created.activityId, at },
+    );
+    const timeoutRes = await call(`/api/activities/${created.activityId}/report`, {
+      headers: { Cookie: teacherCookie },
+    });
+    const timeoutBody = ReportStatusResponseSchema.parse(await timeoutRes.json());
+    if (timeoutBody.status !== "failed") throw new Error("unreachable");
+    expect(timeoutBody.error.code).toBe("generation_timeout");
+
+    await run(env.DB, "UPDATE reports SET failure_code = NULL WHERE activity_id = $id", { id: created.activityId });
+    const legacyRes = await call(`/api/activities/${created.activityId}/report`, {
+      headers: { Cookie: teacherCookie },
+    });
+    const legacyBody = ReportStatusResponseSchema.parse(await legacyRes.json());
+    if (legacyBody.status !== "failed") throw new Error("unreachable");
+    expect(legacyBody.error.code).toBe("generation_failed");
+  });
+
+  it("retry is teacher-only and refuses unfinished activities", async () => {
+    const created = await classroomWithActivity(teacherCookie, "重試守衛班");
+    const joined = await registerStudent(created.code, "小重");
+    const unfinished = await call(`/api/activities/${created.activityId}/report/retry`, {
+      method: "POST",
+      headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.24" },
+    });
+    expect(unfinished.status).toBe(409);
+    expect(str(await unfinished.json(), "code")).toBe("conflict");
+
+    const finishedAt = new Date().toISOString();
+    await run(env.DB, "UPDATE activities SET finished_at = $at WHERE id = $id", {
+      id: created.activityId,
+      at: finishedAt,
+    });
+    const forbidden = await call(`/api/activities/${created.activityId}/report/retry`, {
+      method: "POST",
+      headers: { Cookie: joined.cookie, "CF-Connecting-IP": "198.51.100.24" },
+    });
+    expect(forbidden.status).toBe(403);
+    expect(str(await forbidden.json(), "code")).toBe("forbidden");
+  });
+
+  it("concurrent retries start exactly one new run and report the settled state otherwise", async () => {
+    const created = await classroomWithActivity(teacherCookie, "併發重試班");
+    await run(env.DB, "UPDATE activities SET finished_at = $at WHERE id = $id", {
+      id: created.activityId,
+      at: new Date().toISOString(),
+    });
+    const at = new Date().toISOString();
+    await run(
+      env.DB,
+      `INSERT INTO reports (activity_id, status, run_episode, failure_code, created_at, updated_at)
+       VALUES ($id, 'failed', 1, 'generation_failed', $at, $at)`,
+      { id: created.activityId, at },
+    );
+
+    const [first, second] = await Promise.all([
+      call(`/api/activities/${created.activityId}/report/retry`, {
+        method: "POST",
+        headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.25" },
+      }),
+      call(`/api/activities/${created.activityId}/report/retry`, {
+        method: "POST",
+        headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.25" },
+      }),
+    ]);
+    expect([first.status, second.status]).toEqual([202, 202]);
+    const bodies = await Promise.all([first.json(), second.json()]);
+    const startedIndex = bodies.findIndex((body) => str(body, "status") === "started");
+    expect(startedIndex).toBeGreaterThanOrEqual(0);
+    const startedRes = startedIndex === 0 ? first : second;
+    expect(startedRes.headers.get("Location")).toBe(`/api/activities/${created.activityId}/report`);
+    const settledBody = bodies[startedIndex === 0 ? 1 : 0];
+    expect(["generating", "ready"]).toContain(str(settledBody, "status"));
+
+    const row = await one<{ run_episode: number }>(env.DB, "SELECT run_episode FROM reports WHERE activity_id = $id", {
+      id: created.activityId,
+    });
+    expect(row?.run_episode).toBe(2);
+
+    const { body } = await waitForReportSettled(created.activityId, teacherCookie, { timeout: 60_000 });
+    const outcome = ReportStatusResponseSchema.parse(body);
+    expect(outcome.status).toBe("ready");
+    expect(startedRes.headers.get("Retry-After")).toBe("4");
+  }, 90_000);
+});
+
+describe("startReport crash safety (#737)", () => {
+  it("a workflow creation failure rolls the reserved run back to a failed row, leaves no orphan pending, and re-finish recovers to ready", async () => {
+    const created = await classroomWithActivity(teacherCookie, "孤兒列班");
+    const broken: ReportWorkflowStarter = {
+      create: async () => {
+        throw new Error("workflow_create_down");
+      },
+      get: (id) => env.REPORT_WORKFLOW.get(id),
+    };
+    const brokenEnv: ClassroomEnv = { ...env, REPORT_WORKFLOW: broken };
+    await expect(startReport(brokenEnv, { activityId: created.activityId })).rejects.toThrow("report_launch_failed");
+
+    const rolledBack = await one<{ status: string; run_episode: number }>(
+      env.DB,
+      "SELECT status, run_episode FROM reports WHERE activity_id = $id",
+      { id: created.activityId },
+    );
+    expect(rolledBack).toMatchObject({ status: "failed", run_episode: 1 });
+
+    const status = await call(`/api/activities/${created.activityId}/report`, { headers: { Cookie: teacherCookie } });
+    expect(status.status).toBe(200);
+    expect(ReportStatusResponseSchema.parse(await status.json())).toEqual({
+      status: "failed",
+      error: { code: "generation_failed" },
+    });
+
+    const refinish = await call(`/api/activities/${created.activityId}/finish`, {
+      method: "POST",
+      headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.23" },
+    });
+    expect(refinish.status).toBe(202);
+
+    const teacherReport = await waitForReport(created.activityId, teacherCookie);
+    expect(teacherReport.students).toHaveLength(0);
+    expect(teacherReport.classReport).toMatchObject({ students: [], overview: expect.any(Array) });
+
+    const recovered = await one<{ run_episode: number; status: string }>(
+      env.DB,
+      "SELECT run_episode, status FROM reports WHERE activity_id = $id",
+      { id: created.activityId },
+    );
+    expect(recovered).toMatchObject({ run_episode: 2, status: "ready" });
+  }, 90_000);
 });

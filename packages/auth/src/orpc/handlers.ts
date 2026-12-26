@@ -5,6 +5,7 @@ import {
   type BindEmailResult,
   type Lang,
   type ReauthResult,
+  type SignupResult,
   type User,
 } from "@socrates/contract";
 import type { RestContext } from "@socrates/contract/orpc";
@@ -34,7 +35,9 @@ import {
   startSession,
   toUser,
   uniqueViolationColumns,
+  userProfileOf,
   verifyPassword,
+  type UserProfileRow,
 } from "@socrates/lib";
 import { allowIdentifierByEnv, clearIdentifierLimitByEnv, failLimitedByEnv } from "@socrates/lib/http";
 import {
@@ -45,6 +48,7 @@ import {
   identityPresence,
 } from "../identity-state";
 import { isOAuthProvider, oauthProviders } from "../oauth";
+import { enforcePasswordPolicy } from "../password-policy";
 import type { AuthImplementer, AuthPorts } from "./ports";
 import {
   AVATAR_CACHE_CONTROL,
@@ -86,17 +90,11 @@ import {
 
 interface ResetAccountRow {
   id: string;
+  name: string;
   email: string | null;
   password_hash: string | null;
   lang: Lang;
   disabled_at: string | null;
-}
-
-interface ProfileRow {
-  name: string;
-  email: string | null;
-  lang: Lang;
-  avatar: string | null;
 }
 
 interface UserRow {
@@ -119,10 +117,8 @@ function userOf(context: RestContext): User {
   return user;
 }
 
-async function profileRowOf(ports: AuthPorts, userId: string): Promise<ProfileRow> {
-  const row = await one<ProfileRow>(ports.db, "SELECT name, email, lang, avatar FROM users WHERE id = $id", {
-    id: userId,
-  });
+async function profileRowOf(ports: AuthPorts, userId: string): Promise<UserProfileRow> {
+  const row = await userProfileOf(ports.db, userId);
   if (!row) fail(404, "not_found");
   return row;
 }
@@ -177,6 +173,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
         id: user.id,
         now: nowIso(),
       });
+      ports.invalidatePreferences(user.id);
     }
     return preferences;
   });
@@ -223,6 +220,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
         now: nowIso(),
       });
     }
+    ports.invalidatePreferences(user.id);
     return preferences;
   });
 
@@ -296,14 +294,15 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const mePassword = implementer.me.password.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    const row = await one<{ password_hash: string | null }>(
+    const row = await one<{ name: string; email: string | null; password_hash: string | null }>(
       ports.db,
-      "SELECT password_hash FROM users WHERE id = $id",
+      "SELECT name, email, password_hash FROM users WHERE id = $id",
       { id: user.id },
     );
     if (!row) fail(404, "not_found");
     if (!row.password_hash) fail(409, "password_not_set");
     if (!(await verifyPassword(input.currentPassword, row.password_hash))) fail(401, "invalid_credentials");
+    await enforcePasswordPolicy({ password: input.newPassword, email: row.email, name: row.name });
     const updated = await run(
       ports.db,
       "UPDATE users SET password_hash = $next, session_version = session_version + 1 WHERE id = $id AND password_hash = $current",
@@ -318,14 +317,60 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     return undefined;
   });
 
+  const meDelete = implementer.me.delete.handler(async ({ context }) => {
+    const ports = context.authPorts;
+    const user = userOf(context);
+    await requireReauthIn(context, ports);
+    const [runningResult, chatResult, soloResult, classroomResult] = await batch(ports.db, [
+      {
+        sql: `SELECT 1 FROM activities a JOIN classrooms c ON c.id = a.classroom_id
+              WHERE c.teacher_id = $id AND a.finished_at IS NULL LIMIT 1`,
+        params: { id: user.id },
+      },
+      {
+        sql: `SELECT p.activity_id, p.id FROM activity_participants p
+              JOIN activities a ON a.id = p.activity_id
+              JOIN classrooms c ON c.id = a.classroom_id
+              WHERE p.user_id = $id OR c.teacher_id = $id`,
+        params: { id: user.id },
+      },
+      {
+        sql: "SELECT id FROM solo_threads WHERE user_id = $id",
+        params: { id: user.id },
+      },
+      {
+        sql: `SELECT id FROM classrooms WHERE teacher_id = $id OR EXISTS (
+                SELECT 1 FROM members m WHERE m.classroom_id = classrooms.id AND m.user_id = $id
+              )`,
+        params: { id: user.id },
+      },
+      {
+        sql: `DELETE FROM users WHERE id = $id AND NOT EXISTS (
+                SELECT 1 FROM activities a JOIN classrooms c ON c.id = a.classroom_id
+                WHERE c.teacher_id = $id AND a.finished_at IS NULL
+              )`,
+        params: { id: user.id },
+      },
+    ]);
+    if (runningResult?.results?.length) fail(409, "activity_running");
+    const chatThreads = (chatResult?.results ?? []).flatMap((row) =>
+      typeof row.activity_id === "string" && typeof row.id === "string"
+        ? [{ activityId: row.activity_id, participantId: row.id }]
+        : [],
+    );
+    const soloThreads = (soloResult?.results ?? []).flatMap((row) => (typeof row.id === "string" ? [row.id] : []));
+    const classrooms = (classroomResult?.results ?? []).flatMap((row) => (typeof row.id === "string" ? [row.id] : []));
+    await ports.deleteUserData(user.id, { chatThreads, soloThreads, classrooms });
+    const sink = sinkOf(context);
+    endSession(sink);
+    endReauth(sink);
+    return undefined;
+  });
+
   const emailChange = implementer.me.emailChange.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    const row = await one<{ name: string; email: string | null; lang: Lang }>(
-      ports.db,
-      "SELECT name, email, lang FROM users WHERE id = $id",
-      { id: user.id },
-    );
+    const row = await userProfileOf(ports.db, user.id);
     if (!row) fail(404, "not_found");
     if (row.email === null) fail(409, "email_not_set");
     await requireReauthIn(context, ports);
@@ -472,9 +517,10 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const register = implementer.auth.register.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     if (!input.tosAccepted) fail(422, "tos_required");
-    const classroom = await one<{ id: string; current_activity_id: string | null }>(
+    await enforcePasswordPolicy(input);
+    const classroom = await one<{ id: string; teacher_id: string; current_activity_id: string | null }>(
       ports.db,
-      "SELECT id, current_activity_id FROM classrooms WHERE join_code = $code",
+      "SELECT id, teacher_id, current_activity_id FROM classrooms WHERE join_code = $code",
       { code: input.code },
     );
     if (!classroom?.current_activity_id) fail(404, "join_code_invalid");
@@ -499,10 +545,14 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     );
     if (clash) fail(409, "name_taken");
     if (emailTaken && !reclaiming) fail(409, "conflict");
+    const teacherAccount =
+      reclaiming && emailTaken !== null && emailTaken.id === classroom.teacher_id ? emailTaken : null;
+    if (teacherAccount) fail(409, "conflict");
     const taken = reclaiming
       ? await takeoverStaleUnverified(ports.db, input.email, { name: input.name, hash, lang: context.lang })
       : null;
     if (reclaiming && !taken) fail(409, "conflict");
+    if (taken !== null && taken === classroom.teacher_id) fail(409, "conflict");
     if (taken) await ports.revokeUserSessions(taken);
     const id = taken ?? newId("u_");
     const at = nowIso();
@@ -547,6 +597,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const signup = implementer.auth.signup.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     if (!input.tosAccepted) fail(422, "tos_required");
+    await enforcePasswordPolicy(input);
     if (await emailPendingClaimed(ports.db, input.email)) fail(409, "email_taken");
     const hash = await hashPassword(input.password);
     let id = newId("u_");
@@ -572,25 +623,40 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     }
     const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
     queueVerificationMail(ports, context, { id, email: input.email, lang: context.lang });
+    const classroomId = await ports.enrollDefaultClassroom(ports.db, user, nowIso());
+    if (classroomId) await ports.publishClassroom(classroomId, "members");
     if ((await startSession(ports.db, cookieScopeOf(ports, context), sinkOf(context), user)).kind === "user_missing") {
       fail(500, "internal_error");
     }
-    return user;
+    return { ...user, classroomId } satisfies SignupResult;
   });
 
-  const emailVerify = implementer.auth.emailVerify.handler(async ({ input, context }) => {
-    const ports = context.authPorts;
-    const claims = await openAccountToken({ env: ports.llm }, "email_verify", input.token, async (uid) => {
+  interface VerifyTokenAccount {
+    id: string;
+    name: string;
+    email: string;
+    email_verified_at: string | null;
+  }
+
+  const verifyTokenAccountOf = async (ports: AuthPorts, token: string): Promise<VerifyTokenAccount> => {
+    const claims = await openAccountToken({ env: ports.llm }, "email_verify", token, async (uid) => {
       const row = await one<{
         id: string;
+        name: string;
         email: string | null;
         email_verified_at: string | null;
         disabled_at: string | null;
-      }>(ports.db, "SELECT id, email, email_verified_at, disabled_at FROM users WHERE id = $id", { id: uid });
+      }>(ports.db, "SELECT id, name, email, email_verified_at, disabled_at FROM users WHERE id = $id", { id: uid });
       return [row?.email ? emailVerifyBinding(row.email) : null, row];
     });
     const row = claims?.context;
     if (!claims || !row || row.email === null || row.disabled_at !== null) fail(400, "verify_token_invalid");
+    return { id: row.id, name: row.name, email: row.email, email_verified_at: row.email_verified_at };
+  };
+
+  const emailVerify = implementer.auth.emailVerify.handler(async ({ input, context }) => {
+    const ports = context.authPorts;
+    const row = await verifyTokenAccountOf(ports, input.token);
     if (row.email_verified_at === null) {
       await run(
         ports.db,
@@ -599,6 +665,20 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       );
     }
     return undefined;
+  });
+
+  const emailVerifyInfo = implementer.auth.emailVerifyInfo.handler(async ({ input, context }) => {
+    const row = await verifyTokenAccountOf(context.authPorts, input.token);
+    return { name: row.name, email: row.email };
+  });
+
+  const emailVerifyTarget = implementer.auth.emailVerifyTarget.handler(async ({ context }) => {
+    const ports = context.authPorts;
+    const user = userOf(context);
+    const row = await one<{ email: string | null }>(ports.db, "SELECT email FROM users WHERE id = $id", {
+      id: user.id,
+    });
+    return { email: row?.email ?? null };
   });
 
   const emailVerifyResend = implementer.auth.emailVerifyResend.handler(async ({ context }) => {
@@ -734,6 +814,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     if (!row) fail(404, "not_found");
     if (row.email !== null || row.password_hash !== null) fail(409, "email_already_linked");
     if (await emailPendingClaimed(ports.db, input.email)) fail(409, "email_taken");
+    await enforcePasswordPolicy({ password: input.password, email: input.email, name: user.name });
     const hash = await hashPassword(input.password);
     const updated = await run(
       ports.db,
@@ -791,7 +872,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     const ports = context.authPorts;
     const row = await one<ResetAccountRow>(
       ports.db,
-      "SELECT id, email, password_hash, lang, disabled_at FROM users WHERE email = $email",
+      "SELECT id, name, email, password_hash, lang, disabled_at FROM users WHERE email = $email",
       { email: input.email },
     );
     const account = row?.password_hash && row.email && row.disabled_at === null ? row : null;
@@ -832,13 +913,14 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     const claims = await openAccountToken({ env: ports.llm }, "password_reset", input.token, async (uid) => {
       const row = await one<ResetAccountRow>(
         ports.db,
-        "SELECT id, email, password_hash, lang, disabled_at FROM users WHERE id = $id",
+        "SELECT id, name, email, password_hash, lang, disabled_at FROM users WHERE id = $id",
         { id: uid },
       );
       return [row?.password_hash && row.email ? passwordResetBinding(row.password_hash, row.email) : null, row];
     });
     const row = claims?.context;
     if (!claims || !row?.password_hash || !row.email || row.disabled_at !== null) fail(400, "reset_token_invalid");
+    await enforcePasswordPolicy({ password: input.password, email: row.email, name: row.name });
     const result = await run(
       ports.db,
       `UPDATE users SET password_hash = $next, session_version = session_version + 1
@@ -859,6 +941,8 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       logout,
       providers,
       emailVerify,
+      emailVerifyInfo,
+      emailVerifyTarget,
       emailVerifyResend,
       passwordForgot,
       passwordReset,
@@ -869,6 +953,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     me: {
       get: meGet,
       update: meUpdate,
+      delete: meDelete,
       profile: meProfile,
       preferences: { get: prefsGet, update: prefsUpdate },
       avatar: { upload: avatarUpload, remove: avatarRemove },

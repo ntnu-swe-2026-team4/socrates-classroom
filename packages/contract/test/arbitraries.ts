@@ -3,6 +3,7 @@ import type { z } from "zod";
 import {
   type ActivityLiveSchema,
   type AdminKeyStatusSchema,
+  type ByokQuotaState,
   type CalendarEventSchema,
   type ClassReportSchema,
   type EngagementDisclosureSchema,
@@ -25,6 +26,7 @@ import {
   type ViolationSliceSchema,
 } from "../src/index";
 import type { ActivityInfoSchema } from "../src/index";
+import type { SystemHealth } from "../src/index";
 
 export const textArb = fc.string({ minLength: 1, maxLength: 40 });
 export const turnsArb = fc.array(fc.integer({ min: 1, max: 50 }), { minLength: 1, maxLength: 5 });
@@ -182,7 +184,7 @@ export const studentReportArb: fc.Arbitrary<z.infer<typeof StudentReportSchema>>
 
 export const reportStatusResponseArb: fc.Arbitrary<z.infer<typeof ReportStatusResponseSchema>> = fc.oneof(
   fc.record({ status: fc.constant("pending") }),
-  fc.record({ status: fc.constant("generating"), startedAt: isoArb }),
+  fc.record({ status: fc.constant("generating"), startedAt: isoArb, progress: fc.integer({ min: 0, max: 100 }) }),
   fc.record({
     status: fc.constant("failed"),
     error: fc.record({ code: fc.constantFrom(...REPORT_FAILURE_CODES) }),
@@ -208,6 +210,7 @@ export const joinResultArb: fc.Arbitrary<z.infer<typeof JoinResultSchema>> = fc.
   fc.record({ kind: fc.constant("member"), user: userArb, activityId: idArb, participantId: idArb }),
   fc.record({ kind: fc.constant("guest"), activityId: idArb, participantId: idArb }),
   fc.record({ kind: fc.constant("classroom_only"), user: userArb, activityId: idArb }),
+  fc.record({ kind: fc.constant("teacher"), user: userArb, activityId: idArb, classroomId: idArb }),
 );
 
 const oauthEntryArb = fc.record({ email: fc.option(emailArb, { nil: null }), linkedAt: isoArb });
@@ -316,6 +319,28 @@ const studentLiveArb = fc.record({
   tone: fc.option(fc.constantFrom("engaged", "neutral", "confused", "dismissive"), { nil: null }),
 });
 
+export const systemHealthArb: fc.Arbitrary<SystemHealth> = fc.oneof(
+  fc.constant({ kind: "healthy" } as SystemHealth),
+  fc
+    .record({
+      scope: fc.constantFrom("teacher", "platform"),
+      providers: fc.array(idArb, { minLength: 1, maxLength: 3 }),
+      retryableAt: fc.option(isoArb, { nil: null }),
+    })
+    .map((shape) => ({ ...shape, kind: "degraded" }) as SystemHealth),
+);
+
+export const byokQuotaArb: fc.Arbitrary<ByokQuotaState> = fc.oneof(
+  fc.constant({ kind: "unused" } as ByokQuotaState),
+  fc.constant({ kind: "ok" } as ByokQuotaState),
+  fc
+    .record({ providers: fc.array(idArb, { minLength: 1, maxLength: 3 }) })
+    .map(({ providers }) => ({ kind: "warning", providers }) as ByokQuotaState),
+  fc
+    .record({ providers: fc.array(idArb, { minLength: 1, maxLength: 3 }) })
+    .map(({ providers }) => ({ kind: "exhausted", providers }) as ByokQuotaState),
+);
+
 function lifecycleOf<S>(shapeArb: fc.Arbitrary<S>) {
   return fc.oneof(
     shapeArb.map((shape) => ({ ...shape, status: "active", finishedAt: null })),
@@ -327,6 +352,8 @@ export const activityLiveArb: fc.Arbitrary<z.infer<typeof ActivityLiveSchema>> =
   fc.record({
     activityId: idArb,
     asOf: isoArb,
+    systemHealth: systemHealthArb,
+    byokQuota: byokQuotaArb,
     students: fc.array(studentLiveArb, { maxLength: 4 }),
   }),
 ) as fc.Arbitrary<z.infer<typeof ActivityLiveSchema>>;

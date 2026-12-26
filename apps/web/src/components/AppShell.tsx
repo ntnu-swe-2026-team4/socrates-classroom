@@ -25,20 +25,12 @@ import {
   VolumeX,
 } from "lucide-react";
 import { client, logout as sessionLogout, type User } from "@/api";
-import { meQueryOptions, preferencesQueryOptions, profileQueryOptions } from "@/api/me";
+import { emailVerifyTargetOptions, meQueryOptions, preferencesQueryOptions, profileQueryOptions } from "@/api/me";
 import { SESSION_SIGNAL_KEY } from "@/api/session";
+import { AUTH_BOX, AUTH_FOCUS, AuthPage } from "@/components/AuthPage";
 import { NotificationBell } from "@/components/Notifications";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
-import {
-  Button,
-  HoverPopoverPanel,
-  Initial,
-  POPUP_SURFACE,
-  TrapDialog,
-  cn,
-  useHoverPopover,
-  Truncate,
-} from "@/components/ui";
+import { HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopover, Truncate } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
 import { useSound } from "@/hooks/useSound";
 import { playSound, resumeDesiredBgm, stopAllSounds } from "@/lib/sound";
@@ -102,13 +94,17 @@ export function ChangelogHost({ userId, tourActive }: { userId: string; tourActi
   );
 }
 
-const BARE_ROUTES = [/^\/$/, /^\/login\/?$/];
+const BARE_ROUTES = [
+  /^\/$/,
+  /^\/login\/?$/,
+  /^\/privacy\/?$/,
+  /^\/terms\/?$/,
+  /^\/(verify-email|forgot-password|reset-password)\/?$/,
+];
 
-const VERIFICATION_EXEMPT = /^\/(verify-email|forgot-password|reset-password)\/?$/;
-
-const RAIL_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
+const RAIL_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember";
 const NAV_BTN = cn(
-  "comic-sink flex w-[76px] cursor-pointer flex-col items-center gap-1 border-[1.5px] border-transparent py-[9px] text-[11.5px] text-ht-soft hover:border-ht-line hover:bg-ht-hover hover:text-ht-ink",
+  "comic-sink flex w-[76px] cursor-pointer flex-col items-center gap-1 border-[1.5px] border-transparent py-2.25 text-[11.5px] text-ht-soft hover:border-ht-line hover:bg-ht-hover hover:text-ht-ink",
   RAIL_FOCUS,
 );
 const NAV_ACTIVE =
@@ -169,9 +165,11 @@ function useSessionSync() {
         window.location.reload();
         return;
       }
-      if (now && before && now.isAdmin !== before.isAdmin) {
+      if (now && before && userDiverged(before, now)) {
         queryClient.setQueryData(meQueryOptions.queryKey, now);
-        await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
+        if (now.isAdmin !== before.isAdmin) {
+          await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
+        }
       }
     } catch {
       return;
@@ -184,6 +182,16 @@ function useSessionSync() {
   useDomEvent(window, "storage", (event: StorageEvent) => {
     if (event.key === SESSION_SIGNAL_KEY) void check(true);
   });
+}
+
+function userDiverged(before: User, now: User): boolean {
+  return before.isAdmin !== now.isAdmin || before.emailVerified !== now.emailVerified || before.name !== now.name;
+}
+
+function RouteProgress() {
+  const pending = useRouterState({ select: (state) => state.status === "pending" });
+  if (!pending) return null;
+  return <div aria-hidden data-route-progress="true" className="route-progress" />;
 }
 
 function SoundToggleButton({ className = RAIL_SQUARE_BTN }: { className?: string }) {
@@ -229,16 +237,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   });
 
   if (BARE_ROUTES.some((re) => re.test(pathname))) {
-    return (
-      <>
-        {children}
-        <div className="fixed right-4 bottom-4 z-50">
-          <SoundToggleButton />
-        </div>
-      </>
-    );
+    return <BareChrome>{children}</BareChrome>;
   }
   return <RailShell pathname={pathname}>{children}</RailShell>;
+}
+
+function BareChrome({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      {children}
+      <RouteProgress />
+      <div className="fixed right-4 bottom-4 z-50">
+        <SoundToggleButton />
+      </div>
+    </>
+  );
 }
 
 function VerifyGate() {
@@ -263,31 +276,51 @@ function VerifyGate() {
       await navigate({ to: "/" });
     },
   });
+  const target = useQuery(emailVerifyTargetOptions);
+  const email = target.data?.email ?? null;
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-5 px-6">
-      <div className="w-full max-w-sm">
-        <h1 className="text-[22px] leading-tight font-semibold tracking-tight text-ink">{t("verify_gate_title")}</h1>
-        <p className="mt-3 text-sm leading-relaxed text-ink-soft">{t("verify_gate_hint")}</p>
-        {failed && (
-          <p role="alert" className="mt-2 text-sm leading-relaxed text-flag">
-            {t("verify_gate_failed")}
-          </p>
-        )}
-        <div className="mt-5 flex items-center gap-3">
-          <Button onClick={() => resend.mutate()} disabled={resend.isPending} aria-busy={resend.isPending}>
-            {resent ? t("verify_gate_sent") : t("verify_gate_resend")}
-          </Button>
-          <button
-            type="button"
-            onClick={() => logout.mutate()}
-            disabled={logout.isPending}
-            className="cursor-pointer text-[13px] text-ink-soft transition-colors hover:text-ink"
-          >
-            {t("verify_gate_logout")}
-          </button>
+    <AuthPage>
+      <h1 className="font-serif text-[28px] leading-tight font-black">{t("verify_gate_title")}</h1>
+      {email && (
+        <div className={cn(AUTH_BOX, "mt-4 bg-comic-paper px-3.5 py-2.5")}>
+          <p className="text-[12px] text-comic-soft">{t("verify_gate_email_to")}</p>
+          <p className="mt-0.5 min-w-0 font-dot text-[14px] wrap-anywhere">{email}</p>
         </div>
+      )}
+      <p className="mt-3 text-[13px] leading-relaxed text-comic-soft">{t("verify_gate_hint")}</p>
+      {email && <p className="mt-2 text-[13px] leading-relaxed text-comic-soft">{t("verify_gate_wrong_email")}</p>}
+      {failed && (
+        <p role="alert" className="mt-2 text-[13px] leading-relaxed text-ember">
+          {t("verify_gate_failed")}
+        </p>
+      )}
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => resend.mutate()}
+          disabled={resend.isPending}
+          aria-busy={resend.isPending}
+          className={cn(
+            AUTH_BOX,
+            AUTH_FOCUS,
+            "comic-sink cursor-pointer bg-vermilion px-4.5 py-2.5 text-[14px] font-bold text-comic-paper disabled:cursor-not-allowed disabled:opacity-55",
+          )}
+        >
+          {resent ? t("verify_gate_sent") : t("verify_gate_resend")}
+        </button>
+        <button
+          type="button"
+          onClick={() => logout.mutate()}
+          disabled={logout.isPending}
+          className={cn(
+            AUTH_FOCUS,
+            "cursor-pointer text-[13px] text-comic-soft underline underline-offset-4 hover:text-comic-ink disabled:cursor-not-allowed disabled:opacity-55",
+          )}
+        >
+          {t("verify_gate_logout")}
+        </button>
       </div>
-    </div>
+    </AuthPage>
   );
 }
 
@@ -335,9 +368,9 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
     if (pathname.startsWith("/classrooms")) setClassroomsOpen(true);
   }
 
-  const gateRequired = Boolean(me.data && !me.data.emailVerified) && !VERIFICATION_EXEMPT.test(pathname);
   const accountPreferences = useQuery({ ...preferencesQueryOptions(me.data?.id ?? ""), enabled: Boolean(me.data) });
   const preferencesReady = Boolean(me.data) && accountPreferences.status !== "pending";
+  const gateRequired = Boolean(me.data && !me.data.emailVerified);
   const tourWants = useTourActive(preferencesReady ? me.data?.id : undefined);
   const touring = tourWants && (!accountPreferences.data?.tourSeen || tourRequested()) && !gateRequired;
 
@@ -466,7 +499,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
           aria-expanded={account.open}
           data-tour="account"
           className={cn(
-            "flex w-full shrink-0 cursor-pointer flex-col items-center gap-[5px] border-t-2 border-dotted border-ht-dotted pt-3.5 pb-1 text-ht-ink transition-colors hover:bg-ht-hover",
+            "flex w-full shrink-0 cursor-pointer flex-col items-center gap-1.25 border-t-2 border-dotted border-ht-dotted pt-3.5 pb-1 text-ht-ink transition-colors hover:bg-ht-hover",
             RAIL_FOCUS,
           )}
         >
@@ -492,7 +525,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             to="/login"
             data-rail="login"
             className={cn(
-              "flex w-full shrink-0 flex-col items-center gap-[5px] border-t-2 border-dotted border-ht-dotted pt-3.5 pb-2 text-ht-ink transition-colors hover:bg-ht-hover",
+              "flex w-full shrink-0 flex-col items-center gap-1.25 border-t-2 border-dotted border-ht-dotted pt-3.5 pb-2 text-ht-ink transition-colors hover:bg-ht-hover",
               RAIL_FOCUS,
             )}
           >
@@ -505,7 +538,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   );
 
   return (
-    <div className="flex h-dvh bg-paper text-ink [--font-serif:var(--font-sans)]">
+    <div className={cn("flex h-dvh bg-paper text-ink", !gateRequired && "[--font-serif:var(--font-sans)]")}>
       {gateRequired ? (
         <VerifyGate />
       ) : (
@@ -536,7 +569,12 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
           )}
 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <main className={cn("relative min-h-0 min-w-0 flex-1 overflow-y-auto", halftone && "ht-theme")}>
+            <RouteProgress />
+            <main
+              key={pathname.split("/")[1] ?? ""}
+              data-route-content
+              className={cn("anim-route relative min-h-0 min-w-0 flex-1 overflow-y-auto", halftone && "ht-theme")}
+            >
               {children}
             </main>
           </div>

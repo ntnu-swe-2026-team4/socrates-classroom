@@ -10,7 +10,7 @@ import {
   TermExplanationSchema,
   TtsInputSchema,
 } from "../../index";
-import { noLimit, perIp, publicOc, sessionOc, userOc } from "../base";
+import { noLimit, perCaller, perIp, publicOc, sessionOc, userOc } from "../base";
 
 export const dialogueContract = {
   solo: {
@@ -99,7 +99,7 @@ export const dialogueContract = {
       .output(TermExplanationSchema),
   },
   voice: {
-    stt: sessionOc(perIp("stt", 20))
+    stt: sessionOc(perCaller("stt", 20))
       .route({
         method: "POST",
         path: "/stt",
@@ -124,7 +124,7 @@ export const dialogueContract = {
       })
       .input(z.object({ audio: z.instanceof(File) }))
       .output(SttResultSchema),
-    tts: sessionOc(perIp("tts", 30))
+    tts: sessionOc(perIp("tts", 120))
       .route({ method: "POST", path: "/tts", summary: "Text-to-speech (binary audio response)", tags: ["voice"] })
       .input(TtsInputSchema)
       .output(z.instanceof(ReadableStream<Uint8Array>)),

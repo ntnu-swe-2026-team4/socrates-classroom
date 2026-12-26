@@ -56,6 +56,8 @@ vi.mock("agents/react", () => ({
 
 const tts = vi.fn();
 vi.mock("@/api/voice", () => ({ tts: (...args: unknown[]) => tts(...args), stt: vi.fn(async () => ({ text: "" })) }));
+const audioPlay = vi.fn();
+vi.mock("@/lib/audioPlayer", () => ({ playAudioBytes: (...args: unknown[]) => audioPlay(...args) }));
 
 let greeted = false;
 let opsSeq = 0;
@@ -169,8 +171,10 @@ beforeEach(() => {
   agent.options = null;
   agent.sent = [];
   greeted = false;
+  audioPlay.mockReset();
+  audioPlay.mockResolvedValue(undefined);
   tts.mockReset();
-  tts.mockResolvedValue(undefined);
+  tts.mockResolvedValue(new ArrayBuffer(8));
 });
 
 describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
@@ -235,6 +239,48 @@ describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
     await waitFor(() => expect(result.current.phase).toBe("idle"));
     expect(tts).toHaveBeenCalledTimes(1);
     expect(must(tts.mock.calls[0], "tts call")[0]).toBe("你的直覺");
+  });
+
+  it("#434: the read-aloud of a reply with a diagram speaks only the prose, never the svg source", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([userEntry(1, "舊問題"), assistantEntry(2, "舊回答")]));
+    act(() => {
+      expect(result.current.send("畫個圖說明")).toBe(true);
+    });
+    emit(submitResponse(submitId() ?? "none"));
+    emit(
+      opsFrame([
+        userEntry(1, "舊問題"),
+        assistantEntry(2, "舊回答"),
+        userEntry(3, "畫個圖說明"),
+        assistantEntry(
+          4,
+          '這張圖呈現你的原則推到底的結果。\n```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/></svg>\n```',
+        ),
+      ]),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(1);
+    expect(must(tts.mock.calls[0], "tts call")[0]).toBe("這張圖呈現你的原則推到底的結果。");
+  });
+
+  it("#434: a diagram-only reply completes without reading anything aloud", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([userEntry(1, "舊問題"), assistantEntry(2, "舊回答")]));
+    act(() => {
+      expect(result.current.send("畫個圖說明")).toBe(true);
+    });
+    emit(submitResponse(submitId() ?? "none"));
+    emit(
+      opsFrame([
+        userEntry(1, "舊問題"),
+        assistantEntry(2, "舊回答"),
+        userEntry(3, "畫個圖說明"),
+        assistantEntry(4, '```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/></svg>\n```'),
+      ]),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).not.toHaveBeenCalled();
   });
 
   it("F2: a tool-round assistant entry does not complete pending, speak, or unlock input", async () => {
@@ -335,7 +381,7 @@ describe("useDialogue (WS: view/ops derivation + baseline arbitration)", () => {
     act(() => result.current.send("第一問"));
     emit(opsFrame([userEntry(1, "第一問"), assistantEntry(2, "第一答")]));
     expect(result.current.phase).toBe("speaking");
-    const firstSignal = must(tts.mock.calls[0], "tts call")[2];
+    const firstSignal = must(tts.mock.calls[0], "tts call")[1];
     if (!(firstSignal instanceof AbortSignal)) throw new Error("tts call did not receive an AbortSignal");
 
     act(() => result.current.send("第二問"));
@@ -529,7 +575,7 @@ describe("lain round-3: reconnect rollover + empty assistant entries", () => {
       ]),
     );
     await waitFor(() => expect(result.current.pending).toBe(false));
-    expect(tts).toHaveBeenCalledWith("新回答", expect.anything(), expect.anything(), expect.anything());
+    expect(tts).toHaveBeenCalledWith("新回答", expect.anything(), expect.anything());
   });
 
   it("assistant entry with empty text does not complete the round; the real answer later does", async () => {
@@ -542,7 +588,7 @@ describe("lain round-3: reconnect rollover + empty assistant entries", () => {
     expect(result.current.pending).toBe(true);
     emit(opsFrame([userEntry(1, "問題"), assistantEntry(2, ""), assistantEntry(3, "真正的回答")]));
     await waitFor(() => expect(result.current.pending).toBe(false));
-    expect(tts).toHaveBeenCalledWith("真正的回答", expect.anything(), expect.anything(), expect.anything());
+    expect(tts).toHaveBeenCalledWith("真正的回答", expect.anything(), expect.anything());
   });
 
   it.each([
@@ -726,10 +772,8 @@ describe("useDialogue (v2 settled events)", () => {
     });
     emit(settledEvent(must(submitOperationId(), "submit operationId"), { status: "done", text: "權威答案" }));
     expect(result.current.pending).toBe(false);
-    await waitFor(() =>
-      expect(tts).toHaveBeenCalledWith("權威答案", expect.anything(), expect.anything(), expect.anything()),
-    );
-    expect(tts).not.toHaveBeenCalledWith("舊回答", expect.anything(), expect.anything(), expect.anything());
+    await waitFor(() => expect(tts).toHaveBeenCalledWith("權威答案", expect.anything(), expect.anything()));
+    expect(tts).not.toHaveBeenCalledWith("舊回答", expect.anything(), expect.anything());
   });
 
   it("a settled=unanswered event fails the pending round with llm_unavailable", () => {
@@ -871,5 +915,226 @@ describe("useDialogue: discussion conclusion (#433)", () => {
     await act(async () => {});
     expect(result.current.conclusion).toBe("concluded");
     expect(result.current.error).toBeNull();
+  });
+});
+
+function abortedSignal(call: unknown[] | undefined, label: string): AbortSignal {
+  const signal = must(call, label)[1];
+  if (!(signal instanceof AbortSignal)) throw new Error("tts call did not receive an AbortSignal");
+  return signal;
+}
+
+describe("useDialogue (streaming read-aloud #485)", () => {
+  function liveFrame(text: string): JsonObject {
+    return { "pi.live": { generation: { message: { role: "assistant", content: [{ type: "text", text }] } } } };
+  }
+
+  it("reads a reply that lands in one coalesced frame sentence by sentence, not as one whole block", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+
+    emit(opsFrame([userEntry(1, "問題"), assistantEntry(2, "第一句。第二句？第三句。")]));
+    expect(result.current.phase).toBe("speaking");
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(3);
+    expect(tts.mock.calls.map((call) => call[0])).toEqual(["第一句。", "第二句？", "第三句。"]);
+  });
+
+  it("feeds each completed sentence to speech while the reply streams", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+
+    emit(opsFrame([userEntry(1, "問題")], liveFrame("先想想什麼是正義。然後")));
+    expect(result.current.phase).toBe("streaming");
+    await waitFor(() => expect(tts).toHaveBeenCalledTimes(1));
+    expect(tts.mock.calls[0]?.[0]).toBe("先想想什麼是正義。");
+    expect(result.current.phase).toBe("streaming");
+
+    emit(opsFrame([userEntry(1, "問題"), assistantEntry(2, "先想想什麼是正義。然後問問自己。")]));
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(2);
+    expect(tts.mock.calls[1]?.[0]).toBe("然後問問自己。");
+  });
+
+  it("never voices svg source while a reply streams in a diagram (#434)", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+
+    emit(opsFrame([userEntry(1, "問題")], liveFrame("這張圖呈現結果。")));
+    await waitFor(() => expect(tts).toHaveBeenCalledTimes(1));
+    expect(tts.mock.calls[0]?.[0]).toBe("這張圖呈現結果。");
+
+    emit(
+      opsFrame(
+        [userEntry(1, "問題")],
+        liveFrame('這張圖呈現結果。\n```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/></svg'),
+      ),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("streaming"));
+    expect(tts).toHaveBeenCalledTimes(1);
+
+    emit(
+      opsFrame([
+        userEntry(1, "問題"),
+        assistantEntry(
+          2,
+          '這張圖呈現結果。\n```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/></svg>\n```',
+        ),
+      ]),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(1);
+    expect(tts.mock.calls.filter((call) => String(call[0]).includes("svg"))).toHaveLength(0);
+  });
+
+  it("a reply truncated before the fence closes never reads the raw svg source (#434)", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+    emit(
+      opsFrame([
+        userEntry(1, "問題"),
+        assistantEntry(2, '先說。\n```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/>'),
+      ]),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(1);
+    expect(tts.mock.calls[0]?.[0]).toBe("先說。");
+  });
+
+  it("a diagram-only reply truncated before the fence closes stays silent (#434)", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+    emit(
+      opsFrame([userEntry(1, "問題"), assistantEntry(2, '```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect/>')]),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).not.toHaveBeenCalled();
+  });
+
+  it("replaying a reply whose fence never closed still never reads svg source (#434)", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(
+      viewFrame([
+        userEntry(1, "問題"),
+        assistantEntry(2, '先說。\n```svg\n<svg xmlns="http://www.w3.org/2000/svg"><rect width="1"/>'),
+      ]),
+    );
+    act(() => result.current.replay());
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(1);
+    expect(tts.mock.calls[0]?.[0]).toBe("先說。");
+  });
+
+  it("does not re-emit streamed sentences when the settled text is a trimmed copy", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+
+    emit(opsFrame([userEntry(1, "問題")], liveFrame(" 第一句。第二句")));
+    await waitFor(() => expect(tts).toHaveBeenCalledTimes(1));
+    expect(tts.mock.calls[0]?.[0]).toBe("第一句。");
+
+    emit(settledEvent(must(submitOperationId(), "submit operationId"), { status: "done", text: " 第一句。第二句 " }));
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(tts).toHaveBeenCalledTimes(2);
+    expect(tts.mock.calls[1]?.[0]).toBe("第二句");
+    expect(tts.mock.calls.filter((call) => call[0] === "第一句。")).toHaveLength(1);
+  });
+
+  it("cancels the unplayed sentence queue when a new message is sent after the reply completes", async () => {
+    audioPlay.mockImplementation(
+      (_bytes: unknown, options: { signal: AbortSignal }) =>
+        new Promise<void>((resolve) => {
+          if (options.signal.aborted) return resolve();
+          options.signal.addEventListener("abort", () => resolve(), { once: true });
+        }),
+    );
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+    emit(opsFrame([userEntry(1, "問題")], liveFrame("第一句。第二句。第三句。")));
+    await waitFor(() => expect(tts).toHaveBeenCalledTimes(2));
+    expect(result.current.phase).toBe("streaming");
+
+    emit(opsFrame([userEntry(1, "問題"), assistantEntry(2, "第一句。第二句。第三句。")]));
+    expect(result.current.phase).toBe("speaking");
+
+    act(() => result.current.send("第二問"));
+    expect(result.current.phase).toBe("thinking");
+    expect(tts).toHaveBeenCalledTimes(2);
+    expect(abortedSignal(tts.mock.calls[0], "playing tts").aborted).toBe(true);
+    expect(abortedSignal(tts.mock.calls[1], "prepared tts").aborted).toBe(true);
+  });
+
+  it("sends no speech requests for streamed sentences while muted", async () => {
+    companion.setMuted(true);
+    try {
+      const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+      emit(viewFrame([]));
+      act(() => result.current.send("問題"));
+      emit(submitResponse(submitId() ?? "none"));
+      emit(opsFrame([userEntry(1, "問題")], liveFrame("先想想什麼是正義。然後問問自己。")));
+      expect(result.current.phase).toBe("streaming");
+      emit(opsFrame([userEntry(1, "問題"), assistantEntry(2, "先想想什麼是正義。然後問問自己。")]));
+      await waitFor(() => expect(result.current.phase).toBe("idle"));
+      expect(tts).not.toHaveBeenCalled();
+    } finally {
+      companion.setMuted(false);
+    }
+  });
+
+  it("interrupt cancels the streaming queue and returns to idle", async () => {
+    audioPlay.mockImplementation(
+      (_bytes: unknown, options: { signal: AbortSignal }) =>
+        new Promise<void>((resolve) => {
+          if (options.signal.aborted) return resolve();
+          options.signal.addEventListener("abort", () => resolve(), { once: true });
+        }),
+    );
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+    emit(opsFrame([userEntry(1, "問題")], liveFrame("第一句。第二句。第三句。")));
+    await waitFor(() => expect(tts).toHaveBeenCalledTimes(2));
+
+    act(() => result.current.interrupt());
+    expect(result.current.phase).toBe("idle");
+    expect(tts).toHaveBeenCalledTimes(2);
+    expect(abortedSignal(tts.mock.calls[0], "first tts").aborted).toBe(true);
+    expect(abortedSignal(tts.mock.calls[1], "prepared tts").aborted).toBe(true);
+  });
+
+  it("keeps the replay hint when a streamed sentence fails to synthesize", async () => {
+    const { result } = renderHook(() => useDialogue("a_1", "u_1"));
+    emit(viewFrame([]));
+    act(() => result.current.send("問題"));
+    emit(submitResponse(submitId() ?? "none"));
+    tts.mockRejectedValueOnce(new Error("502"));
+    emit(
+      opsFrame(
+        [userEntry(1, "問題"), assistantEntry(2, "先想想什麼是正義。然後問問自己。")],
+        liveFrame("先想想什麼是正義。然後問問自己。"),
+      ),
+    );
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(result.current.ttsFailed).toBe(true);
+
+    act(() => result.current.replay());
+    await waitFor(() => expect(result.current.phase).toBe("idle"));
+    expect(result.current.ttsFailed).toBe(false);
+    expect(tts.mock.calls.slice(-2).map((call) => call[0])).toEqual(["先想想什麼是正義。", "然後問問自己。"]);
   });
 });

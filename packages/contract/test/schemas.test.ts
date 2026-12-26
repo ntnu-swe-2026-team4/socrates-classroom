@@ -4,6 +4,13 @@ import {
   ActivityInfoSchema,
   ActivityLiveSchema,
   AdminKeyStatusSchema,
+  ADMIN_USER_BULK_MAX,
+  AdminUserBulkCreateInputSchema,
+  AdminUserBulkCreateResultSchema,
+  AdminUserBulkRowSchema,
+  AdminUserCreateInputSchema,
+  ApiError,
+  BindEmailInputSchema,
   CalendarEventSchema,
   ClassroomSummarySchema,
   GuestSoloSessionSchema,
@@ -11,17 +18,28 @@ import {
   IdentitySummarySchema,
   InviteInfoSchema,
   JoinResultSchema,
+  LoginInputSchema,
+  NewPasswordFieldSchema,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
   ParticipantKindSchema,
+  PasswordChangeInputSchema,
+  PasswordResetInputSchema,
   PreferencesPatchSchema,
   PreferencesSchema,
+  ReauthPasswordInputSchema,
+  RegisterInputSchema,
   ReportStatusResponseSchema,
   sanitizePreferences,
+  schemaApiErrorOf,
+  SignupInputSchema,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   StudentLiveSchema,
   StudentReportSchema,
   TeacherReportSchema,
   TeacherStudentEntrySchema,
+  TtsInputSchema,
 } from "../src/index";
 import { withLifecycle } from "../src/lifecycle";
 
@@ -71,10 +89,24 @@ describe("JoinResultSchema", () => {
       user,
       activityId: "a_1",
     });
+    expect(JoinResultSchema.parse({ kind: "teacher", user, activityId: "a_1", classroomId: "c_1" })).toEqual({
+      kind: "teacher",
+      user,
+      activityId: "a_1",
+      classroomId: "c_1",
+    });
   });
 
   it("rejects unknown kinds and variant-crossing fields", () => {
     expect(JoinResultSchema.safeParse({ kind: "teacher", activityId: "a_1" }).success).toBe(false);
+    expect(
+      JoinResultSchema.safeParse({
+        kind: "teacher",
+        user: { id: "u_1", name: "x", isAdmin: false, emailVerified: true },
+        activityId: "a_1",
+        participantId: "p_1",
+      }).success,
+    ).toBe(false);
     expect(JoinResultSchema.safeParse({ kind: "guest", activityId: "a_1", user: null }).success).toBe(false);
     expect(
       JoinResultSchema.safeParse({
@@ -135,6 +167,63 @@ describe("AdminKeyStatusSchema.zdr", () => {
     ).toBe(false);
     expect(
       AdminKeyStatusSchema.safeParse({ ...base, zdr: { status: "unverified" }, zdrStatus: "approved" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("AdminUserBulkCreateInputSchema (#800)", () => {
+  const row = { name: "王小明", email: "ming@example.edu" };
+
+  it("accepts rows with and without an explicit password, lowercasing emails", () => {
+    const parsed = AdminUserBulkCreateInputSchema.parse({
+      rows: [row, { name: "陳小華", email: "Hua@Example.EDU", password: "temppassword-123!" }],
+    });
+    expect(parsed.rows[0]).toEqual(row);
+    expect(parsed.rows[1]).toEqual({ name: "陳小華", email: "hua@example.edu", password: "temppassword-123!" });
+  });
+
+  it("rejects empty row lists, oversized batches, and bad rows", () => {
+    expect(AdminUserBulkCreateInputSchema.safeParse({ rows: [] }).success).toBe(false);
+    expect(
+      AdminUserBulkCreateInputSchema.safeParse({ rows: Array.from({ length: ADMIN_USER_BULK_MAX + 1 }, () => row) })
+        .success,
+    ).toBe(false);
+    expect(AdminUserBulkRowSchema.safeParse({ name: "", email: "a@b.c" }).success).toBe(false);
+    expect(AdminUserBulkRowSchema.safeParse({ name: "x", email: "not-an-email" }).success).toBe(false);
+    expect(AdminUserBulkRowSchema.safeParse({ name: "x", email: "a@b.c", password: "short" }).success).toBe(false);
+  });
+
+  it("parses per-row bulk results with generated passwords and conflict failures", () => {
+    const result = AdminUserBulkCreateResultSchema.parse({
+      created: [
+        {
+          user: {
+            id: "u_1",
+            name: "王小明",
+            email: "ming@example.edu",
+            isAdmin: false,
+            disabled: false,
+            createdAt: "2026-12-10T00:00:00Z",
+          },
+          temporaryPassword: "Abcdefghjkmnpqr",
+        },
+      ],
+      failed: [{ line: 1, name: "陳小華", email: "hua@example.edu", code: "conflict" }],
+    });
+    expect(result.created[0]?.temporaryPassword).toBe("Abcdefghjkmnpqr");
+    expect(result.failed[0]?.code).toBe("conflict");
+    expect(result.failed[0]?.line).toBe(1);
+    expect(
+      AdminUserBulkCreateResultSchema.parse({
+        created: [],
+        failed: [{ line: 2, name: "x", email: "a@b.c", code: "error" }],
+      }).failed[0]?.code,
+    ).toBe("error");
+    expect(
+      AdminUserBulkCreateResultSchema.safeParse({
+        created: [],
+        failed: [{ line: 0, name: "x", email: "a@b.c", code: "boom" }],
+      }).success,
     ).toBe(false);
   });
 });
@@ -468,9 +557,53 @@ describe("lifecycle applied across the wire types", () => {
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
+        systemHealth: { kind: "healthy" },
+        byokQuota: { kind: "unused" },
         students: [],
       }).success,
     ).toBe(true);
+    expect(
+      ActivityLiveSchema.safeParse({
+        activityId: "a_1",
+        status: "finished",
+        finishedAt: "2026-01-01T00:00:00.000Z",
+        asOf: "2026-01-01T00:00:00.000Z",
+        systemHealth: { kind: "degraded", scope: "teacher", providers: ["glm"], retryableAt: null },
+        byokQuota: { kind: "exhausted", providers: ["glm"] },
+        students: [],
+      }).success,
+    ).toBe(true);
+    expect(
+      ActivityLiveSchema.safeParse({
+        activityId: "a_1",
+        status: "finished",
+        finishedAt: "2026-01-01T00:00:00.000Z",
+        asOf: "2026-01-01T00:00:00.000Z",
+        systemHealth: { kind: "degraded", scope: "classroom", providers: ["glm"], retryableAt: null },
+        byokQuota: { kind: "unused" },
+        students: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      ActivityLiveSchema.safeParse({
+        activityId: "a_1",
+        status: "finished",
+        finishedAt: "2026-01-01T00:00:00.000Z",
+        asOf: "2026-01-01T00:00:00.000Z",
+        systemHealth: { kind: "healthy" },
+        byokQuota: { kind: "warning", providers: [] },
+        students: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      ActivityLiveSchema.safeParse({
+        activityId: "a_1",
+        status: "finished",
+        finishedAt: "2026-01-01T00:00:00.000Z",
+        asOf: "2026-01-01T00:00:00.000Z",
+        students: [],
+      }).success,
+    ).toBe(false);
   });
 
   it("CalendarEventSchema.activity and ClassroomSummarySchema.current carry the lifecycle", () => {
@@ -545,8 +678,11 @@ describe("PreferencesSchema", () => {
 describe("PreferencesPatchSchema", () => {
   it("accepts a partial patch and rejects an empty one or unknown keys", () => {
     expect(PreferencesPatchSchema.parse({ uxSound: true })).toEqual({ uxSound: true });
+    expect(PreferencesPatchSchema.parse({ uxSoundVolume: 0.35 })).toEqual({ uxSoundVolume: 0.35 });
     expect(PreferencesPatchSchema.safeParse({}).success).toBe(false);
     expect(PreferencesPatchSchema.safeParse({ uxSound: true, futureKey: 1 }).success).toBe(false);
+    expect(PreferencesPatchSchema.safeParse({ uxSoundVolume: 1.5 }).success).toBe(false);
+    expect(PreferencesPatchSchema.safeParse({ uxSoundVolume: -0.1 }).success).toBe(false);
   });
 
   it("rejects a patch whose only key is undefined and term entries with unknown keys or bad values", () => {
@@ -609,6 +745,28 @@ describe("sanitizePreferences", () => {
     expect(sanitizePreferences([1, 2])).toEqual({ preferences: {}, dirty: true });
     expect(sanitizePreferences("junk")).toEqual({ preferences: {}, dirty: true });
     expect(sanitizePreferences(undefined)).toEqual({ preferences: {}, dirty: false });
+  });
+});
+
+describe("TtsInputSchema", () => {
+  it("defaults the voice style to elder and accepts every supported style", () => {
+    expect(TtsInputSchema.parse({ text: "你好", lang: "zh" })).toEqual({
+      text: "你好",
+      lang: "zh",
+      voiceStyle: "elder",
+    });
+    expect(TtsInputSchema.parse({ text: "hi", lang: "en", voiceStyle: "natural" })).toEqual({
+      text: "hi",
+      lang: "en",
+      voiceStyle: "natural",
+    });
+  });
+
+  it("rejects unknown voice styles and keeps the text and lang bounds", () => {
+    expect(TtsInputSchema.safeParse({ text: "hi", lang: "zh", voiceStyle: "robot" }).success).toBe(false);
+    expect(TtsInputSchema.safeParse({ text: "", lang: "zh" }).success).toBe(false);
+    expect(TtsInputSchema.safeParse({ text: "hi", lang: "fr" }).success).toBe(false);
+    expect(TtsInputSchema.safeParse({ text: "x".repeat(4001), lang: "zh" }).success).toBe(false);
   });
 });
 
@@ -686,5 +844,173 @@ describe("guest solo and participant kind schemas", () => {
         positions: [],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("password length policy (#617)", () => {
+  const SET_PASSWORD_SCHEMAS = [
+    ["RegisterInputSchema", RegisterInputSchema],
+    ["SignupInputSchema", SignupInputSchema],
+    ["PasswordResetInputSchema", PasswordResetInputSchema],
+    ["PasswordChangeInputSchema", PasswordChangeInputSchema],
+    ["BindEmailInputSchema", BindEmailInputSchema],
+    ["AdminUserCreateInputSchema", AdminUserCreateInputSchema],
+  ] as const;
+
+  const inputs = {
+    RegisterInputSchema: {
+      key: "password",
+      base: { code: "abcd12", email: "u@socrates.tw", name: "小明", tosAccepted: true },
+    },
+    SignupInputSchema: { key: "password", base: { email: "u@socrates.tw", name: "小明", tosAccepted: true } },
+    PasswordResetInputSchema: { key: "password", base: { token: "t".repeat(16) } },
+    PasswordChangeInputSchema: { key: "newPassword", base: { currentPassword: "legacy-pass-1" } },
+    BindEmailInputSchema: { key: "password", base: { email: "u@socrates.tw" } },
+    AdminUserCreateInputSchema: { key: "password", base: { name: "小明", email: "u@socrates.tw" } },
+  } as const;
+
+  it.each(SET_PASSWORD_SCHEMAS)("%s accepts 15 and 128, rejects 14 and 129", (_name, Schema) => {
+    const { key, base } = inputs[_name];
+    expect(Schema.safeParse({ ...base, [key]: "a".repeat(15) }).success).toBe(true);
+    expect(Schema.safeParse({ ...base, [key]: "a".repeat(128) }).success).toBe(true);
+    expect(Schema.safeParse({ ...base, [key]: "a".repeat(14) }).success).toBe(false);
+    expect(Schema.safeParse({ ...base, [key]: "a".repeat(129) }).success).toBe(false);
+  });
+
+  it.each(SET_PASSWORD_SCHEMAS)(
+    "%s tags out-of-bound password issues with the rule error and vars",
+    (_name, Schema) => {
+      const { key, base } = inputs[_name];
+      for (const [length, error] of [
+        [PASSWORD_MIN - 1, "password_too_short"],
+        [PASSWORD_MAX + 1, "password_too_long"],
+      ] as const) {
+        const result = Schema.safeParse({ ...base, [key]: "a".repeat(length) });
+        expect(result.success).toBe(false);
+        if (result.success) throw new Error("expected a parse failure");
+        expect(result.error.issues).toHaveLength(1);
+        const [issue] = result.error.issues;
+        expect(issue).toMatchObject({
+          code: "custom",
+          path: [key],
+          params: { error, vars: { min: PASSWORD_MIN, max: PASSWORD_MAX } },
+        });
+      }
+    },
+  );
+
+  it("keeps LoginInputSchema issues untagged so login errors stay generic validation", () => {
+    for (const password of ["a".repeat(7), "a".repeat(PASSWORD_MAX + 1)]) {
+      const result = LoginInputSchema.safeParse({ email: "u@socrates.tw", password });
+      expect(result.success).toBe(false);
+      if (result.success) throw new Error("expected a parse failure");
+      expect(result.error.issues.some((issue) => issue.code === "custom")).toBe(false);
+    }
+  });
+
+  it("leaves malformed password types untagged", () => {
+    const result = SignupInputSchema.safeParse({
+      email: "u@socrates.tw",
+      name: "小明",
+      tosAccepted: true,
+      password: 42,
+    });
+    expect(result.success).toBe(false);
+    if (result.success) throw new Error("expected a parse failure");
+    expect(result.error.issues.some((issue) => issue.code === "custom")).toBe(false);
+    expect(result.error.issues[0]?.code).toBe("invalid_type");
+  });
+
+  it("keeps LoginInputSchema at min 8 so legacy short passwords still sign in", () => {
+    expect(LoginInputSchema.safeParse({ email: "u@socrates.tw", password: "a".repeat(8) }).success).toBe(true);
+    expect(LoginInputSchema.safeParse({ email: "u@socrates.tw", password: "a".repeat(7) }).success).toBe(false);
+    expect(LoginInputSchema.safeParse({ email: "u@socrates.tw", password: "a".repeat(128) }).success).toBe(true);
+    expect(LoginInputSchema.safeParse({ email: "u@socrates.tw", password: "a".repeat(129) }).success).toBe(false);
+  });
+
+  it("exports the shared bounds and keeps ReauthPasswordInputSchema unchanged", () => {
+    expect(PASSWORD_MIN).toBe(15);
+    expect(PASSWORD_MAX).toBe(128);
+    expect(ReauthPasswordInputSchema.safeParse({ password: "a".repeat(1) }).success).toBe(true);
+    expect(ReauthPasswordInputSchema.safeParse({ password: "a".repeat(15) }).success).toBe(true);
+  });
+});
+
+describe("schemaApiErrorOf (#684)", () => {
+  const tagged = (error: string, vars?: unknown): z.core.$ZodIssue => ({
+    code: "custom",
+    path: [],
+    message: "declared",
+    params: vars === undefined ? { error } : { error, vars },
+  });
+
+  const issueOf = (schema: z.ZodType, input: unknown): z.core.$ZodIssue => {
+    const result = schema.safeParse(input);
+    if (result.success) throw new Error("expected a parse failure");
+    const [issue] = result.error.issues;
+    if (issue === undefined) throw new Error("expected an issue");
+    return issue;
+  };
+
+  it("projects a single tagged issue into its declared 422 ApiError with vars", () => {
+    const short = NewPasswordFieldSchema.safeParse("a".repeat(PASSWORD_MIN - 1));
+    expect(short.success).toBe(false);
+    const error = schemaApiErrorOf(short.success ? [] : short.error.issues);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error?.status).toBe(422);
+    expect(error?.code).toBe("password_too_short");
+    expect(error?.vars).toEqual({ min: PASSWORD_MIN, max: PASSWORD_MAX });
+
+    const long = NewPasswordFieldSchema.safeParse("a".repeat(PASSWORD_MAX + 1));
+    expect(long.success).toBe(false);
+    const longError = schemaApiErrorOf(long.success ? [] : long.error.issues);
+    expect(longError?.code).toBe("password_too_long");
+    expect(longError?.vars).toEqual({ min: PASSWORD_MIN, max: PASSWORD_MAX });
+  });
+
+  it("returns null when any issue is untagged", () => {
+    const both = SignupInputSchema.safeParse({
+      email: "nope",
+      name: "小明",
+      tosAccepted: true,
+      password: "a".repeat(PASSWORD_MIN - 1),
+    });
+    expect(both.success).toBe(false);
+    expect(schemaApiErrorOf(both.success ? [] : both.error.issues)).toBeNull();
+    expect(schemaApiErrorOf([issueOf(z.string().min(2), "a")])).toBeNull();
+    expect(schemaApiErrorOf([tagged("password_too_short"), issueOf(z.string().min(2), "a")])).toBeNull();
+  });
+
+  it("returns null when tagged issues disagree on the declared error or vars", () => {
+    expect(schemaApiErrorOf([tagged("password_too_short"), tagged("password_too_long")])).toBeNull();
+    expect(
+      schemaApiErrorOf([tagged("password_too_short", { min: 15 }), tagged("password_too_short", { min: 16 })]),
+    ).toBeNull();
+  });
+
+  it("agrees on repeated identical declarations", () => {
+    const error = schemaApiErrorOf([tagged("weak_password"), tagged("weak_password")]);
+    expect(error?.code).toBe("weak_password");
+    expect(error?.vars).toEqual({});
+  });
+
+  it("returns null for the empty set", () => {
+    expect(schemaApiErrorOf([])).toBeNull();
+  });
+
+  it("treats malformed declarations as untagged", () => {
+    expect(schemaApiErrorOf([tagged("not_a_real_code")])).toBeNull();
+    expect(schemaApiErrorOf([tagged("password_too_short", { min: true })])).toBeNull();
+    expect(schemaApiErrorOf([tagged("password_too_short", "bad")])).toBeNull();
+    expect(
+      schemaApiErrorOf([
+        issueOf(
+          z.string().check((ctx) => {
+            ctx.issues.push({ code: "custom", input: ctx.value, message: "bare" });
+          }),
+          1,
+        ),
+      ]),
+    ).toBeNull();
   });
 });

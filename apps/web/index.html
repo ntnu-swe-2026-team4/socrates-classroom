@@ -11,7 +11,7 @@
       var __prefsTheme;
       var __accountTheme = null;
       try {
-        __prefs = window.__PREFS__;
+        __prefs = JSON.parse(document.getElementById("bootstrap-prefs")?.textContent ?? "");
         __prefsTheme = __prefs?.preferences;
         if (__prefsTheme && "theme" in __prefsTheme) __accountTheme = __prefsTheme.theme;
       } catch {}
@@ -26,10 +26,10 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Enji · 蘇格拉底式對話教室" />
     <meta property="og:description" content="語音提問、即時詰問、班級立場報告——一場全班都能參與的思辨活動。" />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%23251f16'/%3E%3Ctext x='16' y='22' font-family='serif' font-size='16' fill='%23fffdf8' text-anchor='middle'%3E詰%3C/text%3E%3C/svg%3E"
-    />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/icons/app-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <title>Enji · 蘇格拉底式對話教室</title>
   </head>
   <body>

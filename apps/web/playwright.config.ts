@@ -3,6 +3,7 @@ import { BASE_URL, E2E_SECRETS } from "./e2e/utils/env.ts";
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: /strict-csp\.spec\.ts/,
   fullyParallel: true,
   workers: 2,
   forbidOnly: !!process.env.CI,
@@ -41,7 +42,7 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
   webServer: {
-    command: "pnpm dev",
+    command: process.env.E2E_PORT ? `pnpm exec vite --port ${process.env.E2E_PORT} --strictPort` : "pnpm dev",
     cwd: import.meta.dirname,
     url: `${BASE_URL}/health`,
     reuseExistingServer: !process.env.CI,

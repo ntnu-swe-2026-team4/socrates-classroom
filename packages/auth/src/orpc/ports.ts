@@ -7,6 +7,12 @@ import type { Db } from "@socrates/lib/d1";
 import type { RateLimiterBindings } from "@socrates/lib/http";
 import type { IdentityEnv } from "../env";
 
+export interface AccountFootprint {
+  readonly chatThreads: ReadonlyArray<{ readonly activityId: string; readonly participantId: string }>;
+  readonly soloThreads: readonly string[];
+  readonly classrooms: readonly string[];
+}
+
 export interface AuthPorts {
   readonly db: Db;
   readonly avatars: IdentityEnv["AVATARS"];
@@ -17,9 +23,12 @@ export interface AuthPorts {
   readonly environment: string | undefined;
   publishClassroom(classroomId: string, resource: ClassroomEventResource, removedUserId?: string): Promise<void>;
   revokeUserSessions(userId: string): Promise<void>;
+  deleteUserData(userId: string, footprint: AccountFootprint): Promise<void>;
   ensureParticipant(activityId: string, participant: { id: string; name: string }, now: string): Promise<unknown>;
+  enrollDefaultClassroom(db: Db, user: { id: string; name: string }, now: string): Promise<string | null>;
   reportAxesPolicyOf(db: Db): Promise<ReportAxesPolicy>;
   setReportAxesPolicy(db: Db, value: ReportAxesPolicy, audit: AdminActionEntry): Promise<void>;
+  invalidatePreferences(userId: string): void;
 }
 
 export interface AuthContext extends RestContext {

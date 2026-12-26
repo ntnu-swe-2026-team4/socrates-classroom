@@ -405,6 +405,80 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
   }
 });
 
+test("#123: picking a generated candidate adds the resolved default topic without an axes editor", async () => {
+  const matched = {
+    id: "t_fx_trolley",
+    title: "電車難題：你會拉桿嗎？",
+    statement: "一輛失控電車即將撞上五個人。你拉嗎？",
+    prompts: ["你的直覺是拉還是不拉？為什麼？"],
+    axes: [{ name: "拉桿的理由", left: "看結果：救多數", right: "看手段：不能親手害人" }],
+    sourceLang: "zh",
+    axesSourceLang: "zh",
+  };
+  const calls: Array<{ path: string; body: unknown }> = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      fetchMockOf(async (url, init) => {
+        const path = url.pathname;
+        if (init.method === "POST") calls.push({ path, body: JSON.parse(String(init.body)) });
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+          "/api/config": { reportAxes: "teacher" },
+          "/api/topics": [],
+          "/api/topics/generate": [matched],
+          "/api/classrooms": [
+            {
+              id: "class-9",
+              name: "Class 9",
+              role: "teacher",
+              teacherName: "Teacher",
+              memberCount: 3,
+              code: "code999",
+              url: "http://localhost/join/code999",
+              current: null,
+              createdAt: "2026-01-01T00:00:00.000Z",
+            },
+          ],
+          "/api/classrooms/class-9/activities": { items: [], nextCursor: null },
+          "/api/classrooms/class-9/topics": calls.some((call) => call.path === "/api/classrooms/class-9/topics")
+            ? [{ ...matched, id: "topic-persisted", classroomId: "class-9" }]
+            : [],
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), {
+          status: init.method === "POST" && path !== "/api/topics/generate" ? 201 : 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    ),
+  );
+  const dispose = await mountRoute("/classrooms/class-9");
+  try {
+    fireEvent.click(await screen.findByRole("tab", { name: "AI generate" }));
+    const direction = await screen.findByPlaceholderText("Topic direction");
+    fireEvent.change(direction, { target: { value: "電車難題" } });
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    fireEvent.click(await screen.findByRole("button", { name: /電車難題/ }));
+    expect(screen.queryByLabelText("What this axis asks 1")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to topics" }));
+    await waitFor(() => expect(calls.some((call) => call.path === "/api/classrooms/class-9/topics")).toBe(true));
+    const createCall = calls.find((call) => call.path === "/api/classrooms/class-9/topics");
+    expect(must(createCall, "create call").body).toMatchObject({
+      title: "電車難題：你會拉桿嗎？",
+      statement: "一輛失控電車即將撞上五個人。你拉嗎？",
+      prompts: ["你的直覺是拉還是不拉？為什麼？"],
+      sourceLang: "zh",
+    });
+    expect(must(createCall, "create call").body).not.toHaveProperty("axes");
+    expect(must(createCall, "create call").body).not.toHaveProperty("axesLang");
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
 test("classroom cards replace the current topic title when the interface language changes", async () => {
   vi.stubGlobal(
     "fetch",
@@ -491,6 +565,26 @@ test("t.live: the classroom owner stays on the live page", async () => {
     "/api/classrooms": [roomSummary("teacher")],
   });
   expect(path).toBe("/t/live/activity-1");
+});
+
+test("#571: the live page offers a way back to its classroom", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = fetchPath(input);
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+        "/api/activities/activity-1": liveActivity,
+        "/api/classrooms": [roomSummary("teacher")],
+      };
+      if (!(path in responses)) return new Response(JSON.stringify({ code: "conflict" }), { status: 409 });
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/t/live/activity-1");
+  const link = await screen.findByRole("link", { name: "Back to classroom" });
+  expect(link.getAttribute("href")).toBe("/classrooms/class-1");
+  dispose();
 });
 
 test("t.live: a non-member is redirected to the classroom list", async () => {
@@ -786,6 +880,7 @@ test.each([
   [403, "account_disabled", "This account has been disabled. Please contact an administrator."],
   [429, "rate_limited", "Too many attempts. Please try again later."],
   [401, "unauthorized", "Wrong email or password."],
+  [422, "validation", "Check the email format; passwords need at least 8 characters."],
   [500, "internal_error", "Something went wrong"],
 ])("#317: a password sign-in rejected with %i %s explains the reason", async (status, code, message) => {
   stubLoginPage({ status, code });
@@ -823,7 +918,7 @@ test("#178: register mode gates the account form on name, email, password, and c
         "/api/me": null,
         "/api/auth/providers": { providers: [] },
         "/api/notifications": { items: [], unread: null },
-        "/api/auth/signup": { id: "user-9", name: "New User", isAdmin: false },
+        "/api/auth/signup": { id: "user-9", name: "New User", isAdmin: false, emailVerified: false, classroomId: null },
       };
       if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
       return new Response(JSON.stringify(responses[path]), {
@@ -838,7 +933,7 @@ test("#178: register mode gates the account form on name, email, password, and c
     expect(submit).toHaveProperty("disabled", true);
     fireEvent.change(screen.getByRole("textbox", { name: "Display name" }), { target: { value: "New User" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@example.com" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password123" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
     expect(submit).toHaveProperty("disabled", true);
     fireEvent.click(screen.getByRole("checkbox"));
     expect(submit).toHaveProperty("disabled", false);
@@ -847,12 +942,161 @@ test("#178: register mode gates the account form on name, email, password, and c
       expect(calls).toEqual([
         {
           path: "/api/auth/signup",
-          body: { name: "New User", email: "new@example.com", password: "password123", tosAccepted: true },
+          body: { name: "New User", email: "new@example.com", password: "Pw7qx9Kz2Vt!mQe", tosAccepted: true },
         },
       ]),
     );
   } finally {
     dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#617: register validation copy states the 15–128 setting rule", async () => {
+  stubStoaObservers();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = fetchPath(input);
+      if (path === "/api/auth/signup") {
+        return Response.json({ code: "validation", message: "invalid" }, { status: 422 });
+      }
+      const responses: Record<string, unknown> = {
+        "/api/me": null,
+        "/api/auth/providers": { providers: [] },
+        "/api/notifications": { items: [], unread: null },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  const dispose = await mountRoute("/login?mode=register");
+  try {
+    fireEvent.change(await screen.findByRole("textbox", { name: "Display name" }), { target: { value: "New User" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Check the email format; passwords need 15–128 characters.",
+    );
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#797: signup lands the new account inside the default classroom", async () => {
+  stubStoaObservers();
+  const signedUp = { id: "user-9", name: "New User", isAdmin: false, emailVerified: false, classroomId: "c-default" };
+  let me: unknown = null;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
+      if (path === "/api/me") return Response.json(me);
+      if (path === "/api/auth/providers") return Response.json({ providers: [] });
+      if (path === "/api/auth/signup" && req.method === "POST") {
+        me = signedUp;
+        return Response.json(signedUp);
+      }
+      if (path === "/api/classrooms") {
+        return Response.json([
+          {
+            id: "c-default",
+            name: "Demo",
+            role: "student",
+            teacherName: "Demo",
+            memberCount: 1,
+            current: null,
+            createdAt: "2026-01-01T00:00:00.000Z",
+          },
+        ]);
+      }
+      if (path === "/api/classrooms/c-default/topics") return Response.json([]);
+      if (path === "/api/classrooms/c-default/activities") return Response.json({ items: [], nextCursor: null });
+      if (path === "/api/config") return Response.json({ reportAxes: "ai" });
+      if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: ["/login?mode=register"] }),
+    context: { queryClient: client },
+  });
+  await router.load();
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  try {
+    const submit = await screen.findByRole("button", { name: "Create account" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Display name" }), { target: { value: "New User" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(submit);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/classrooms/c-default"));
+  } finally {
+    cleanup();
+    client.clear();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#797: an explicit next beats the default-classroom landing for invite recovery", async () => {
+  stubStoaObservers();
+  const token = "a".repeat(32);
+  const signedUp = { id: "user-9", name: "New User", isAdmin: false, emailVerified: false, classroomId: "c-default" };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = fetchPath(input);
+      const req = await fetchInit(input, init);
+      if (path === "/api/me") return Response.json(null);
+      if (path === "/api/auth/providers") return Response.json({ providers: [] });
+      if (path === "/api/auth/signup" && req.method === "POST") return Response.json(signedUp);
+      if (path === `/api/classroom-invites/${token}`) {
+        return Response.json({
+          classroomId: "c-invite",
+          classroomName: "Invited",
+          activityId: null,
+          scope: "classroom",
+          expiresAt: null,
+          finishedAt: null,
+          topic,
+        });
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [`/login?mode=register&next=/join/i/${token}`] }),
+    context: { queryClient: client },
+  });
+  await router.load();
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  try {
+    const submit = await screen.findByRole("button", { name: "Create account" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Display name" }), { target: { value: "New User" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(submit);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/join/i/${token}`));
+  } finally {
+    cleanup();
+    client.clear();
     vi.unstubAllGlobals();
   }
 });
@@ -1100,6 +1344,20 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
         if (path === "/api/classrooms/class-1/activities" && init.method === "GET") {
           return json({ items: activities, nextCursor: null });
         }
+        if (path === "/api/activities/activity-b") {
+          return json({
+            id: "activity-b",
+            classroomId: "class-1",
+            classroomName: "Class",
+            participantId: null,
+            participantKind: "member",
+            mode: "live",
+            topic: topicB,
+            status: "active",
+            finishedAt: null,
+          });
+        }
+        if (path === "/api/activities/activity-b/live") return json({ code: "conflict" }, 409);
         if (path === "/api/classrooms/class-1/activities" && init.method === "POST") {
           current = {
             activityId: "activity-b",
@@ -1178,9 +1436,11 @@ test("#314: starting a new live activity on the classroom page resets the activi
     expect(await screen.findByRole("heading", { name: "Topic A" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: /Topic B/ }));
     fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
+    expect(await screen.findByRole("heading", { name: "Live dashboard" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("link", { name: "Back to classroom" }));
     expect(await screen.findByRole("heading", { name: "Topic B" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("link", { name: "Members" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Members" }));
     fireEvent.change(await screen.findByLabelText("Invitation type"), { target: { value: "activity_guest" } });
     const nextCreate = screen.getByRole("button", { name: "Create an invite link" });
     await waitFor(() => expect(nextCreate).toHaveProperty("disabled", false));
@@ -1217,9 +1477,11 @@ test("#314: an in-flight invite creation for the previous activity does not popu
     expect(await screen.findByRole("heading", { name: "Topic A" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: /Topic B/ }));
     fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
+    expect(await screen.findByRole("heading", { name: "Live dashboard" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("link", { name: "Back to classroom" }));
     expect(await screen.findByRole("heading", { name: "Topic B" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("link", { name: "Members" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Members" }));
     fireEvent.change(await screen.findByLabelText("Invitation type"), { target: { value: "activity_guest" } });
     const nextCreate = screen.getByRole("button", { name: "Create an invite link" });
     await waitFor(() => expect(nextCreate).toHaveProperty("disabled", false));
@@ -1278,6 +1540,8 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
           status: "active",
           finishedAt: null,
           asOf,
+          systemHealth: { kind: "healthy" },
+          byokQuota: { kind: "unused" },
           students,
         },
       };
@@ -1292,7 +1556,7 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
     expect(firstPage).toHaveLength(51);
     expect(must(firstPage[1], "second row").textContent).toContain("Student 0999");
     expect(must(firstPage[1], "second row").textContent).toContain("ToneConfused");
-    expect(must(firstPage[2], "third row").textContent).not.toContain("Tone");
+    expect(must(firstPage[2], "third row").textContent).toContain("No tone yet");
     await user.click(screen.getByRole("button", { name: "Next page" }));
     expect(within(table).queryByText("Student 0999")).toBeNull();
     await user.type(screen.getByRole("searchbox", { name: "Search students" }), "0842");
@@ -1345,6 +1609,8 @@ async function mountLiveRoster(students: unknown[]) {
           asOf: LIVE_ASOF,
           status: "active",
           finishedAt: null,
+          systemHealth: { kind: "healthy" },
+          byokQuota: { kind: "unused" },
           students,
         },
       };
@@ -1450,8 +1716,32 @@ test("#620: each row shows when the student last spoke, measured against the sna
   }
 });
 
+test("#621: tone labels are readable and students without a signal get an explicit empty state", async () => {
+  const { table, dispose } = await mountLiveRoster([
+    { ...liveStudent("a", "Classified Cal", "active", LIVE_ASOF, null), tone: "confused" },
+    liveStudent("b", "Pending Pat", "idle", "2026-11-23T00:55:00.000Z", null),
+    { ...liveStudent("c", "Silent Sam", "not_started", null, null), rounds: 0 },
+    { ...liveStudent("d", "Syncing Sue", "unknown", null, null), rounds: null },
+  ]);
+  try {
+    const row = (name: string) => must(within(table).getByText(name).closest("tr"), name).textContent;
+    expect(row("Classified Cal")).toContain("ToneConfused");
+    expect(row("Classified Cal")).not.toContain("No tone yet");
+    expect(row("Pending Pat")).toContain("No tone yet");
+    expect(row("Silent Sam")).toContain("No tone yet");
+    expect(row("Syncing Sue")).toContain("No tone yet");
+  } finally {
+    dispose();
+  }
+});
+
+let liveSystemHealth: unknown = { kind: "healthy" };
+let liveByokQuota: unknown = { kind: "unused" };
+
 function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished" }) {
   const liveCalls = { count: 0 };
+  liveSystemHealth = { kind: "healthy" };
+  liveByokQuota = { kind: "unused" };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
@@ -1467,6 +1757,8 @@ function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished"
           asOf: LIVE_ASOF,
           status: state.lifecycle,
           finishedAt: state.lifecycle === "finished" ? LIVE_ASOF : null,
+          systemHealth: liveSystemHealth,
+          byokQuota: liveByokQuota,
           students: [liveStudent("a", "Active Al", "active", LIVE_ASOF, null)],
         });
       }
@@ -1481,6 +1773,70 @@ function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished"
   );
   return liveCalls;
 }
+
+test("#624: a persistently failing teacher key shows a plain-language health warning that clears on recovery", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  stubLiveBoard({ status: 200, lifecycle: "active" });
+  const dispose = await mountRoute("/t/live/activity-1", client);
+  try {
+    expect(await screen.findByRole("rowheader", { name: "Active Al" })).toBeTruthy();
+    expect(screen.queryByText(/temporarily unavailable/)).toBeNull();
+    liveSystemHealth = {
+      kind: "degraded",
+      scope: "teacher",
+      providers: ["glm"],
+      retryableAt: "2026-11-23T01:02:00.000Z",
+    };
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Your AI key (glm) is temporarily unavailable");
+    expect(screen.getByRole("alert").textContent).toMatch(/Expected to recover after \d{1,2}:\d{2}/);
+    liveSystemHealth = { kind: "healthy" };
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(screen.getByRole("rowheader", { name: "Active Al" })).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
+test("#624: a degraded platform is worded differently from a failing teacher key", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  stubLiveBoard({ status: 200, lifecycle: "active" });
+  const dispose = await mountRoute("/t/live/activity-1", client);
+  try {
+    expect(await screen.findByRole("rowheader", { name: "Active Al" })).toBeTruthy();
+    liveSystemHealth = { kind: "degraded", scope: "platform", providers: ["workers-ai"], retryableAt: null };
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("The platform AI service is responding unreliably (workers-ai)");
+    expect(alert.textContent).not.toContain("Expected to recover");
+    expect(alert.textContent).not.toContain("Your AI key");
+  } finally {
+    dispose();
+  }
+});
+
+test("#624: BYOK quota pressure warns before exhaustion and recovers when the quota clears", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  stubLiveBoard({ status: 200, lifecycle: "active" });
+  const dispose = await mountRoute("/t/live/activity-1", client);
+  try {
+    expect(await screen.findByRole("rowheader", { name: "Active Al" })).toBeTruthy();
+    liveByokQuota = { kind: "warning", providers: ["glm"] };
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Your AI key (glm) is close to its monthly quota");
+    liveByokQuota = { kind: "exhausted", providers: ["glm", "openrouter"] };
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Your AI key (glm, openrouter) has used up its monthly quota",
+    );
+    liveByokQuota = { kind: "unused" };
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  } finally {
+    dispose();
+  }
+});
 
 test("#623: a failed background update keeps the roster, says so, and recovers with Retry", async () => {
   const user = userEvent.setup();
@@ -1581,6 +1937,8 @@ test("#182: announces only new flags and hides the roster after permission is re
           asOf,
           status: "active",
           finishedAt: null,
+          systemHealth: { kind: "healthy" },
+          byokQuota: { kind: "unused" },
           students: [
             {
               id: "student",
@@ -1787,12 +2145,16 @@ test("#638: report failed shows student guidance without the teacher button for 
   }
 });
 
-test("#638: report failed shows the teacher refinish button for the classroom owner", async () => {
+test("#672: report failed shows the teacher regenerate button for the classroom owner", async () => {
   stubFailedReport({ rooms: [roomSummary("teacher")] });
   const dispose = await mountRoute("/report/activity-1");
   try {
-    expect(await screen.findByRole("button", { name: "Back to the session — finish again to retry" })).toBeTruthy();
-    expect(screen.getByText("Report generation failed — finish the activity again to retry.")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Regenerate report" })).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Report generation failed — the model's response could not be parsed, or something else went wrong.",
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText("Report generation failed — ask your teacher to run it again.")).toBeNull();
   } finally {
     dispose();
@@ -2124,6 +2486,41 @@ test("#632: an admin can create a system topic with its original content and lan
   }
 });
 
+test("#447: removing the last axis saves a system topic with empty axes", async () => {
+  let current = systemTopic;
+  mockSystemTopics(
+    (path, init) => {
+      expect(path).toBe("/api/admin/topics/system-topic-1");
+      expect(init.method).toBe("PATCH");
+      expect(JSON.parse(String(init.body))).toEqual({
+        title: "Fairness",
+        statement: "Is it always fair to apply the same rules?",
+        summary: "Equality and equity",
+        prompts: ["Who benefits from uniform rules?"],
+        axes: [],
+        sourceLang: "en",
+      });
+      current = { ...systemTopic, axes: [] };
+      return Response.json(current);
+    },
+    () => [current],
+  );
+  const dispose = await mountRoute("/admin?tab=topics");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Fairness" }));
+    const editor = within(screen.getByRole("dialog", { name: "Edit system topic" }));
+    fireEvent.click(editor.getByRole("button", { name: "Remove this axis 1" }));
+    expect(editor.queryByRole("textbox", { name: "What this axis asks 1" })).toBeNull();
+    const save = editor.getByRole("button", { name: "Save topic" });
+    expect(save).toHaveProperty("disabled", false);
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit system topic" })).toBeNull());
+    expect(await screen.findByRole("heading", { name: "Fairness" })).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
 test("#632: editing preserves the source prompt and axis language and can clear a summary", async () => {
   let current = systemTopic;
   mockSystemTopics(
@@ -2274,7 +2671,7 @@ test("#185: the users tab creates an account and disables one behind a confirmat
   try {
     fireEvent.change(await screen.findByRole("textbox", { name: "Name" }), { target: { value: "New User" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "new@socrates.tw" } });
-    fireEvent.change(screen.getByLabelText("Initial password"), { target: { value: "abcdefgh" } });
+    fireEvent.change(screen.getByLabelText("Initial password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(await screen.findByText("Created New User")).toBeTruthy();
 
@@ -2287,7 +2684,7 @@ test("#185: the users tab creates an account and disables one behind a confirmat
     expect(must(calls[0], "create user call").body).toEqual({
       name: "New User",
       email: "new@socrates.tw",
-      password: "abcdefgh",
+      password: "Pw7qx9Kz2Vt!mQe",
     });
     expect(must(calls[1], "disable call").body).toEqual({ disabled: true });
   } finally {
@@ -2323,7 +2720,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
               verifiedAt: "2026-11-23",
               stale: false,
             },
-            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
           }),
           { headers: { "Content-Type": "application/json" } },
         );
@@ -2353,7 +2750,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
                   stale: false,
                 }
               : { status: "unverified" },
-            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
           },
           {
             id: "ak_2",
@@ -2491,7 +2888,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
             sortOrder: 0,
             updatedAt: "2026-11-23T00:00:00.000Z",
             zdr: { status: "unverified" },
-            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
           },
         ],
         "/api/admin/keys/providers": [],
@@ -2506,8 +2903,8 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
   const dispose = await mountRoute("/admin?tab=providers");
   try {
     fireEvent.click(await screen.findByRole("button", { name: /^cloudflare-workers-ai/ }));
-    const modelRow = must((await screen.findByText("@cf/zai-org/glm-5.3-flash")).closest("li"), "model entry row");
-    fireEvent.click(within(modelRow).getByRole("button", { name: "Edit concurrency limit @cf/zai-org/glm-5.3-flash" }));
+    const modelRow = must((await screen.findByText("@cf/zai-org/glm-5.3")).closest("li"), "model entry row");
+    fireEvent.click(within(modelRow).getByRole("button", { name: "Edit concurrency limit @cf/zai-org/glm-5.3" }));
     const draft = within(modelRow).getByRole("spinbutton", { name: "Edit concurrency limit" });
     fireEvent.change(draft, { target: { value: "0" } });
     expect(screen.getByText("Enter a whole number from 1 to 100, or leave it empty")).toBeTruthy();
@@ -2520,7 +2917,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
       expect(calls).toContainEqual({
         method: "PUT",
         path: "/api/admin/keys/ak_1/models",
-        body: { model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: 8 },
+        body: { model: "@cf/zai-org/glm-5.3", maxConcurrency: 8 },
       }),
     );
     await waitFor(() =>
@@ -2558,7 +2955,7 @@ test("#360: the monthly quota editor clears its inline error once the draft is v
             sortOrder: 0,
             updatedAt: "2026-11-23T00:00:00.000Z",
             zdr: { status: "unverified" },
-            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
           },
         ],
         "/api/admin/keys/providers": [],
@@ -2633,7 +3030,7 @@ test("#360: the add-key sheet blocks an invalid quota before any create attempt"
             sortOrder: 0,
             updatedAt: "2026-11-23T00:00:00.000Z",
             zdr: { status: "unverified" },
-            models: [{ model: "@cf/zai-org/glm-5.3-flash", maxConcurrency: null, sortOrder: 0 }],
+            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
           },
         ],
         "/api/settings/keys/providers": [{ id: "openai", name: "OpenAI" }],

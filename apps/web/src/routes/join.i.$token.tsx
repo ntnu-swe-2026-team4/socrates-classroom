@@ -5,8 +5,10 @@ import { ApiError, client, persistActivityId } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { classroomsScopeOptions, scopedInviteOptions } from "@/api/queries";
 import { PanelState } from "@/components/ClassroomCommunity";
+import { JoinBackButton } from "@/components/JoinBack";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Button, Card, Checkbox, Field, Input, PageHeader, buttonStyles } from "@/components/ui";
+import { LegalLinks } from "@/components/Legal";
 import { apiLangOf, useI18n } from "@/i18n";
 import { inviteScopeLabels } from "@/lib/classroomInvite";
 
@@ -26,6 +28,7 @@ function ClassroomInvitation({ token }: { token: string }) {
   const me = useQuery(meQueryOptions);
   const [name, setName] = useState("");
   const [tos, setTos] = useState(false);
+  const [teacherNotice, setTeacherNotice] = useState<string | null>(null);
   const join = useMutation({
     mutationFn: () =>
       client.classroomInvites.join({ token, name: name.trim() || undefined, tosAccepted: tos }).then((joined) => {
@@ -57,17 +60,24 @@ function ClassroomInvitation({ token }: { token: string }) {
 
   return (
     <div className="min-h-full">
-      <PageHeader width="max-w-xl" title={invite.data?.classroomName ?? t("invite_eyebrow")} />
+      <PageHeader
+        width="max-w-xl"
+        title={invalid ? t("join_unavailable_title") : (invite.data?.classroomName ?? t("invite_eyebrow"))}
+      />
       <div className="mx-auto w-full max-w-xl px-4 py-6 sm:px-6">
         <Card className="space-y-4 p-4 sm:p-6">
           {invalid || rejected ? (
-            <p role="alert" className="text-sm text-flag">
-              {t("invite_invalid")}
-            </p>
+            <div className="space-y-3">
+              <p role="alert" className="text-sm text-flag">
+                {t("invite_invalid")}
+              </p>
+              <JoinBackButton />
+            </div>
           ) : ended ? (
             <div className="space-y-2">
               <h2 className="font-serif text-xl">{t("invite_finished_title")}</h2>
               <p className="text-sm text-ink-soft">{t("invite_finished_hint")}</p>
+              <JoinBackButton />
             </div>
           ) : (
             <>
@@ -96,6 +106,19 @@ function ClassroomInvitation({ token }: { token: string }) {
                       <p className="text-sm text-ink-soft">{t("room_invite_requires_account")}</p>
                       {links}
                     </>
+                  ) : teacherNotice ? (
+                    <div className="flex flex-col items-start gap-4">
+                      <h2 className="font-serif text-xl">{t("join_teacher_title")}</h2>
+                      <p className="text-sm leading-relaxed text-ink-soft">{t("join_teacher_hint")}</p>
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          void navigate({ to: "/classrooms/$classroomId", params: { classroomId: teacherNotice } })
+                        }
+                      >
+                        {t("join_teacher_goto")}
+                      </Button>
+                    </div>
                   ) : (
                     <form
                       className="space-y-4"
@@ -105,6 +128,10 @@ function ClassroomInvitation({ token }: { token: string }) {
                         if (!tos || (needsName && !name.trim()) || join.isPending) return;
                         join.mutate(undefined, {
                           onSuccess: async (joined) => {
+                            if (joined.kind === "teacher") {
+                              setTeacherNotice(joined.classroomId);
+                              return;
+                            }
                             if (scope !== "activity_guest")
                               await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
                             if (joined.activityId) {
@@ -130,6 +157,10 @@ function ClassroomInvitation({ token }: { token: string }) {
                         </Field>
                       )}
                       <Checkbox label={t("join_tos")} checked={tos} onCheckedChange={setTos} />
+                      <LegalLinks
+                        className="text-[12px] leading-relaxed text-ink-faint"
+                        linkClassName="underline underline-offset-2 hover:text-ink"
+                      />
                       {join.isError && (
                         <p role="alert" className="text-sm text-flag">
                           {t(error === "name_taken" ? "join_err_name_taken" : "join_failed")}

@@ -35,6 +35,30 @@ describe("prompts (#161): what the report models receive is pinned", () => {
     });
   }
 
+  it("socrates prompts (#430): every locale anchors challenges to the topic and handles subject switches", () => {
+    const anchors = {
+      zh: /挑戰扣住本辯題/,
+      en: /Keep every challenge on this topic/,
+      es: /Mantén cada desafío en este tema/,
+    } as const;
+    const switches = {
+      zh: /### 學生想討論別的議題/,
+      en: /### When the student wants to discuss another subject/,
+      es: /### Cuando el estudiante quiere tratar otro tema/,
+    } as const;
+    const variants = {
+      zh: /依「學生想討論別的議題」處理/,
+      en: /follow "When the student wants to discuss another subject\./,
+      es: /sigue «Cuando el estudiante quiere tratar otro tema»/,
+    } as const;
+    for (const lang of LANGS) {
+      expect(SOCRATES_PROMPTS[lang]).toMatch(anchors[lang]);
+      expect(SOCRATES_PROMPTS[lang]).toMatch(switches[lang]);
+      expect(SOCRATES_PROMPTS[lang]).toMatch(variants[lang]);
+    }
+    expect(new Set(LANGS.map((lang) => SOCRATES_PROMPTS[lang].match(/^### /gm)?.length)).size).toBe(1);
+  });
+
   for (const lang of LANGS) {
     it(`lookup instructions in ${lang}`, () => {
       expect(instructionsFor(DIALOGUE_PROFILES.lookup, lang)).toMatchSnapshot();

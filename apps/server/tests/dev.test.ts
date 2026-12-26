@@ -140,14 +140,49 @@ describe("dev fixtures", () => {
     expect(str(await res.json(), "code")).toBe("not_found");
   });
 
-  test("every dev endpoint is 404 outside ENVIRONMENT=dev", async () => {
+  test("POST /api/dev/seed works against a production environment with a valid token", async () => {
     const production = { ENVIRONMENT: "production" };
-    expect((await callWith(production, "/api/dev/accounts")).status).toBe(404);
-    expect((await callWith(production, "/api/dev/login", jsonInit({ email: "demo@socrates.tw" }))).status).toBe(404);
     const seeded = await callWith(production, "/api/dev/seed", {
       method: "POST",
       headers: { "x-seed-token": env.SEED_TOKEN ?? "" },
     });
-    expect(seeded.status).toBe(404);
+    expect(seeded.status).toBe(200);
+    expect(await seeded.json()).toEqual({ seeded: true });
+    expect((await callWith(production, "/api/dev/accounts")).status).toBe(404);
+    expect((await callWith(production, "/api/dev/login", jsonInit({ email: "demo@socrates.tw" }))).status).toBe(404);
+  });
+
+  test("production seeding parks the admin fixture with no usable credential", async () => {
+    const production = { ENVIRONMENT: "production" };
+    const seeded = await callWith(production, "/api/dev/seed", {
+      method: "POST",
+      headers: { "x-seed-token": env.SEED_TOKEN ?? "" },
+    });
+    expect(seeded.status).toBe(200);
+    const admin = await env.DB.prepare("SELECT disabled_at, password_hash FROM users WHERE id = 'u_fx_admin'").first<{
+      disabled_at: string | null;
+      password_hash: string | null;
+    }>();
+    expect(admin?.disabled_at).not.toBeNull();
+    expect(admin?.password_hash).not.toBeNull();
+    const student = await env.DB.prepare("SELECT password_hash FROM users WHERE id = 'u_fx_student_a'").first<{
+      password_hash: string | null;
+    }>();
+    expect(admin?.password_hash).not.toBe(student?.password_hash);
+    const res = await call("/api/auth/login", jsonInit({ email: "admin@socrates.tw", password: FIXTURE_PASSWORD }));
+    expect(res.status).toBe(401);
+    expect(str(await res.json(), "code")).toBe("unauthorized");
+  });
+
+  test("POST /api/dev/seed is 404 without a matching token in any environment", async () => {
+    for (const environment of [{}, { ENVIRONMENT: "production" }]) {
+      const untokened = await callWith(environment, "/api/dev/seed", { method: "POST" });
+      expect(untokened.status).toBe(404);
+      const wrong = await callWith(environment, "/api/dev/seed", {
+        method: "POST",
+        headers: { "x-seed-token": "wrong-token" },
+      });
+      expect(wrong.status).toBe(404);
+    }
   });
 });

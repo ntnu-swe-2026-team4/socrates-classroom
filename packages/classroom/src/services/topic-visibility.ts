@@ -1,6 +1,5 @@
-import type { Db, SqlEntry } from "@socrates/lib";
-import { one } from "@socrates/lib";
-import { fail } from "@socrates/lib";
+import type { Db, SqlEntry, TopicRow } from "@socrates/lib";
+import { fail, one, topicById } from "@socrates/lib";
 
 export type TopicScope = "system" | "personal" | "classroom";
 
@@ -47,8 +46,8 @@ export function topicVisibleTo(topic: TopicIdentity, subject: TopicSubject): boo
   return subject.classroomId != null && topic.classroom_id === subject.classroomId;
 }
 
-export async function copyableTopic<T extends TopicIdentity>(db: Db, topicId: string, userId: string): Promise<T> {
-  const topic = await one<T>(db, "SELECT * FROM topics WHERE id = $id", { id: topicId });
+export async function copyableTopic(db: Db, topicId: string, userId: string): Promise<TopicRow> {
+  const topic = await topicById(db, topicId);
   if (!topic || topic.deleted_at !== null) fail(404, "not_found");
   if (topicScope(topic) === "classroom") {
     const classroom = await one<{ teacher_id: string }>(db, "SELECT teacher_id FROM classrooms WHERE id = $cid", {

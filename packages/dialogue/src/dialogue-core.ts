@@ -32,6 +32,7 @@ import { portsOf } from "@socrates/gateway/endpoint";
 import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import type { LlmEndpoint, LlmOneShot } from "@socrates/gateway/endpoint/contract";
 import { btwExtension } from "./extensions/btw";
+import { parseGuardSettings, withLanguageGuard } from "./language-guard";
 import { socratesExtension, type LangSource, type TopicSource } from "./extensions/socrates";
 import { socratesModeExtension } from "./extensions/socrates-mode";
 import { SOCRATES_THINKING_LEVEL } from "./profiles";
@@ -145,6 +146,14 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
   const registry = createRegistry();
   const endpoint = createEndpoint(portsOf(env));
   const btw = btwExtension(config.getTopic, config.getLang);
+  const guardSettings = parseGuardSettings(env);
+  if (config.getLang !== undefined && guardSettings === null) {
+    console.warn("[language-guard] disabled: invalid LANGUAGE_GUARD_* configuration");
+  }
+  const models =
+    config.getLang !== undefined && guardSettings !== null
+      ? withLanguageGuard(endpoint.models, { langOf: config.getLang, settings: guardSettings })
+      : endpoint.models;
 
   const harness = new PiHarness({
     harness: ({ storage, context, onWake }) => {
@@ -170,7 +179,7 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
       return Harness.open(
         storage,
         {
-          models: endpoint.models,
+          models,
           registry,
           onWake,
           settings: dialogueHarnessSettings(registry, btwName),
@@ -344,6 +353,39 @@ export async function submitOnGroup(
 }
 
 const FAUX_VIOLATION_PATTERN = /python|排序|數學|程式/;
+const FAUX_DIAGRAM_PATTERN = /示意圖|diagram/i;
+const FAUX_DIAGRAM_SVG_ZH = [
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240">',
+  "  <title>兩種立場的對比</title>",
+  "  <defs>",
+  '    <linearGradient id="faux-gradient"><stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>',
+  '    <marker id="faux-arrow" refX="1" refY="1" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L6 3L0 6z" fill="#334155"/></marker>',
+  '    <symbol id="faux-node" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#334155"/></symbol>',
+  "  </defs>",
+  '  <rect x="40" y="40" width="240" height="120" fill="url(#faux-gradient)" stroke="#334155" rx="8"/>',
+  '  <text x="160" y="105" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#334155">立場 A</text>',
+  '  <rect x="360" y="40" width="240" height="120" fill="url(#faux-gradient)" stroke="#334155" rx="8"/>',
+  '  <text x="480" y="105" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#334155">立場 B</text>',
+  '  <line x1="280" y1="100" x2="360" y2="100" stroke="#334155" marker-end="url(#faux-arrow)"/>',
+  '  <use href="#faux-node" x="300" y="160" width="20" height="20"/>',
+  "</svg>",
+].join("\n");
+const FAUX_DIAGRAM_SVG_EN = [
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240">',
+  "  <title>Contrast of two positions</title>",
+  "  <defs>",
+  '    <linearGradient id="faux-gradient"><stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>',
+  '    <marker id="faux-arrow" refX="1" refY="1" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L6 3L0 6z" fill="#334155"/></marker>',
+  '    <symbol id="faux-node" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#334155"/></symbol>',
+  "  </defs>",
+  '  <rect x="40" y="40" width="240" height="120" fill="url(#faux-gradient)" stroke="#334155" rx="8"/>',
+  '  <text x="160" y="105" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#334155">Position A</text>',
+  '  <rect x="360" y="40" width="240" height="120" fill="url(#faux-gradient)" stroke="#334155" rx="8"/>',
+  '  <text x="480" y="105" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#334155">Position B</text>',
+  '  <line x1="280" y1="100" x2="360" y2="100" stroke="#334155" marker-end="url(#faux-arrow)"/>',
+  '  <use href="#faux-node" x="300" y="160" width="20" height="20"/>',
+  "</svg>",
+].join("\n");
 
 export async function fauxSocraticReply(
   langOf: (() => Lang | Promise<Lang>) | undefined,
@@ -355,6 +397,18 @@ export async function fauxSocraticReply(
     return fauxAssistantMessage([fauxToolCall("report_violation", { type: "coding", excerpt: said })], {
       stopReason: "toolUse",
     });
+  }
+  if (FAUX_DIAGRAM_PATTERN.test(said)) {
+    const lang = await (langOf?.() ?? "zh");
+    return lang === "en"
+      ? fauxAssistantMessage([
+          fauxText(
+            `You said "${said}". The diagram below contrasts the two positions.\n\n\`\`\`svg\n${FAUX_DIAGRAM_SVG_EN}\n\`\`\``,
+          ),
+        ])
+      : fauxAssistantMessage([
+          fauxText(`你提到「${said}」。下面的示意圖對比兩種立場。\n\n\`\`\`svg\n${FAUX_DIAGRAM_SVG_ZH}\n\`\`\``),
+        ]);
   }
   if (/我說完了|I'm done/.test(said)) {
     return fauxAssistantMessage([fauxToolCall("propose_conclusion", {})], { stopReason: "toolUse" });
@@ -413,4 +467,30 @@ export function readTranscript(items: readonly EntryRecord[]): TranscriptReadout
     }
   }
   return { messages, violations };
+}
+
+export async function abortAllSessions(harness: PiHarness): Promise<void> {
+  for (const info of await harness.sessions.list()) {
+    await harness
+      .session(info.id)
+      .abort()
+      .catch(() => undefined);
+  }
+}
+
+export async function destroyDialogueData(ctx: DurableObjectState, harness: PiHarness): Promise<void> {
+  await harness.dispose();
+  await ctx.storage.deleteAll();
+  await ctx.storage.deleteAlarm();
+  setTimeout(() => ctx.abort("dialogue data destroyed", { retryAlarm: false }), 0);
+}
+
+export async function destroyDialogueOf(
+  ctx: DurableObjectState,
+  sockets: { disconnectAll(): Promise<void> },
+  harness: PiHarness,
+): Promise<void> {
+  await sockets.disconnectAll();
+  await abortAllSessions(harness);
+  await destroyDialogueData(ctx, harness);
 }

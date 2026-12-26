@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { expect } from "vitest";
+import { expect, onTestFinished, vi } from "vitest";
 import worker from "../src/index";
 import { applyImmutable } from "@earendil-works/chord/delta";
 import {
@@ -102,6 +102,17 @@ export function rows(value: unknown): unknown[] {
 export function must<T>(value: T | undefined | null, what: string): T {
   if (value === undefined || value === null) throw new Error(`fixture missing: ${what}`);
   return value;
+}
+
+export function stepClock(): { advance: (ms: number) => void } {
+  let now = Date.now();
+  const spy = vi.spyOn(Date, "now").mockImplementation(() => now);
+  onTestFinished(() => spy.mockRestore());
+  return {
+    advance: (ms: number) => {
+      now += ms;
+    },
+  };
 }
 
 export function assistantText(view: ConversationView): string {
@@ -237,7 +248,7 @@ export async function registerStudent(
   const res = await call("/api/auth/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code, name, email, password: "student-pass-1", tosAccepted: true }),
+    body: JSON.stringify({ code, name, email, password: "Pw7qx9Kz2Vt!mQe", tosAccepted: true }),
   });
   expect(res.status).toBe(200);
   const userId = str(await res.json(), "id");

@@ -4,6 +4,7 @@ import {
   activitySlotsOptions,
   classroomsOptions,
   liveActivityUnavailable,
+  reportOptions,
   teacherActivityOptions,
 } from "@/api/queries";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
@@ -20,6 +21,7 @@ import {
   Field,
   Input,
   PageHeader,
+  ProgressBar,
   SectionTitle,
   Spinner,
   cn,
@@ -55,6 +57,8 @@ function LivePage() {
   const boardUnavailable = liveActivityUnavailable(board.error);
   const sessionExpired = board.error instanceof ApiError && board.error.code === "unauthorized";
   const finished = board.data?.status === "finished" || activity.data?.status === "finished";
+  const report = useQuery({ ...reportOptions(id, apiLangOf(locale)), enabled: finished });
+  const reportProgress = report.data?.status === "generating" ? report.data.progress : 0;
   const [confirming, setConfirming] = useState<string | null>(null);
   const finish = useMutation({
     mutationFn: () => client.activity.finish({ id }),
@@ -78,21 +82,32 @@ function LivePage() {
         eyebrow={t("eyebrow_teacher")}
         title={t("live_title")}
         actions={
-          finished ? (
-            <Link to="/report/$id" params={{ id }} className={buttonStyles({ variant: "outline", size: "sm" })}>
-              {t("live_view_report")}
-            </Link>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setConfirming(id)}
-              disabled={finish.isPending || boardUnavailable}
-            >
-              {finish.isPending ? <Spinner /> : null}
-              {t("live_finish")}
-            </Button>
-          )
+          <>
+            {activity.data && (
+              <Link
+                to="/classrooms/$classroomId"
+                params={{ classroomId: activity.data.classroomId }}
+                className={buttonStyles({ variant: "ghost", size: "sm" })}
+              >
+                {t("classroom_back_to_room")}
+              </Link>
+            )}
+            {finished ? (
+              <Link to="/report/$id" params={{ id }} className={buttonStyles({ variant: "outline", size: "sm" })}>
+                {t("live_view_report")}
+              </Link>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirming(id)}
+                disabled={finish.isPending || boardUnavailable}
+              >
+                {finish.isPending ? <Spinner /> : null}
+                {t("live_finish")}
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -107,6 +122,12 @@ function LivePage() {
         onCancel={() => setConfirming(null)}
       />
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 md:px-6">
+        {finished && (report.data?.status === "pending" || report.data?.status === "generating") && (
+          <Card className="p-5">
+            <p className="mb-3 text-[13px] text-ink-soft">{t("report_generating")}</p>
+            <ProgressBar value={reportProgress} label={t("report_progress", { n: reportProgress })} />
+          </Card>
+        )}
         {finish.isError && (
           <p role="alert" className="text-[13px] text-flag">
             {t("common_error")}
@@ -188,7 +209,7 @@ function SlotPanel({ activityId, finished }: { activityId: string; finished: boo
   const countHintId = useId();
   const [countInput, setCountInput] = useState("1");
   const [badInput, setBadInput] = useState(false);
-  const slots = useQuery(activitySlotsOptions(activityId));
+  const slots = useQuery(activitySlotsOptions(activityId, !finished));
   const create = useMutation({
     mutationFn: (n: number) => client.activity.createSlots({ id: activityId, count: n }),
     onSuccess: (data) => {

@@ -17,7 +17,7 @@ import { withLifecycle } from "./lifecycle";
 
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-import { LangSchema, UserSchema } from "./orpc/contract-base";
+import { ERROR_CODES, LangSchema, UserSchema } from "./orpc/contract-base";
 import type { ErrorCode, Lang } from "./orpc/contract-base";
 export { ERROR_CODES, LangSchema, UserSchema } from "./orpc/contract-base";
 export type { ErrorCode, Lang, User } from "./orpc/contract-base";
@@ -26,6 +26,17 @@ export const LANG_NAMES: Record<Lang, string> = {
   en: "English",
   es: "Spanish (Español)",
 };
+
+export const EmailVerifyInfoSchema = z.object({
+  name: z.string(),
+  email: z.string(),
+});
+export type EmailVerifyInfo = z.infer<typeof EmailVerifyInfoSchema>;
+
+export const EmailVerifyTargetSchema = z.object({
+  email: z.string().nullable(),
+});
+export type EmailVerifyTarget = z.infer<typeof EmailVerifyTargetSchema>;
 
 export const OAUTH_PROVIDERS = ["google", "facebook"] as const;
 export const PASSWORD_RESET_TTL_MINUTES = 30;
@@ -55,6 +66,7 @@ export const TopicDraftSchema = z.object({
   prompts: z.array(z.string()),
   axes: z.array(AxisSchema),
   sourceLang: LangSchema.nullable().optional(),
+  axesSourceLang: LangSchema.nullable().optional(),
 });
 export type TopicDraft = z.infer<typeof TopicDraftSchema>;
 
@@ -126,12 +138,19 @@ export const InviteJoinInputSchema = z.object({
 });
 export type InviteJoinInput = z.infer<typeof InviteJoinInputSchema>;
 
-export const InviteJoinedSchema = z.object({
-  activityId: z.string(),
-  participantId: z.string(),
-  displayName: z.string(),
-  kind: z.enum(["guest", "member"]),
-});
+export const InviteJoinedSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.enum(["guest", "member"]),
+    activityId: z.string(),
+    participantId: z.string(),
+    displayName: z.string(),
+  }),
+  z.object({
+    kind: z.literal("teacher"),
+    activityId: z.string(),
+    classroomId: z.string(),
+  }),
+]);
 export type InviteJoined = z.infer<typeof InviteJoinedSchema>;
 
 export const PARTICIPANT_KINDS = ["member", "guest", "teacher"] as const;
@@ -172,6 +191,28 @@ export const ActivitySlotCreateInputSchema = z.object({
 
 export const LIVE_ACTIVE_WINDOW_MS = 120_000;
 
+export const LIVE_HEALTH_SCOPES = ["teacher", "platform"] as const;
+export type LiveHealthScope = (typeof LIVE_HEALTH_SCOPES)[number];
+
+export const SystemHealthSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("healthy") }),
+  z.object({
+    kind: z.literal("degraded"),
+    scope: z.enum(LIVE_HEALTH_SCOPES),
+    providers: z.array(z.string()).min(1),
+    retryableAt: z.iso.datetime().nullable(),
+  }),
+]);
+export type SystemHealth = z.infer<typeof SystemHealthSchema>;
+
+export const ByokQuotaStateSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("unused") }),
+  z.object({ kind: z.literal("ok") }),
+  z.object({ kind: z.literal("warning"), providers: z.array(z.string()).min(1) }),
+  z.object({ kind: z.literal("exhausted"), providers: z.array(z.string()).min(1) }),
+]);
+export type ByokQuotaState = z.infer<typeof ByokQuotaStateSchema>;
+
 export const StudentLiveSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -189,6 +230,8 @@ export type StudentLive = z.infer<typeof StudentLiveSchema>;
 export const ActivityLiveSchema = withLifecycle({
   activityId: z.string(),
   asOf: z.iso.datetime(),
+  systemHealth: SystemHealthSchema,
+  byokQuota: ByokQuotaStateSchema,
   students: z.array(StudentLiveSchema),
 });
 export type ActivityLive = z.infer<typeof ActivityLiveSchema>;
@@ -293,13 +336,17 @@ export type StudentReport = z.infer<typeof StudentReportSchema>;
 export type Report = TeacherReport | StudentReport;
 export type StudentReportEntry = z.infer<typeof StudentReportEntrySchema>;
 
-export const REPORT_FAILURE_CODES = ["generation_failed", "corrupted_report"] as const;
+export const REPORT_FAILURE_CODES = ["generation_failed", "generation_timeout", "corrupted_report"] as const;
 export const ReportFailureCodeSchema = z.enum(REPORT_FAILURE_CODES);
 export type ReportFailureCode = (typeof REPORT_FAILURE_CODES)[number];
 
 export const REPORT_MISSING_PARTS = ["class_report"] as const;
 export const ReportMissingPartSchema = z.enum(REPORT_MISSING_PARTS);
 export type ReportMissingPart = (typeof REPORT_MISSING_PARTS)[number];
+
+export const REPORT_RETRY_RESULTS = ["started", "generating", "ready", "partial"] as const;
+export const ReportRetryResultSchema = z.object({ status: z.enum(REPORT_RETRY_RESULTS) });
+export type ReportRetryResult = z.infer<typeof ReportRetryResultSchema>;
 
 export const FinishActivityResultSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("started") }),
@@ -312,7 +359,11 @@ const ReportPartialTeacherSchema = TeacherReportSchema.extend({ classReport: z.n
 
 export const ReportStatusResponseSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("pending") }),
-  z.object({ status: z.literal("generating"), startedAt: z.iso.datetime() }),
+  z.object({
+    status: z.literal("generating"),
+    startedAt: z.iso.datetime(),
+    progress: z.number().int().min(0).max(100),
+  }),
   z.object({ status: z.literal("failed"), error: z.object({ code: ReportFailureCodeSchema }) }),
   z.object({
     status: z.literal("ready"),
@@ -343,26 +394,49 @@ const EmailSchema = z.email().brand<"Email">();
 export const PROFILE_NAME_MAX = 80;
 export const DisplayNameSchema = z.string().trim().min(1).max(PROFILE_NAME_MAX);
 
+export const PASSWORD_MIN = 15;
+export const PASSWORD_MAX = 128;
+
+export interface SchemaErrorParams {
+  error: ErrorCode;
+  vars?: Record<string, string | number>;
+}
+
+export const NewPasswordFieldSchema = z.string().check((ctx) => {
+  const { length } = ctx.value;
+  if (length >= PASSWORD_MIN && length <= PASSWORD_MAX) return;
+  const error: "password_too_short" | "password_too_long" =
+    length < PASSWORD_MIN ? "password_too_short" : "password_too_long";
+  ctx.issues.push({
+    code: "custom",
+    input: ctx.value,
+    message: `expected password length ${PASSWORD_MIN}-${PASSWORD_MAX}`,
+    params: { error, vars: { min: PASSWORD_MIN, max: PASSWORD_MAX } } satisfies SchemaErrorParams,
+  });
+});
+
 export const LoginInputSchema = z.object({ email: emailField, password: z.string().min(8).max(128) });
 export const DevLoginInputSchema = z.object({ email: emailField });
 export type DevLoginInput = z.infer<typeof DevLoginInputSchema>;
 export const RegisterInputSchema = z.object({
   code: z.string().min(4).max(32),
   email: emailField,
-  password: z.string().min(8).max(128),
+  password: NewPasswordFieldSchema,
   name: DisplayNameSchema,
   tosAccepted: z.boolean(),
 });
 export const SignupInputSchema = z.object({
   email: emailField,
-  password: z.string().min(8).max(128),
+  password: NewPasswordFieldSchema,
   name: DisplayNameSchema,
   tosAccepted: z.boolean(),
 });
+export const SignupResultSchema = UserSchema.extend({ classroomId: z.string().nullable() });
+export type SignupResult = z.infer<typeof SignupResultSchema>;
 export const PasswordForgotInputSchema = z.object({ email: emailField });
 export const PasswordResetInputSchema = z.object({
   token: z.string().max(2048),
-  password: z.string().min(8).max(128),
+  password: NewPasswordFieldSchema,
 });
 export const EmailVerifyInputSchema = z.object({ token: z.string().max(2048) });
 
@@ -400,7 +474,7 @@ export type IdentitySummary = z.infer<typeof IdentitySummarySchema>;
 
 export const PasswordChangeInputSchema = z.object({
   currentPassword: z.string().min(1).max(128),
-  newPassword: z.string().min(8).max(128),
+  newPassword: NewPasswordFieldSchema,
 });
 export type PasswordChangeInput = z.infer<typeof PasswordChangeInputSchema>;
 
@@ -413,7 +487,7 @@ export type OAuthStartInput = z.infer<typeof OAuthStartInputSchema>;
 export const OAuthStartResultSchema = z.object({ url: z.string() });
 export type OAuthStartResult = z.infer<typeof OAuthStartResultSchema>;
 
-export const BindEmailInputSchema = z.object({ email: emailField, password: z.string().min(8).max(128) });
+export const BindEmailInputSchema = z.object({ email: emailField, password: NewPasswordFieldSchema });
 export type BindEmailInput = z.infer<typeof BindEmailInputSchema>;
 export const BindEmailResultSchema = z.object({ email: z.string(), verified: z.boolean() });
 export type BindEmailResult = z.infer<typeof BindEmailResultSchema>;
@@ -452,13 +526,19 @@ export const TermQuerySchema = z.object({
 });
 export type TermQuery = z.infer<typeof TermQuerySchema>;
 const TermQueryWriteSchema = TermQuerySchema.strict();
+export const VOICE_STYLES = ["elder", "natural"] as const;
+export type VoiceStyle = (typeof VOICE_STYLES)[number];
+export const VoiceStyleSchema = z.enum(VOICE_STYLES);
+export const DEFAULT_VOICE_STYLE: VoiceStyle = "elder";
+
 const preferenceFields = {
   theme: z.enum(["light", "dark"]),
   companionVisible: z.boolean(),
   companionMuted: z.boolean(),
   voiceVolume: z.number().min(0).max(1),
-  voiceStyle: z.enum(["elder", "natural"]),
+  voiceStyle: VoiceStyleSchema,
   uxSound: z.boolean(),
+  uxSoundVolume: z.number().min(0).max(1),
   chatSidebarOpen: z.boolean(),
   companionPanelOpen: z.boolean(),
   companionPanelY: z.number().min(0).max(1),
@@ -540,6 +620,12 @@ export const JoinResultSchema = z.discriminatedUnion("kind", [
     user: UserSchema,
     activityId: z.string(),
   }),
+  z.strictObject({
+    kind: z.literal("teacher"),
+    user: UserSchema,
+    activityId: z.string(),
+    classroomId: z.string(),
+  }),
 ]);
 export type JoinResult = z.infer<typeof JoinResultSchema>;
 export const AdminUserSchema = z.object({
@@ -554,8 +640,35 @@ export type AdminUser = z.infer<typeof AdminUserSchema>;
 export const AdminUserCreateInputSchema = z.object({
   name: z.string().trim().min(1).max(80),
   email: emailField,
-  password: z.string().min(8).max(128),
+  password: NewPasswordFieldSchema,
 });
+export type AdminUserCreateInput = z.input<typeof AdminUserCreateInputSchema>;
+export const ADMIN_USER_BULK_MAX = 200;
+export const AdminUserBulkRowSchema = AdminUserCreateInputSchema.omit({ password: true }).extend({
+  password: NewPasswordFieldSchema.optional(),
+});
+export type AdminUserBulkRow = z.input<typeof AdminUserBulkRowSchema>;
+export const AdminUserBulkCreateInputSchema = z.object({
+  rows: z.array(AdminUserBulkRowSchema).min(1).max(ADMIN_USER_BULK_MAX),
+});
+export type AdminUserBulkCreateInput = z.input<typeof AdminUserBulkCreateInputSchema>;
+export const AdminUserBulkCreatedSchema = z.object({
+  user: AdminUserSchema,
+  temporaryPassword: z.string().nullable(),
+});
+export type AdminUserBulkCreated = z.infer<typeof AdminUserBulkCreatedSchema>;
+export const AdminUserBulkFailedSchema = z.object({
+  line: z.number().int().min(1),
+  name: z.string(),
+  email: z.string(),
+  code: z.enum(["conflict", "error"]),
+});
+export type AdminUserBulkFailed = z.infer<typeof AdminUserBulkFailedSchema>;
+export const AdminUserBulkCreateResultSchema = z.object({
+  created: z.array(AdminUserBulkCreatedSchema),
+  failed: z.array(AdminUserBulkFailedSchema),
+});
+export type AdminUserBulkCreateResult = z.infer<typeof AdminUserBulkCreateResultSchema>;
 export const AdminUserUpdateInputSchema = z.object({ disabled: z.boolean() });
 export const ReportAxesSchema = z.enum(["teacher", "ai"]);
 export type ReportAxes = z.infer<typeof ReportAxesSchema>;
@@ -647,6 +760,7 @@ export const TTS_MAX_CHARS = 4000;
 export const TtsInputSchema = z.object({
   text: z.string().min(1).max(TTS_MAX_CHARS),
   lang: z.enum(["zh", "en", "es"]),
+  voiceStyle: VoiceStyleSchema.default(DEFAULT_VOICE_STYLE),
 });
 export const ClassroomSummarySchema = z.object({
   id: z.string(),
@@ -743,6 +857,9 @@ export const AdminTeacherKeyStatusSchema = z.object({
   models: z.array(z.object({ model: z.string(), sortOrder: z.number() })),
 });
 export type AdminTeacherKeyStatus = z.infer<typeof AdminTeacherKeyStatusSchema>;
+
+export const ModelRefSchema = z.object({ id: z.string(), name: z.string() });
+export type ModelRef = z.infer<typeof ModelRefSchema>;
 
 export const AdminProviderChainSchema = z.object({
   mode: z.literal("static"),
@@ -1033,10 +1150,49 @@ export class ApiError extends Error {
   }
 }
 
+const SCHEMA_ERROR_CODES: ReadonlySet<string> = new Set<string>(ERROR_CODES);
+
+function isErrorCode(value: unknown): value is ErrorCode {
+  return typeof value === "string" && SCHEMA_ERROR_CODES.has(value);
+}
+
+function schemaErrorOf(issue: unknown): SchemaErrorParams | null {
+  if (typeof issue !== "object" || issue === null) return null;
+  if (Reflect.get(issue, "code") !== "custom") return null;
+  const params: unknown = Reflect.get(issue, "params");
+  if (typeof params !== "object" || params === null || Array.isArray(params)) return null;
+  if (!("error" in params) || !isErrorCode(params.error)) return null;
+  if (!("vars" in params) || params.vars === undefined) return { error: params.error };
+  const vars = params.vars;
+  if (typeof vars !== "object" || vars === null || Array.isArray(vars)) return null;
+  const declared: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(vars)) {
+    if (typeof value !== "string" && typeof value !== "number") return null;
+    declared[key] = value;
+  }
+  return { error: params.error, vars: declared };
+}
+
+export function schemaApiErrorOf(issues: readonly unknown[]): ApiError | null {
+  const [head] = issues;
+  const first = head === undefined ? null : schemaErrorOf(head);
+  if (!first) return null;
+  const unanimous = issues.every((issue) => {
+    const entry = schemaErrorOf(issue);
+    return (
+      entry !== null &&
+      entry.error === first.error &&
+      JSON.stringify(entry.vars ?? {}) === JSON.stringify(first.vars ?? {})
+    );
+  });
+  return unanimous ? new ApiError(422, first.error, first.vars ?? {}) : null;
+}
+
 export * from "./reports";
 export * from "./conclusion";
 export type { RateLimitPolicy } from "./orpc/contract-base";
-export { noLimit, perIp, perUser } from "./orpc/contract-base";
+export { noLimit, perCaller, perIp, perUser } from "./orpc/contract-base";
+export * from "./diagram";
 export {
   SOCRATES_WS_PROTOCOL,
   WS_PROTOCOL_MISMATCH_CLOSE,
@@ -1111,3 +1267,5 @@ export {
   RosterMemberSchema,
   stringCursorPage,
 } from "./community";
+
+export { LOCAL_DEV_SECURITY_HEADERS, SECURITY_HEADERS } from "./security-headers";

@@ -17,6 +17,8 @@ import {
   AdminUsageDetailQuerySchema,
   AdminUsageSeriesQuerySchema,
   AdminUsageTotalsQuerySchema,
+  AdminUserBulkCreateInputSchema,
+  AdminUserBulkCreateResultSchema,
   AdminUserCreateInputSchema,
   AdminUserSchema,
   AdminUserUpdateInputSchema,
@@ -26,7 +28,9 @@ import {
   DevLoginInputSchema,
   EmailChangeCancelInputSchema,
   EmailChangeInputSchema,
+  EmailVerifyInfoSchema,
   EmailVerifyInputSchema,
+  EmailVerifyTargetSchema,
   IdentitySummarySchema,
   LoginInputSchema,
   NotificationFeedSchema,
@@ -46,6 +50,7 @@ import {
   ReauthResultSchema,
   RegisterInputSchema,
   SignupInputSchema,
+  SignupResultSchema,
   TeacherKeyEchoSchema,
   TeacherKeyModelEchoSchema,
   TeacherKeyStatusSchema,
@@ -119,12 +124,12 @@ export const authContract = {
       .route({
         method: "POST",
         path: "/auth/signup",
-        summary: "Self-registration without a classroom",
+        summary: "Self-registration, enrolling into the default classroom when one is live",
         tags: ["auth"],
         successDescription: "Account created, session issued",
       })
       .input(SignupInputSchema)
-      .output(UserSchema),
+      .output(SignupResultSchema),
     logout: exemptSessionOc(noLimit("session-scoped idempotent sign-out"))
       .route({
         method: "POST",
@@ -153,6 +158,25 @@ export const authContract = {
       })
       .input(EmailVerifyInputSchema)
       .output(z.void()),
+    emailVerifyInfo: publicOc(perIp("email-verify", 30))
+      .route({
+        method: "POST",
+        path: "/auth/email/verify/info",
+        summary: "Account bound to a verification token, without consuming it",
+        tags: ["auth"],
+        successDescription: "Account name and email the token verifies",
+      })
+      .input(EmailVerifyInputSchema)
+      .output(EmailVerifyInfoSchema),
+    emailVerifyTarget: exemptSessionOc(perIp("email-verify-target", 30))
+      .route({
+        method: "GET",
+        path: "/auth/email/verify/target",
+        summary: "Address the current session's verification mail targets",
+        tags: ["auth"],
+        successDescription: "Sign-in email, null for accounts without one",
+      })
+      .output(EmailVerifyTargetSchema),
     emailVerifyResend: exemptSessionOc(perIp("email-verify-resend", 5))
       .route({
         method: "POST",
@@ -258,7 +282,7 @@ export const authContract = {
         .output(PreferencesSchema),
     },
     avatar: {
-      upload: userOc(perIp("avatar-upload", 20))
+      upload: userOc(perUser("avatar-upload", 20))
         .route({
           method: "POST",
           path: "/me/avatar",
@@ -268,7 +292,7 @@ export const authContract = {
         })
         .input(z.instanceof(File))
         .output(ProfileSchema),
-      remove: userOc(perIp("avatar-remove", 20))
+      remove: userOc(perUser("avatar-remove", 20))
         .route({
           method: "DELETE",
           path: "/me/avatar",
@@ -278,7 +302,17 @@ export const authContract = {
         })
         .output(z.void()),
     },
-    password: userOc(perIp("password-change", 5))
+    delete: userOc(perUser("account-delete", 5))
+      .route({
+        method: "DELETE",
+        path: "/me",
+        successStatus: 204,
+        summary: "Delete the account (reauth protected, irreversible)",
+        tags: ["profile"],
+        successDescription: "Account deleted and session cleared",
+      })
+      .output(z.void()),
+    password: userOc(perUser("password-change", 5))
       .route({
         method: "POST",
         path: "/me/password",
@@ -288,7 +322,7 @@ export const authContract = {
       })
       .input(PasswordChangeInputSchema)
       .output(z.void()),
-    emailChange: userOc(perIp("email-change", 10))
+    emailChange: userOc(perUser("email-change", 10))
       .route({
         method: "POST",
         path: "/me/email/change",
@@ -328,7 +362,7 @@ export const authContract = {
         })
         .input(providerParam.extend(OAuthStartInputSchema.shape))
         .output(OAuthStartResultSchema),
-      bindEmail: userOc(perIp("identity-bind", 10))
+      bindEmail: userOc(perUser("identity-bind", 10))
         .route({
           method: "POST",
           path: "/me/identities/email",
@@ -338,7 +372,7 @@ export const authContract = {
         })
         .input(BindEmailInputSchema)
         .output(BindEmailResultSchema),
-      unbind: userOc(perIp("identity-unbind", 10))
+      unbind: userOc(perUser("identity-unbind", 10))
         .route({
           method: "DELETE",
           path: "/me/identities/{method}",
@@ -518,6 +552,16 @@ export const authContract = {
         })
         .input(AdminUserCreateInputSchema)
         .output(AdminUserSchema),
+      bulk: adminOc(perIp("admin-create-user-bulk", 10))
+        .route({
+          method: "POST",
+          path: "/admin/users/bulk",
+          summary: "Bulk-create users; rows without a password get a one-time temporary password",
+          tags: ["admin"],
+          successDescription: "Per-row create result",
+        })
+        .input(AdminUserBulkCreateInputSchema)
+        .output(AdminUserBulkCreateResultSchema),
       update: adminOc(noLimit("admin-gated write"))
         .route({
           method: "PATCH",

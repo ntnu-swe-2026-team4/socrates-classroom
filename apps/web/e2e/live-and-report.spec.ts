@@ -1,8 +1,17 @@
 import { expect, test } from "./utils/fixtures";
-import { createClassroom, createTopic, finishActivity, startActivity, waitForReportReady } from "./utils/api";
+import {
+  createClassroom,
+  createSlots,
+  createTopic,
+  finishActivity,
+  reportStatus,
+  startActivity,
+  waitForReportReady,
+} from "./utils/api";
 import { sendAndAwaitReply } from "./utils/dialogue";
 import { uiText, uiTextPattern } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
+import { reload } from "./utils/navigate";
 import { closeSessions, openSessionAs, openStudentJoinedSession } from "./utils/server";
 
 test("live board shows the offline banner and recovers automatically (#777)", async ({
@@ -58,6 +67,49 @@ test("live board surfaces a sync-failure banner with retry and recovers (#777)",
   await closeSessions([teacher]);
 });
 
+test("live board surfaces degraded health and BYOK quota alerts and recovers (#624)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("health"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "健康警示題",
+    statement: "警示橫幅",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
+  await expect(teacher.page.getByRole("heading", { name: uiText("live_roster_title") })).toBeVisible();
+
+  const retryAt = new Date(Date.now() + 3_600_000).toISOString();
+  await teacher.page.route("**/api/activities/*/live", async (route) => {
+    const upstream = await route.fetch();
+    const body = await upstream.json();
+    body.systemHealth = { kind: "degraded", scope: "teacher", providers: ["glm"], retryableAt: retryAt };
+    body.byokQuota = { kind: "warning", providers: ["glm"] };
+    await route.fulfill({
+      status: upstream.status(),
+      contentType: upstream.headers()["content-type"] ?? "application/json",
+      body: JSON.stringify(body),
+    });
+  });
+  const healthAlert = teacher.page
+    .getByRole("alert")
+    .filter({ hasText: uiTextPattern("live_health_teacher_key", { providers: "glm" }) });
+  const quotaAlert = teacher.page
+    .getByRole("alert")
+    .filter({ hasText: uiTextPattern("live_health_byok_warning", { providers: "glm" }) });
+  await expect(healthAlert).toBeVisible({ timeout: 30_000 });
+  await expect(healthAlert).toContainText("glm");
+  await expect(quotaAlert).toBeVisible();
+
+  await teacher.page.unroute("**/api/activities/*/live");
+  await expect(healthAlert).toBeHidden({ timeout: 30_000 });
+  await expect(quotaAlert).toBeHidden();
+  await closeSessions([teacher]);
+});
+
 const STUDENT_NAME_ROW = "王小明";
 
 test("live board follows a student from silent to active to flagged to concluded", async ({
@@ -90,6 +142,7 @@ test("live board follows a student from silent to active to flagged to concluded
   await expect(row).toBeVisible({ timeout: 30_000 });
   await expect(row).toContainText(uiText("live_status_silent"));
   await expect(row).toContainText(uiText("live_last_never"));
+  await expect(row.getByText(uiText("live_tone_none"))).toHaveCount(1);
 
   await sendAndAwaitReply(student.page, "我會選擇不拉桿，因為主動殺人與見死不救不同。");
   await expect(row).toContainText(uiText("live_status_active"), { timeout: 30_000 });
@@ -113,6 +166,185 @@ test("live board follows a student from silent to active to flagged to concluded
   await expect(student.page.getByText(uiText("dlg_concluded"))).toBeVisible();
 
   await closeSessions([teacher, student]);
+});
+
+test("live board replaces the empty tone state with the tone label once a signal exists (#621)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("tone"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "語氣空狀態",
+    statement: "有語氣訊號時不顯示空狀態",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
+  const asOf = new Date().toISOString();
+  const shared = { kind: "member", concludedAt: null, conclusionProposed: false, flags: [] };
+  await teacher.page.route("**/api/activities/*/live", (route) =>
+    route.fulfill({
+      json: {
+        activityId: started.activityId,
+        status: "active",
+        finishedAt: null,
+        asOf,
+        systemHealth: { kind: "healthy" },
+        byokQuota: { kind: "unused" },
+        students: [
+          {
+            ...shared,
+            id: "classified",
+            name: "Classified Cal",
+            status: "active",
+            rounds: 2,
+            lastActiveAt: asOf,
+            tone: "confused",
+          },
+          {
+            ...shared,
+            id: "silent",
+            name: "Silent Sam",
+            status: "not_started",
+            rounds: 0,
+            lastActiveAt: null,
+            tone: null,
+          },
+        ],
+      },
+    }),
+  );
+  await reload(teacher.page);
+
+  const classified = teacher.page.getByRole("row", { name: /Classified Cal/ });
+  const silent = teacher.page.getByRole("row", { name: /Silent Sam/ });
+  await expect(classified).toContainText(uiText("live_tone_confused"));
+  await expect(classified).not.toContainText(uiText("live_tone_none"));
+  await expect(silent.getByText(uiText("live_tone_none"))).toHaveCount(1);
+  await closeSessions([teacher]);
+});
+
+test("dialogue keeps the topic statement visible after the first turn (#771)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("statement"));
+  const prompts = ["你覺得正義是什麼？", "誰來決定處罰？"];
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "命題回看",
+    statement: "懲罰的正義取決於什麼？",
+    prompts,
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+
+  const student = await openStudentJoinedSession(
+    browser,
+    request,
+    started,
+    `/dialogue?activityId=${started.activityId}`,
+  );
+  const composer = student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
+  await expect(composer).toBeEnabled({ timeout: 30_000 });
+
+  const statement = student.page.getByText("懲罰的正義取決於什麼？");
+  await expect(statement).toBeVisible();
+  for (const prompt of prompts) {
+    await expect(student.page.getByRole("button", { name: prompt })).toBeVisible();
+  }
+
+  await sendAndAwaitReply(student.page, "我認為懲罰必須與過錯對等。");
+  await expect(statement).toBeVisible();
+  for (const prompt of prompts) {
+    await expect(student.page.getByRole("button", { name: prompt })).toBeHidden();
+  }
+
+  await closeSessions([student]);
+});
+
+test("test-mode slot list marks a concluded slot on its own, without a manual refresh (#667)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("slotend"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "結束即時題",
+    statement: "測試模式結束狀態",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "test");
+  const created = await createSlots(teacherApi, started.activityId, 1);
+  const slotName = created.slots[0]?.name;
+  if (!slotName) throw new Error("createSlots returned no slot");
+
+  const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
+  const slotRow = teacher.page.getByRole("listitem").filter({ hasText: slotName });
+  await expect(slotRow).toBeVisible();
+  await expect(slotRow).toContainText(uiText("live_slot_no_utterance"));
+
+  const dialoguePagePromise = teacher.context.waitForEvent("page");
+  await slotRow.getByRole("link", { name: uiText("live_slot_open_named", { name: slotName }) }).click();
+  const dialogue = await dialoguePagePromise;
+  await expect(dialogue.getByRole("textbox", { name: uiText("dlg_input_placeholder") })).toBeEnabled({
+    timeout: 30_000,
+  });
+
+  await sendAndAwaitReply(dialogue, "我會選擇不拉桿，因為主動殺人與見死不救不同。");
+  await expect(slotRow).toContainText("1", { timeout: 30_000 });
+
+  const composer = dialogue.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
+  await composer.fill("我說完了");
+  await composer.press("Enter");
+  const concludeButton = dialogue.getByRole("button", { name: uiText("dlg_conclude") });
+  await expect(concludeButton).toBeVisible({ timeout: 30_000 });
+  await concludeButton.click();
+  await expect(dialogue.getByText(uiText("dlg_concluded"))).toBeVisible();
+
+  await expect(slotRow).toContainText(uiText("live_status_concluded"), { timeout: 30_000 });
+
+  await closeSessions([teacher]);
+});
+
+test("classroom dialogue opens with student-facing guidance and quoted topic material (#804)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("intro"));
+  const statement = "一輛失控電車即將撞上五個人；你會拉桿嗎？";
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "開場引導題",
+    statement,
+    prompts: ["你的直覺是拉還是不拉？"],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+
+  const student = await openStudentJoinedSession(
+    browser,
+    request,
+    started,
+    `/dialogue?activityId=${started.activityId}`,
+  );
+  await expect(student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") })).toBeEnabled({
+    timeout: 30_000,
+  });
+
+  await expect(student.page.getByText(uiText("dlg_intro_guidance"))).toBeVisible();
+  const quote = student.page.locator("[data-intro-statement]");
+  await expect(quote).toHaveCount(1);
+  await expect(quote).toHaveText(statement);
+  await expect(student.page.getByText(uiText("dlg_intro_statement_label"), { exact: true })).toBeVisible();
+  await expect(student.page.getByRole("button", { name: topic.prompts[0] })).toBeVisible();
+
+  await sendAndAwaitReply(student.page, "我會拉桿，因為五條命多於一條命。");
+  await expect(quote).toHaveCount(1);
+  await expect(quote).toBeVisible();
+  await expect(quote).toHaveText(statement);
+  await expect(student.page.getByText(uiText("dlg_intro_statement_label"), { exact: true })).toBeVisible();
+
+  await closeSessions([student]);
 });
 
 test("teacher can finish a live activity and read the async class report (#674, #638)", async ({
@@ -146,15 +378,69 @@ test("teacher can finish a live activity and read the async class report (#674, 
   await expect(confirmDialog).toContainText(uiText("live_finish_title"));
   await confirmDialog.getByRole("button", { name: uiText("live_finish") }).click();
   await expect(teacher.page).toHaveURL(new RegExp(`/report/${started.activityId}`));
+  await expect(
+    teacher.page
+      .getByText(uiText("report_generating"))
+      .or(teacher.page.getByRole("heading", { name: uiText("report_title") })),
+  ).toBeVisible();
 
   await waitForReportReady(teacherApi, started.activityId, 120_000);
-  await teacher.page.reload();
+  await reload(teacher.page);
   await expect(teacher.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible();
   await expect(teacher.page.getByText(uiText("report_overview"))).toBeVisible();
 
   await teacher.page.getByRole("tab", { name: uiText("report_individual") }).click();
   await expect(teacher.page.getByRole("button", { name: /王小明/ })).toBeVisible();
   await expect(teacher.page.getByText(uiText("report_engagement")).first()).toBeVisible();
+  await closeSessions([teacher]);
+});
+
+test("report page shows a generation progress bar while generating (#435)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("progress"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "進度條報告題",
+    statement: "生成中顯示進度",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+
+  const student = await openStudentJoinedSession(
+    browser,
+    request,
+    started,
+    `/dialogue?activityId=${started.activityId}`,
+  );
+  await expect(student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") })).toBeEnabled({
+    timeout: 30_000,
+  });
+  await sendAndAwaitReply(student.page, "正義就是各安其位。");
+  await closeSessions([student]);
+
+  const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
+  await teacher.page.route("**/api/activities/*/report", (route) =>
+    route.fulfill({
+      json: { status: "generating", startedAt: new Date().toISOString(), progress: 42 },
+    }),
+  );
+  await teacher.page.getByRole("button", { name: uiText("live_finish") }).click();
+  const confirmDialog = teacher.page.getByRole("alertdialog");
+  await expect(confirmDialog).toContainText(uiText("live_finish_title"));
+  await confirmDialog.getByRole("button", { name: uiText("live_finish") }).click();
+  await expect(teacher.page).toHaveURL(new RegExp(`/report/${started.activityId}`));
+
+  const bar = teacher.page.getByRole("progressbar");
+  await expect(bar).toBeVisible();
+  await expect(bar).toHaveAttribute("aria-valuenow", "42");
+  await expect(teacher.page.getByText(uiText("report_progress", { n: 42 }))).toBeVisible();
+
+  await teacher.page.unroute("**/api/activities/*/report");
+  await waitForReportReady(teacherApi, started.activityId);
+  await reload(teacher.page);
+  await expect(teacher.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible();
   await closeSessions([teacher]);
 });
 
@@ -221,5 +507,53 @@ test("FORCE-CLASS-REPORT-FAILURE yields a partial report with per-student analys
   await teacher.page.getByRole("tab", { name: uiText("report_individual") }).click();
   await expect(teacher.page.getByRole("button", { name: /王小明/ })).toBeVisible();
   await expect(teacher.page.getByText(uiText("report_engagement")).first()).toBeVisible();
+  await closeSessions([teacher]);
+});
+
+test("report page names the failure reason and regenerates in place with one click (#672)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("retry"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "一鍵重試題",
+    statement: "FORCE-REPORT-GENERATE-FAILURE",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+
+  const student = await openStudentJoinedSession(
+    browser,
+    request,
+    started,
+    `/dialogue?activityId=${started.activityId}`,
+  );
+  await expect(student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") })).toBeEnabled({
+    timeout: 30_000,
+  });
+  await sendAndAwaitReply(student.page, "這題我只說一句：正義是守法。");
+  await closeSessions([student]);
+
+  await finishActivity(teacherApi, started.activityId);
+  await expect
+    .poll(() => reportStatus(teacherApi, started.activityId).then((status) => status.status), {
+      timeout: 60_000,
+      intervals: [1_000, 2_000, 5_000],
+    })
+    .toBe("failed");
+
+  const teacher = await openSessionAs(browser, request, "teacher", `/report/${started.activityId}`);
+  await expect(teacher.page.getByText(uiText("report_failed_other"))).toBeVisible({ timeout: 30_000 });
+  await expect(teacher.page.getByText(uiText("report_failed_timeout"))).toBeHidden();
+
+  const studentReport = await openSessionAs(browser, request, "student", `/report/${started.activityId}`);
+  await expect(studentReport.page.getByText(uiText("report_failed_student"))).toBeVisible({ timeout: 30_000 });
+  await expect(studentReport.page.getByRole("button", { name: uiText("report_regenerate") })).toBeHidden();
+  await closeSessions([studentReport]);
+
+  await teacher.page.getByRole("button", { name: uiText("report_regenerate") }).click();
+  await expect(teacher.page.getByText(uiText("report_generating"))).toBeVisible({ timeout: 30_000 });
+  await expect(teacher.page.getByText(uiText("report_failed_other"))).toBeVisible({ timeout: 60_000 });
   await closeSessions([teacher]);
 });

@@ -4,12 +4,15 @@ import {
   GatewayLedger,
   LEDGER_LEASE_TTL_MS,
   ledgerKeyOf,
+  type CooldownState,
   type LedgerCandidate,
   type LedgerReservation,
   type SettleKind,
   isCooldownState,
 } from "./gateway/ledger";
 import type { FailureClass } from "./gateway/failure-class";
+import type { LlmLedgerCooldown } from "./endpoint/contract";
+import { coolingSnapshotsOf } from "./gateway/health";
 import type { LedgerKey } from "./gateway/gateway-schema";
 
 type ActiveLease = { kind: "active"; key: LedgerKey; expiresAt: number };
@@ -108,6 +111,20 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     this.#ledger.settle(entry.key, kind, retryAfterMs);
     await this.#persistCooldown(entry.key);
     await this.#schedule();
+  }
+
+  async health(teacherId: string | null): Promise<LlmLedgerCooldown[]> {
+    await this.#hydrate();
+    const now = Date.now();
+    const entries: Array<{ provider: string; credential: string; cooldown: CooldownState }> = [];
+    for (const value of (await this.ctx.storage.list({ prefix: COOLDOWN_STORAGE_PREFIX })).values()) {
+      if (typeof value !== "object" || value === null) continue;
+      const key: unknown = Reflect.get(value, "key");
+      const cooldown: unknown = Reflect.get(value, "cooldown");
+      if (!isLedgerKey(key) || !isCooldownState(cooldown)) continue;
+      entries.push({ provider: key.provider, credential: key.credential, cooldown });
+    }
+    return coolingSnapshotsOf(entries, teacherId, now);
   }
 
   async alarm(): Promise<void> {

@@ -8,7 +8,7 @@ import { readActivityId } from "@/api/local";
 import { ChatLayout } from "@/components/ChatLayout";
 import { DialogueView } from "@/components/DialogueView";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
-import { Card, buttonStyles } from "@/components/ui";
+import { Card, buttonStyles, Pending } from "@/components/ui";
 import { apiLangOf, useI18n } from "@/i18n";
 
 export const Route = createFileRoute("/dialogue")({
@@ -41,8 +41,7 @@ function DialoguePage() {
   const activityRefetch = () => void activityQuery.refetch();
   const topic = activityQuery.data?.topic;
 
-  if (me.isPending) return <div className="h-dvh" aria-busy="true" />;
-  if (activityQuery.isPending) return <div className="h-dvh" aria-busy="true" />;
+  if (me.isPending || activityQuery.isPending) return <Pending page label={t("common_loading")} />;
   const activity = activityQuery.data;
   if (activity?.status === "finished" && activity.participantId === null) {
     return (
@@ -93,7 +92,7 @@ function DialoguePage() {
         userId={participantId}
         title={topic?.title ?? t("dlg_title")}
         subtitle={isGuest ? t("guest_mode_classroom_badge") : topic?.title ? t("dlg_topic_eyebrow") : t("dlg_title")}
-        statement={topic?.statement}
+        intro={topic ? { kind: "topic", statement: topic.statement } : undefined}
         prompts={topic?.prompts}
         closedNotice={
           activityQuery.isError

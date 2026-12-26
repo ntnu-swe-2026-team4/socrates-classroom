@@ -13,6 +13,9 @@ test("guest trial streams a Socratic reply over WebSocket with at least 4 frames
   const banner = page.getByRole("status").filter({ hasText: uiText("guest_trial_banner") });
   await expect(banner).toBeVisible();
   await expect(banner.getByRole("link", { name: uiText("guest_trial_login") })).toBeVisible();
+  for (const key of ["chat_suggest_1", "chat_suggest_2", "chat_suggest_3"] as const) {
+    await expect(page.getByRole("button", { name: uiText(key) })).toBeVisible();
+  }
 
   const counter = await frames;
   const before = counter.received();
@@ -32,6 +35,30 @@ test("guest trial language anchors the faux reply per request locale (#578)", as
   await composer.press("Enter");
   await expect(page.getByText(fauxReplyOf(message, "en"))).toBeVisible({ timeout: 30_000 });
   await context.close();
+});
+
+test("guest trial renders an svg diagram attached to the faux reply (#434)", async ({ page }) => {
+  await goto(page, "/try");
+  const composer = page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
+  await expect(composer).toBeEnabled();
+  await composer.fill("請畫一張示意圖");
+  await composer.press("Enter");
+  await expect(page.getByText("下面的示意圖對比兩種立場。")).toBeVisible({ timeout: 30_000 });
+  const svg = page.getByRole("img", { name: "兩種立場的對比" });
+  await expect(svg).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("```svg")).toHaveCount(0);
+  const gradientId = await svg.locator("linearGradient").getAttribute("id");
+  const markerId = await svg.locator("marker").getAttribute("id");
+  const symbolId = await svg.locator("symbol").getAttribute("id");
+  expect(gradientId).toBeTruthy();
+  expect(markerId).toBeTruthy();
+  expect(symbolId).toBeTruthy();
+  expect(gradientId).not.toBe("faux-gradient");
+  expect(markerId).not.toBe("faux-arrow");
+  expect(symbolId).not.toBe("faux-node");
+  await expect(svg.locator("rect[fill]").first()).toHaveAttribute("fill", `url(#${gradientId})`);
+  await expect(svg.locator("line[marker-end]")).toHaveAttribute("marker-end", `url(#${markerId})`);
+  await expect(svg.locator("use")).toHaveAttribute("href", `#${symbolId}`);
 });
 
 test("guest restart mints a fresh trial thread", async ({ page }) => {

@@ -2,6 +2,7 @@ import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode, 
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { cn, Truncate, useHoverPopover } from "@/components/ui";
+import { LegalLinks } from "@/components/Legal";
 import { useDomEvent } from "@/hooks/useSubscription";
 import { LANGS, LANG_SHORT, useI18n, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
@@ -71,13 +72,14 @@ const IRIS = { size: 0.118, reachX: 0.6, reachY: 0.1 } as const;
 const TURN_TIMING = { frames: 24, columns: 6, fillMs: 1500, drainMs: 650 } as const;
 const HEAD_SPIN = { frames: 36, columns: 6, idle: 0.22, fast: 2.3, wakeAfter: 2.2 } as const;
 const PLATE = "flex h-9 items-stretch border-2 border-comic-ink bg-comic-paper text-comic-ink";
-const PLATE_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
+const PLATE_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember";
+const CTA_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-comic-paper";
 const TAG_REST: { x: number; y: number } = { x: 0.5, y: 0.8 };
 const PAINT_MS = 30;
 const FRAME = "border-[3px] border-comic-ink";
 const FLAME_HEIGHT = "h-[clamp(170px,30vw,420px)]";
 const TAG_BUTTON =
-  "absolute top-0 left-0 size-[88px] -translate-x-1/2 -translate-y-1/2 cursor-pointer touch-none rounded-full transition-opacity duration-300 select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-vermilion";
+  "absolute top-0 left-0 size-[88px] -translate-x-1/2 -translate-y-1/2 cursor-pointer touch-none rounded-full transition-opacity duration-300 select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ember";
 const TAG_FACE =
   "flex size-full items-center justify-center rounded-full border-2 border-comic-ink bg-comic-paper text-center text-[11.5px] leading-tight font-bold tracking-[0.18em] whitespace-pre-line text-comic-ink transition-transform duration-200";
 
@@ -439,7 +441,7 @@ function EyesInset({ label }: { label: string }) {
       aria-label={label}
       title={label}
       onClick={() => setColour((colour + 1) % IRIS_COLOURS.length)}
-      className="relative block size-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion"
+      className="relative block size-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
     >
       <img
         src={asset("eyes-base")}
@@ -652,6 +654,7 @@ function AgoraStage({ children }: { children?: ReactNode }) {
           node.setPointerCapture(pointer);
         } catch {}
         node.dataset.held = "true";
+        startHoldSound("rockMove", 0.45);
         event.preventDefault();
       };
       const onMove = (event: PointerEvent) => {
@@ -669,6 +672,7 @@ function AgoraStage({ children }: { children?: ReactNode }) {
         if (event.pointerId !== pointer) return;
         pointer = -1;
         delete node.dataset.held;
+        stopHoldSound();
       };
       node.addEventListener("pointerdown", onDown);
       node.addEventListener("pointermove", onMove);
@@ -780,6 +784,7 @@ function DesertStage({ children }: { children?: ReactNode }) {
           node.setPointerCapture(pointer);
         } catch {}
         node.dataset.held = "true";
+        startHoldSound("sandWalk", 0.55);
         place(event);
         event.preventDefault();
       };
@@ -790,6 +795,7 @@ function DesertStage({ children }: { children?: ReactNode }) {
         if (event.pointerId !== pointer) return;
         pointer = -1;
         delete node.dataset.held;
+        stopHoldSound();
         body.style.transform = "";
       };
       node.addEventListener("pointerdown", onDown);
@@ -810,8 +816,8 @@ function DesertStage({ children }: { children?: ReactNode }) {
   }, []);
 
   return (
-    <figure className="relative left-1/2 -mt-px w-[min(100vw,1400px)] -translate-x-1/2">
-      <div className="bg-comic-ink px-[3px] pb-[3px] [clip-path:polygon(calc(50%_-_var(--joint)/2)_0,calc(50%_+_var(--joint)/2)_0,100%_100%,0_100%)]">
+    <figure className="relative left-1/2 -mt-0.25 w-[min(100vw,1400px)] -translate-x-1/2">
+      <div className="bg-comic-ink px-0.75 pb-0.75 [clip-path:polygon(calc(50%_-_var(--joint)/2)_0,calc(50%_+_var(--joint)/2)_0,100%_100%,0_100%)]">
         <div
           className="relative overflow-hidden bg-comic-paper [clip-path:polygon(calc(50%_-_var(--joint)/2_+_3px)_0,calc(50%_+_var(--joint)/2_-_3px)_0,calc(100%_-_1px)_100%,1px_100%)]"
           style={{ aspectRatio: "8 / 5" }}
@@ -889,12 +895,12 @@ function CrowdVoice({ lines, tilt }: { lines: MessageKey[]; tilt: string }) {
         title={t("comic_next_line")}
         onClick={() => setIndex((index + 1) % lines.length)}
         className={cn(
-          "relative block cursor-pointer border-2 border-comic-ink bg-comic-paper px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-comic-ink hover:bg-comic-ink hover:text-comic-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion md:px-3.5 md:py-2 md:text-[15px]",
+          "relative block cursor-pointer border-2 border-comic-ink bg-comic-paper px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-comic-ink hover:bg-comic-ink hover:text-comic-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember md:px-3.5 md:py-2 md:text-[15px]",
           tilt,
         )}
       >
         <span aria-live="polite">{t(lines[index] ?? lines[0] ?? "comic_next_line")}</span>
-        <svg aria-hidden viewBox="0 0 16 12" className="absolute top-full left-1/2 -mt-[2px] h-3 w-4 -translate-x-1/2">
+        <svg aria-hidden viewBox="0 0 16 12" className="absolute top-full left-1/2 -mt-0.5 h-3 w-4 -translate-x-1/2">
           <path
             d="M1 0L7 11 15 0"
             strokeWidth={2}
@@ -1289,12 +1295,14 @@ function Tornado({ label, ariaLabel, onAwake }: { label: string; ariaLabel: stri
     };
     const start = () => {
       holding = true;
+      startHoldSound("tornado", 0.5);
       setPressed(true);
       wake();
     };
     const stop = () => {
       if (!holding) return;
       holding = false;
+      stopHoldSound();
       setPressed(false);
       wake();
     };
@@ -1377,7 +1385,7 @@ function Tornado({ label, ariaLabel, onAwake }: { label: string; ariaLabel: stri
       <span
         ref={probe}
         aria-hidden
-        className="hidden border-t border-comic-ochre bg-comic-ink text-comic-paper outline-vermilion"
+        className="hidden border-t border-comic-ochre bg-comic-ink text-comic-paper outline-ember"
       />
       <CursorTag layer={layer} tag={tag} label={label} ariaLabel={ariaLabel} pressed={pressed} />
     </div>
@@ -1769,6 +1777,7 @@ function ComicLanding() {
       unwatchCta();
       unwatchMotion();
       stopAllSounds();
+      fadeOutBgm(150);
       root.removeEventListener("scroll", schedule);
       window.removeEventListener("pointermove", onPointer);
       render.stop();
@@ -1822,6 +1831,49 @@ function ComicLanding() {
             <span className="hidden md:inline">{t("comic_skip")}</span>
           </button>
           <LanguageMenu />
+          <div
+            data-header-join={heroCtaInView ? "shown" : "hidden"}
+            aria-hidden={!heroCtaInView}
+            className={cn(
+              "grid min-w-0 transition-[grid-template-columns,opacity,visibility] duration-300 ease-out motion-reduce:transition-none",
+              heroCtaInView ? "visible grid-cols-[1fr] opacity-100" : "invisible grid-cols-[0fr] opacity-0",
+            )}
+          >
+            <div className="flex min-w-0 overflow-hidden">
+              <form
+                className="flex min-w-0 items-stretch"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  join();
+                }}
+              >
+                <input
+                  value={code}
+                  tabIndex={heroCtaInView ? undefined : -1}
+                  aria-label={t("landing_code_label")}
+                  placeholder={t("join_code_placeholder")}
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  onChange={(event) => setCode(event.target.value)}
+                  className={cn(
+                    "w-32 min-w-0 border-l-2 border-comic-ink bg-transparent px-2.5 text-[12px] font-semibold tracking-[0.06em] text-comic-ink placeholder:font-medium placeholder:text-comic-ink/50 md:w-36",
+                    PLATE_FOCUS,
+                  )}
+                />
+                <button
+                  type="submit"
+                  data-no-click-sound="true"
+                  disabled={!code.trim()}
+                  className={cn(
+                    "shrink-0 cursor-pointer border-l-2 border-comic-ink bg-comic-paper px-2.5 text-[12px] font-bold tracking-[0.14em] whitespace-nowrap text-comic-ink hover:bg-comic-ink hover:text-comic-paper disabled:pointer-events-none disabled:opacity-60",
+                    PLATE_FOCUS,
+                  )}
+                >
+                  {t("login_code_go")}
+                </button>
+              </form>
+            </div>
+          </div>
           <div
             data-header-cta={heroCtaInView ? "hidden" : "shown"}
             aria-hidden={heroCtaInView}
@@ -1934,7 +1986,7 @@ function ComicLanding() {
       </section>
 
       <main className="relative z-10 mx-auto w-full max-w-[1180px] px-4 md:px-8">
-        <section className="relative pt-[clamp(120px,22vh,260px)]">
+        <section className="relative pt-scene-walk">
           <figure data-panel className="relative">
             <div className={cn("relative overflow-hidden bg-comic-paper", FRAME)} style={{ aspectRatio: "5 / 3" }}>
               <div data-scene className="absolute inset-0">
@@ -1955,7 +2007,7 @@ function ComicLanding() {
           </figure>
         </section>
 
-        <section className="relative pt-[clamp(190px,30vh,340px)]">
+        <section className="relative pt-scene-feet">
           <figure data-panel data-feet className="relative w-[78%] md:ml-[5%] md:w-[46%]">
             <div className={cn("overflow-hidden bg-comic-paper", FRAME)} style={{ aspectRatio: "480 / 197" }}>
               <div data-scene className="size-full">
@@ -1965,7 +2017,7 @@ function ComicLanding() {
           </figure>
         </section>
 
-        <section className="relative pt-[clamp(170px,28vh,340px)]">
+        <section className="relative pt-scene-agora">
           <div
             data-panel
             className="relative [--joint:min(1080px,calc(100vw_-_2rem))] md:[--joint:min(1080px,calc(100vw_-_4rem))]"
@@ -2015,7 +2067,7 @@ function ComicLanding() {
         </section>
       </main>
 
-      <section className="relative -mt-[clamp(84px,19vw,230px)] mb-[clamp(170px,30vw,420px)] bg-comic-ink pt-[clamp(44px,12vw,150px)]">
+      <section className="relative -mt-scene-ink-overlap mb-scene-ink-after bg-comic-ink pt-scene-ink">
         <InkFlames />
         <figure className="relative mx-auto w-full max-w-[1180px] px-0 md:px-8">
           <Tornado label={t("comic_spin")} ariaLabel={t("comic_spin_label")} onAwake={() => setAwake(true)} />
@@ -2034,8 +2086,8 @@ function ComicLanding() {
         <InkFlames flip />
       </section>
 
-      <main className="relative mx-auto w-full max-w-[1180px] px-4 pb-[clamp(140px,24vh,280px)] md:px-8">
-        <section className="relative pt-[clamp(110px,18vh,220px)]">
+      <main className="relative mx-auto w-full max-w-[1180px] px-4 pb-scene-end md:px-8">
+        <section className="relative pt-scene-crowd">
           <CrowdStage>
             <Caption sound="comic5" className="-top-5 left-3 md:-left-8">
               {t("comic_5")}
@@ -2043,7 +2095,7 @@ function ComicLanding() {
           </CrowdStage>
         </section>
 
-        <section className="relative pt-[clamp(220px,40vh,460px)]">
+        <section className="relative pt-scene-hold">
           <HoldTurn
             label={t("comic_hold")}
             ariaLabel={t("comic_hold_label")}
@@ -2075,10 +2127,11 @@ function ComicLanding() {
                 <Link
                   to="/try"
                   data-no-click-sound="true"
+                  data-landing="cta-try"
                   onClick={leaveLanding}
                   className={cn(
                     "border-[3px] border-comic-ink bg-comic-ink px-7 py-3 text-[15px] font-semibold text-comic-paper hover:bg-comic-paper hover:text-comic-ink",
-                    PLATE_FOCUS,
+                    CTA_FOCUS,
                   )}
                 >
                   {t("guest_try_cta")} →
@@ -2086,19 +2139,21 @@ function ComicLanding() {
                 <button
                   type="button"
                   data-no-click-sound="true"
+                  data-landing="cta-start"
                   onClick={() => {
                     leaveLanding();
                     void navigate({ to: "/login" });
                   }}
                   className={cn(
                     "cursor-pointer border-[3px] border-comic-ink bg-comic-paper px-6 py-3 text-[15px] font-semibold text-comic-ink hover:bg-comic-ink hover:text-comic-paper",
-                    PLATE_FOCUS,
+                    CTA_FOCUS,
                   )}
                 >
                   {t("landing_start")} →
                 </button>
               </div>
               <form
+                data-landing="join-code"
                 className="flex w-full max-w-xs items-stretch"
                 onSubmit={(event) => {
                   event.preventDefault();
@@ -2108,19 +2163,31 @@ function ComicLanding() {
                 <input
                   value={code}
                   aria-label={t("join_code_label")}
+                  data-landing="cta-code"
                   placeholder={t("login_code_placeholder")}
                   autoCapitalize="none"
                   onChange={(event) => setCode(event.target.value)}
-                  className="min-w-0 flex-1 border-[3px] border-r-0 border-comic-ink bg-comic-paper px-3 py-2 text-[14px] text-comic-ink placeholder:text-comic-ink/50 focus:outline-none"
+                  className={cn(
+                    "min-w-0 flex-1 border-[3px] border-r-0 border-comic-ink bg-comic-paper px-3 py-2 text-[14px] text-comic-ink placeholder:text-comic-ink/50",
+                    CTA_FOCUS,
+                  )}
                 />
                 <button
                   type="submit"
+                  data-landing="cta-go"
                   disabled={!code.trim()}
-                  className="cursor-pointer border-[3px] border-comic-ink bg-comic-paper px-4 text-[13.5px] font-semibold text-comic-ink disabled:cursor-default disabled:opacity-60"
+                  className={cn(
+                    "cursor-pointer border-[3px] border-comic-ink bg-comic-paper px-4 text-[13.5px] font-semibold text-comic-ink disabled:cursor-default disabled:opacity-60",
+                    CTA_FOCUS,
+                  )}
                 >
                   {t("login_code_go")}
                 </button>
               </form>
+              <LegalLinks
+                className="text-[12px] text-comic-paper"
+                linkClassName="underline underline-offset-4 hover:text-comic-paper"
+              />
             </div>
           </div>
           <Panel src="end" ratio="1400 / 875" />

@@ -12,6 +12,9 @@ export interface SoloChatNamespace {
 export interface DialogueEnv extends SessionEnv, LlmEnv {
   TTS_MODEL?: string;
   SoloChat: SoloChatNamespace;
+  LANGUAGE_GUARD_WINDOW_UNITS?: string;
+  LANGUAGE_GUARD_MAX_FOREIGN_SHARE?: string;
+  LANGUAGE_GUARD_MAX_RETRIES?: string;
 }
 
-export type DialogueCaller = { readonly kind: "user"; readonly userId: string } | { readonly kind: "guest" };
+export type DialogueCaller = { readonly kind: "user" | "guest"; readonly id: string };

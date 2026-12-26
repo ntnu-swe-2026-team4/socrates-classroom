@@ -1,13 +1,15 @@
 import { fetchInit, fetchPath } from "./helpers";
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { routeTree } from "@/routeTree.gen";
 import { setLocale } from "@/i18n";
 import { companion, getCompanion } from "@/lib/companion";
+import { playFeedback } from "@/lib/sound";
 
+vi.mock("@/lib/sound", () => ({ playFeedback: vi.fn(), playSound: vi.fn() }));
 vi.mock("@/components/AppShell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
 vi.mock("@/components/ProviderKeys", () => ({
   ProviderKeys: () => (
@@ -47,6 +49,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   localStorage.clear();
+  vi.clearAllMocks();
   companion.setVisible(true);
   companion.setMuted(false);
   companion.setVolume(0.8);
@@ -174,6 +177,63 @@ test("the dialogue panel wires the model and voice controls to the companion sto
   }
 });
 
+test("the general panel wires the sound toggle and volume to the preference store", async () => {
+  const dispose = await mountRoute("/settings");
+  try {
+    expect(await screen.findByText("Interface sounds")).toBeTruthy();
+    const soundSwitch = () => screen.getByRole("switch", { name: "Play interface sounds" });
+    expect(soundSwitch().getAttribute("aria-checked")).toBe("false");
+    const volume = screen.getByRole("slider", { name: "Volume" });
+    expect(volume).toHaveProperty("value", "100");
+    expect(volume.hasAttribute("disabled")).toBe(true);
+
+    fireEvent.click(soundSwitch());
+    expect(localStorage.getItem("socrates:ux-sound")).toBe("1");
+    expect(soundSwitch().getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("slider", { name: "Volume" }).hasAttribute("disabled")).toBe(false);
+
+    expect(soundSwitch().className).toContain("bg-ember");
+    expect(soundSwitch().className).not.toContain("bg-paper-shade");
+    fireEvent.click(soundSwitch());
+    expect(soundSwitch().className).toContain("bg-paper-shade");
+    expect(soundSwitch().className).not.toContain("bg-ember");
+
+    fireEvent.change(screen.getByRole("slider", { name: "Volume" }), { target: { value: "35" } });
+    expect(localStorage.getItem("socrates:ux-sound-volume")).toBe("0.35");
+  } finally {
+    dispose();
+  }
+});
+
+test("the account notice plays a feedback sound for each distinct notice, including consecutive same-kind ones", async () => {
+  const dispose = await mountRoute("/settings?section=account&reauth=ok");
+  try {
+    await screen.findByRole("status");
+    expect(playFeedback).toHaveBeenCalledWith("success");
+    expect(playFeedback).toHaveBeenCalledTimes(1);
+
+    await dispose.router.navigate({ to: "/settings", search: { section: "account" } });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(playFeedback).toHaveBeenCalledTimes(1);
+
+    await dispose.router.navigate({ to: "/settings", search: { section: "account", reauth: "ok" } });
+    await screen.findByRole("status");
+    expect(playFeedback).toHaveBeenCalledWith("success");
+    expect(playFeedback).toHaveBeenCalledTimes(2);
+
+    await dispose.router.navigate({ to: "/settings", search: { section: "account" } });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(playFeedback).toHaveBeenCalledTimes(2);
+
+    await dispose.router.navigate({ to: "/settings", search: { section: "account", error: "oauth_failed" } });
+    await screen.findByText("Third-party sign-in failed. Please try again.");
+    expect(playFeedback).toHaveBeenCalledWith("error");
+    expect(playFeedback).toHaveBeenCalledTimes(3);
+  } finally {
+    dispose();
+  }
+});
+
 test("switching to the keys tab mounts the provider keys panel", async () => {
   const dispose = await mountRoute("/settings");
   try {
@@ -295,6 +355,47 @@ test("account section disables the one unconfigured provider and notes the last 
     expect(linkButtons).toHaveLength(2);
     expect(linkButtons.every((button) => button.hasAttribute("disabled"))).toBe(true);
     expect(screen.getAllByText(/at least one must remain/).length).toBeGreaterThan(0);
+  } finally {
+    dispose();
+  }
+});
+
+test("password card explains guessable and breached rejections separately (#617)", async () => {
+  let code = "weak_password";
+  stubRoutes({
+    "/api/me": teacher,
+    "/api/me/profile": teacherProfile,
+    "/api/auth/providers": providers,
+    "/api/me/identities": () =>
+      json({
+        email: { email: "teacher@example.com", verified: true },
+        oauth: {},
+        methods: ["email"],
+        reauthExpiresAt: null,
+      }),
+    "/api/me/password": () => Response.json({ code, message: code }, { status: 422 }),
+  });
+  const dispose = await mountRoute("/settings?section=account");
+  try {
+    const form = (await screen.findByLabelText("New password")).closest("form");
+    if (!form) throw new Error("password form missing");
+    const save = within(form).getByRole("button", { name: "Save" });
+    fireEvent.change(within(form).getByLabelText("Old password"), { target: { value: "current-pass-1" } });
+    fireEvent.change(within(form).getByLabelText("New password"), { target: { value: "aaaaaaaaaaaaaaa" } });
+    fireEvent.click(save);
+    expect(await within(form).findByRole("alert")).toHaveProperty(
+      "textContent",
+      "This password is too easy to guess (a common password, keyboard pattern, or repetition). Choose another one.",
+    );
+    code = "common_password";
+    fireEvent.change(within(form).getByLabelText("New password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(within(form).getByRole("alert")).toHaveProperty(
+        "textContent",
+        "This password has appeared in large data breaches. Choose another one.",
+      ),
+    );
   } finally {
     dispose();
   }

@@ -1,10 +1,15 @@
 import { z } from "zod";
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { AdminOverviewSchema, AdminUserSchema, ClassroomSummarySchema } from "@socrates/contract";
+import {
+  AdminUserBulkCreateResultSchema,
+  AdminOverviewSchema,
+  AdminUserSchema,
+  ClassroomSummarySchema,
+} from "@socrates/contract";
 import { beforeAll, describe, expect, test } from "vitest";
 import { inject } from "vitest";
-import { one } from "@socrates/lib/d1";
+import { all, one } from "@socrates/lib/d1";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
 import { call, cookieOf, str } from "./helpers";
 
@@ -147,22 +152,157 @@ describe("admin account management (no-mode, #210)", () => {
     const email = `made-${Date.now()}@socrates.tw`;
     const created = await call(
       "/api/admin/users",
-      jsonInit({ name: "供應帳號", email, password: "teacher-pass-1" }, admin),
+      jsonInit({ name: "供應帳號", email, password: "Pw7qx9Kz2Vt!mQe" }, admin),
     );
     expect(created.status).toBe(201);
     const payload = AdminUserSchema.parse(await created.json());
     expect("canManageClasses" in payload).toBe(false);
     expect(payload.isAdmin).toBe(false);
 
-    const fresh = await login(email, "teacher-pass-1");
+    const fresh = await login(email, "Pw7qx9Kz2Vt!mQe");
     expect((await call("/api/topics", { headers: { Cookie: fresh } })).status).toBe(200);
 
     const duplicate = await call(
       "/api/admin/users",
-      jsonInit({ name: "重複", email, password: "teacher-pass-1" }, admin),
+      jsonInit({ name: "重複", email, password: "Pw7qx9Kz2Vt!mQe" }, admin),
     );
     expect(duplicate.status).toBe(409);
     expect(str(await duplicate.json(), "code")).toBe("conflict");
+  });
+
+  test("admin bulk-creates accounts (#800): generated temporary passwords let students log in at once", async () => {
+    const stamp = Date.now();
+    const res = await call(
+      "/api/admin/users/bulk",
+      jsonInit(
+        {
+          rows: [
+            { name: "批量一", email: `bulk-a-${stamp}@socrates.tw` },
+            { name: "批量二", email: `bulk-b-${stamp}@socrates.tw`, password: "Pw7qx9Kz2Vt!mQe" },
+          ],
+        },
+        admin,
+      ),
+    );
+    expect(res.status).toBe(200);
+    const result = AdminUserBulkCreateResultSchema.parse(await res.json());
+    expect(result.failed).toEqual([]);
+    expect(result.created).toHaveLength(2);
+    const [generated, chosen] = result.created;
+    expect(generated?.user.name).toBe("批量一");
+    expect(generated?.user.isAdmin).toBe(false);
+    expect(generated?.user.disabled).toBe(false);
+    expect(generated?.temporaryPassword).toMatch(/^[abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789]{16}$/);
+    expect(chosen?.user.name).toBe("批量二");
+    expect(chosen?.temporaryPassword).toBeNull();
+
+    const withGenerated = await login(`bulk-a-${stamp}@socrates.tw`, generated?.temporaryPassword ?? "");
+    expect((await call("/api/topics", { headers: { Cookie: withGenerated } })).status).toBe(200);
+    const withChosen = await login(`bulk-b-${stamp}@socrates.tw`, "Pw7qx9Kz2Vt!mQe");
+    expect((await call("/api/topics", { headers: { Cookie: withChosen } })).status).toBe(200);
+  });
+
+  test("bulk create reports conflicts per row and keeps creating the rest", async () => {
+    const stamp = Date.now();
+    const email = `bulk-dup-${stamp}@socrates.tw`;
+    const first = await call("/api/admin/users", jsonInit({ name: "先建", email, password: "Pw7qx9Kz2Vt!mQe" }, admin));
+    expect(first.status).toBe(201);
+
+    const res = await call(
+      "/api/admin/users/bulk",
+      jsonInit(
+        {
+          rows: [
+            { name: "重複信箱", email },
+            { name: "批次內重複", email: `bulk-twice-${stamp}@socrates.tw` },
+            { name: "批次內重複", email: `bulk-twice-${stamp}@socrates.tw` },
+            { name: "會成功", email: `bulk-ok-${stamp}@socrates.tw` },
+          ],
+        },
+        admin,
+      ),
+    );
+    expect(res.status).toBe(200);
+    const result = AdminUserBulkCreateResultSchema.parse(await res.json());
+    expect(result.created.map((row) => row.user.email).sort()).toEqual([
+      `bulk-ok-${stamp}@socrates.tw`,
+      `bulk-twice-${stamp}@socrates.tw`,
+    ]);
+    expect(result.failed).toEqual([
+      { line: 1, name: "重複信箱", email, code: "conflict" },
+      { line: 3, name: "批次內重複", email: `bulk-twice-${stamp}@socrates.tw`, code: "conflict" },
+    ]);
+  });
+
+  test("bulk create is admin-only and validates the payload", async () => {
+    const anon = await call("/api/admin/users/bulk", jsonInit({ rows: [{ name: "x", email: "x@socrates.tw" }] }));
+    expect(anon.status).toBe(401);
+    const student = await login("student-a@socrates.tw");
+    const denied = await call(
+      "/api/admin/users/bulk",
+      jsonInit({ rows: [{ name: "x", email: "x@socrates.tw" }] }, student),
+    );
+    expect(denied.status).toBe(403);
+    expect(str(await denied.json(), "code")).toBe("forbidden");
+
+    const empty = await call("/api/admin/users/bulk", jsonInit({ rows: [] }, admin));
+    expect(empty.status).toBe(422);
+    const badEmail = await call(
+      "/api/admin/users/bulk",
+      jsonInit({ rows: [{ name: "x", email: "not-an-email" }] }, admin),
+    );
+    expect(badEmail.status).toBe(422);
+    const shortPassword = await call(
+      "/api/admin/users/bulk",
+      jsonInit({ rows: [{ name: "x", email: "x@socrates.tw", password: "short" }] }, admin),
+    );
+    expect(shortPassword.status).toBe(422);
+    const weakEmail = `bulk-weak-${Date.now()}@socrates.tw`;
+    const weakPassword = await call(
+      "/api/admin/users/bulk",
+      jsonInit({ rows: [{ name: "x", email: weakEmail, password: "passwordpassword" }] }, admin),
+    );
+    expect(weakPassword.status).toBe(422);
+    expect(str(await weakPassword.json(), "code")).toBe("weak_password");
+    const createdAfterWeak = await call("/api/admin/users", { headers: { Cookie: admin } });
+    const usersAfterWeak = z.array(AdminUserSchema).parse(await createdAfterWeak.json());
+    expect(usersAfterWeak.some((user) => user.email === weakEmail)).toBe(false);
+    const tooMany = await call(
+      "/api/admin/users/bulk",
+      jsonInit(
+        { rows: Array.from({ length: 201 }, (_, i) => ({ name: `u${i}`, email: `u${i}-${Date.now()}@socrates.tw` })) },
+        admin,
+      ),
+    );
+    expect(tooMany.status).toBe(422);
+  });
+
+  test("each bulk-created account is audited as admin_user.create", async () => {
+    const stamp = Date.now();
+    const res = await call(
+      "/api/admin/users/bulk",
+      jsonInit(
+        {
+          rows: [
+            { name: "稽核一", email: `bulk-audit-a-${stamp}@socrates.tw` },
+            { name: "稽核二", email: `bulk-audit-b-${stamp}@socrates.tw` },
+          ],
+        },
+        admin,
+      ),
+    );
+    expect(res.status).toBe(200);
+    const result = AdminUserBulkCreateResultSchema.parse(await res.json());
+    expect(result.created).toHaveLength(2);
+
+    const targets = new Set(result.created.map((row) => `user:${row.user.id}`));
+    const actions = await all<{ action: string; target: string }>(
+      env.DB,
+      `SELECT action, target FROM admin_actions WHERE target LIKE 'user:%' ORDER BY id DESC LIMIT 4`,
+    );
+    const created = actions.filter((row) => targets.has(row.target));
+    expect(created).toHaveLength(2);
+    for (const row of created) expect(row.action).toBe("admin_user.create");
   });
 
   test("admin cannot disable itself and cannot grant is_admin through the API", async () => {

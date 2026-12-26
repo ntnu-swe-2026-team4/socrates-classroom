@@ -22,7 +22,16 @@
   --font-serif:
     "Iowan Old Style", "Songti TC", "Noto Serif TC Variable", "Noto Serif TC", Georgia, "Times New Roman", serif;
 
-  --spacing-topbar: 6rem;
+  --spacing: 0.25rem;
+  --spacing-scene-walk: clamp(120px, 22vh, 260px);
+  --spacing-scene-feet: clamp(190px, 30vh, 340px);
+  --spacing-scene-agora: clamp(170px, 28vh, 340px);
+  --spacing-scene-ink: clamp(44px, 12vw, 150px);
+  --spacing-scene-ink-overlap: clamp(84px, 19vw, 230px);
+  --spacing-scene-ink-after: clamp(170px, 30vw, 420px);
+  --spacing-scene-crowd: clamp(110px, 18vh, 220px);
+  --spacing-scene-hold: clamp(220px, 40vh, 460px);
+  --spacing-scene-end: clamp(140px, 24vh, 280px);
 
   --color-paper: #ffffff;
   --color-card: #faf9f6;
@@ -132,8 +141,8 @@
   --color-stance-4: #9aab6e;
   --color-stance-5: #c09bd0;
   --color-moss-wash: rgb(154 171 110 / 0.14);
-  --color-flag: #e07a70;
-  --color-flag-wash: rgb(224 122 112 / 0.14);
+  --color-flag: #f4a49c;
+  --color-flag-wash: rgb(244 164 156 / 0.14);
 }
 
 :root {
@@ -253,7 +262,7 @@ body {
   display: inline-block;
   width: 0.45em;
   height: 1.05em;
-  margin-left: 2px;
+  margin-left: calc(var(--spacing) * 0.5);
   vertical-align: -0.18em;
   background: var(--color-ember);
 }
@@ -276,6 +285,53 @@ body {
   }
   .anim-fade {
     animation: fade-in 260ms ease-out;
+  }
+}
+
+@keyframes route-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes route-progress-slide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(320%);
+  }
+}
+
+.route-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 50;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.route-progress::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 34%;
+  background: var(--color-ember);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .anim-route {
+    animation: route-in 220ms ease-out;
+  }
+  .route-progress::before {
+    animation: route-progress-slide 0.9s ease-in-out infinite;
   }
 }
 

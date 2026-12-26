@@ -31,6 +31,10 @@ export function reportTimeoutCode(error: unknown): ReportTimeoutCode | null {
   return codes.find((code) => message === code) ?? null;
 }
 
+export function reportFailureCode(error: unknown): "generation_failed" | "generation_timeout" {
+  return reportTimeoutCode(error) === null ? "generation_failed" : "generation_timeout";
+}
+
 export type ReportStopOutcome = { readonly kind: "drained" } | { readonly kind: "cleanup_timeout" };
 
 type ExecutionState =

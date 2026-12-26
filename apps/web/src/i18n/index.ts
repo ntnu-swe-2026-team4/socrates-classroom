@@ -23,6 +23,7 @@ const messages = {
   "zh-TW": {
     api_err_account_disabled: "這個帳號已停用，請聯絡管理員。",
     api_err_activity_finished: "活動已結束，無法繼續對話。",
+    api_err_activity_running: "你開設的班級還有進行中的活動，請先結束活動再刪除帳號。",
     api_err_byok_model_no_tools: "這個模型不能呼叫工具，結束討論、違規回報和報告產生都會失效，請改選其他模型。",
     api_err_byok_provider_invalid: "不支援這個 provider。",
     api_err_cancel_token_invalid: "取消信箱變更的連結無效或已過期。",
@@ -50,6 +51,10 @@ const messages = {
     api_err_oauth_state_invalid: "登入請求已失效，請重新登入。",
     api_err_oauth_unavailable: "這個登入方式目前無法使用。",
     api_err_password_not_set: "這個帳號沒有密碼，請改用已綁定的登入方式驗證。",
+    api_err_weak_password: "這個密碼太容易猜測，請換一組新的。",
+    api_err_common_password: "這個密碼曾出現在外洩名單中，請換一組新的。",
+    api_err_password_too_short: "密碼長度至少需要 15 個字元。",
+    api_err_password_too_long: "密碼長度最多 128 個字元。",
     api_err_provider_already_linked: "你已經綁定這個登入方式了。",
     api_err_rate_limited: "送得太頻繁了，請稍後再試。",
     api_err_reauth_identity_mismatch: "驗證回來的帳號和目前登入的帳號不同，請再試一次。",
@@ -105,6 +110,8 @@ const messages = {
     setup_activity_hint: "選一個議題，開始這個班級的對話。",
     setup_activity_start: "開始活動",
     setup_topic_add: "加入議題集",
+    setup_topic_added: "已加入議題集",
+    setup_axes_needed: "先填寫價值軸（1–3 條），才能開始活動。",
     setup_topic_system: "系統題",
     setup_topics_empty: "這個班級還沒有議題。",
     "但他從不直接回答，只用一個又一個提問，領著你走向自己的答案。":
@@ -199,6 +206,7 @@ const messages = {
     join_tos: "我同意以哲學思辨為目的使用本教室，不用它寫作業、寫程式或測試系統。",
     join_start: "開始對話",
     join_invalid: "邀請碼無效或已過期",
+    join_unavailable_title: "無法加入",
     login_title: "登入",
     login_email: "Email",
     login_password: "密碼",
@@ -229,8 +237,12 @@ const messages = {
     verify_invalid: "這個驗證連結無效或已過期。",
     verify_taken: "這個信箱已由其他帳號使用，無法完成變更。",
     verify_continue: "回到教室",
+    verify_account_caption: "這個連結屬於以下帳號：",
+    verify_account_warning: "如果這個帳號不是你註冊的，請不要按驗證。",
     verify_gate_title: "請先驗證信箱",
-    verify_gate_hint: "我們已寄出驗證信到你的信箱，點擊信中的連結完成驗證後即可繼續使用。若沒收到，可以重新寄送。",
+    verify_gate_email_to: "驗證信已寄到",
+    verify_gate_hint: "點擊信中的連結完成驗證，即可繼續使用；若沒收到，可以重新寄送。",
+    verify_gate_wrong_email: "信箱打錯了？登出後用正確的信箱重新註冊即可。",
     verify_gate_resend: "重新寄送驗證信",
     verify_gate_sent: "已重新寄送",
     verify_gate_failed: "重寄失敗，請稍後再試。",
@@ -247,7 +259,6 @@ const messages = {
     setup_topic_generate: "生成候選",
     setup_topic_statement: "討論命題",
     setup_axes_label: "價值軸（1–3 條）",
-    setup_axes_label_optional: "價值軸（選填，最多 3 條；開活動選「老師設定」時要有）",
     setup_axes_mode: "價值軸由誰設定",
     setup_axes_mode_teacher: "老師設定",
     setup_axes_mode_ai: "AI 依全班對話生成",
@@ -279,6 +290,9 @@ const messages = {
     home_open_classroom: "開新的教室",
     home_enter_classroom: "進入教室",
     dlg_topic_eyebrow: "課堂對話",
+    dlg_intro_guidance:
+      "先讀完下面的討論命題，然後直接說出你的第一個判斷和理由。這裡沒有標準答案，也不會打分數——蘇格拉底會用追問陪你把想法想得更清楚。",
+    dlg_intro_statement_label: "討論命題",
     report_overview: "全班整理",
     report_position: "落點 {at}",
     report_positions: "我的立場落點",
@@ -300,9 +314,11 @@ const messages = {
     report_pdf_error: "PDF 下載失敗，請重試。",
     report_pdf_generating: "正在產生 PDF…",
     report_generating: "報告生成中，稍候片刻……",
-    report_refinish: "回到現場，重新結束活動以重試",
+    report_progress: "已生成 {n}%",
     report_failed_student: "報告生成失敗，請通知老師重新生成。",
-    report_failed_teacher: "報告生成失敗，請重新結束活動以重試。",
+    report_failed_timeout: "報告生成逾時，模型未能在時間內完成回應。",
+    report_failed_other: "報告生成失敗，可能是模型回應無法解析或其他錯誤。",
+    report_regenerate: "重新產生報告",
     report_retry: "重試",
     report_group: "群體",
     report_individual: "單人",
@@ -398,6 +414,8 @@ const messages = {
     password_new: "新密碼",
     password_changed: "密碼已更新。",
     password_err_current: "目前密碼不正確。",
+    password_err_weak: "這個密碼太容易猜測（常見密碼、鍵盤排列或重複樣式），請換一組新的。",
+    password_err_pwned: "這個密碼曾出現在大規模資料外洩的名單中，請換一組新的。",
     identity_unbind_confirm_title: "解除綁定「{name}」？",
     identity_unbind_confirm_message: "解除後就不能再用這個方式登入；如果這是你最後一種登入方式，系統會拒絕。",
     identity_bind_email_title: "加上 Email＋密碼",
@@ -412,6 +430,33 @@ const messages = {
     identity_err_provider_already_linked: "你已經綁定這個登入方式了。",
     identity_err_reauth_identity_mismatch: "驗證回來的帳號和目前登入的帳號不同，請再試一次。",
     identity_err_reauth_required: "請先再驗證一次身分。",
+    delete_title: "刪除帳號",
+    delete_desc:
+      "刪除後會立即登出所有裝置，且無法復原：帳號、所有對話紀錄、單人提問、自備金鑰與頭像都會刪除，你開設的班級也會一併刪除；已完成的匿名化報告屬教室資料，會以代號保留。詳細說明見",
+    delete_link: "資料刪除說明頁",
+    delete_submit: "刪除帳號",
+    delete_confirm_title: "永久刪除這個帳號？",
+    delete_confirm_body:
+      "所有對話、單人提問紀錄、自備金鑰與你開設的班級都會刪除，無法復原。系統會先要求身分再驗證（上方或下方表單），確認後立即生效。",
+    delete_confirm_submit: "永久刪除",
+    delete_err_reauth: "請先完成身分再驗證，再刪除帳號。",
+    delete_err_activity_running: "你開設的班級還有進行中的活動，請先結束活動再刪除帳號。",
+    delete_err_generic: "無法刪除帳號，請再試一次。",
+    datadeletion_title: "資料刪除說明",
+    datadeletion_intro:
+      "本頁說明如何刪除你在本平台的帳號與資料，作為 Facebook 登入要求的 Data Deletion Instructions URL。",
+    datadeletion_how_title: "如何刪除",
+    datadeletion_how_steps:
+      "登入後開啟「設定」頁的「帳號」區塊，使用最下方的「刪除帳號」卡片：先完成身分再驗證（密碼或任一已綁 SSO），於確認對話框按下「永久刪除」即立即生效，並登出所有裝置。",
+    datadeletion_removed_title: "會刪除的資料",
+    datadeletion_removed_body:
+      "帳號本身、全部登入方式（含 Facebook 連結）、所有對話紀錄（含 Durable Object transcript）、單人提問紀錄、自備 API keys、頭像，以及你開設的班級與其活動與成員關係。",
+    datadeletion_retained_title: "會保留的資料",
+    datadeletion_retained_body:
+      "已完成活動的匿名化報告屬教室資料，會以代號（pseudonym）保留，刪除後不再與任何身分連結；你參與過的活動參與紀錄與你在班級布告欄留下的公告、發文會與帳號脫鉤（user_id／author_id 清空）。",
+    datadeletion_contact_title: "無法登入時",
+    datadeletion_contact_body:
+      "若無法登入或對刪除流程有疑問，請聯絡邀請你加入的教師協助轉達，或直接來信 {email}；我們會於核對身分後在合理期間內處理。",
     settings_title: "設定",
     settings_lang: "介面語言",
     settings_viewpoint: "教室視角",
@@ -470,8 +515,10 @@ const messages = {
     common_back: "返回",
     common_error: "出了點問題",
     common_busy: "處理中…",
+    common_loading: "載入中…",
     common_not_found: "找不到這個頁面",
     common_send: "送出",
+    dlg_diagram_alt: "示意圖",
     dlg_error: "回應中斷了，請再試一次。",
     dlg_err_finished: "活動已結束，對話已關閉。",
     dlg_not_participated: "你沒有參與這次活動，沒有對話可以回顧。",
@@ -495,11 +542,15 @@ const messages = {
     join_err_name_taken: "這個名字已被使用，換一個名字再加入。",
     join_err_name_taken_account: "你的帳號名字已在此班級被使用——請切換帳號或聯絡老師。",
     join_err_finished: "這間教室的活動已結束，無法再加入。",
+    join_teacher_title: "這是你自己的教室",
+    join_teacher_hint: "老師不必用邀請碼加入自己的教室——你不會被列入學生名單。",
+    join_teacher_goto: "前往教室",
     account_title: "帳號",
     account_role: "登入身分",
     role_admin: "管理員",
     password_show: "顯示",
     password_hide: "隱藏",
+    password_length_hint: "密碼長度需 {min}–{max} 字元",
     dlg_socrates: "蘇格拉底",
     bubble_me: "我",
     bubble_socrates: "蘇",
@@ -566,7 +617,21 @@ const messages = {
     classrooms_empty: "還沒有教室。輸入邀請碼加入，或自己開一間。",
     common_cancel: "取消",
     companion_move: "蘇格拉底：上下拖曳調整位置（也可以用上下方向鍵）",
-    admin_create_desc: "直接幫對方建立一個可以登入的帳號，初始密碼至少 8 個字元，請自行轉交。",
+    admin_create_desc: "直接幫對方建立一個可以登入的帳號，初始密碼需 15–128 個字元，請自行轉交。",
+    admin_bulk_title: "批量建立帳號",
+    admin_bulk_desc:
+      "貼上 CSV，每行一筆：姓名,Email（第三欄可選自訂密碼，需 15–128 個字元）。省略密碼時系統會產生臨時密碼，建立後只在這裡顯示一次，請自行轉交。",
+    admin_bulk_submit: "建立 {count} 筆帳號",
+    admin_bulk_empty: "沒有可建立的資料。",
+    admin_bulk_invalid: "第 {lines} 行格式無效。",
+    admin_bulk_too_many: "一次最多 {max} 筆。",
+    admin_bulk_done: "已建立 {created} 個帳號，{failed} 筆失敗。",
+    admin_bulk_temp_password: "臨時密碼",
+    admin_bulk_temp_password_colon: "臨時密碼：",
+    admin_bulk_conflict: "此 Email 已被使用",
+    admin_bulk_error: "建立失敗",
+    admin_bulk_failed_rows: "建立失敗：",
+    admin_bulk_failed_line: "第 {line} 列",
     admin_create_failed: "建立失敗：這個 Email 可能已經被使用。",
     admin_disable_title: "停用「{name}」的帳號？",
     admin_disable_body: "對方會立刻被登出，而且無法再登入；資料會保留，之後可以恢復。",
@@ -731,6 +796,10 @@ const messages = {
     usage_detail_tokens: "輸入 {input} · 輸出 {output} · 共 {total} tokens",
     usage_no_keys: "你還沒有自備 API key。這裡只記錄你自己的 key 用掉的量，新增 key 之後就會開始記錄。",
     usage_no_keys_action: "前往新增 API key",
+    usage_month_title: "本月花費",
+    usage_month_label: "{month}（UTC）",
+    usage_month_subtitle: "記在你帳上的本月 LLM 用量與花費，依 UTC 月曆累計。",
+    usage_month_empty: "本月尚無用量。",
     usage_owner_platform: "平台 key",
     usage_split: "平台 key {platform}（{platformPct}%）· 老師 key {teacher}（{teacherPct}%）",
     admin_providers_pool_title: "平台池 admin keys",
@@ -740,6 +809,7 @@ const messages = {
     admin_providers_key: "Key（只存加密，之後只顯示末四碼）",
     admin_providers_quota_optional: "每月額度 USD（選填）",
     admin_providers_quota: "額度 {n}",
+    admin_providers_quota_level: "額度 {n}%",
     admin_providers_month_usage: "本月 {cost}／{tokens} tokens",
     admin_providers_zdr_approved: "ZDR 已核可",
     admin_providers_zdr_unverified: "ZDR 未核可",
@@ -802,7 +872,13 @@ const messages = {
     live_tone_neutral: "平穩",
     live_tone_confused: "困惑",
     live_tone_dismissive: "敷衍",
+    live_tone_none: "尚無語氣訊號",
     live_stat_idle: "閒置",
+    live_health_platform: "平台 AI 服務目前回應不穩定（{providers}），學生的蘇格拉底回覆可能延遲或失敗。",
+    live_health_teacher_key: "你設定的 AI 金鑰（{providers}）暫時無法使用，對話可能改由其他金鑰或平台備援接手。",
+    live_health_byok_warning: "你設定的 AI 金鑰（{providers}）本月額度即將耗盡，請補充額度或調整設定。",
+    live_health_byok_exhausted: "你設定的 AI 金鑰（{providers}）本月額度已用盡，請補充額度或調整設定。",
+    live_health_retry: "預計 {time} 起恢復",
     live_legend_toggle: "狀態怎麼判斷？",
     live_legend_active: "最近 {minutes} 分鐘內有發言。",
     live_legend_idle: "發過言，但已超過 {minutes} 分鐘沒有再發言。",
@@ -864,6 +940,7 @@ const messages = {
     login_have_code: "有邀請碼？",
     login_code_placeholder: "輸入邀請碼",
     login_code_go: "前往",
+    landing_code_label: "輸入邀請碼加入教室",
     student_profile_hint: "姓名與密碼由老師管理；忘記密碼請找老師重設。",
     admin_title: "管理後台",
     settings_keys_priority: "使用順序",
@@ -1010,12 +1087,23 @@ const messages = {
     join_option_guest_hint: "只參加這一場活動，不需註冊；活動結束 24 小時後失效。",
     join_choose_again: "重新選擇身分",
     join_with_account: "使用你的帳號加入",
+    settings_sound: "介面音效",
+    settings_sound_toggle: "播放介面音效",
+    settings_sound_on: "開啟",
+    settings_sound_off: "關閉",
+    settings_sound_volume: "音量",
+    settings_sound_hint: "按鈕、送出訊息與提示的短音效；蘇格拉底朗讀時會自動靜音。",
     settings_voice: "語音朗讀",
     settings_voice_toggle: "朗讀蘇格拉底的回覆",
     settings_voice_on: "開啟",
     settings_voice_off: "關閉",
     settings_voice_volume: "音量",
     settings_voice_hint: "關閉後，蘇格拉底的回覆不會被朗讀。",
+    settings_voice_preview: "試聽",
+    settings_voice_preview_loading: "載入試聽…",
+    settings_voice_preview_stop: "停止試聽",
+    settings_voice_preview_failed: "試聽失敗，請稍後再試。",
+    settings_voice_preview_line: "正義是什麼？讓我們一起思考這個問題。",
     classroom_name_label: "課程名稱",
     classroom_first_topic: "選擇第一個主題",
     classroom_first_topic_hint: "從題庫挑一個、自訂一個，或讓 AI 生成；開始後學生就能用邀請碼加入討論。",
@@ -1070,6 +1158,9 @@ const messages = {
     login_err_oauth_unavailable: "這個登入方式尚未設定。",
     login_err_rate_limited: "嘗試太多次了，請稍後再試。",
     login_err_validation: "請確認 Email 格式，密碼至少 8 個字元。",
+    login_err_weak_password: "這個密碼太容易猜測，請換一組新的。",
+    login_err_common_password: "這個密碼曾出現在外洩名單中，請換一組新的。",
+    register_err_validation: "請確認 Email 格式，密碼需 15–128 個字元。",
     login_forgot: "忘記密碼？",
     login_facebook: "使用 Facebook 登入",
     login_google: "使用 Google 登入",
@@ -1109,10 +1200,104 @@ const messages = {
     guest_trial_login: "登入保存紀錄",
     guest_trial_error: "無法啟動訪客試用，請重試。",
     guest_login_alt: "想先體驗看看？",
+    legal_terms_link: "服務條款",
+    legal_privacy_link: "隱私權政策",
+    legal_read_before: "繼續之前，請先閱讀",
+    legal_read_and: "與",
+    legal_read_after: "。",
+    legal_other_docs: "相關文件",
+    legal_effective: "生效日期：{date}",
+    privacy_intro: "本政策說明本服務蒐集、利用與儲存哪些個人資料，以及你的權利與行使方式。",
+    privacy_operator_title: "營運者與聯絡方式",
+    privacy_operator_body: "本服務由 Enji（詰問教室）營運團隊建置與營運，網址為 socrates.g36maid.dev。",
+    privacy_operator_contact: "如對本政策或你的個人資料有任何問題，請來信 {email}，或請任課老師轉達。",
+    privacy_collect_title: "我們蒐集哪些資料",
+    privacy_collect_intro: "依你使用本服務的方式，我們可能處理以下類別的個人資料：",
+    privacy_collect_account:
+      "帳號資料：顯示名稱、email、密碼（僅以單向雜湊保存）、介面語言，以及你自行上傳的頭像圖片。",
+    privacy_collect_sso:
+      "第三方登入（Google／Facebook）：該平台回傳的使用者編號、名稱與 email；登入用的 access token 用完即棄，不會儲存。",
+    privacy_collect_dialogue:
+      "對話紀錄：你與 AI 蘇格拉底的對話內容（含語音轉寫文字）、所屬教室與議題，以及據此產生的報告（論點總結、思辨表現、認真度、立場落點與假名對照）。",
+    privacy_collect_voice:
+      "語音：按住說話的錄音會即時送出語音辨識，轉寫後不保留錄音；朗讀功能會把回覆文字送出合成語音。",
+    privacy_collect_usage: "使用紀錄：模型請求的時間、供應商、模型、token 與費用（不含對話內容），以及違規與偏題標記。",
+    privacy_collect_cookies:
+      "Cookie 與本機儲存：登入 session cookie（約 30 天）、訪客參與 cookie（活動結束後約 24 小時失效）、OAuth state cookie（約 10 分鐘），以及瀏覽器 localStorage 的偏好（語言、深淺色、查詢紀錄等）。",
+    privacy_collect_ip: "IP 位址：僅以短期限流計數用於流量限額與濫用防護。",
+    privacy_purpose_title: "蒐集目的與利用方式",
+    privacy_purpose_service: "提供對話、報告與教室功能：處理你的訊息與語音、產生報告、維持教室運作。",
+    privacy_purpose_security: "帳號與服務安全：登入驗證、寄送驗證信與密碼重設信、流量限額與濫用防護。",
+    privacy_purpose_ops: "服務營運：用量統計與額度警示（寄給老師與管理員）、錯誤排查與品質改善。",
+    privacy_purpose_training:
+      "本服務不會出售你的個人資料，也不會將其用於行銷或廣告；平台對話鏈採用零資料保留（ZDR）的 AI 供應商，不以你的內容訓練模型。",
+    privacy_period_title: "利用期間、地區、對象與方式",
+    privacy_period_body:
+      "帳號資料於帳號存續期間保留；對話紀錄與報告於所屬教室與活動存續期間保留；訪客參與資訊於活動結束後失效。各 cookie 期限如前述。可隨時依下述方式申請刪除。",
+    privacy_region_body:
+      "本服務由 Cloudflare 全球網路提供，個人資料儲存於 Cloudflare 資料中心（D1、R2、Durable Objects）。",
+    privacy_access_intro: "誰看得到你的資料：",
+    privacy_access_teacher:
+      "授課老師：其教室的成員名單、對話紀錄與報告；群體報告以假名呈現，老師的個人報告保留本名與假名對照。",
+    privacy_access_admin: "管理員：為營運、安全與濫用防護所需時。",
+    privacy_access_students: "其他同學：僅看得到教室內的顯示名稱與去識別化（假名）的群體報告。",
+    privacy_thirdparty_intro: "為提供服務，你的資料會傳給以下第三方：",
+    privacy_tp_cloudflare: "Cloudflare（Workers、D1、R2、Durable Objects）：基礎設施與儲存。",
+    privacy_tp_ai:
+      "AI 服務：平台對話鏈採零資料保留（ZDR）供應商（Cloudflare Workers AI 等），對話內容會傳給它們以產生回覆與報告。",
+    privacy_tp_voice:
+      "語音：語音辨識（Cloudflare Workers AI Whisper）與語音合成（TTS 模型）會收到當次音訊或文字；錄音處理後不留存。",
+    privacy_tp_teacher_keys:
+      "老師自帶 key 的 provider：老師設定 Teacher keys 時，對話內容會依其設定傳給該供應商，其資料保留與訓練政策由老師自行確認（設定頁有相關說明）。",
+    privacy_tp_sso: "Google／Facebook：使用第三方登入時，這些平台依其自身隱私政策處理登入資料。",
+    privacy_tp_email: "系統信件（驗證信、密碼重設信、額度警示）經 Cloudflare Email Service 寄送。",
+    privacy_rights_title: "當事人權利與行使方式",
+    privacy_rights_body:
+      "就本服務保有的你的個人資料，你可行使以下權利：查詢、閱覽、複製、補充或更正、停止蒐集、處理或利用、刪除。",
+    privacy_rights_how:
+      "行使方式：來信 {email}（建議由帳號信箱寄出以便核對身分），或請任課老師協助轉達，我們會於合理期間內回覆。查詢紀錄、介面語言等偏好可直接在介面設定中清除或變更。",
+    privacy_refusal_title: "不提供資料的影響",
+    privacy_refusal_body:
+      "註冊與登入需要名稱與 email，不提供將無法建立或使用帳號；訪客入場僅需一個課堂顯示名稱。頭像、語音輸入等為選用功能，不提供不影響其他功能。拒絕提供對話內容則無法參與對話與產生報告——這是本服務的核心用途。",
+    privacy_delete_title: "資料刪除的申請方式",
+    privacy_delete_body:
+      "刪除帳號與相關個人資料：登入後前往「設定」→「帳號」區塊的「刪除帳號」卡片，完成身分再驗證並確認後立即刪除（詳細步驟見 /data-deletion）。若無法登入，請來信 {email}，我們會於確認身分後在合理期間內刪除。",
+    privacy_delete_classroom: "教室內的對話與報告：請向授課老師提出，或來信申請。",
+    privacy_delete_sso:
+      "Google／Facebook 使用者：亦可在各該平台撤銷對本服務的授權；撤銷後將無法再以該方式登入，本服務保存的資料刪除仍依上述流程辦理。",
+    privacy_minors_title: "未成年人使用",
+    privacy_minors_body:
+      "本服務為課堂教學場景設計，建議未成年人在老師與法定代理人知悉下使用。監護人如需查詢或刪除未成年人的資料，請依上述聯絡方式辦理。",
+    privacy_changes_title: "政策的更新",
+    privacy_changes_body:
+      "本政策如有變更，我們會在本頁更新並修改生效日期；重大變更會另以系統公告通知。建議定期查看本頁。",
+    terms_intro:
+      "本條款規範你使用本服務（Enji 詰問教室）的方式。開始使用（包含以訪客身分加入）即表示你已閱讀並同意本條款。",
+    terms_use_title: "允許的使用方式",
+    terms_use_body: "本教室以哲學思辨為目的：與 AI 蘇格拉底對話、練習表達與論證、參與課堂討論，以及檢視自己的報告。",
+    terms_prohibited_title: "禁止的行為",
+    terms_prohibited_1: "用本服務寫作業、寫程式，或把它當成被測試的對象。",
+    terms_prohibited_2: "干擾或破壞服務的正常運作，包括自動化大量請求或嘗試繞過系統限制。",
+    terms_prohibited_3: "送出違法、侵害他人權益、與課堂無關，或假冒他人身分的內容。",
+    terms_prohibited_4: "未經授權存取其他帳號或非屬你的資料。",
+    terms_ai_title: "AI 回覆的性質",
+    terms_ai_body:
+      "蘇格拉底的回覆由 AI 生成，可能有誤、不完整或與事實不符；報告中的摘要、指標與立場判讀同為自動產生，僅供課堂討論與自我檢視參考，不是成績。",
+    terms_ai_verify: "重要判斷請與任課老師或原始資料核對。",
+    terms_suspension_title: "帳號停用",
+    terms_suspension_body:
+      "違反本條款時（尤其是干擾服務或濫用行為），管理員可停用帳號或移除訪客的參與資格。停用後會立即登出且無法再登入；其資料會保留，帳號可依申請恢復。",
+    terms_changes_title: "條款的變更",
+    terms_changes_body:
+      "本條款如有變更，我們會在本頁更新並修改生效日期；重大變更會另以系統公告通知。變更後你繼續使用本服務，即視為同意修改後的條款；不同意時請停止使用，並可依隱私權政策申請刪除資料。",
+    terms_contact_title: "聯絡方式",
+    terms_contact_body: "對本條款或服務有任何問題，請來信 {email}，或請任課老師轉達。",
   },
   en: {
     api_err_account_disabled: "This account is disabled. Contact an administrator.",
     api_err_activity_finished: "This activity has finished.",
+    api_err_activity_running:
+      "A classroom you own still has a running activity. Finish it before deleting your account.",
     api_err_byok_model_no_tools:
       "This model cannot call tools, so ending a discussion, violation reports and report generation would not work. Choose another model.",
     api_err_byok_provider_invalid: "This provider is not supported.",
@@ -1143,6 +1328,10 @@ const messages = {
     api_err_oauth_state_invalid: "The sign-in request expired. Please try again.",
     api_err_oauth_unavailable: "This sign-in method is not available right now.",
     api_err_password_not_set: "This account has no password. Verify with a linked sign-in method instead.",
+    api_err_weak_password: "This password is too easy to guess. Choose another one.",
+    api_err_common_password: "This password has appeared in breach lists. Choose another one.",
+    api_err_password_too_short: "The password must be at least 15 characters.",
+    api_err_password_too_long: "The password must be at most 128 characters.",
     api_err_provider_already_linked: "You have already linked this sign-in method.",
     api_err_rate_limited: "Too many requests. Please slow down.",
     api_err_reauth_identity_mismatch: "The account you verified with is not the account that is signed in. Try again.",
@@ -1200,6 +1389,8 @@ const messages = {
     setup_activity_hint: "Pick a topic to start this classroom's dialogue.",
     setup_activity_start: "Start activity",
     setup_topic_add: "Add to topics",
+    setup_topic_added: "Added to the topic set",
+    setup_axes_needed: "Fill in 1–3 value axes before starting the activity.",
     setup_topic_system: "System topics",
     setup_topics_empty: "This classroom has no topics yet.",
     companion_loading: "Loading…",
@@ -1268,6 +1459,7 @@ const messages = {
       "I agree to use this classroom for philosophical inquiry — not for homework, coding, or testing the system.",
     join_start: "Start the dialogue",
     join_invalid: "Invalid or expired join code",
+    join_unavailable_title: "Unable to join",
     login_title: "Sign in",
     login_email: "Email",
     login_password: "Password",
@@ -1298,9 +1490,12 @@ const messages = {
     verify_invalid: "This verification link is invalid or has expired.",
     verify_taken: "This address is already used by another account, so the change could not be completed.",
     verify_continue: "Go to the classroom",
+    verify_account_caption: "This link belongs to the account:",
+    verify_account_warning: "If you did not register this account, do not verify it.",
     verify_gate_title: "Verify your email first",
-    verify_gate_hint:
-      "We sent a verification link to your inbox. Open it to finish verifying, then continue. Didn't get it? Resend below.",
+    verify_gate_email_to: "We sent a verification email to",
+    verify_gate_hint: "Open the link in the email to finish verifying and continue. Didn't get it? Resend below.",
+    verify_gate_wrong_email: "Wrong address? Log out and register again with the correct email.",
     verify_gate_resend: "Resend verification email",
     verify_gate_sent: "Resent",
     verify_gate_failed: "Resend failed. Please try again later.",
@@ -1317,7 +1512,6 @@ const messages = {
     setup_topic_generate: "Generate",
     setup_topic_statement: "Statement under discussion",
     setup_axes_label: "Value axes (1–3)",
-    setup_axes_label_optional: "Value axes (optional, up to 3; needed to start with “Set by me”)",
     setup_axes_mode: "Who sets the value axes",
     setup_axes_mode_teacher: "Set by me",
     setup_axes_mode_ai: "AI, from the class's dialogues",
@@ -1350,6 +1544,9 @@ const messages = {
     home_open_classroom: "Open a new classroom",
     home_enter_classroom: "Enter the classroom",
     dlg_topic_eyebrow: "Classroom dialogue",
+    dlg_intro_guidance:
+      "Read the question below, then say your first judgment and the reason behind it. There are no standard answers here and nothing is graded — Socrates will keep asking questions to help you think it through.",
+    dlg_intro_statement_label: "The question",
     report_overview: "Class overview",
     report_position: "Position {at}",
     report_positions: "My positions",
@@ -1371,9 +1568,12 @@ const messages = {
     report_pdf_error: "Could not download the PDF. Try again.",
     report_pdf_generating: "Preparing PDF…",
     report_generating: "Generating the report — check back in a moment…",
-    report_refinish: "Back to the session — finish again to retry",
+    report_progress: "{n}% generated",
     report_failed_student: "Report generation failed — ask your teacher to run it again.",
-    report_failed_teacher: "Report generation failed — finish the activity again to retry.",
+    report_failed_timeout: "Report generation timed out — the model did not respond in time.",
+    report_failed_other:
+      "Report generation failed — the model's response could not be parsed, or something else went wrong.",
+    report_regenerate: "Regenerate report",
     report_retry: "Retry",
     report_group: "Group",
     report_individual: "Individual",
@@ -1474,6 +1674,9 @@ const messages = {
     password_new: "New password",
     password_changed: "Password updated.",
     password_err_current: "The current password is not correct.",
+    password_err_weak:
+      "This password is too easy to guess (a common password, keyboard pattern, or repetition). Choose another one.",
+    password_err_pwned: "This password has appeared in large data breaches. Choose another one.",
     identity_unbind_confirm_title: "Remove {name}?",
     identity_unbind_confirm_message:
       "You will no longer be able to sign in this way. If it is your last sign-in method, the request is refused.",
@@ -1490,6 +1693,34 @@ const messages = {
     identity_err_provider_already_linked: "You have already linked this sign-in method.",
     identity_err_reauth_identity_mismatch: "The account you verified with is not the account that is signed in.",
     identity_err_reauth_required: "Confirm your identity again first.",
+    delete_title: "Delete account",
+    delete_desc:
+      "Deleting signs you out everywhere immediately and cannot be undone: the account, all conversation records, solo threads, BYOK keys, and the avatar are removed, and classrooms you own are deleted with it. Pseudonymized reports of finished activities are classroom data and remain. Details on the",
+    delete_link: "data deletion instructions page",
+    delete_submit: "Delete account",
+    delete_confirm_title: "Permanently delete this account?",
+    delete_confirm_body:
+      "All conversations, solo threads, BYOK keys, and classrooms you own will be deleted and cannot be recovered. Identity re-verification is required first (box above), then the deletion takes effect immediately.",
+    delete_confirm_submit: "Delete permanently",
+    delete_err_reauth: "Confirm your identity again before deleting the account.",
+    delete_err_activity_running:
+      "A classroom you own still has a running activity. Finish it before deleting your account.",
+    delete_err_generic: "Could not delete the account. Please try again.",
+    datadeletion_title: "Data deletion instructions",
+    datadeletion_intro:
+      "This page explains how to delete your account and data on this platform, as the Data Deletion Instructions URL required for Facebook Login.",
+    datadeletion_how_title: "How to delete",
+    datadeletion_how_steps:
+      "Sign in and open the Account section in Settings. Use the Delete account card at the bottom: confirm your identity again (password or any linked SSO), then confirm the dialog — the deletion takes effect immediately and signs out every device.",
+    datadeletion_removed_title: "What is deleted",
+    datadeletion_removed_body:
+      "The account itself, all sign-in methods (including the Facebook link), all conversation records (including Durable Object transcripts), solo threads, BYOK API keys, the avatar, and any classroom you own together with its activities and memberships.",
+    datadeletion_retained_title: "What is retained",
+    datadeletion_retained_body:
+      "Pseudonymized reports of finished activities are classroom data and remain under a pseudonym no longer linked to any identity; activity participation records and the announcements and posts you left on a classroom's board are detached from the account (user_id/author_id cleared).",
+    datadeletion_contact_title: "If you cannot sign in",
+    datadeletion_contact_body:
+      "If you cannot sign in or have questions about deletion, ask the teacher who invited you to relay your request, or email {email} directly; we will verify your identity and handle it within a reasonable period.",
     settings_title: "Settings",
     settings_lang: "Language",
     settings_viewpoint: "Classroom viewpoint",
@@ -1550,6 +1781,7 @@ const messages = {
     common_back: "Back",
     common_error: "Something went wrong",
     common_busy: "Working…",
+    common_loading: "Loading…",
     common_not_found: "Page not found",
     common_send: "Send",
     "重播「{label}」的插畫": "Replay the “{label}” illustration",
@@ -1579,6 +1811,7 @@ const messages = {
     找到自己的答案: "Find your own answer",
     "但他從不直接回答，只用一個又一個提問，領著你走向自己的答案。":
       "But he never answers directly; question after question, he leads you toward your own answer.",
+    dlg_diagram_alt: "Diagram",
     dlg_error: "The response was interrupted. Please try again.",
     dlg_err_finished: "The activity has ended; the dialogue is closed.",
     dlg_not_participated: "You didn't take part in this activity, so there is no dialogue to review.",
@@ -1603,11 +1836,16 @@ const messages = {
     join_err_name_taken_account:
       "Your account name is already taken in this classroom — switch accounts or contact your teacher.",
     join_err_finished: "This classroom\u2019s activity has ended and can no longer be joined.",
+    join_teacher_title: "This is your own classroom",
+    join_teacher_hint:
+      "Teachers don't join their own classroom with an invite code — you are not counted as a student.",
+    join_teacher_goto: "Go to your classroom",
     account_title: "Account",
     account_role: "Signed in as",
     role_admin: "Admin",
     password_show: "Show",
     password_hide: "Hide",
+    password_length_hint: "Password must be {min}–{max} characters",
     dlg_socrates: "Socrates",
     bubble_me: "Me",
     bubble_socrates: "S",
@@ -1675,7 +1913,21 @@ const messages = {
     common_cancel: "Cancel",
     companion_move: "Socrates: drag up or down to move (the up and down arrow keys also work)",
     admin_create_desc:
-      "Create a sign-in account for someone. The initial password needs at least 8 characters; pass it on yourself.",
+      "Create a sign-in account for someone. The initial password needs 15–128 characters; pass it on yourself.",
+    admin_bulk_title: "Bulk create accounts",
+    admin_bulk_desc:
+      "Paste CSV, one account per line: name,email (optional third column for a custom password, 15–128 characters). Omitted passwords are generated as temporary passwords, shown only once here; pass them on yourself.",
+    admin_bulk_submit: "Create {count} accounts",
+    admin_bulk_empty: "No rows to create.",
+    admin_bulk_invalid: "Invalid line(s): {lines}.",
+    admin_bulk_too_many: "Up to {max} rows at a time.",
+    admin_bulk_done: "{created} created, {failed} failed.",
+    admin_bulk_temp_password: "Temporary password",
+    admin_bulk_temp_password_colon: "Temporary password: ",
+    admin_bulk_conflict: "This email is already in use",
+    admin_bulk_error: "Could not create this account",
+    admin_bulk_failed_rows: "Failed to create:",
+    admin_bulk_failed_line: "Line {line}",
     admin_create_failed: "Could not create the account: this email may already be in use.",
     admin_disable_title: "Disable the account of “{name}”?",
     admin_disable_body:
@@ -1849,6 +2101,10 @@ const messages = {
     usage_no_keys:
       "You have no API keys yet. This panel only tracks usage on your own keys, so it starts recording once you add one.",
     usage_no_keys_action: "Add an API key",
+    usage_month_title: "This month's spend",
+    usage_month_label: "{month} (UTC)",
+    usage_month_subtitle: "LLM usage and spend attributed to your account, accumulated on the UTC calendar month.",
+    usage_month_empty: "No usage this month yet.",
     usage_owner_platform: "Platform key",
     usage_split: "Platform keys {platform} ({platformPct}%) · Teacher keys {teacher} ({teacherPct}%)",
     admin_providers_pool_title: "Platform pool admin keys",
@@ -1859,6 +2115,7 @@ const messages = {
     admin_providers_key: "Key (stored encrypted; only the last four show afterwards)",
     admin_providers_quota_optional: "Monthly quota USD (optional)",
     admin_providers_quota: "Quota {n} USD",
+    admin_providers_quota_level: "Quota {n}%",
     admin_providers_month_usage: "This month {cost} / {tokens} tokens",
     admin_providers_zdr_approved: "ZDR approved",
     admin_providers_zdr_unverified: "ZDR unverified",
@@ -1922,7 +2179,17 @@ const messages = {
     live_tone_neutral: "Steady",
     live_tone_confused: "Confused",
     live_tone_dismissive: "Dismissive",
+    live_tone_none: "No tone yet",
     live_stat_idle: "Idle",
+    live_health_platform:
+      "The platform AI service is responding unreliably ({providers}); student replies may be delayed or fail.",
+    live_health_teacher_key:
+      "Your AI key ({providers}) is temporarily unavailable; conversations may fall back to another key or the platform pool.",
+    live_health_byok_warning:
+      "Your AI key ({providers}) is close to its monthly quota; top it up or adjust your settings.",
+    live_health_byok_exhausted:
+      "Your AI key ({providers}) has used up its monthly quota; top it up or adjust your settings.",
+    live_health_retry: "Expected to recover after {time}",
     live_legend_toggle: "How is status decided?",
     live_legend_active: "Sent a message in the last {minutes} minutes.",
     live_legend_idle: "Has spoken, but not in the last {minutes} minutes.",
@@ -1986,6 +2253,7 @@ const messages = {
     login_identifier: "Email or student username",
     login_identifier_placeholder: "you@example.com or abc123-01",
     login_have_code: "Have an invite code?",
+    landing_code_label: "Enter an invite code to join a classroom",
     login_code_placeholder: "Enter invite code",
     login_code_go: "Go",
     student_profile_hint: "Your teacher manages your name and password — ask them to reset it if you forget.",
@@ -2136,12 +2404,23 @@ const messages = {
     join_option_guest_hint: "Join just this activity, no sign-up. Expires 24 hours after the activity ends.",
     join_choose_again: "Choose again",
     join_with_account: "Joining with your account",
+    settings_sound: "Interface sounds",
+    settings_sound_toggle: "Play interface sounds",
+    settings_sound_on: "On",
+    settings_sound_off: "Off",
+    settings_sound_volume: "Volume",
+    settings_sound_hint: "Short sounds for buttons, messages and alerts; muted while Socrates is reading aloud.",
     settings_voice: "Voice playback",
     settings_voice_toggle: "Read Socrates’ replies aloud",
     settings_voice_on: "On",
     settings_voice_off: "Off",
     settings_voice_volume: "Volume",
     settings_voice_hint: "When off, Socrates’ replies are not read aloud.",
+    settings_voice_preview: "Preview",
+    settings_voice_preview_loading: "Loading preview",
+    settings_voice_preview_stop: "Stop preview",
+    settings_voice_preview_failed: "Preview failed. Please try again later.",
+    settings_voice_preview_line: "What is justice? Let us think about this question together.",
     classroom_name_label: "Course name",
     classroom_first_topic: "Choose the first topic",
     classroom_first_topic_hint:
@@ -2200,6 +2479,9 @@ const messages = {
     login_err_oauth_unavailable: "This sign-in method is not configured.",
     login_err_rate_limited: "Too many attempts. Please try again later.",
     login_err_validation: "Check the email format; passwords need at least 8 characters.",
+    login_err_weak_password: "This password is too easy to guess. Choose another one.",
+    login_err_common_password: "This password has appeared in breach lists. Choose another one.",
+    register_err_validation: "Check the email format; passwords need 15–128 characters.",
     login_forgot: "Forgot password?",
     login_facebook: "Sign in with Facebook",
     login_google: "Sign in with Google",
@@ -2244,10 +2526,120 @@ const messages = {
     guest_trial_login: "Sign in to save",
     guest_trial_error: "Could not start a guest session. Please try again.",
     guest_login_alt: "Want to try first?",
+    legal_terms_link: "Terms of Service",
+    legal_privacy_link: "Privacy Policy",
+    legal_read_before: "Read the ",
+    legal_read_and: " and the ",
+    legal_read_after: " before continuing.",
+    legal_other_docs: "Related documents",
+    legal_effective: "Effective date: {date}",
+    privacy_intro:
+      "This policy describes what personal data this service collects, how it is used and stored, and your rights.",
+    privacy_operator_title: "Operator and contact",
+    privacy_operator_body:
+      "This service is built and operated by the Enji (Socratic Dialogue Classroom) operations team at socrates.g36maid.dev.",
+    privacy_operator_contact:
+      "For any question about this policy or your personal data, email {email}, or reach out through your teacher.",
+    privacy_collect_title: "What data we collect",
+    privacy_collect_intro:
+      "Depending on how you use the service, we may process the following categories of personal data:",
+    privacy_collect_account:
+      "Account data: display name, email, password (stored as a one-way hash only), interface language, and the avatar image you optionally upload.",
+    privacy_collect_sso:
+      "Third-party sign-in (Google/Facebook): the user id, name and email returned by that platform; the access token used for sign-in is discarded immediately and never stored.",
+    privacy_collect_dialogue:
+      "Conversation records: what you say to the AI Socrates (including voice-transcribed text), the classroom and topic it belongs to, and the reports generated from it (argument summaries, critical-thinking indicators, engagement, stance positions and pseudonym mapping).",
+    privacy_collect_voice:
+      "Voice: a push-to-talk recording is sent for speech recognition in real time and is not kept after transcription; read-aloud sends the reply text out for speech synthesis.",
+    privacy_collect_usage:
+      "Usage records: time, provider, model, tokens and cost of model requests (no conversation content), plus violation and off-topic flags.",
+    privacy_collect_cookies:
+      "Cookies and local storage: session cookie (about 30 days), guest participation cookie (expires about 24 hours after the activity), OAuth state cookie (about 10 minutes), and browser localStorage preferences (language, theme, term lookup history, etc.).",
+    privacy_collect_ip:
+      "IP address: used only as short-lived rate-limit counters for traffic control and abuse prevention.",
+    privacy_purpose_title: "Purposes of processing",
+    privacy_purpose_service:
+      "Providing the dialogue, report and classroom features: processing your messages and voice, generating reports, and running classrooms.",
+    privacy_purpose_security:
+      "Account and service security: sign-in verification, sending verification and password-reset emails, rate limiting and abuse prevention.",
+    privacy_purpose_ops:
+      "Service operations: usage statistics and quota alerts (sent to teachers and admins), troubleshooting and quality improvement.",
+    privacy_purpose_training:
+      "We do not sell your personal data and never use it for marketing or advertising; the platform dialogue chain uses zero-data-retention (ZDR) AI providers and does not train models on your content.",
+    privacy_period_title: "Retention period, region, recipients and manner of use",
+    privacy_period_body:
+      "Account data is kept while the account exists; conversations and reports while their classroom and activity exist; guest participation information expires after the activity ends. Cookie lifetimes are listed above. You can request deletion at any time as described below.",
+    privacy_region_body:
+      "The service runs on Cloudflare's global network, and personal data is stored in Cloudflare data centers (D1, R2, Durable Objects).",
+    privacy_access_intro: "Who can see your data:",
+    privacy_access_teacher:
+      "Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-student report keeps the real-name mapping.",
+    privacy_access_admin: "Administrators: when needed for operation, security and abuse prevention.",
+    privacy_access_students:
+      "Other students: only display names within the classroom and the de-identified (pseudonymous) class report.",
+    privacy_thirdparty_intro: "To provide the service, your data is shared with the following third parties:",
+    privacy_tp_cloudflare: "Cloudflare (Workers, D1, R2, Durable Objects): infrastructure and storage.",
+    privacy_tp_ai:
+      "AI services: the platform dialogue chain uses zero-data-retention (ZDR) providers (Cloudflare Workers AI and others); conversation content is sent to them to produce replies and reports.",
+    privacy_tp_voice:
+      "Voice: speech recognition (Cloudflare Workers AI Whisper) and speech synthesis (the TTS model) receive the current audio or text; recordings are not retained after processing.",
+    privacy_tp_teacher_keys:
+      "Providers with teacher-supplied keys: when a teacher configures Teacher keys, conversation content is sent to that provider per their configuration; its retention and training practices are confirmed by the teacher (see the note in Settings).",
+    privacy_tp_sso:
+      "Google/Facebook: when you use third-party sign-in, those platforms process the sign-in data under their own privacy policies.",
+    privacy_tp_email:
+      "System emails (verification, password reset, quota alerts) are sent through Cloudflare Email Service.",
+    privacy_rights_title: "Your rights and how to exercise them",
+    privacy_rights_body:
+      "For the personal data this service holds about you, you may exercise the rights to query, review, obtain a copy, supplement or correct, stop the collection, processing or use, and request deletion.",
+    privacy_rights_how:
+      "How to exercise them: email {email} (preferably from your account email so we can verify your identity), or ask your teacher to forward the request; we will respond within a reasonable period. Preferences such as term lookup history and interface language can be cleared or changed directly in the interface.",
+    privacy_refusal_title: "Effects of not providing data",
+    privacy_refusal_body:
+      "Signing up and signing in require a name and email; without them you cannot create or use an account. Joining as a guest only needs a classroom display name. Avatar and voice input are optional features. Refusing to provide conversation content means the dialogue and reports — the core purpose of this service — cannot work.",
+    privacy_delete_title: "How to request deletion",
+    privacy_delete_body:
+      "To delete your account and related personal data: sign in and open the Delete account card in the Account section of Settings, complete re-authentication and confirm — deletion takes effect immediately (see /data-deletion for step-by-step instructions). If you cannot sign in, email {email}; we will verify your identity and delete within a reasonable period.",
+    privacy_delete_classroom: "Conversations and reports inside a classroom: ask the teacher, or request by email.",
+    privacy_delete_sso:
+      "Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store still follows the process above.",
+    privacy_minors_title: "Use by minors",
+    privacy_minors_body:
+      "This service is designed for classroom teaching; minors are encouraged to use it with the knowledge of their teacher and legal guardian. Guardians may request access to or deletion of a minor's data through the contact above.",
+    privacy_changes_title: "Updates to this policy",
+    privacy_changes_body:
+      "When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Please check this page regularly.",
+    terms_intro:
+      "These terms govern how you use this service (Enji · Socratic Dialogue Classroom). By starting to use it — including joining as a guest — you confirm that you have read and accept these terms.",
+    terms_use_title: "Permitted use",
+    terms_use_body:
+      "This classroom exists for philosophical inquiry: dialoguing with the AI Socrates, practising expression and argument, taking part in classroom discussions, and reviewing your own reports.",
+    terms_prohibited_title: "Prohibited conduct",
+    terms_prohibited_1: "Using the service to write homework or code, or treating it as a test target.",
+    terms_prohibited_2:
+      "Disrupting or breaking the normal operation of the service, including automated bulk requests or attempts to bypass system limits.",
+    terms_prohibited_3:
+      "Submitting unlawful content, content that infringes others' rights, content unrelated to the classroom, or impersonating another person.",
+    terms_prohibited_4: "Accessing other accounts or data that is not yours without authorization.",
+    terms_ai_title: "Nature of AI replies",
+    terms_ai_body:
+      "Socrates' replies are generated by AI and may be wrong, incomplete or factually incorrect; report summaries, indicators and stance readings are likewise generated automatically and are for classroom discussion and self-review only — they are not grades.",
+    terms_ai_verify: "Verify important judgements with your teacher or the original sources.",
+    terms_suspension_title: "Account suspension",
+    terms_suspension_body:
+      "If these terms are violated (especially disrupting the service or abusive use), an administrator may disable the account or remove a guest's participation. A disabled account is signed out immediately and cannot sign in again; its data is retained and the account can be restored on request.",
+    terms_changes_title: "Changes to these terms",
+    terms_changes_body:
+      "When these terms change, we will update this page and revise the effective date; material changes will also be announced through system announcements. Continuing to use the service after a change means you accept the updated terms; if you do not accept them, stop using the service and request data deletion as described in the Privacy Policy.",
+    terms_contact_title: "Contact",
+    terms_contact_body:
+      "For questions about these terms or the service, email {email}, or reach out through your teacher.",
   },
   es: {
     api_err_account_disabled: "Esta cuenta está deshabilitada. Contacta a un administrador.",
     api_err_activity_finished: "Esta actividad ha terminado.",
+    api_err_activity_running:
+      "Un aula que administras todavía tiene una actividad en curso. Finalízala antes de eliminar tu cuenta.",
     api_err_byok_model_no_tools:
       "Este modelo no puede usar herramientas, así que finalizar la discusión, reportar infracciones y generar informes no funcionarían. Elige otro modelo.",
     api_err_byok_provider_invalid: "Este proveedor no es compatible.",
@@ -2278,6 +2670,10 @@ const messages = {
     api_err_oauth_state_invalid: "La solicitud de inicio de sesión caducó. Inténtalo de nuevo.",
     api_err_oauth_unavailable: "Este método de inicio de sesión no está disponible ahora.",
     api_err_password_not_set: "Esta cuenta no tiene contraseña. Verifícate con un método de acceso vinculado.",
+    api_err_weak_password: "Esta contraseña es demasiado fácil de adivinar. Elige otra.",
+    api_err_common_password: "Esta contraseña ha aparecido en filtraciones. Elige otra.",
+    api_err_password_too_short: "La contraseña debe tener al menos 15 caracteres.",
+    api_err_password_too_long: "La contraseña debe tener como máximo 128 caracteres.",
     api_err_provider_already_linked: "Ya has vinculado este método de acceso.",
     api_err_rate_limited: "Demasiadas solicitudes. Inténtalo más tarde.",
     api_err_reauth_identity_mismatch: "La cuenta con la que te verificaste no es la cuenta actual. Inténtalo de nuevo.",
@@ -2336,6 +2732,8 @@ const messages = {
     setup_activity_hint: "Elige un tema para iniciar el diálogo de esta aula.",
     setup_activity_start: "Iniciar actividad",
     setup_topic_add: "Añadir a los temas",
+    setup_topic_added: "Añadido al banco de temas",
+    setup_axes_needed: "Completa de 1 a 3 ejes de valores antes de iniciar la actividad.",
     setup_topic_system: "Temas del sistema",
     setup_topics_empty: "Esta aula aún no tiene temas.",
     companion_loading: "Cargando…",
@@ -2404,6 +2802,7 @@ const messages = {
       "Acepto usar este aula para el razonamiento filosófico — no para tareas, programación ni probar el sistema.",
     join_start: "Comenzar el diálogo",
     join_invalid: "Código inválido o caducado",
+    join_unavailable_title: "No se puede unir",
     login_title: "Iniciar sesión",
     login_email: "Email",
     login_password: "Contraseña",
@@ -2436,9 +2835,13 @@ const messages = {
     verify_invalid: "Este enlace de verificación no es válido o ha caducado.",
     verify_taken: "Esta dirección ya la usa otra cuenta, así que no se pudo completar el cambio.",
     verify_continue: "Ir al aula",
+    verify_account_caption: "Este enlace pertenece a la cuenta:",
+    verify_account_warning: "Si no registraste esta cuenta, no la verifiques.",
     verify_gate_title: "Verifica tu correo primero",
-    verify_gate_hint:
-      "Te enviamos un enlace de verificación. Ábrelo para terminar y continuar. ¿No llegó? Reenvíalo abajo.",
+    verify_gate_email_to: "Te enviamos un correo de verificación a",
+    verify_gate_hint: "Abre el enlace del correo para terminar de verificar y continuar. ¿No llegó? Reenvíalo abajo.",
+    verify_gate_wrong_email:
+      "¿El correo no es correcto? Cierra la sesión y regístrate de nuevo con el correo correcto.",
     verify_gate_resend: "Reenviar correo de verificación",
     verify_gate_sent: "Reenviado",
     verify_gate_failed: "No se pudo reenviar. Inténtalo más tarde.",
@@ -2455,7 +2858,6 @@ const messages = {
     setup_topic_generate: "Generar",
     setup_topic_statement: "Propuesta en debate",
     setup_axes_label: "Ejes de valor (1–3)",
-    setup_axes_label_optional: "Ejes de valor (opcional, hasta 3; necesarios para empezar con «Los defino yo»)",
     setup_axes_mode: "Quién define los ejes de valor",
     setup_axes_mode_teacher: "Los defino yo",
     setup_axes_mode_ai: "IA, a partir de los diálogos de la clase",
@@ -2489,6 +2891,9 @@ const messages = {
     home_open_classroom: "Abrir una nueva clase",
     home_enter_classroom: "Entrar a la clase",
     dlg_topic_eyebrow: "Diálogo de clase",
+    dlg_intro_guidance:
+      "Lee la pregunta de abajo y luego di tu primer juicio y el motivo que lo respalda. Aquí no hay respuestas correctas ni calificaciones: Sócrates seguirá preguntando para ayudarte a pensarlo mejor.",
+    dlg_intro_statement_label: "La pregunta",
     report_overview: "Resumen general",
     report_position: "Postura {at}",
     report_positions: "Mis posturas",
@@ -2511,9 +2916,12 @@ const messages = {
     report_pdf_error: "No se pudo descargar el PDF. Inténtalo de nuevo.",
     report_pdf_generating: "Preparando PDF…",
     report_generating: "Generando el informe — vuelve en un momento…",
-    report_refinish: "Vuelve a la sesión y finaliza de nuevo para reintentar",
+    report_progress: "{n}% generado",
     report_failed_student: "La generación del informe falló — pide a tu profesor que lo ejecute de nuevo.",
-    report_failed_teacher: "La generación del informe falló — vuelve a finalizar la actividad para reintentar.",
+    report_failed_timeout: "La generación del informe agotó el tiempo de espera — el modelo no respondió a tiempo.",
+    report_failed_other:
+      "La generación del informe falló — no se pudo interpretar la respuesta del modelo u ocurrió otro error.",
+    report_regenerate: "Regenerar informe",
     report_retry: "Reintentar",
     report_group: "Grupo",
     report_individual: "Individual",
@@ -2618,6 +3026,9 @@ const messages = {
     password_new: "Nueva contraseña",
     password_changed: "Contraseña actualizada.",
     password_err_current: "La contraseña actual no es correcta.",
+    password_err_weak:
+      "Esta contraseña es demasiado fácil de adivinar (una contraseña común, un patrón de teclado o una repetición). Elige otra.",
+    password_err_pwned: "Esta contraseña ha aparecido en filtraciones de datos masivas. Elige otra.",
     identity_unbind_confirm_title: "¿Quitar {name}?",
     identity_unbind_confirm_message:
       "Ya no podrás iniciar sesión de esta forma. Si es tu último método de acceso, la solicitud se rechaza.",
@@ -2634,6 +3045,34 @@ const messages = {
     identity_err_provider_already_linked: "Ya has vinculado este método de acceso.",
     identity_err_reauth_identity_mismatch: "La cuenta con la que te verificaste no es la cuenta actual.",
     identity_err_reauth_required: "Confirma tu identidad de nuevo primero.",
+    delete_title: "Eliminar cuenta",
+    delete_desc:
+      "Al eliminar, se cierra la sesión en todos los dispositivos de inmediato y no se puede deshacer: se eliminan la cuenta, todos los registros de conversación, los hilos individuales, las claves propias y el avatar, y las aulas que administras se eliminan con ella. Los informes seudonimizados de actividades finalizadas son datos del aula y se conservan. Detalles en la",
+    delete_link: "página de instrucciones de eliminación de datos",
+    delete_submit: "Eliminar cuenta",
+    delete_confirm_title: "¿Eliminar esta cuenta permanentemente?",
+    delete_confirm_body:
+      "Se eliminarán todas las conversaciones, los hilos individuales, las claves propias y las aulas que administras, sin posibilidad de recuperación. Primero se requiere una nueva verificación de identidad (recuadro superior); la eliminación surte efecto de inmediato.",
+    delete_confirm_submit: "Eliminar permanentemente",
+    delete_err_reauth: "Confirma tu identidad de nuevo antes de eliminar la cuenta.",
+    delete_err_activity_running:
+      "Un aula que administras todavía tiene una actividad en curso. Finalízala antes de eliminar tu cuenta.",
+    delete_err_generic: "No se pudo eliminar la cuenta. Inténtalo de nuevo.",
+    datadeletion_title: "Instrucciones para eliminar datos",
+    datadeletion_intro:
+      "Esta página explica cómo eliminar tu cuenta y tus datos en esta plataforma, como la URL de Data Deletion Instructions requerida para el inicio de sesión con Facebook.",
+    datadeletion_how_title: "Cómo eliminar",
+    datadeletion_how_steps:
+      "Inicia sesión y abre la sección Cuenta en Ajustes. Usa la tarjeta Eliminar cuenta al final: verifica tu identidad de nuevo (contraseña o cualquier SSO vinculado) y confirma el diálogo; la eliminación surte efecto de inmediato y cierra la sesión en todos los dispositivos.",
+    datadeletion_removed_title: "Qué se elimina",
+    datadeletion_removed_body:
+      "La cuenta en sí, todos los métodos de acceso (incluido el vínculo de Facebook), todos los registros de conversación (incluidos los transcripts de Durable Object), los hilos individuales, las claves API propias, el avatar y cualquier aula que administras junto con sus actividades y membresías.",
+    datadeletion_retained_title: "Qué se conserva",
+    datadeletion_retained_body:
+      "Los informes seudonimizados de actividades finalizadas son datos del aula y se conservan bajo un seudónimo que ya no está vinculado a ninguna identidad; los registros de participación y los anuncios y publicaciones que dejaste en el tablero de un aula se desvinculan de la cuenta (user_id/author_id vaciados).",
+    datadeletion_contact_title: "Si no puedes iniciar sesión",
+    datadeletion_contact_body:
+      "Si no puedes iniciar sesión o tienes dudas sobre la eliminación, pide al docente que te invitó que transmita tu solicitud o escribe directamente a {email}; verificaremos tu identidad y lo gestionaremos en un plazo razonable.",
     settings_title: "Ajustes",
     settings_lang: "Idioma",
     settings_viewpoint: "Perspectiva del aula",
@@ -2695,6 +3134,7 @@ const messages = {
     common_back: "Volver",
     common_error: "Algo salió mal",
     common_busy: "Procesando…",
+    common_loading: "Cargando…",
     common_not_found: "No se encontró la página",
     common_send: "Enviar",
     "重播「{label}」的插畫": "Repetir la ilustración «{label}»",
@@ -2724,6 +3164,7 @@ const messages = {
     找到自己的答案: "Encuentra tu propia respuesta",
     "但他從不直接回答，只用一個又一個提問，領著你走向自己的答案。":
       "Pero nunca responde directamente: pregunta tras pregunta te conduce hacia tu propia respuesta.",
+    dlg_diagram_alt: "Diagrama",
     dlg_error: "La respuesta se interrumpió. Inténtalo de nuevo.",
     dlg_err_finished: "La actividad ha terminado; el diálogo está cerrado.",
     dlg_not_participated: "No participaste en esta actividad, así que no hay diálogo que revisar.",
@@ -2748,11 +3189,16 @@ const messages = {
     join_err_name_taken_account:
       "El nombre de tu cuenta ya está en uso en esta clase — cambia de cuenta o avisa al profesor.",
     join_err_finished: "La actividad de esta clase ya terminó y no se puede unir.",
+    join_teacher_title: "Esta es tu propia clase",
+    join_teacher_hint:
+      "Quien imparte la clase no se une a su propia clase con un código de invitación; no se te contará como estudiante.",
+    join_teacher_goto: "Ir a tu clase",
     account_title: "Cuenta",
     account_role: "Sesión como",
     role_admin: "Administración",
     password_show: "Mostrar",
     password_hide: "Ocultar",
+    password_length_hint: "La contraseña debe tener entre {min} y {max} caracteres",
     dlg_socrates: "Sócrates",
     bubble_me: "Yo",
     bubble_socrates: "S",
@@ -2820,7 +3266,21 @@ const messages = {
     common_cancel: "Cancelar",
     companion_move: "Sócrates: arrastra hacia arriba o abajo para mover (también con las flechas)",
     admin_create_desc:
-      "Crea una cuenta para otra persona. La contraseña inicial necesita al menos 8 caracteres; entrégasela tú.",
+      "Crea una cuenta para otra persona. La contraseña inicial necesita 15–128 caracteres; entrégasela tú.",
+    admin_bulk_title: "Crear cuentas en lote",
+    admin_bulk_desc:
+      "Pega un CSV, una cuenta por línea: nombre,email (tercera columna opcional para una contraseña personalizada, 15–128 caracteres). Las contraseñas omitidas se generan como temporales y solo se muestran una vez aquí; entrégaselas tú.",
+    admin_bulk_submit: "Crear {count} cuentas",
+    admin_bulk_empty: "No hay filas para crear.",
+    admin_bulk_invalid: "Línea(s) no válida(s): {lines}.",
+    admin_bulk_too_many: "Máximo {max} filas por vez.",
+    admin_bulk_done: "{created} creadas, {failed} con error.",
+    admin_bulk_temp_password: "Contraseña temporal",
+    admin_bulk_temp_password_colon: "Contraseña temporal: ",
+    admin_bulk_conflict: "Este email ya está en uso",
+    admin_bulk_error: "No se pudo crear esta cuenta",
+    admin_bulk_failed_rows: "No se pudieron crear:",
+    admin_bulk_failed_line: "Línea {line}",
     admin_create_failed: "No se pudo crear la cuenta: puede que este correo ya esté en uso.",
     admin_disable_title: "¿Desactivar la cuenta de «{name}»?",
     admin_disable_body:
@@ -2995,6 +3455,10 @@ const messages = {
     usage_no_keys:
       "Aún no tienes keys de API propias. Este panel solo registra el uso de tus propias keys y empieza a registrar cuando agregues una.",
     usage_no_keys_action: "Agregar una key de API",
+    usage_month_title: "Gasto de este mes",
+    usage_month_label: "{month} (UTC)",
+    usage_month_subtitle: "Uso y gasto de LLM atribuidos a tu cuenta, acumulados en el mes calendario UTC.",
+    usage_month_empty: "Aún no hay uso este mes.",
     usage_owner_platform: "Key de plataforma",
     usage_split: "Keys de plataforma {platform} ({platformPct}%) · Keys de profesores {teacher} ({teacherPct}%)",
     admin_providers_pool_title: "Admin keys del pool de plataforma",
@@ -3005,6 +3469,7 @@ const messages = {
     admin_providers_key: "Clave (se guarda cifrada; solo se muestran los últimos cuatro)",
     admin_providers_quota_optional: "Cuota mensual USD (opcional)",
     admin_providers_quota: "Cuota {n}",
+    admin_providers_quota_level: "Cuota {n}%",
     admin_providers_month_usage: "Este mes {cost} / {tokens} tokens",
     admin_providers_zdr_approved: "ZDR aprobado",
     admin_providers_zdr_unverified: "ZDR sin verificar",
@@ -3069,7 +3534,17 @@ const messages = {
     live_tone_neutral: "Estable",
     live_tone_confused: "Confundido",
     live_tone_dismissive: "Displicente",
+    live_tone_none: "Aún sin tono",
     live_stat_idle: "Inactivos",
+    live_health_platform:
+      "El servicio de IA de la plataforma está respondiendo de forma inestable ({providers}); las respuestas de los estudiantes pueden retrasarse o fallar.",
+    live_health_teacher_key:
+      "Tu clave de IA ({providers}) no está disponible temporalmente; las conversaciones pueden usar otra clave o la reserva de la plataforma.",
+    live_health_byok_warning:
+      "Tu clave de IA ({providers}) está cerca de su cuota mensual; recárgala o ajusta tu configuración.",
+    live_health_byok_exhausted:
+      "Tu clave de IA ({providers}) agotó su cuota mensual; recárgala o ajusta tu configuración.",
+    live_health_retry: "Se espera recuperación después de {time}",
     live_legend_toggle: "¿Cómo se decide el estado?",
     live_legend_active: "Envió un mensaje en los últimos {minutes} minutos.",
     live_legend_idle: "Ya habló, pero no en los últimos {minutes} minutos.",
@@ -3132,6 +3607,7 @@ const messages = {
     login_identifier: "Email o usuario de estudiante",
     login_identifier_placeholder: "tu@ejemplo.com o abc123-01",
     login_have_code: "¿Tienes un código?",
+    landing_code_label: "Introduce un código de invitación para unirte",
     login_code_placeholder: "Introduce el código",
     login_code_go: "Ir",
     student_profile_hint: "Tu docente gestiona tu nombre y contraseña; pídele que la restablezca si la olvidas.",
@@ -3281,12 +3757,24 @@ const messages = {
     join_option_guest_hint: "Solo esta actividad, sin registro. Caduca 24 horas después de que termine.",
     join_choose_again: "Elegir de nuevo",
     join_with_account: "Te unirás con tu cuenta",
+    settings_sound: "Sonidos de interfaz",
+    settings_sound_toggle: "Reproducir sonidos de interfaz",
+    settings_sound_on: "Activados",
+    settings_sound_off: "Desactivados",
+    settings_sound_volume: "Volumen",
+    settings_sound_hint:
+      "Sonidos cortos para botones, mensajes y alertas; se silencian mientras Sócrates lee en voz alta.",
     settings_voice: "Lectura en voz alta",
     settings_voice_toggle: "Leer en voz alta las respuestas de Sócrates",
     settings_voice_on: "Activada",
     settings_voice_off: "Desactivada",
     settings_voice_volume: "Volumen",
     settings_voice_hint: "Si está desactivado, las respuestas de Sócrates no se leen en voz alta.",
+    settings_voice_preview: "Escuchar",
+    settings_voice_preview_loading: "Preparando la muestra",
+    settings_voice_preview_stop: "Detener",
+    settings_voice_preview_failed: "No se pudo reproducir la muestra. Inténtalo más tarde.",
+    settings_voice_preview_line: "¿Qué es la justicia? Pensemos juntos en esta pregunta.",
     classroom_name_label: "Nombre del curso",
     classroom_first_topic: "Elige el primer tema",
     classroom_first_topic_hint:
@@ -3346,6 +3834,9 @@ const messages = {
     login_err_oauth_unavailable: "Este método de inicio de sesión no está configurado.",
     login_err_rate_limited: "Demasiados intentos. Inténtalo más tarde.",
     login_err_validation: "Revisa el correo; la contraseña necesita al menos 8 caracteres.",
+    login_err_weak_password: "Esta contraseña es demasiado fácil de adivinar. Elige otra.",
+    login_err_common_password: "Esta contraseña ha aparecido en filtraciones. Elige otra.",
+    register_err_validation: "Revisa el correo; la contraseña necesita 15–128 caracteres.",
     login_forgot: "¿Olvidaste tu contraseña?",
     login_facebook: "Iniciar sesión con Facebook",
     login_google: "Iniciar sesión con Google",
@@ -3391,6 +3882,114 @@ const messages = {
     guest_trial_login: "Iniciar sesión",
     guest_trial_error: "No se pudo iniciar la sesión de prueba. Inténtalo de nuevo.",
     guest_login_alt: "¿Quieres probar primero?",
+    legal_terms_link: "Términos del servicio",
+    legal_privacy_link: "Política de privacidad",
+    legal_read_before: "Antes de continuar, lee los ",
+    legal_read_and: " y la ",
+    legal_read_after: ".",
+    legal_other_docs: "Documentos relacionados",
+    legal_effective: "Fecha de entrada en vigor: {date}",
+    privacy_intro:
+      "Esta política describe qué datos personales recopila este servicio, cómo los utiliza y almacena, y tus derechos.",
+    privacy_operator_title: "Responsable y contacto",
+    privacy_operator_body:
+      "Este servicio lo crea y opera el equipo de Enji (Aula de diálogo socrático) en socrates.g36maid.dev.",
+    privacy_operator_contact:
+      "Si tienes dudas sobre esta política o sobre tus datos personales, escribe a {email} o comunícate a través de tu docente.",
+    privacy_collect_title: "Qué datos recopilamos",
+    privacy_collect_intro: "Según cómo uses el servicio, podemos tratar las siguientes categorías de datos personales:",
+    privacy_collect_account:
+      "Datos de la cuenta: nombre visible, correo, contraseña (guardada solo como hash unidireccional), idioma de la interfaz y la imagen de avatar que subas opcionalmente.",
+    privacy_collect_sso:
+      "Inicio de sesión externo (Google/Facebook): el identificador de usuario, el nombre y el correo que devuelve esa plataforma; el access token usado para iniciar sesión se descarta al instante y nunca se guarda.",
+    privacy_collect_dialogue:
+      "Registros de conversación: lo que dices al Sócrates de IA (incluido el texto transcrito de la voz), el aula y el tema a los que pertenece, y los informes generados a partir de ello (resumen de argumentos, indicadores de pensamiento, dedicación, posturas y correspondencia de seudónimos).",
+    privacy_collect_voice:
+      "Voz: la grabación de hablar pulsando un botón se envía en tiempo real para el reconocimiento de voz y no se conserva tras la transcripción; la lectura en voz alta envía el texto de la respuesta para sintetizar el audio.",
+    privacy_collect_usage:
+      "Registros de uso: hora, proveedor, modelo, tokens y coste de las solicitudes al modelo (sin contenido de la conversación), además de las marcas de incumplimiento y desvío de tema.",
+    privacy_collect_cookies:
+      "Cookies y almacenamiento local: cookie de sesión (unos 30 días), cookie de participación de invitado (caduca unas 24 horas tras la actividad), cookie de estado OAuth (unos 10 minutos) y preferencias en el localStorage del navegador (idioma, tema, historial de consultas, etc.).",
+    privacy_collect_ip:
+      "Dirección IP: se usa solo como contadores de limitación de tráfico de corta duración, para el control de tráfico y la prevención de abusos.",
+    privacy_purpose_title: "Finalidades del tratamiento",
+    privacy_purpose_service:
+      "Prestar las funciones de diálogo, informes y aulas: procesar tus mensajes y tu voz, generar informes y mantener el aula en funcionamiento.",
+    privacy_purpose_security:
+      "Seguridad de la cuenta y del servicio: verificación del inicio de sesión, envío de correos de verificación y de restablecimiento, límites de tráfico y prevención de abusos.",
+    privacy_purpose_ops:
+      "Operación del servicio: estadísticas de uso y avisos de cuota (enviados a docentes y administradores), diagnóstico de errores y mejoras de calidad.",
+    privacy_purpose_training:
+      "No vendemos tus datos personales ni los usamos para marketing ni publicidad; la cadena de diálogo de la plataforma usa proveedores de IA de retención cero de datos (ZDR) y no entrena modelos con tu contenido.",
+    privacy_period_title: "Plazo, región, destinatarios y forma de utilización",
+    privacy_period_body:
+      "Los datos de la cuenta se conservan mientras la cuenta exista; las conversaciones y los informes, mientras existan su aula y su actividad; la información de participación de invitado caduca cuando termina la actividad. Los plazos de las cookies están indicados más arriba. Puedes solicitar la eliminación en cualquier momento como se describe abajo.",
+    privacy_region_body:
+      "El servicio se ofrece sobre la red global de Cloudflare y los datos personales se almacenan en centros de datos de Cloudflare (D1, R2, Durable Objects).",
+    privacy_access_intro: "Quién puede ver tus datos:",
+    privacy_access_teacher:
+      "El docente de tu aula: la lista de miembros, los registros de conversación y los informes de su aula; los informes de grupo usan seudónimos y el informe individual del docente conserva la correspondencia con el nombre real.",
+    privacy_access_admin:
+      "Los administradores: cuando sea necesario para operar, la seguridad y la prevención de abusos.",
+    privacy_access_students:
+      "El resto del alumnado: solo los nombres visibles dentro del aula y el informe de grupo seudonimizado.",
+    privacy_thirdparty_intro: "Para prestar el servicio, tus datos se comparten con estos terceros:",
+    privacy_tp_cloudflare: "Cloudflare (Workers, D1, R2, Durable Objects): infraestructura y almacenamiento.",
+    privacy_tp_ai:
+      "Servicios de IA: la cadena de diálogo de la plataforma usa proveedores de retención cero (ZDR) (Cloudflare Workers AI y otros); el contenido de la conversación se les envía para generar respuestas e informes.",
+    privacy_tp_voice:
+      "Voz: el reconocimiento de voz (Cloudflare Workers AI Whisper) y la síntesis de voz (el modelo TTS) reciben el audio o el texto de ese momento; las grabaciones no se conservan tras procesarse.",
+    privacy_tp_teacher_keys:
+      "Proveedores con claves del docente: cuando un docente configura Teacher keys, el contenido de la conversación se envía a ese proveedor según su configuración; sus prácticas de retención y entrenamiento las confirma el docente (ver la nota en Ajustes).",
+    privacy_tp_sso:
+      "Google/Facebook: si usas el inicio de sesión externo, esas plataformas tratan los datos de inicio de sesión según sus propias políticas de privacidad.",
+    privacy_tp_email:
+      "Los correos del sistema (verificación, restablecimiento de contraseña, avisos de cuota) se envían mediante Cloudflare Email Service.",
+    privacy_rights_title: "Tus derechos y cómo ejercerlos",
+    privacy_rights_body:
+      "Sobre los datos personales que este servicio conserva sobre ti, puedes ejercer los derechos de consulta, acceso, obtención de copia, complemento o rectificación, cese de la recopilación, del tratamiento o del uso, y supresión.",
+    privacy_rights_how:
+      "Cómo ejercerlos: escribe a {email} (preferiblemente desde el correo de tu cuenta para verificar tu identidad) o pide a tu docente que reenvíe la solicitud; responderemos en un plazo razonable. Las preferencias como el historial de consultas o el idioma pueden borrarse o cambiarse directamente en la interfaz.",
+    privacy_refusal_title: "Consecuencias de no facilitar los datos",
+    privacy_refusal_body:
+      "Registrarse e iniciar sesión requieren un nombre y un correo; sin ellos no puedes crear ni usar una cuenta. Entrar como invitado solo requiere un nombre visible para el aula. El avatar y la entrada por voz son opcionales. Si no facilitas el contenido de la conversación, el diálogo y los informes —la finalidad central del servicio— no pueden funcionar.",
+    privacy_delete_title: "Cómo solicitar la eliminación",
+    privacy_delete_body:
+      "Para eliminar tu cuenta y los datos personales asociados: inicia sesión y abre la tarjeta Eliminar cuenta en la sección Cuenta de Ajustes, completa la reverificación de identidad y confirma — la eliminación surte efecto de inmediato (consulta /data-deletion para los pasos detallados). Si no puedes iniciar sesión, escribe a {email}; verificaremos tu identidad y eliminaremos en un plazo razonable.",
+    privacy_delete_classroom: "Conversaciones e informes dentro de un aula: pídelo al docente o solicítalo por correo.",
+    privacy_delete_sso:
+      "Usuarios de Google/Facebook: también puedes revocar la autorización en cada plataforma. Después no podrás iniciar sesión por esa vía; la eliminación de los datos que guardamos sigue el proceso indicado arriba.",
+    privacy_minors_title: "Uso por menores",
+    privacy_minors_body:
+      "Este servicio está pensado para la enseñanza en el aula; se recomienda que los menores lo usen con conocimiento de su docente y de su representante legal. Los tutores pueden solicitar el acceso a los datos de un menor o su eliminación por el contacto indicado arriba.",
+    privacy_changes_title: "Actualizaciones de esta política",
+    privacy_changes_body:
+      "Si esta política cambia, actualizaremos esta página y revisaremos la fecha de entrada en vigor; los cambios importantes se anunciarán además mediante avisos del sistema. Revisa esta página con regularidad.",
+    terms_intro:
+      "Estos términos regulan cómo usas este servicio (Enji · Aula de diálogo socrático). Al empezar a usarlo —incluido entrar como invitado— confirmas que los has leído y aceptado.",
+    terms_use_title: "Uso permitido",
+    terms_use_body:
+      "Esta aula existe para el razonamiento filosófico: dialogar con el Sócrates de IA, practicar la expresión y la argumentación, participar en las discusiones del aula y revisar tus propios informes.",
+    terms_prohibited_title: "Conductas prohibidas",
+    terms_prohibited_1: "Usar el servicio para hacer tareas o programar, o tratarlo como objeto de pruebas.",
+    terms_prohibited_2:
+      "Perturbar o dañar el funcionamiento normal del servicio, incluidas solicitudes automatizadas masivas o intentar eludir los límites del sistema.",
+    terms_prohibited_3:
+      "Enviar contenido ilegal, que vulnere derechos ajenos o ajeno al aula, o suplantar la identidad de otra persona.",
+    terms_prohibited_4: "Acceder sin autorización a otras cuentas o a datos que no son tuyos.",
+    terms_ai_title: "Naturaleza de las respuestas de la IA",
+    terms_ai_body:
+      "Las respuestas de Sócrates las genera una IA y pueden ser erróneas, incompletas o inexactas; los resúmenes, indicadores y lecturas de postura de los informes también se generan automáticamente y son solo para la discusión del aula y la autorrevisión — no son notas.",
+    terms_ai_verify: "Contrasta los juicios importantes con tu docente o con las fuentes originales.",
+    terms_suspension_title: "Suspensión de cuentas",
+    terms_suspension_body:
+      "Si se incumplen estos términos (en especial perturbar el servicio o el uso abusivo), un administrador puede deshabilitar la cuenta o retirar la participación de un invitado. Una cuenta deshabilitada se cierra de inmediato y no puede volver a iniciar sesión; sus datos se conservan y la cuenta puede restaurarse a petición.",
+    terms_changes_title: "Cambios en estos términos",
+    terms_changes_body:
+      "Si estos términos cambian, actualizaremos esta página y revisaremos la fecha de entrada en vigor; los cambios importantes se anunciarán además mediante avisos del sistema. Si sigues usando el servicio después de un cambio, se entiende que aceptas los términos actualizados; si no los aceptas, deja de usar el servicio y solicita la eliminación de tus datos como se describe en la Política de privacidad.",
+    terms_contact_title: "Contacto",
+    terms_contact_body:
+      "Para dudas sobre estos términos o sobre el servicio, escribe a {email} o comunícate a través de tu docente.",
   },
 } as const;
 

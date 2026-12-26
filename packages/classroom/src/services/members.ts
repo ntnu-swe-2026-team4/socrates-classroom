@@ -1,31 +1,36 @@
 import {
+  ApiError,
   AxisSchema,
   type ActivityMode,
   type Axis,
   type Lang,
   type ReportAxes,
   type Topic,
+  type TopicDraft,
   type User,
 } from "@socrates/contract";
 import type { Db, SqlEntry } from "@socrates/lib";
 import { all, batch, one, run } from "@socrates/lib";
+import {
+  classroomById,
+  fail,
+  memberOfClassroom,
+  newId,
+  nowIso,
+  topicById,
+  uniqueViolationColumns,
+} from "@socrates/lib";
 import type { ParticipantIdentity } from "@socrates/lib";
-import { fail, newId, nowIso } from "@socrates/lib";
+import type { ClassroomRow, MemberRow, TopicRow } from "@socrates/lib";
+
+export type { ClassroomRow, MemberRow, TopicRow };
 import { enqueueTopicTranslations, inheritTopicTranslations } from "./topic-translation-sql";
 import {
   topicTranslationsFor,
   type TopicTranslationContext,
   type TopicTranslationRequest,
 } from "./topic-translation-jobs";
-import { topicVisibleTo } from "./topic-visibility";
-
-export interface ClassroomRow {
-  id: string;
-  name: string;
-  teacher_id: string;
-  join_code: string;
-  current_activity_id: string | null;
-}
+import { topicPoolSql, topicVisibleTo } from "./topic-visibility";
 
 export interface ActivityRow {
   id: string;
@@ -37,21 +42,6 @@ export interface ActivityRow {
   engagement_to_student: 0 | 1;
   created_at: string;
   finished_at: string | null;
-}
-
-export interface TopicRow {
-  id: string;
-  owner_id: string | null;
-  classroom_id: string | null;
-  copied_from: string | null;
-  title: string;
-  statement: string;
-  summary: string | null;
-  prompts: string;
-  axes: string;
-  source_lang: Lang | null;
-  axes_source_lang: Lang | null;
-  deleted_at: string | null;
 }
 
 interface TranslationJobRow {
@@ -75,14 +65,6 @@ const LOCALIZED_TOPIC = `SELECT topics.*, v.title AS localized_title, v.statemen
   LEFT JOIN topic_translations v ON v.topic_id = topics.id AND v.lang = $lang
   LEFT JOIN topic_translation_jobs j ON j.topic_id = topics.id
     AND j.target = CASE WHEN topics.source_lang IS NULL THEN 'source' ELSE $lang END`;
-
-export interface MemberRow {
-  classroom_id: string;
-  user_id: string;
-  name: string;
-  tos_accepted_at: string;
-  joined_at: string;
-}
 
 export interface ParticipantRow {
   activity_id: string;
@@ -233,6 +215,49 @@ export async function listTopics(ctx: TopicTranslationContext, pool: SqlEntry): 
   return topics;
 }
 
+export function normalizeTopicText(text: string): string {
+  return text.toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, "");
+}
+
+export function systemTopicMatchRank(direction: string, title: string): number {
+  const needle = normalizeTopicText(direction);
+  if (needle.length < 2) return 0;
+  const haystack = normalizeTopicText(title);
+  if (haystack === needle) return 2;
+  if (haystack.includes(needle) || needle.includes(haystack)) return 1;
+  return 0;
+}
+
+function topicDraftOf(topic: Topic, lang: Lang): TopicDraft {
+  const localizedAxes = topic.sourceAxes !== undefined && serializeAxes(topic.axes) !== serializeAxes(topic.sourceAxes);
+  return {
+    id: topic.id,
+    title: topic.title,
+    statement: topic.statement,
+    ...(topic.summary ? { summary: topic.summary } : {}),
+    prompts: topic.prompts,
+    axes: topic.axes,
+    sourceLang: topic.sourceLang,
+    axesSourceLang: localizedAxes ? lang : topic.axesSourceLang,
+  };
+}
+
+export async function matchSystemTopicDraft(
+  ctx: TopicTranslationContext,
+  userId: string,
+  direction: string,
+): Promise<TopicDraft | null> {
+  let best: { draft: TopicDraft; rank: number; titleLength: number } | null = null;
+  for (const topic of await listTopics(ctx, topicPoolSql(["system"], { userId }))) {
+    const rank = systemTopicMatchRank(direction, topic.title);
+    if (rank === 0) continue;
+    if (!best || rank > best.rank || (rank === best.rank && topic.title.length > best.titleLength)) {
+      best = { draft: topicDraftOf(topic, ctx.lang), rank, titleLength: topic.title.length };
+    }
+  }
+  return best?.draft ?? null;
+}
+
 export function serializeAxes(axes: Axis[]): string {
   return JSON.stringify(axes.map(({ name, left, right }) => ({ name, left, right })));
 }
@@ -365,9 +390,7 @@ export async function activityOf(
 ): Promise<{ activity: ActivityRow; classroom: ClassroomRow }> {
   const activity = await one<ActivityRow>(db, "SELECT * FROM activities WHERE id = $id", { id: activityId });
   if (!activity) fail(404, "not_found");
-  const classroom = await one<ClassroomRow>(db, "SELECT * FROM classrooms WHERE id = $cid", {
-    cid: activity.classroom_id,
-  });
+  const classroom = await classroomById(db, activity.classroom_id);
   if (!classroom) fail(404, "not_found");
   return { activity, classroom };
 }
@@ -379,7 +402,7 @@ export async function localizedTopicOf(ctx: TopicTranslationContext, topicId: st
 }
 
 export async function topicOf(db: Db, topicId: string): Promise<Topic> {
-  const row = await one<TopicRow>(db, "SELECT * FROM topics WHERE id = $id", { id: topicId });
+  const row = await topicById(db, topicId);
   if (!row) fail(404, "not_found");
   return parsePrompts(row);
 }
@@ -431,13 +454,10 @@ export async function memberChatThreadsOf(
 }
 
 export async function classroomAccess(db: Db, classroomId: string, user: Pick<User, "id">): Promise<ClassroomAccess> {
-  const classroom = await one<ClassroomRow>(db, "SELECT * FROM classrooms WHERE id = $id", { id: classroomId });
+  const classroom = await classroomById(db, classroomId);
   if (!classroom) fail(404, "not_found");
   if (classroom.teacher_id === user.id) return { classroom, isTeacher: true };
-  const member = await one<MemberRow>(db, "SELECT * FROM members WHERE classroom_id = $cid AND user_id = $uid", {
-    cid: classroom.id,
-    uid: user.id,
-  });
+  const member = await memberOfClassroom(db, classroom.id, user.id);
   if (!member) fail(403, "forbidden");
   return { classroom, isTeacher: false };
 }
@@ -448,7 +468,7 @@ export async function topicForActivity(
   classroomId: string,
   userId: string,
 ): Promise<TopicRow> {
-  const topic = await one<TopicRow>(db, "SELECT * FROM topics WHERE id = $id", { id: topicId });
+  const topic = await topicById(db, topicId);
   if (!topic) fail(404, "not_found");
   if (!topicVisibleTo(topic, { userId, classroomId })) fail(404, "not_found");
   return topic;
@@ -591,10 +611,7 @@ export async function activityAccess(db: Db, activityId: string, accessor: Activ
     if (classroom.teacher_id === accessor.user.id) {
       return { activity, classroom, participant: null, member: null, isTeacher: true, user: accessor.user };
     }
-    const member = await one<MemberRow>(db, "SELECT * FROM members WHERE classroom_id = $cid AND user_id = $uid", {
-      cid: classroom.id,
-      uid: accessor.user.id,
-    });
+    const member = await memberOfClassroom(db, classroom.id, accessor.user.id);
     const participant = await participantOfUser(db, activityId, accessor.user.id);
     if (!member && participant?.kind !== "guest") fail(403, "forbidden");
     return {
@@ -634,4 +651,81 @@ export async function resolveInvite(
   if (invite.expires_at && invite.expires_at <= nowIso()) fail(410, "invite_expired");
   const { activity, classroom } = await activityOf(db, invite.activity_id);
   return { invite, activity, classroom };
+}
+
+export function nextRosterName(taken: ReadonlySet<string>, base: string): string {
+  if (!taken.has(base)) return base;
+  for (let attempt = 2; ; attempt += 1) {
+    const candidate = `${base} ${attempt}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+}
+
+interface DefaultClassroomRow {
+  id: string;
+  activityId: string;
+}
+
+const DEFAULT_CLASSROOM_SQL = `SELECT c.id, c.current_activity_id AS activityId
+  FROM classrooms c
+  JOIN activities a ON a.id = c.current_activity_id
+  LEFT JOIN members m ON m.classroom_id = c.id
+  WHERE c.is_default = 1 AND a.finished_at IS NULL
+  GROUP BY c.id
+  ORDER BY COUNT(m.user_id), c.created_at, c.id
+  LIMIT 1`;
+
+export async function enrollDefaultClassroom(
+  db: Db,
+  user: Pick<User, "id" | "name">,
+  now: string,
+): Promise<string | null> {
+  const classroom = await one<DefaultClassroomRow>(db, DEFAULT_CLASSROOM_SQL);
+  if (!classroom?.activityId) return null;
+  let enrolledName: string | null = null;
+  let insertedByUs = false;
+  for (let attempt = 0; attempt < 8 && enrolledName === null; attempt += 1) {
+    const roster = await all<{ name: string }>(db, "SELECT name FROM members WHERE classroom_id = $cid", {
+      cid: classroom.id,
+    });
+    const name = nextRosterName(new Set(roster.map((row) => row.name)), user.name);
+    const inserted = await run(
+      db,
+      `INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at)
+       VALUES ($cid, $uid, $name, $at, $at)
+       ON CONFLICT(classroom_id, user_id) DO NOTHING`,
+      { cid: classroom.id, uid: user.id, name, at: now },
+    ).catch((error: unknown) => {
+      if (uniqueViolationColumns(error).some(([table, column]) => table === "members" && column === "name"))
+        return null;
+      throw error;
+    });
+    if (inserted === null) continue;
+    if (inserted.meta.changes) {
+      enrolledName = name;
+      insertedByUs = true;
+      continue;
+    }
+    const member = await one<{ name: string }>(
+      db,
+      "SELECT name FROM members WHERE classroom_id = $cid AND user_id = $uid",
+      { cid: classroom.id, uid: user.id },
+    );
+    if (member) enrolledName = member.name;
+  }
+  if (enrolledName === null) return null;
+  try {
+    await ensureParticipant(db, classroom.activityId, { id: user.id, name: enrolledName }, now);
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "activity_finished") return classroom.id;
+    if (insertedByUs) {
+      await run(db, "DELETE FROM members WHERE classroom_id = $cid AND user_id = $uid", {
+        cid: classroom.id,
+        uid: user.id,
+      }).catch(() => null);
+    }
+    console.warn("default classroom enrollment failed", error);
+    return null;
+  }
+  return classroom.id;
 }

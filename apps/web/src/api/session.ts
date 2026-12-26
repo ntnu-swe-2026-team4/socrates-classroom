@@ -1,4 +1,4 @@
-import type { User } from "@socrates/contract";
+import type { SignupResult, User } from "@socrates/contract";
 import { clearLocalUserState } from "./local";
 import { client } from "./client";
 import { disconnectPreferences } from "@/lib/preferences";
@@ -24,10 +24,10 @@ export async function signup(input: {
   email: string;
   password: string;
   tosAccepted: boolean;
-}): Promise<User> {
-  const user = await client.auth.signup(input);
+}): Promise<SignupResult> {
+  const result = await client.auth.signup(input);
   announceSession();
-  return user;
+  return result;
 }
 
 export async function devLogin(email: string): Promise<User> {

@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
-import { beforeAll, describe, expect, inject, test } from "vitest";
+import { beforeAll, describe, expect, inject, test, vi } from "vitest";
 import { run } from "@socrates/lib/d1";
 import { call, cookieOf, scopedEnv, str, workerFetch } from "./helpers";
 
@@ -36,12 +36,12 @@ beforeAll(async () => {
 async function signup(
   email: string,
   stored?: string,
-  opts: { verify?: boolean } = {},
+  opts: { verify?: boolean; ip?: string } = {},
 ): Promise<{ id: string; session: string }> {
   const res = await call("/api/auth/signup", {
     method: "POST",
-    headers: { ...json, "CF-Connecting-IP": "198.51.100.7" },
-    body: JSON.stringify({ email, password: "password-1", name: email.split("@")[0], tosAccepted: true }),
+    headers: { ...json, "CF-Connecting-IP": opts.ip ?? "198.51.100.7" },
+    body: JSON.stringify({ email, password: "Pw7qx9Kz2Vt!mQe", name: email.split("@")[0], tosAccepted: true }),
   });
   expect(res.status).toBe(200);
   const id = str(await res.json(), "id");
@@ -67,17 +67,20 @@ const navigate = (session: string | undefined, path = "/classroom") =>
 
 const htmlOf = async (res: Response): Promise<string> => await res.text();
 
+const PREFS_ISLAND = /<script type="application\/json" id="bootstrap-prefs">([\s\S]+?)<\/script>/;
+
+const prefsPayloadOf = (html: string): unknown => JSON.parse(html.match(PREFS_ISLAND)?.[1] ?? "");
+
 describe("SPA shell bootstrap injection", () => {
   test("authenticated navigation injects the owner-scoped canonical preferences before the theme script", async () => {
     const { id, session } = await signup("bootstrap-dark@socrates.tw", JSON.stringify({ theme: "dark" }));
     const res = await navigate(session);
     expect(res.status).toBe(200);
     const html = await htmlOf(res);
-    const match = html.match(/window\.__PREFS__=([^<]+)<\/script>/);
+    const match = html.match(PREFS_ISLAND);
     expect(match?.[1]).toBeTypeOf("string");
-    const payload = JSON.parse(match?.[1] ?? "");
-    expect(payload).toEqual({ userId: id, preferences: { theme: "dark" } });
-    expect(html.indexOf("__PREFS__")).toBeLessThan(html.indexOf("localStorage.getItem"));
+    expect(prefsPayloadOf(html)).toEqual({ userId: id, preferences: { theme: "dark" } });
+    expect(html.indexOf("bootstrap-prefs")).toBeLessThan(html.indexOf("localStorage.getItem"));
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
@@ -85,7 +88,7 @@ describe("SPA shell bootstrap injection", () => {
     const res = await navigate(undefined);
     expect(res.status).toBe(200);
     const html = await htmlOf(res);
-    expect(html).not.toContain("__PREFS__");
+    expect(html).not.toContain('id="bootstrap-prefs"');
     expect(html).toContain("localStorage.getItem");
     expect(res.headers.get("Cache-Control")).toBeNull();
   });
@@ -96,11 +99,12 @@ describe("SPA shell bootstrap injection", () => {
     const { id, session } = await signup("bootstrap-poison@socrates.tw", rawBlob);
     const res = await navigate(session);
     const html = await htmlOf(res);
-    const payload = JSON.parse(html.match(/window\.__PREFS__=([^<]+)<\/script>/)?.[1] ?? "");
-    expect(payload.userId).toBe(id);
-    expect(payload.preferences).toEqual({
-      theme: "dark",
-      termHistory: [{ term: "dp", at: "2026-12-07T00:00:00.000Z" }],
+    expect(prefsPayloadOf(html)).toEqual({
+      userId: id,
+      preferences: {
+        theme: "dark",
+        termHistory: [{ term: "dp", at: "2026-12-07T00:00:00.000Z" }],
+      },
     });
     expect(html).not.toContain("evil");
   });
@@ -111,7 +115,7 @@ describe("SPA shell bootstrap injection", () => {
     });
     const res = await navigate(session);
     expect(res.status).toBe(200);
-    expect(await htmlOf(res)).not.toContain("__PREFS__");
+    expect(await htmlOf(res)).not.toContain('id="bootstrap-prefs"');
   });
 
   test("script-tag-breaking and non-ASCII characters are unicode-escaped", async () => {
@@ -124,18 +128,17 @@ describe("SPA shell bootstrap injection", () => {
     const html = await htmlOf(res);
     expect(html).not.toContain("<script>alert(1)");
     expect((html.match(/<script/g) ?? []).length).toBe(2);
-    const payload = JSON.parse(html.match(/window\.__PREFS__=([^<]+)<\/script>/)?.[1] ?? "");
-    expect(payload.preferences.termHistory[0]?.term).toBe(term);
-    expect(html.slice(html.indexOf("__PREFS__"), html.indexOf("</script>", html.indexOf("__PREFS__")))).toMatch(
-      /^[\x20-\x7e]*$/,
-    );
+    const payload = prefsPayloadOf(html);
+    expect(payload).toMatchObject({ preferences: { termHistory: [{ term }] } });
+    const islandStart = html.indexOf('id="bootstrap-prefs"');
+    expect(html.slice(islandStart, html.indexOf("</script>", islandStart))).toMatch(/^[\x20-\x7e]*$/);
   });
 
   test("stale and disabled sessions fall back to the raw shell", async () => {
     const stale = await signup("bootstrap-stale@socrates.tw");
     await run(env.DB, "UPDATE users SET session_version = session_version + 1 WHERE id = $id", { id: stale.id });
     const res = await navigate(stale.session);
-    expect(await htmlOf(res)).not.toContain("__PREFS__");
+    expect(await htmlOf(res)).not.toContain('id="bootstrap-prefs"');
 
     const disabled = await signup("bootstrap-disabled@socrates.tw");
     await run(env.DB, "UPDATE users SET disabled_at = $at WHERE id = $id", {
@@ -143,7 +146,16 @@ describe("SPA shell bootstrap injection", () => {
       at: new Date().toISOString(),
     });
     const res2 = await navigate(disabled.session);
-    expect(await htmlOf(res2)).not.toContain("__PREFS__");
+    expect(await htmlOf(res2)).not.toContain('id="bootstrap-prefs"');
+  });
+
+  test("the preferences island is a non-executing JSON script so no CSP hash is needed (#739)", async () => {
+    const { session } = await signup("bootstrap-island@socrates.tw", JSON.stringify({ theme: "dark" }));
+    const res = await navigate(session);
+    const html = await htmlOf(res);
+    expect(html).toContain('<script type="application/json" id="bootstrap-prefs">');
+    expect(html).not.toContain("window.__PREFS__");
+    expect(html.match(/<script(?![^>]*type="application\/json")/g) ?? []).toHaveLength(1);
   });
 
   test("a logged-in HEAD navigation is not rewritten and does not 503", async () => {
@@ -176,5 +188,152 @@ describe("SPA shell bootstrap injection", () => {
     expect(res.status).toBe(503);
     expect(res.headers.get("Content-Type")).toContain("text/html");
     expect(await res.text()).toContain("重新整理");
+  });
+
+  test("a preferences write invalidates the cached shell payload immediately (#725 regression)", async () => {
+    const { id, session } = await signup("bootstrap-invalidate@socrates.tw", JSON.stringify({ theme: "dark" }), {
+      ip: "198.51.100.11",
+    });
+    expect(prefsPayloadOf(await htmlOf(await navigate(session)))).toEqual({
+      userId: id,
+      preferences: { theme: "dark" },
+    });
+    const patched = await call("/api/me/preferences", {
+      method: "PATCH",
+      headers: { ...json, Cookie: session, "CF-Connecting-IP": "198.51.100.11" },
+      body: JSON.stringify({ theme: "light", tourSeen: false }),
+    });
+    expect(patched.status).toBe(200);
+    expect(prefsPayloadOf(await htmlOf(await navigate(session)))).toEqual({
+      userId: id,
+      preferences: { theme: "light", tourSeen: false },
+    });
+  });
+
+  test("the shell failure retry page follows Accept-Language across the three product locales", async () => {
+    const broken = {
+      fetch: async (): Promise<Response> => {
+        throw new Error("assets down");
+      },
+    };
+    const { session } = await signup("bootstrap-fail-i18n@socrates.tw", undefined, { ip: "198.51.100.10" });
+    const failWith = (acceptLanguage?: string) =>
+      workerFetch(
+        scopedEnv({ ASSETS: broken }),
+        new Request("http://worker.test/classroom", {
+          headers: { Cookie: session, ...(acceptLanguage ? { "Accept-Language": acceptLanguage } : {}) },
+        }),
+      );
+    const expectHtml = async (acceptLanguage: string | undefined, snippet: string, lang: string) => {
+      const res = await failWith(acceptLanguage);
+      expect(res.status).toBe(503);
+      expect(res.headers.get("Content-Type")).toContain("text/html");
+      expect(res.headers.get("Vary")).toBe("Accept-Language");
+      const html = await res.text();
+      expect(html).toContain(snippet);
+      expect(html).toContain(`lang="${lang}"`);
+    };
+    await expectHtml(undefined, "重新整理", "zh-Hant");
+    await expectHtml("zh-TW,zh;q=0.9", "重新整理", "zh-Hant");
+    await expectHtml("en-US,en;q=0.9", "Please refresh", "en");
+    await expectHtml("fr-FR,fr;q=0.9,en;q=0.5", "Please refresh", "en");
+    await expectHtml("es-419,es;q=0.8", "Actualiza", "es");
+    await expectHtml("es;q=0.5, en;q=0.6, es-MX;q=1", "Actualiza", "es");
+    await expectHtml("en;q=abc, es;q=0.9", "Actualiza", "es");
+    await expectHtml("*", "重新整理", "zh-Hant");
+    await expectHtml("de-DE,de;q=1", "重新整理", "zh-Hant");
+    await expectHtml("en;q=0", "重新整理", "zh-Hant");
+  });
+
+  test("a differently-cased marker id is still injected instead of silently no-oping (#725)", async () => {
+    const mixedCase = {
+      fetch: async (): Promise<Response> =>
+        new Response(SHELL.replace('id="theme-bootstrap"', 'id="Theme-Bootstrap"'), {
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        }),
+    };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { id, session } = await signup("bootstrap-mixedcase@socrates.tw", JSON.stringify({ theme: "dark" }), {
+        ip: "198.51.100.12",
+      });
+      const res = await workerFetch(
+        scopedEnv({ ASSETS: mixedCase }),
+        new Request("http://worker.test/classroom", { headers: { Cookie: session } }),
+      );
+      const html = await htmlOf(res);
+      expect(prefsPayloadOf(html)).toEqual({ userId: id, preferences: { theme: "dark" } });
+      expect(html.indexOf("bootstrap-prefs")).toBeLessThan(html.indexOf('id="Theme-Bootstrap"'));
+      expect(warn.mock.calls.filter(([message]) => String(message).includes("theme-bootstrap"))).toHaveLength(0);
+      expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test("the injected shell drops the asset Content-Length that no longer matches the rewritten body", async () => {
+    const withLength = {
+      fetch: async (): Promise<Response> => {
+        const shell = new Response(SHELL, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+        shell.headers.set("Content-Length", String(SHELL.length));
+        return shell;
+      },
+    };
+    const { session } = await signup("bootstrap-length@socrates.tw", JSON.stringify({ theme: "dark" }), {
+      ip: "198.51.100.13",
+    });
+    const res = await workerFetch(
+      scopedEnv({ ASSETS: withLength }),
+      new Request("http://worker.test/classroom", { headers: { Cookie: session } }),
+    );
+    expect(res.headers.get("Content-Length")).toBeNull();
+    const html = await htmlOf(res);
+    expect(html).toContain('id="bootstrap-prefs"');
+    expect(html.length).toBeGreaterThan(SHELL.length);
+  });
+
+  test("a shell missing the theme-bootstrap marker passes through with an observability warning", async () => {
+    const markerless = {
+      fetch: async (): Promise<Response> =>
+        new Response(
+          '<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8" /><script id="theme-bootstrap-legacy">var __theme = "light";</script></head><body><div id="root"></div></body></html>',
+          { headers: { "Content-Type": "text/html; charset=utf-8" } },
+        ),
+    };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { session } = await signup("bootstrap-markerless@socrates.tw", JSON.stringify({ theme: "dark" }), {
+        ip: "198.51.100.8",
+      });
+      const res = await workerFetch(
+        scopedEnv({ ASSETS: markerless }),
+        new Request("http://worker.test/classroom", { headers: { Cookie: session } }),
+      );
+      const html = await res.text();
+      expect(html).not.toContain('id="bootstrap-prefs"');
+      expect(res.headers.get("Cache-Control")).toBeNull();
+      expect(warn).toHaveBeenCalled();
+      expect(String(warn.mock.calls.at(-1)?.[0])).toContain("theme-bootstrap");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test("repeat navigations within the short-TTL window reuse the cached preferences read", async () => {
+    const { id, session } = await signup("bootstrap-cache@socrates.tw", JSON.stringify({ theme: "dark" }), {
+      ip: "198.51.100.9",
+    });
+    expect(prefsPayloadOf(await htmlOf(await navigate(session)))).toEqual({
+      userId: id,
+      preferences: { theme: "dark" },
+    });
+    await run(env.DB, "UPDATE users SET preferences = $p WHERE id = $id", {
+      id,
+      p: JSON.stringify({ theme: "light" }),
+    });
+    expect(prefsPayloadOf(await htmlOf(await navigate(session)))).toEqual({
+      userId: id,
+      preferences: { theme: "dark" },
+    });
   });
 });

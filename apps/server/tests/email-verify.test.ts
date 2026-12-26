@@ -59,7 +59,7 @@ async function signup(m: Mailbox, email: string, lang = "zh-TW") {
   const before = m.sent.length;
   const res = await m.post(
     "/api/auth/signup",
-    { email, password: "verify-pass-1", name: "驗證測試", tosAccepted: true },
+    { email, password: "Pw7qx9Kz2Vt!mQe", name: "驗證測試", tosAccepted: true },
     { "Accept-Language": lang },
   );
   expect(res.status).toBe(200);
@@ -159,7 +159,7 @@ describe("email verification (#259)", () => {
     const res = await m.post("/api/auth/register", {
       code,
       email,
-      password: "verify-pass-1",
+      password: "Pw7qx9Kz2Vt!mQe",
       name: "班級驗證生",
       tosAccepted: true,
     });
@@ -230,7 +230,7 @@ describe("email verification (#259)", () => {
 
     const resetWithVerify = await m.post("/api/auth/password/reset", {
       token: verifyToken,
-      password: "reset-pass-1",
+      password: "Tt8wmRc4Yhn!Zp6f",
     });
     expect(resetWithVerify.status).toBe(400);
     expect(await codeOf(resetWithVerify)).toBe("reset_token_invalid");
@@ -261,13 +261,113 @@ describe("email verification (#259)", () => {
       const m = mailbox(delivery);
       const res = await m.post("/api/auth/signup", {
         email: freshEmail(),
-        password: "verify-pass-1",
+        password: "Pw7qx9Kz2Vt!mQe",
         name: "寄不出去",
         tosAccepted: true,
       });
       expect(res.status).toBe(200);
       expect(m.sent).toHaveLength(0);
     }
+  });
+});
+
+describe("verification account info (#779)", () => {
+  const info = (m: Mailbox, token: string) => m.post("/api/auth/email/verify/info", { token });
+
+  test("the mailed token reveals its account without consuming the link", async () => {
+    const m = mailbox();
+    const email = freshEmail();
+    const account = await signup(m, email);
+    const token = tokenOf(must(account.mail, "verification mail"));
+
+    const res = await info(m, token);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(str(body, "name")).toBe("驗證測試");
+    expect(str(body, "email")).toBe(email);
+
+    expect((await me(m, account.cookie))?.emailVerified).toBe(false);
+    expect((await verify(m, token)).status).toBe(204);
+    expect((await me(m, account.cookie))?.emailVerified).toBe(true);
+  });
+
+  test("a verified account keeps answering info; replay stays harmless", async () => {
+    const m = mailbox();
+    const email = freshEmail();
+    const account = await signup(m, email);
+    const token = tokenOf(must(account.mail, "verification mail"));
+    expect((await verify(m, token)).status).toBe(204);
+
+    const res = await info(m, token);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(str(body, "email")).toBe(email);
+    expect(str(body, "name")).toBe("驗證測試");
+  });
+
+  test("invalid, tampered, email-rebound, expired, disabled or wrong-purpose tokens → 400 verify_token_invalid", async () => {
+    const m = mailbox();
+    const account = await signup(m, freshEmail());
+    const token = tokenOf(must(account.mail, "verification mail"));
+    const [payload = "", signature = ""] = token.split(".");
+    const flipped = `${payload}.${signature.startsWith("A") ? "B" : "A"}${signature.slice(1)}`;
+    await run(env.DB, "UPDATE users SET email = $email WHERE id = $id", {
+      id: account.id,
+      email: freshEmail(),
+    });
+
+    const expiredEmail = freshEmail();
+    const expiredAccount = await signup(m, expiredEmail);
+    const expired = await expiredAccountToken("email_verify", expiredAccount.id, emailVerifyBinding(expiredEmail));
+
+    const disabled = await signup(m, freshEmail());
+    const disabledToken = tokenOf(must(disabled.mail, "verification mail"));
+    await run(env.DB, "UPDATE users SET disabled_at = $at WHERE id = $id", {
+      id: disabled.id,
+      at: new Date().toISOString(),
+    });
+
+    const resetEmail = freshEmail();
+    await signup(m, resetEmail);
+    const before = m.sent.length;
+    await m.post("/api/auth/password/forgot", { email: resetEmail });
+    const resetToken = tokenOf(must(m.sent.slice(before).at(-1), "reset mail"));
+
+    for (const bad of [flipped, "not-a-token", token, "", expired, disabledToken, resetToken]) {
+      const res = await info(m, bad);
+      expect(res.status).toBe(400);
+      expect(await codeOf(res)).toBe("verify_token_invalid");
+    }
+  });
+});
+
+describe("verification mail target (#779)", () => {
+  test("a gated session sees the address its verification mail targets", async () => {
+    const m = mailbox();
+    const email = freshEmail();
+    const account = await signup(m, email);
+
+    const res = await m.request("/api/auth/email/verify/target", { headers: { Cookie: account.cookie } });
+    expect(res.status).toBe(200);
+    expect(str(await res.json(), "email")).toBe(email);
+  });
+
+  test("an SSO-style account without a sign-in email → null; anonymous → 401", async () => {
+    const m = mailbox();
+    const id = `u_${crypto.randomUUID()}`;
+    await run(env.DB, "INSERT INTO users (id, name, lang, created_at) VALUES ($id, $name, 'zh', $at)", {
+      id,
+      name: "SSO",
+      at: new Date().toISOString(),
+    });
+
+    const res = await m.request("/api/auth/email/verify/target", { headers: { Cookie: await sessionCookie(id) } });
+    expect(res.status).toBe(200);
+    expect(field(await res.json(), "email")).toBeNull();
+
+    const anon = await m.request("/api/auth/email/verify/target");
+    expect(anon.status).toBe(401);
+    expect(await codeOf(anon)).toBe("unauthorized");
   });
 });
 
@@ -381,7 +481,7 @@ describe("email verification hard gate (#437)", () => {
 
     const res = await m.post("/api/auth/signup", {
       email,
-      password: "reclaim-pass-1",
+      password: "Pw7qx9Kz2Vt!mQe",
       name: "正主",
       tosAccepted: true,
     });
@@ -394,7 +494,7 @@ describe("email verification hard gate (#437)", () => {
 
     const retry = await m.post("/api/auth/signup", {
       email,
-      password: "reclaim-pass-2",
+      password: "Tt8wmRc4Yhn!Zp6f",
       name: "再試",
       tosAccepted: true,
     });
@@ -416,7 +516,7 @@ describe("email verification hard gate (#437)", () => {
     const res = await m.post("/api/auth/register", {
       code,
       email,
-      password: "reclaim-pass-1",
+      password: "Pw7qx9Kz2Vt!mQe",
       name: "正主生",
       tosAccepted: true,
     });
@@ -435,7 +535,7 @@ describe("email verification hard gate (#437)", () => {
     const squatter = await m.post("/api/auth/register", {
       code,
       email,
-      password: "squatter-pass-1",
+      password: "Pw7qx9Kz2Vt!mQe",
       name: "佔位生",
       tosAccepted: true,
     });
@@ -450,7 +550,7 @@ describe("email verification hard gate (#437)", () => {
     const res = await m.post("/api/auth/register", {
       code,
       email,
-      password: "reclaim-pass-1",
+      password: "Pw7qx9Kz2Vt!mQe",
       name: "佔位生",
       tosAccepted: true,
     });
@@ -482,7 +582,7 @@ describe("email verification hard gate (#437)", () => {
 
     const res = await m.post("/api/auth/signup", {
       email,
-      password: "hijack-pass-1",
+      password: "Pw7qx9Kz2Vt!mQe",
       name: "搶註者",
       tosAccepted: true,
     });

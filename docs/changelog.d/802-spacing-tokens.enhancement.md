@@ -1,0 +1,1 @@
+- 全站間距統一走 spacing tokens：`@theme` 定調 0.25rem 基準 grid 與 landing 場景語意 tokens，移除裸寫 px 的 padding/margin/gap，並新增 ratchet 測試防止回歸（#802）

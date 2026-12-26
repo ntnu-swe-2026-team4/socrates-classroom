@@ -4,6 +4,7 @@ import {
   type AdminOverview,
   type AdminSettings,
   type AdminUser,
+  type AdminUserBulkCreateResult,
 } from "@socrates/contract";
 import {
   all,
@@ -13,10 +14,12 @@ import {
   newId,
   nowIso,
   one,
+  temporaryPassword,
   uniqueViolationColumns,
   type Db,
 } from "@socrates/lib";
 import { requireAdminOf, type AuthImplementer } from "./ports";
+import { enforcePasswordPolicy } from "../password-policy";
 
 interface AdminUserRow {
   id: string;
@@ -84,6 +87,63 @@ async function loadAdminUser(db: Db, id: string): Promise<AdminUser | null> {
   return row ? toAdminUser(row) : null;
 }
 
+interface AdminUserRowInput {
+  name: string;
+  email: string;
+  password?: string;
+}
+
+type InsertAdminUserResult =
+  | { kind: "created"; user: AdminUser; temporaryPassword: string | null }
+  | { kind: "conflict" };
+
+async function insertAdminUser(
+  db: Db,
+  actorId: string,
+  row: AdminUserRowInput,
+  lang: string,
+): Promise<InsertAdminUserResult> {
+  const password = row.password ?? temporaryPassword();
+  const id = newId("u_");
+  const at = nowIso();
+  const hash = await hashPassword(password);
+  try {
+    await batchWithAdminAction(
+      db,
+      [
+        {
+          sql: `INSERT INTO users (id, name, email, password_hash, lang, email_verified_at, created_at)
+           VALUES ($id, $name, $email, $hash, $lang, $at, $at)`,
+          params: {
+            id,
+            name: row.name,
+            email: row.email,
+            hash,
+            lang,
+            at,
+          },
+        },
+      ],
+      {
+        actorId,
+        action: "admin_user.create",
+        target: `user:${id}`,
+        after: { name: row.name, email: row.email },
+      },
+    );
+  } catch (error) {
+    if (uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "email")) {
+      return { kind: "conflict" };
+    }
+    throw error;
+  }
+  return {
+    kind: "created",
+    user: { id, name: row.name, email: row.email, isAdmin: false, disabled: false, createdAt: at },
+    temporaryPassword: row.password === undefined ? password : null,
+  };
+}
+
 export function registerAdmin(implementer: AuthImplementer) {
   const actions = implementer.platform.actions.handler(async ({ input, context }) => {
     requireAdminOf(context);
@@ -139,44 +199,39 @@ export function registerAdmin(implementer: AuthImplementer) {
   });
 
   const usersCreate = implementer.platform.users.create.handler(async ({ input, context }): Promise<AdminUser> => {
-    const ports = context.authPorts;
     const actor = requireAdminOf(context);
-    const id = newId("u_");
-    const hash = await hashPassword(input.password);
-    try {
-      await batchWithAdminAction(
-        ports.db,
-        [
-          {
-            sql: `INSERT INTO users (id, name, email, password_hash, lang, email_verified_at, created_at)
-         VALUES ($id, $name, $email, $hash, $lang, $at, $at)`,
-            params: {
-              id,
-              name: input.name,
-              email: input.email,
-              hash,
-              lang: context.lang,
-              at: nowIso(),
-            },
-          },
-        ],
-        {
-          actorId: actor.id,
-          action: "admin_user.create",
-          target: `user:${id}`,
-          after: { name: input.name, email: input.email },
-        },
-      );
-    } catch (error) {
-      if (uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "email")) {
-        fail(409, "conflict");
-      }
-      throw error;
-    }
-    const created = await loadAdminUser(ports.db, id);
-    if (!created) fail(500, "internal_error");
-    return created;
+    await enforcePasswordPolicy({ password: input.password, email: input.email, name: input.name });
+    const result = await insertAdminUser(context.authPorts.db, actor.id, input, context.lang);
+    if (result.kind === "conflict") fail(409, "conflict");
+    return result.user;
   });
+
+  const usersBulk = implementer.platform.users.bulk.handler(
+    async ({ input, context }): Promise<AdminUserBulkCreateResult> => {
+      const actor = requireAdminOf(context);
+      await Promise.all(
+        input.rows.map((row) =>
+          row.password === undefined
+            ? Promise.resolve()
+            : enforcePasswordPolicy({ password: row.password, email: row.email, name: row.name }),
+        ),
+      );
+      const result: AdminUserBulkCreateResult = { created: [], failed: [] };
+      for (const [index, row] of input.rows.entries()) {
+        try {
+          const inserted = await insertAdminUser(context.authPorts.db, actor.id, row, context.lang);
+          if (inserted.kind === "conflict") {
+            result.failed.push({ line: index + 1, name: row.name, email: row.email, code: "conflict" });
+          } else {
+            result.created.push({ user: inserted.user, temporaryPassword: inserted.temporaryPassword });
+          }
+        } catch {
+          result.failed.push({ line: index + 1, name: row.name, email: row.email, code: "error" });
+        }
+      }
+      return result;
+    },
+  );
 
   const usersUpdate = implementer.platform.users.update.handler(async ({ input, context }): Promise<AdminUser> => {
     const ports = context.authPorts;
@@ -236,7 +291,7 @@ export function registerAdmin(implementer: AuthImplementer) {
   return {
     overview,
     actions,
-    users: { list: usersList, create: usersCreate, update: usersUpdate },
+    users: { list: usersList, create: usersCreate, bulk: usersBulk, update: usersUpdate },
     settings: { get: settingsGet, update: settingsUpdate },
   };
 }

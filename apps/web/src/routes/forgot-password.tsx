@@ -2,7 +2,7 @@ import { useState } from "react";
 import { PASSWORD_RESET_TTL_MINUTES } from "@socrates/contract";
 import { createFileRoute } from "@tanstack/react-router";
 import { client } from "@/api";
-import { Button, Field, Input } from "@/components/ui";
+import { AUTH_INPUT, AUTH_PRIMARY, AuthPage } from "@/components/AuthPage";
 import { useT } from "@/i18n";
 
 export const Route = createFileRoute("/forgot-password")({
@@ -26,42 +26,42 @@ function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6">
-      <div className="w-full max-w-sm">
-        <h1 className="text-[22px] leading-tight font-semibold tracking-tight text-ink">{t("forgot_title")}</h1>
-        {state === "sent" ? (
-          <p role="status" className="mt-3 text-sm leading-relaxed text-ink-soft">
-            {t("forgot_sent", { minutes: PASSWORD_RESET_TTL_MINUTES })}
-          </p>
-        ) : (
-          <form
-            className="mt-3 flex flex-col gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submit();
-            }}
-          >
-            <p className="text-sm leading-relaxed text-ink-soft">{t("forgot_hint")}</p>
-            <Field label={t("login_email")}>
-              <Input
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-              />
-            </Field>
-            {state === "error" && (
-              <p role="alert" className="text-[13px] text-flag">
-                {t("common_error")}
-              </p>
-            )}
-            <Button type="submit" disabled={state === "busy"} aria-busy={state === "busy"}>
-              {state === "busy" ? t("dlg_thinking") : t("forgot_submit")}
-            </Button>
-          </form>
-        )}
-      </div>
-    </div>
+    <AuthPage>
+      <h1 className="font-serif text-[28px] leading-tight font-black">{t("forgot_title")}</h1>
+      {state === "sent" ? (
+        <p role="status" className="mt-3 text-[13px] leading-relaxed text-comic-soft">
+          {t("forgot_sent", { minutes: PASSWORD_RESET_TTL_MINUTES })}
+        </p>
+      ) : (
+        <form
+          className="mt-3 flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <p className="text-[13px] leading-relaxed text-comic-soft">{t("forgot_hint")}</p>
+          <label className="flex flex-col gap-1.5 text-[12.5px] font-medium">
+            {t("login_email")}
+            <input
+              type="email"
+              autoComplete="email"
+              className={AUTH_INPUT}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </label>
+          {state === "error" && (
+            <p role="alert" className="text-[13px] text-ember">
+              {t("common_error")}
+            </p>
+          )}
+          <button type="submit" disabled={state === "busy"} aria-busy={state === "busy"} className={AUTH_PRIMARY}>
+            {state === "busy" ? t("dlg_thinking") : t("forgot_submit")}
+          </button>
+        </form>
+      )}
+    </AuthPage>
   );
 }

@@ -6,13 +6,13 @@ This root file holds workspace routing, global commands, and the Rule → Enforc
 
 ## Workspace routing map
 
-| Path              | Role                                                                                                                                                                                                                 | Local instructions      |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `apps/web`        | Deployable full-stack Vite + Cloudflare project (React 19 SPA + `cloudflare.config.ts`)                                                                                                                              | `apps/web/AGENTS.md`    |
-| `apps/server`     | Thin Worker composition root, DO + Workflow exports, D1 migrations, `providers.config.yaml`, integration tests                                                                                                       | `apps/server/AGENTS.md` |
-| `packages/`       | 7-package strict DAG (`contract <- lib <- gateway <- { auth, agent <- { classroom, dialogue } }`)                                                                                                                    | `packages/AGENTS.md`    |
-| `docs/`           | Changelog pipeline only: `docs/changelog.md` + fragments in `docs/changelog.d/` (released by `pnpm changelog:release`)                                                                                               | —                       |
-| `.agents/skills/` | Agent skills: third-party vendored skills + repo-local runbooks (`pi-durable`, `providers`, `accounts`, `dev-deploy`, `scale-design`, `web-assets`, `org-board`, `verify-report-lifecycle`, `verify-routing-ledger`) | —                       |
+| Path              | Role                                                                                                                                                                                                                              | Local instructions      |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `apps/web`        | Deployable full-stack Vite + Cloudflare project (React 19 SPA + `cloudflare.config.ts`)                                                                                                                                           | `apps/web/AGENTS.md`    |
+| `apps/server`     | Thin Worker composition root, DO + Workflow exports, D1 migrations, `providers.config.yaml`, integration tests                                                                                                                    | `apps/server/AGENTS.md` |
+| `packages/`       | 7-package strict DAG (`contract <- lib <- gateway <- { auth, agent <- { classroom, dialogue } }`)                                                                                                                                 | `packages/AGENTS.md`    |
+| `docs/`           | Changelog pipeline only: `docs/changelog.md` + fragments in `docs/changelog.d/` (released by `pnpm changelog:release`)                                                                                                            | —                       |
+| `.agents/skills/` | Agent skills: third-party vendored skills + repo-local runbooks (`pi-durable`, `providers`, `accounts`, `dev-deploy`, `scale-design`, `web-assets`, `llm-evals`, `org-board`, `verify-report-lifecycle`, `verify-routing-ledger`) | —                       |
 
 ## Global commands
 
@@ -20,6 +20,8 @@ This root file holds workspace routing, global commands, and the Rule → Enforc
 pnpm install                        # pnpm >= 12, Node >= 26.12 (cf CLI does not support Bun)
 prek install                        # optional git pre-commit hooks (biome / yamllint / whitespace)
 pnpm dev                            # single full-stack dev server (SPA HMR + workerd + local D1) -> :5173
+pnpm seed                           # reset demo fixtures + generate demo dialogues/reports via the real pipeline
+pnpm verify                         # pre-demo walkthrough (login -> classroom -> dialogue -> report -> dashboard)
 pnpm test:unit                      # all 7 packages' pure Node unit tests (turbo, no workerd) — seconds
 pnpm --filter @socrates/<pkg> test  # single-package TDD loop
 pnpm test                           # full test graph via Turborepo (packages unit + server workerd + web)
@@ -63,6 +65,7 @@ Every rule below names the mechanism that fails when the rule is broken. If a mi
 | Prompt assets (`packages/*/src/prompts/*.md`) byte-preserving, trilingual parity                                             | `prompt-parity.test.ts` (triplet completeness); byte-preserving edits stay review                                                                                                                           |
 | API errors render through `API_ERROR_KEYS`, never raw server `message`                                                       | `API_ERROR_KEYS satisfies Record<ErrorCode, MessageKey>` + `api-errors.test.ts`                                                                                                                             |
 | E2E tests use web-first Playwright assertions (no `waitForTimeout` / `page.pause` / `networkidle`)                           | Biome built-in Playwright rules (`noPlaywrightWaitForTimeout`/`noPlaywrightNetworkidle`/`noPlaywrightPagePause`, scoped to `apps/web/e2e/**`) + `e2e-hygiene.test.ts` (setTimeout / CSS selectors / testid) |
+| E2E account creation uses the single SSOT strong password constant                                                           | `apps/web/src/test/review/e2e-passwords.test.ts` (AST ratchet via `vite` `parseSync` over `apps/web/e2e/**/*.ts`) + `STRONG_E2E_PASSWORD` exported from `apps/web/e2e/utils/api.ts`                         |
 | Formal verification models (`.agents/skills/verify-*/model`) pass TLC on every change                                        | `pnpm formal:check` (auto-discovers `verify-*/model/*.tla`, runs TLC with `/statechart`-pinned flags) + the `formal` CI job gated by `CI gate`                                                              |
 | Root-cause fixes; make illegal states unrepresentable; test discrimination                                                   | judgment — enforced by review and the PR template's Design Review section                                                                                                                                   |
 

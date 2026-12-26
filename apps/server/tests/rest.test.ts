@@ -194,7 +194,7 @@ describe("R6 REST layer (real Worker entry)", () => {
     const seededList = z
       .array(TopicDraftSchema)
       .parse(await (await call("/api/topics", { headers: { Cookie: teacher } })).json());
-    for (const id of ["t_fx_trolley", "t_fx_surrogate", "t_fx_ai_rights"]) {
+    for (const id of ["t_fx_trolley", "t_fx_surrogate", "t_fx_ai_rights", "t_fx_ai_homework"]) {
       const fixture = must(
         seededList.find((entry) => entry.id === id),
         `seeded fixture ${id}`,
@@ -759,7 +759,7 @@ describe("R6 REST layer (real Worker entry)", () => {
     const registered = await call("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, email, password: "student-pass-1", name: "註冊生A", tosAccepted: true }),
+      body: JSON.stringify({ code, email, password: "Pw7qx9Kz2Vt!mQe", name: "註冊生A", tosAccepted: true }),
     });
     expect(registered.status).toBe(200);
     const registeredBody = await registered.json();
@@ -777,7 +777,11 @@ describe("R6 REST layer (real Worker entry)", () => {
       body: JSON.stringify({ code, tosAccepted: true }),
     });
     expect(teacherJoin.status).toBe(200);
-    expect(typeof str(await teacherJoin.json(), "activityId")).toBe("string");
+    const teacherJoined = JoinResultSchema.parse(await teacherJoin.json());
+    expect(teacherJoined.kind).toBe("teacher");
+    if (teacherJoined.kind !== "teacher") throw new Error("expected teacher join result");
+    expect(teacherJoined.classroomId).toBe(classroomId);
+    expect(teacherJoined.activityId).not.toBeNull();
 
     const noConsent = await call("/api/auth/register", {
       method: "POST",
@@ -785,7 +789,7 @@ describe("R6 REST layer (real Worker entry)", () => {
       body: JSON.stringify({
         code,
         email: `nc-${Date.now()}@socrates.tw`,
-        password: "student-pass-1",
+        password: "Pw7qx9Kz2Vt!mQe",
         name: "未同意生",
         tosAccepted: false,
       }),
@@ -796,7 +800,7 @@ describe("R6 REST layer (real Worker entry)", () => {
     const login = await call("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password: "student-pass-1" }),
+      body: JSON.stringify({ email, password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(login.status).toBe(200);
     const me = await call("/api/me", { headers: { Cookie: cookieOf(login) } });
@@ -809,7 +813,7 @@ describe("R6 REST layer (real Worker entry)", () => {
     const signup = await call("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password: "nomode-pass-1", name: "無模組帳", tosAccepted: true }),
+      body: JSON.stringify({ email, password: "Pw7qx9Kz2Vt!mQe", name: "無模組帳", tosAccepted: true }),
     });
     expect(signup.status).toBe(200);
     const account = cookieOf(signup);
@@ -994,7 +998,7 @@ describe("rate limiting + register gate (round-6 restores)", () => {
       body: JSON.stringify({
         code: created.code,
         email: `late-${Date.now()}@socrates.tw`,
-        password: "student-pass-1",
+        password: "Pw7qx9Kz2Vt!mQe",
         name: "遲到註冊",
         tosAccepted: true,
       }),

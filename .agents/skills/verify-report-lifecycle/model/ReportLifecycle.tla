@@ -2,30 +2,43 @@
 (***************************************************************************)
 (* Model of the ReportWorkflow episode-CAS lifecycle for one activity.     *)
 (*                                                                         *)
-(* Modeled from feat/correct-repo-ratchets @ 5c48d175 (fix landed at        *)
-(* fae86f3e1):                                                             *)
-(*   packages/classroom/src/report-launch.ts     startReport               *)
+(* Modeled from rebase-pr860 @ aebf9d01c (PR #860; fixes landed at         *)
+(* fae86f3e1 / b2ab286b6 / aebf9d01c):                                     *)
+(*   packages/classroom/src/report-launch.ts     startReport, retryReport  *)
 (*     - beginReportRun: atomic upsert, status='pending', episode+1,       *)
 (*       guarded by WHERE reports.status <> 'ready'                        *)
+(*     - beginReportRetry: one D1 batch — CAS reset WHERE status='failed'  *)
+(*       (episode+1, failure_code cleared), INSERT for a missing row on a  *)
+(*       finished activity, then read the resulting episode; only the      *)
+(*       writer launches, so a non-failed row answers 'generating' or its  *)
+(*       settled status without a second run                               *)
 (*     - previous.terminate() awaited, errors swallowed (catch {})         *)
-(*     - REPORT_WORKFLOW.create() inside try: on throw, failPendingReport  *)
-(*       compensates (CAS write status='failed' at the new episode) and    *)
-(*       the error rethrows                                                *)
+(*     - REPORT_WORKFLOW.create() inside try: on throw, failReportLaunch   *)
+(*       compensates (CAS write status='failed' WHERE status='pending' AND *)
+(*       run_episode = episode) and rethrows; a lost acknowledgement (the  *)
+(*       instance did start) is not compensated — the live run keeps the   *)
+(*       row                                                               *)
 (*   packages/classroom/src/report-workflow.ts   ReportWorkflow.run        *)
 (*     - verify-current: assertCurrentRun throws report_run_superseded     *)
-(*       when row.run_episode > episode                                    *)
+(*       when row.run_episode > episode (work steps also exit on a         *)
+(*       terminal row; finalize steps replay idempotently)                 *)
 (*     - mark-generating, persist, mark-failed: CAS writes                 *)
 (*       WHERE run_episode = $episode AND status IN ('pending','generating')*)
 (*   packages/classroom/src/report-store.ts      CAS queries +             *)
-(*     LEGAL_REPORT_TRANSITIONS (ready is terminal: [] from "ready")       *)
-(*   packages/classroom/src/orpc/activity.ts     finish: no finished_at    *)
-(*     guard on the report path, so a teacher retry re-enters startReport  *)
+(*     LEGAL_REPORT_TRANSITIONS (ready is terminal: [] from "ready";       *)
+(*     failed → pending via the retry CAS)                                 *)
+(*   packages/classroom/src/orpc/activity.ts     finish + retry: a teacher *)
+(*     reset re-enters startReport/retryReport; retry requires finished_at *)
 (*                                                                         *)
 (* One atomic model step = one indivisible D1 effect in the code:          *)
 (* beginReportRun upsert, one CAS UPDATE, verify-current superseded exit,  *)
-(* or one startReport outcome (terminate + create resolved together; no    *)
-(* property depends on interleaving inside startReport because between     *)
-(* begin and create nothing else can change status or episode).            *)
+(* or one startReport/retryReport outcome (terminate + create resolved     *)
+(* together; no property depends on interleaving inside startReport        *)
+(* because between begin and create nothing else can change status or      *)
+(* episode). TeacherFinish models both finish→startReport and the retry    *)
+(* endpoint: the retry CAS (status='failed' or a missing row) enables a    *)
+(* strict subset of the finish reset (any status <> 'ready'), so one       *)
+(* action covers both entry points.                                        *)
 (***************************************************************************)
 EXTENDS Integers, Sequences, TLC
 
@@ -44,9 +57,9 @@ CasFrom == {"pending", "generating"}
 (*   termWrites: how many terminal writes have landed (one per episode)    *)
 (*   wfAlive   : episodes whose workflow instance is live (create succeeded*)
 (***************************************************************************)
-VARIABLES status, episode, writerEp, readyEp, termWrites, wfAlive
+VARIABLES status, episode, writerEp, readyEp, termWrites, wfAlive, progress, progressEp
 
-vars == <<status, episode, writerEp, readyEp, termWrites, wfAlive>>
+vars == <<status, episode, writerEp, readyEp, termWrites, wfAlive, progress, progressEp>>
 
 TypeOK ==
   /\ status \in Statuses
@@ -56,29 +69,37 @@ TypeOK ==
   /\ termWrites \in 0..MaxEpisodes
   /\ wfAlive \subseteq 1..MaxEpisodes
   /\ \A e \in wfAlive : e <= episode
+  /\ progress \in 0..100
+  /\ progressEp \in 0..MaxEpisodes
 
 (***************************************************************************)
-(* finish -> startReport (report-launch.ts).                               *)
+(* finish -> startReport and POST retry -> retryReport (report-launch.ts). *)
 (* beginReportRun upsert: only when status <> 'ready' (WHERE clause);      *)
-(* sets 'pending' and bumps run_episode atomically.                        *)
+(* beginReportRetry: only when status = 'failed' or the row is missing —   *)
+(* both set 'pending' and bump run_episode atomically (retry via one D1    *)
+(* batch that also inserts a missing row for a finished activity).         *)
 (* previous.terminate() may succeed or fail with a swallowed error.        *)
-(* REPORT_WORKFLOW.create() may succeed or throw; a throw is compensated   *)
-(* by failPendingReport (terminal 'failed' write at the new episode) and   *)
-(* rethrown, so the row never stays 'pending' without a workflow.          *)
+(* REPORT_WORKFLOW.create() may succeed, throw with the row still pending  *)
+(* (failReportLaunch compensates: terminal 'failed' write at the new       *)
+(* episode, then rethrow), or lose its acknowledgement — the instance      *)
+(* did start, so nothing is compensated and the live run owns the row.     *)
 (***************************************************************************)
-TeacherFinish(killOk, createOk) ==
+TeacherFinish(killOk, createOk, ackLost) ==
   /\ status # "ready"
   /\ episode < MaxEpisodes
   /\ episode' = episode + 1
-  /\ status' = IF createOk THEN "pending" ELSE "failed"
+  /\ status' = IF createOk \/ ackLost THEN "pending" ELSE "failed"
   /\ writerEp' = episode + 1
   /\ readyEp' = readyEp
-  /\ termWrites' = termWrites + (IF createOk THEN 0 ELSE 1)
+  /\ termWrites' = termWrites + (IF createOk \/ ackLost THEN 0 ELSE 1)
+  /\ progress' = 0
+  /\ progressEp' = episode + 1
   /\ wfAlive' =
        ((IF killOk THEN wfAlive ELSE wfAlive \ {episode}) \ {episode + 1})
-         \cup (IF createOk THEN {episode + 1} ELSE {})
+         \cup (IF createOk \/ ackLost THEN {episode + 1} ELSE {})
 
-StartReport == \E killOk \in BOOLEAN, createOk \in BOOLEAN : TeacherFinish(killOk, createOk)
+StartReport == \E killOk \in BOOLEAN, createOk \in BOOLEAN, ackLost \in BOOLEAN :
+  TeacherFinish(killOk, createOk, createOk /\ ~ackLost)
 
 (***************************************************************************)
 (* ReportWorkflow.run steps for episode e (report-workflow.ts).            *)
@@ -92,7 +113,17 @@ WfMarkGenerating(e) ==
   /\ status \in CasFrom
   /\ status' = "generating"
   /\ writerEp' = e
-  /\ UNCHANGED <<episode, readyEp, termWrites, wfAlive>>
+  /\ UNCHANGED <<episode, readyEp, termWrites, wfAlive, progress, progressEp>>
+
+WfProgress(e, value) ==
+  /\ e \in wfAlive
+  /\ e = episode
+  /\ status = "generating"
+  /\ value \in 0..99
+  /\ progress < value
+  /\ progress' = value
+  /\ progressEp' = e
+  /\ UNCHANGED <<status, episode, writerEp, readyEp, termWrites, wfAlive>>
 
 WfSucceed(e, outcome) ==
   /\ e \in wfAlive
@@ -102,6 +133,8 @@ WfSucceed(e, outcome) ==
   /\ writerEp' = e
   /\ readyEp' = IF outcome = "ready" THEN e ELSE readyEp
   /\ termWrites' = termWrites + 1
+  /\ progress' = 0
+  /\ progressEp' = e
   /\ wfAlive' = wfAlive \ {e}
   /\ UNCHANGED <<episode>>
 
@@ -112,6 +145,8 @@ WfFail(e) ==
   /\ status' = "failed"
   /\ writerEp' = e
   /\ termWrites' = termWrites + 1
+  /\ progress' = 0
+  /\ progressEp' = e
   /\ wfAlive' = wfAlive \ {e}
   /\ UNCHANGED <<episode, readyEp>>
 
@@ -119,7 +154,7 @@ WfSuperseded(e) ==
   /\ e \in wfAlive
   /\ e < episode
   /\ wfAlive' = wfAlive \ {e}
-  /\ UNCHANGED <<status, episode, writerEp, readyEp, termWrites>>
+  /\ UNCHANGED <<status, episode, writerEp, readyEp, termWrites, progress, progressEp>>
 
 (***************************************************************************)
 (* End-state no-ops so completed lifecycles are not reported as deadlock.  *)
@@ -144,11 +179,14 @@ Init ==
   /\ readyEp = 0
   /\ termWrites = 0
   /\ wfAlive = {}
+  /\ progress = 0
+  /\ progressEp = 0
 
 Next ==
   \/ StartReport
   \/ \E e \in 1..MaxEpisodes :
         \/ WfMarkGenerating(e)
+        \/ \E value \in 0..99 : WfProgress(e, value)
         \/ \E outcome \in {"ready", "partial"} : WfSucceed(e, outcome)
         \/ WfFail(e)
         \/ WfSuperseded(e)
@@ -166,6 +204,17 @@ Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
 (* results vanish).                                                        *)
 (***************************************************************************)
 NoStaleWrite == status = "none" \/ writerEp = episode
+
+ProgressOK ==
+  /\ progress \in 0..100
+  /\ (status = "generating" => progress <= 99)
+  /\ (status # "generating" => progress = 0)
+
+ProgressCurrent == progress = 0 \/ (status = "generating" /\ progressEp = episode)
+
+ProgressStep == (status = "generating" /\ status' = "generating" /\ episode' = episode) => progress' >= progress
+
+ProgressMonotonic == [][ProgressStep]_vars
 
 (***************************************************************************)
 (* S2 ReadyTerminal: once 'ready', the row is never reset or overwritten.  *)

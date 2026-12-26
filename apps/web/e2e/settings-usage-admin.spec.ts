@@ -1,6 +1,15 @@
 import { goto } from "./utils/navigate";
 import { expect, test } from "./utils/fixtures";
-import { adminActions, createClassroom, createTopic, startActivity, usageTotals } from "./utils/api";
+import { BASE_URL } from "./utils/env";
+import {
+  adminActions,
+  createClassroom,
+  createTopic,
+  keyProviderModels,
+  startActivity,
+  STRONG_E2E_PASSWORD,
+  usageTotals,
+} from "./utils/api";
 import { sendAndAwaitReply } from "./utils/dialogue";
 import { uiText, uiTextIn } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
@@ -30,10 +39,29 @@ test("profile display-name change persists across reload (#712)", async ({ brows
   await closeSession(student);
 });
 
+test("the settings password card shows the 15-128 rule before input on the new-password field (#612)", async ({
+  browser,
+  request,
+}) => {
+  const student = await openSessionAs(browser, request, "student", "/settings?section=account");
+  const hint = student.page.getByText(uiText("password_length_hint", { min: 15, max: 128 }));
+  await expect(hint).toBeVisible();
+  const hintId = await hint.getAttribute("id");
+  await expect(student.page.getByLabel(uiText("password_new"))).toHaveAttribute(
+    "aria-describedby",
+    hintId ?? "missing-hint-id",
+  );
+  await expect(student.page.getByLabel(uiText("password_current"))).not.toHaveAttribute(
+    "aria-describedby",
+    hintId ?? "missing-hint-id",
+  );
+  await closeSession(student);
+});
+
 test("password change rejects a wrong current password (#519)", async ({ browser, request }) => {
   const student = await openSessionAs(browser, request, "student", "/settings?section=account");
   await student.page.getByLabel(uiText("password_current")).fill("not-the-password");
-  await student.page.getByLabel(uiText("password_new")).fill("brand-new-pass-9");
+  await student.page.getByLabel(uiText("password_new")).fill(STRONG_E2E_PASSWORD);
   await student.page
     .getByRole("button", { name: uiText("common_save") })
     .last()
@@ -102,6 +130,78 @@ test("BYOK key form never hints at a sk- prefixed key (#660)", async ({ browser,
   await closeSession(teacher);
 });
 
+test("BYOK model picker pre-lists the whole provider catalog before search input (#768)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const catalog = await keyProviderModels(teacherApi, "openrouter");
+  expect(catalog.length).toBeGreaterThan(1);
+  const first = catalog[0];
+  const last = catalog[catalog.length - 1];
+  if (!first || !last) throw new Error("openrouter catalog must have models");
+  const engineAccounts: Record<string, string> = {
+    chromium: "chen@socrates.tw",
+    firefox: "student-d@socrates.tw",
+    webkit: "student-e@socrates.tw",
+  };
+  const email = engineAccounts[browser.browserType().name()] ?? "chen@socrates.tw";
+  const teacher = await openSessionAsEmail(browser, request, email, "/home");
+  const api = teacher.context.request;
+  await api.delete("/api/settings/keys/openrouter");
+  const page = teacher.page;
+  await goto(page, "/settings?section=keys");
+  try {
+    await page.getByRole("button", { name: uiText("settings_keys_add_provider") }).click();
+    const sheet = page.getByRole("dialog", { name: uiText("settings_keys_add_title") });
+    await sheet.getByLabel(uiText("settings_keys_find")).fill("openrouter");
+    await sheet
+      .getByRole("button", { name: /openrouter/i })
+      .first()
+      .click();
+    await sheet.getByLabel(uiText("settings_keys_key")).fill("e2e-model-picker-fake-key");
+    await sheet.getByRole("button", { name: uiText("settings_keys_save") }).click();
+
+    const search = page.getByLabel(uiText("settings_keys_search_model"));
+    const picker = search.locator("xpath=ancestor::div[1]").getByRole("list");
+    const firstButton = page.getByRole("button", { name: `${first.id} ${first.name}` });
+    await expect(firstButton).toBeVisible();
+    await expect(page.getByRole("button", { name: `${last.id} ${last.name}` })).toBeVisible();
+    await expect(picker.getByRole("button")).toHaveCount(catalog.length);
+
+    const target = [...catalog]
+      .reverse()
+      .find((model) =>
+        catalog.every(
+          (other) =>
+            other.id === model.id ||
+            !(
+              other.id.toLowerCase().includes(model.id.toLowerCase()) ||
+              other.name.toLowerCase().includes(model.id.toLowerCase())
+            ),
+        ),
+      );
+    if (!target) throw new Error("openrouter catalog has no uniquely filterable model");
+    await search.fill(target.id);
+    await expect(picker.getByRole("button")).toHaveCount(1);
+    const targetButton = page.getByRole("button", { name: `${target.id} ${target.name}` });
+    await expect(targetButton).toBeVisible();
+
+    await targetButton.click();
+    await expect(page.getByText(uiText("settings_keys_one_model"))).toBeVisible();
+    await expect(search).toHaveValue("");
+    await expect(picker.getByRole("button")).toHaveCount(catalog.length - 1);
+    await expect(targetButton).toBeHidden();
+
+    await page.getByRole("button", { name: uiText("settings_keys_delete") }).click();
+    await page.getByRole("button", { name: uiText("settings_keys_confirm_remove"), exact: true }).click();
+    await expect(page.getByText(uiText("settings_keys_empty"))).toBeVisible();
+  } finally {
+    await api.delete("/api/settings/keys/openrouter");
+    await closeSession(teacher);
+  }
+});
+
 test("settings tour can be replayed from the general section (#489)", async ({ browser, request }) => {
   const teacher = await openSessionAs(browser, request, "teacher", "/settings?section=general");
   await teacher.page.getByRole("button", { name: uiText("settings_tour_replay") }).click();
@@ -109,6 +209,32 @@ test("settings tour can be replayed from the general section (#489)", async ({ b
   await teacher.page.getByRole("button", { name: uiText("tour_skip") }).click();
   await expect(teacher.page.getByText(uiText("tour_home_body"))).toBeHidden();
   await closeSession(teacher);
+});
+
+test("settings sound card renders, toggles, and persists across reload (#129)", async ({ browser, request }) => {
+  const student = await openSessionAs(browser, request, "student", "/settings?section=general");
+  const soundToggle = student.page.getByRole("switch", { name: uiText("settings_sound_toggle") });
+  await expect(soundToggle).toBeVisible();
+  await expect(soundToggle).not.toBeChecked();
+  const row = soundToggle.locator("..");
+  await expect(row.getByText(uiText("settings_sound_off"), { exact: true })).toBeVisible();
+
+  await soundToggle.click();
+  await expect(soundToggle).toBeChecked();
+  await expect(row.getByText(uiText("settings_sound_on"), { exact: true })).toBeVisible();
+  const volume = student.page.getByLabel(uiText("settings_sound_volume"));
+  await expect(volume).toBeEnabled();
+  await volume.fill("60");
+
+  await student.page.reload();
+  const reloadedToggle = student.page.getByRole("switch", { name: uiText("settings_sound_toggle") });
+  await expect(reloadedToggle).toBeChecked();
+  await expect(student.page.getByLabel(uiText("settings_sound_volume"))).toHaveValue("60");
+
+  await reloadedToggle.click();
+  await expect(reloadedToggle).not.toBeChecked();
+  await expect(row.getByText(uiText("settings_sound_off"), { exact: true })).toBeVisible();
+  await closeSession(student);
 });
 
 test("usage observation dashboard renders for admins (#686, #626)", async ({ browser, request, adminApi }) => {
@@ -132,10 +258,11 @@ test("admin console renders overview, users, audit, topics, and providers; stude
 
   const newUserName = `批量建立 ${uniqueName("admin")}`;
   await goto(admin.page, "/admin?tab=users");
-  await admin.page.getByLabel(uiText("admin_create_name")).fill(newUserName);
-  await admin.page.getByLabel(uiText("admin_create_email")).fill(`${uniqueName("bulk")}@socrates.tw`);
-  await admin.page.getByLabel(uiText("admin_create_password")).fill("created-by-admin-8");
-  await admin.page.getByRole("button", { name: uiText("admin_create_submit") }).click();
+  const createForm = admin.page.locator("form").filter({ has: admin.page.getByLabel(uiText("admin_create_name")) });
+  await createForm.getByLabel(uiText("admin_create_name")).fill(newUserName);
+  await createForm.getByLabel(uiText("admin_create_email")).fill(`${uniqueName("bulk")}@socrates.tw`);
+  await createForm.getByLabel(uiText("admin_create_password")).fill(STRONG_E2E_PASSWORD);
+  await createForm.getByRole("button", { name: uiText("admin_create_submit") }).click();
   await expect(admin.page.getByText(uiText("admin_create_done", { name: newUserName }))).toBeVisible({
     timeout: 15_000,
   });
@@ -157,6 +284,79 @@ test("admin console renders overview, users, audit, topics, and providers; stude
   const student = await openSessionAs(browser, request, "student", "/admin");
   await expect(student.page).toHaveURL(/\/classrooms/);
   await closeSession(student);
+});
+
+test("admin provider console shows the teacher key quota water level (#360)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const keyText = `sk-e2e-${uniqueName("quota")}`;
+  const upserted = await teacherApi.put("/api/settings/keys/openrouter", {
+    data: { key: keyText, monthlyQuotaUsd: 50 },
+  });
+  expect(upserted.status(), "upsert teacher key").toBe(200);
+  try {
+    const admin = await openSessionAs(browser, request, "admin", "/admin?tab=providers");
+    await expect(admin.page.getByText(uiText("admin_providers_teacher_title"))).toBeVisible();
+    const level = admin.page.getByText(uiText("admin_providers_quota_level", { n: 0 }));
+    await expect(level).toBeVisible();
+    await expect(admin.page.getByText(`····${keyText.slice(-4)}`)).toBeVisible();
+    expect(await admin.page.getByRole("main").textContent()).not.toContain(keyText);
+    await closeSession(admin);
+  } finally {
+    const removed = await teacherApi.delete("/api/settings/keys/openrouter");
+    expect([204, 404], "remove teacher key").toContain(removed.status());
+  }
+});
+
+test("admin bulk-creates accounts from CSV and reports per-row conflicts (#800)", async ({ browser, request }) => {
+  const admin = await openSessionAs(browser, request, "admin", "/admin?tab=users");
+  await expect(admin.page.getByRole("heading", { name: uiText("admin_title") })).toBeVisible();
+
+  const stamp = uniqueName("bulk");
+  const firstEmail = `${stamp}-a@socrates.tw`;
+  const secondEmail = `${stamp}-b@socrates.tw`;
+  const csv = [
+    "",
+    `批量一號,${firstEmail}`,
+    `批量二號,${secondEmail},${STRONG_E2E_PASSWORD}`,
+    `批量重複,${firstEmail}`,
+  ].join("\n");
+  await admin.page.getByLabel(uiText("admin_bulk_title")).fill(csv);
+  await admin.page.getByRole("button", { name: uiText("admin_bulk_submit", { count: 3 }) }).click();
+
+  await expect(admin.page.getByText(uiText("admin_bulk_done", { created: 2, failed: 1 }))).toBeVisible({
+    timeout: 15_000,
+  });
+  const generatedRow = admin.page
+    .getByRole("listitem")
+    .filter({ hasText: firstEmail })
+    .filter({ hasText: uiText("admin_bulk_temp_password") });
+  await expect(generatedRow).toBeVisible();
+  await expect(generatedRow.getByText(uiText("admin_bulk_temp_password"))).toBeVisible();
+  await expect(generatedRow.locator("code")).toHaveText(
+    /^[abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789]{16}$/,
+  );
+  await expect(admin.page.getByRole("listitem").filter({ hasText: secondEmail }).locator("code")).toHaveCount(0);
+  await expect(
+    admin.page
+      .getByRole("listitem")
+      .filter({ hasText: uiText("admin_bulk_conflict") })
+      .filter({ hasText: uiText("admin_bulk_failed_line", { line: 4 }) })
+      .filter({ hasText: firstEmail }),
+  ).toBeVisible();
+
+  await closeSession(admin);
+
+  const student = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
+  const page = await student.newPage();
+  await goto(page, "/login");
+  await page.getByLabel(uiText("login_email")).fill(secondEmail);
+  await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
+  await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await student.close();
 });
 
 test("teacher keys section shows the usage observation panel (#711)", async ({ browser, request, teacherApi }) => {
@@ -182,4 +382,37 @@ test("teacher keys section shows the usage observation panel (#711)", async ({ b
   const teacher = await openSessionAs(browser, request, "teacher", "/settings?section=keys");
   await expect(teacher.page.getByText(uiText("usage_panel_title"))).toBeVisible({ timeout: 15_000 });
   await closeSession(teacher);
+});
+
+test("monthly spend statement appears on the keys page once a provider key exists (#446)", async ({
+  browser,
+  adminApi,
+}) => {
+  const email = `${uniqueName("monthly")}@socrates.tw`;
+  const password = STRONG_E2E_PASSWORD;
+  const created = await adminApi.post("/api/admin/users", {
+    data: { name: uniqueName("月報表"), email, password },
+  });
+  expect(created.status()).toBe(201);
+
+  const context = await browser.newContext({ baseURL: BASE_URL, locale: "zh-TW", timezoneId: "Asia/Taipei" });
+  const page = await context.newPage();
+  const login = await context.request.post("/api/auth/login", { data: { email, password } });
+  expect(login.status()).toBe(200);
+
+  await goto(page, "/settings?section=keys");
+  await expect(page.getByText(uiText("usage_month_title"))).toHaveCount(0);
+
+  const added = await context.request.put("/api/settings/keys/openrouter", {
+    data: { key: "sk-e2e-monthly-000001" },
+  });
+  expect(added.status()).toBe(200);
+
+  await goto(page, "/settings?section=keys");
+  await expect(page.getByText(uiText("usage_month_title"))).toBeVisible({ timeout: 15_000 });
+  const now = new Date();
+  const month = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+  await expect(page.getByText(uiText("usage_month_label", { month }))).toBeVisible();
+  await expect(page.getByText(uiText("usage_month_empty"))).toBeVisible();
+  await context.close();
 });

@@ -1,5 +1,5 @@
 import type React from "react";
-import { useCallback, useId, useState } from "react";
+import { cloneElement, isValidElement, useId, useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import { cva } from "class-variance-authority";
 import { clsx } from "clsx";
@@ -8,6 +8,7 @@ import { twMerge } from "tailwind-merge";
 import { useDomEvent, useTimeout } from "@/hooks/useSubscription";
 import { useI18n } from "@/i18n";
 import { type EllipsisKind, observeEllipsis } from "@/lib/ellipsis";
+import { playSound } from "@/lib/sound";
 
 export function cn(...inputs: Parameters<typeof clsx>) {
   return twMerge(clsx(inputs));
@@ -87,13 +88,25 @@ export function Backdrop({ onClick, className }: { onClick: () => void; classNam
   );
 }
 
-export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  const hintId = useId();
+  const control =
+    isValidElement<{ "aria-describedby"?: string }>(children) && hint !== undefined
+      ? cloneElement(children, { "aria-describedby": hintId })
+      : children;
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: children always contain the form control — the wrapping label is the WCAG-preferred implicit association
-    <label className="flex flex-col gap-1">
-      <span className="text-xs text-ink-soft">{label}</span>
-      {children}
-    </label>
+    <span className="flex flex-col gap-1">
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: children always contain the form control — the wrapping label is the WCAG-preferred implicit association */}
+      <label className="flex flex-col gap-1">
+        <span className="text-xs text-ink-soft">{label}</span>
+        {control}
+      </label>
+      {hint !== undefined && (
+        <span id={hintId} className="text-[11.5px] leading-snug text-ink-faint">
+          {hint}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -182,6 +195,47 @@ export function Segmented<T extends string>({
   );
 }
 
+export function Switch({
+  checked,
+  onCheckedChange,
+  label,
+}: {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      data-no-click-sound
+      onClick={() => {
+        if (checked) {
+          playSound("toggleOff", 0.5, { survivesStopAll: true });
+          onCheckedChange(false);
+        } else {
+          onCheckedChange(true);
+          playSound("toggleOn", 0.5, { survivesStopAll: true });
+        }
+      }}
+      className={cn(
+        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember",
+        checked ? "bg-ember" : "bg-paper-shade",
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "inline-block size-5 rounded-full bg-paper shadow transition-transform",
+          checked ? "translate-x-5.5" : "translate-x-0.5",
+        )}
+      />
+    </button>
+  );
+}
+
 export function BackLink({ onClick, label, className }: { onClick: () => void; label: string; className?: string }) {
   return (
     <button
@@ -213,6 +267,41 @@ export function Spinner({ className }: { className?: string }) {
     <span
       className={cn("inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ember", className)}
     />
+  );
+}
+
+export function Pending({ label, page, className }: { label: string; page?: boolean; className?: string }) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      className={cn(
+        "anim-fade flex items-center justify-center gap-2.5 text-ink-soft",
+        page ? "min-h-dvh" : "py-8",
+        className,
+      )}
+    >
+      <Spinner />
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
+
+export function ProgressBar({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="min-w-0">
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value}
+        aria-label={label}
+        className="h-1.5 overflow-hidden rounded-full bg-paper-deep"
+      >
+        <div className="h-full rounded-full bg-ember" style={{ width: `${value}%` }} />
+      </div>
+      <p className="mt-1.5 text-[12.5px] tabular-nums text-ink-faint">{label}</p>
+    </div>
   );
 }
 

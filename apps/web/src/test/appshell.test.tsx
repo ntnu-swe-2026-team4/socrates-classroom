@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { fetchInit, fetchUrl, must } from "./helpers";
-import { meQueryOptions } from "@/api/me";
+import { ME_VERIFY_POLL_MS, mePollInterval, meQueryOptions } from "@/api/me";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -12,8 +12,22 @@ import { openAccountSheet, useAccountSheetRequest } from "@/lib/accountSheet";
 import { startTour } from "@/lib/tour";
 import { viewpointKey } from "@/lib/viewpoint";
 import { resetAccountLocaleAdoption } from "@/lib/profile";
+import { UX_SOUND_STORAGE_KEY } from "@/lib/sound";
 import { setLocale } from "@/i18n";
 import type { User } from "@socrates/contract";
+
+const soundCalls = vi.hoisted(() => ({
+  playSound: vi.fn(),
+  resumeDesiredBgm: vi.fn(),
+  stopAllSounds: vi.fn(),
+}));
+
+vi.mock("@/lib/sound", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/sound")>()),
+  playSound: soundCalls.playSound,
+  resumeDesiredBgm: soundCalls.resumeDesiredBgm,
+  stopAllSounds: soundCalls.stopAllSounds,
+}));
 
 const calls = vi.hoisted(() => ({
   me: vi.fn(),
@@ -86,6 +100,9 @@ beforeEach(() => {
   resetAccountLocaleAdoption();
   setLocale("en");
   localStorage.clear();
+  soundCalls.playSound.mockClear();
+  soundCalls.resumeDesiredBgm.mockClear();
+  soundCalls.stopAllSounds.mockClear();
   for (const id of ["u1", "u2", "u9"]) localStorage.setItem(`tour-seen:${id}`, "1");
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) =>
     Response.json(fetchUrl(input).endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 }),
@@ -343,6 +360,80 @@ test("the landing and login routes render bare without the rail", () => {
   }
 });
 
+test("#747: the landing starts muted with a one-click sound toggle", () => {
+  calls.me.mockResolvedValue(null);
+  const client = mountShell(null, "/");
+  try {
+    const toggle = screen.getByRole("button", { name: "Unmute interface sounds" });
+    expect(toggle.getAttribute("title")).toBe("Unmute interface sounds");
+    expect(localStorage.getItem(UX_SOUND_STORAGE_KEY)).toBeNull();
+    expect(soundCalls.playSound).not.toHaveBeenCalled();
+    expect(soundCalls.resumeDesiredBgm).not.toHaveBeenCalled();
+  } finally {
+    client.clear();
+  }
+});
+
+test("#747: enabling the landing toggle persists the preference and resumes desired bgm", async () => {
+  calls.me.mockResolvedValue(null);
+  const user = userEvent.setup();
+  const client = mountShell(null, "/");
+  try {
+    await user.click(screen.getByRole("button", { name: "Unmute interface sounds" }));
+
+    expect(localStorage.getItem(UX_SOUND_STORAGE_KEY)).toBe("1");
+    expect(screen.getByRole("button", { name: "Mute interface sounds" })).toBeTruthy();
+    expect(soundCalls.playSound).toHaveBeenCalledWith("toggleOn");
+    expect(soundCalls.resumeDesiredBgm).toHaveBeenCalledTimes(1);
+  } finally {
+    client.clear();
+  }
+});
+
+test("#747: disabling the toggle stops every sound and persists the muted preference", async () => {
+  localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
+  calls.me.mockResolvedValue(null);
+  const user = userEvent.setup();
+  const client = mountShell(null, "/");
+  try {
+    expect(screen.getByRole("button", { name: "Mute interface sounds" })).toBeTruthy();
+    expect(soundCalls.stopAllSounds).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Mute interface sounds" }));
+
+    expect(localStorage.getItem(UX_SOUND_STORAGE_KEY)).toBe("0");
+    expect(screen.getByRole("button", { name: "Unmute interface sounds" })).toBeTruthy();
+    expect(soundCalls.playSound).toHaveBeenCalledWith("toggleOff", 0.5, { survivesStopAll: true });
+    expect(soundCalls.stopAllSounds).toHaveBeenCalledTimes(1);
+    expect(soundCalls.resumeDesiredBgm).not.toHaveBeenCalled();
+  } finally {
+    client.clear();
+  }
+});
+
+test("#747: the sound preference survives a fresh session", async () => {
+  localStorage.setItem(UX_SOUND_STORAGE_KEY, "1");
+  calls.me.mockResolvedValue(null);
+  const client = mountShell(null, "/");
+  try {
+    expect(screen.getByRole("button", { name: "Mute interface sounds" })).toBeTruthy();
+  } finally {
+    client.clear();
+    cleanup();
+  }
+
+  vi.resetModules();
+  const sound = await import("../lib/sound");
+  expect(sound.isUxSoundEnabled()).toBe(true);
+
+  const remounted = mountShell(null, "/");
+  try {
+    expect(screen.getByRole("button", { name: "Mute interface sounds" })).toBeTruthy();
+  } finally {
+    remounted.clear();
+  }
+});
+
 test("a page that offers a companion dock gets the Socrates model drawn into it", async () => {
   const measure = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     return this.hasAttribute(COMPANION_DOCK_ATTR) ? new DOMRect(40, 60, 196, 196) : new DOMRect();
@@ -368,10 +459,20 @@ test("a page without a companion dock shows no Socrates model", async () => {
 
 test("#437: an unverified account is gated out of the shell with resend and logout", async () => {
   const user = userEvent.setup();
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = fetchUrl(input);
+    return url.endsWith("/api/auth/email/verify/target")
+      ? Response.json({ email: "newbie@example.com" })
+      : Response.json(url.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 });
+  });
   const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, "/home");
   try {
     expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
     expect(screen.queryByText("page")).toBeNull();
+    expect(await screen.findByText("We sent a verification email to")).toBeTruthy();
+    expect(screen.getByText("newbie@example.com")).toBeTruthy();
+    expect(screen.getByText("Wrong address? Log out and register again with the correct email.")).toBeTruthy();
+    expect(screen.getByText("Enji")).toBeTruthy();
 
     const resend = calls.resend;
     await user.click(screen.getByRole("button", { name: "Resend verification email" }));
@@ -389,6 +490,87 @@ test("#437: an unverified account is gated out of the shell with resend and logo
   } finally {
     vi.restoreAllMocks();
   }
+});
+
+test("#779: the gate hides the email block when the account has no sign-in email", async () => {
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = fetchUrl(input);
+    return url.endsWith("/api/auth/email/verify/target")
+      ? Response.json({ email: null })
+      : Response.json(url.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 });
+  });
+  const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, "/home");
+  try {
+    expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/Open the link in the email to finish verifying/)).toBeTruthy());
+    expect(screen.queryByText("We sent a verification email to")).toBeNull();
+    expect(screen.queryByText("Wrong address? Log out and register again with the correct email.")).toBeNull();
+  } finally {
+    client.clear();
+  }
+});
+
+test("#779: a re-check that only flips emailVerified lifts the gate without reloading", async () => {
+  calls.me.mockResolvedValue({
+    id: "u9",
+    name: "Newbie",
+    isAdmin: false,
+    email: "newbie@example.com",
+    emailVerified: true,
+  });
+  const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, "/home");
+  try {
+    expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
+    window.dispatchEvent(new StorageEvent("storage", { key: SESSION_SIGNAL_KEY }));
+    await waitFor(() => expect(screen.getByText("page")).toBeTruthy());
+    expect(screen.queryByRole("heading", { name: "Verify your email first" })).toBeNull();
+    expect(client.getQueryData<User>(meQueryOptions.queryKey)?.emailVerified).toBe(true);
+  } finally {
+    client.clear();
+  }
+});
+
+test("#779: me polls every five seconds only while the account is unverified", () => {
+  const unverified: User = { id: "u9", name: "Newbie", isAdmin: false, emailVerified: false };
+  const verified: User = { ...unverified, emailVerified: true };
+  expect(meQueryOptions.refetchInterval).toBe(mePollInterval);
+  expect(mePollInterval({ state: { data: unverified } })).toBe(ME_VERIFY_POLL_MS);
+  expect(mePollInterval({ state: { data: verified } })).toBe(false);
+  expect(mePollInterval({ state: { data: null } })).toBe(false);
+  expect(mePollInterval({ state: {} })).toBe(false);
+});
+
+test("#779: a re-check that only changes the display name updates the cache without reloading", async () => {
+  calls.me.mockResolvedValue({ id: "u1", name: "Teacher Two", isAdmin: false, emailVerified: true });
+  const client = mountShell(teacher, "/home");
+  try {
+    window.dispatchEvent(new StorageEvent("storage", { key: SESSION_SIGNAL_KEY }));
+    await waitFor(() => expect(client.getQueryData<User>(meQueryOptions.queryKey)?.name).toBe("Teacher Two"));
+  } finally {
+    client.clear();
+  }
+});
+
+test.each(["/verify-email", "/forgot-password", "/reset-password"])(
+  "#779: %s stays bare for an unverified session — no rail, no tour",
+  (pathname) => {
+    const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, pathname);
+    try {
+      expect(screen.getByText("page")).toBeTruthy();
+      expect(screen.queryByRole("navigation")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Toggle sidebar" })).toBeNull();
+      expect(document.querySelector("[data-tour-spot]")).toBeNull();
+    } finally {
+      client.clear();
+    }
+  },
+);
+
+test("#779: the tour never starts while the account is unverified", async () => {
+  mountShell({ id: "gated", name: "Newcomer", isAdmin: false, emailVerified: false }, "/home");
+  expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
+  expect(document.querySelector("[data-tour-spot]")).toBeNull();
+  expect(localStorage.getItem("tour-seen:gated")).toBeNull();
 });
 
 test("#664: a tour already finished on another browser is not shown again on this one", async () => {

@@ -42,7 +42,7 @@ async function request(path: string, cookie = "", method = "GET", body?: object,
 async function signup(name: string) {
   const result = await request("/auth/signup", "", "POST", {
     email: `${crypto.randomUUID()}@socrates.tw`,
-    password: "student-pass-1",
+    password: "Pw7qx9Kz2Vt!mQe",
     name,
     tosAccepted: true,
   });
@@ -134,6 +134,31 @@ it("keeps signed-in visitors outside the classroom", async () => {
   expect(await joined.json()).toMatchObject({ activityId, kind: "guest" });
   expect((await request(`/classrooms/${classroomId}/members`, visitor.cookie)).status).toBe(403);
   expect((await request(`/activities/${activityId}`, visitor.cookie)).status).toBe(200);
+});
+
+it("creates an anonymous guest participant when a signed-out visitor redeems an activity invite", async () => {
+  const { classroomId, activityId } = await classroomWithActivity(owner, "Anonymous visitor", topicId);
+  const { token } = await invite(classroomId, "activity_guest", activityId);
+  const joined = await request(`/classroom-invites/${token}/join`, "", "POST", {
+    name: "匿名訪客",
+    tosAccepted: true,
+  });
+  expect(joined.status).toBe(200);
+  const body = joinedSchema.parse(await joined.json());
+  expect(body.activityId).toBe(activityId);
+  expect(body.classroomId).toBe(classroomId);
+  const participantId = must(body.participantId, "guest participantId");
+  const row = await one<{ user_id: string | null; kind: string; display_name: string }>(
+    env.DB,
+    "SELECT user_id, kind, display_name FROM activity_participants WHERE activity_id = $aid AND id = $pid",
+    { aid: activityId, pid: participantId },
+  );
+  expect(row).toMatchObject({ user_id: null, kind: "guest", display_name: "匿名訪客" });
+  expect(
+    await one(env.DB, "SELECT user_id FROM members WHERE classroom_id = $cid AND user_id IS NULL", {
+      cid: classroomId,
+    }),
+  ).toBeNull();
 });
 
 it("restricts classroom announcements and hides test activities from students", async () => {

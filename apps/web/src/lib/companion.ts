@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
+import { DEFAULT_VOICE_STYLE, VOICE_STYLES, type VoiceStyle } from "@socrates/contract";
 import { pushPreference } from "@/lib/preferences";
 
 export type CompanionExpression = "Happy" | "Confused" | "Angry";
-export type SpeechSource = "dialogue" | "assistant";
-export type VoiceStyle = "elder" | "natural";
+export type SpeechSource = "dialogue" | "assistant" | "preview";
 export type CompanionManualExpression = CompanionExpression | "neutral";
 
 export interface CompanionState {
@@ -22,7 +22,7 @@ const VOICE_STYLE_KEY = "socrates_voice_style";
 
 function readVoiceStyle(): VoiceStyle {
   try {
-    return localStorage.getItem(VOICE_STYLE_KEY) === "natural" ? "natural" : "elder";
+    return VOICE_STYLES.find((style) => style === localStorage.getItem(VOICE_STYLE_KEY)) ?? DEFAULT_VOICE_STYLE;
   } catch {
     return DEFAULT_VOICE_STYLE;
   }
@@ -62,7 +62,6 @@ function forget(key: string) {
 const DEFAULT_VISIBLE = true;
 const DEFAULT_MUTED = false;
 const DEFAULT_VOLUME = 0.8;
-const DEFAULT_VOICE_STYLE: VoiceStyle = "elder";
 
 export const storedCompanionPreferences = {
   visible: () => (storedValue(VISIBLE_KEY) === null ? undefined : readFlag(VISIBLE_KEY, DEFAULT_VISIBLE)),

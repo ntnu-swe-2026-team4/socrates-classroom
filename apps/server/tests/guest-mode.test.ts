@@ -38,9 +38,14 @@ const migrations = inject("d1Migrations");
 let teacherCookie: string;
 let teacherId: string;
 
-async function connectAgent(agent: "solo-chat" | "chat", name: string, cookie?: string): Promise<WebSocket> {
+async function connectAgent(
+  agent: "solo-chat" | "chat",
+  name: string,
+  cookie?: string,
+  lang?: string,
+): Promise<WebSocket> {
   const response = await routeAgentRequest(
-    new Request(`https://example.com/agents/${agent}/${name}`, {
+    new Request(`https://example.com/agents/${agent}/${name}${lang === undefined ? "" : `?lang=${lang}`}`, {
       headers: {
         Upgrade: "websocket",
         "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
@@ -365,7 +370,7 @@ describe("Guest BYOK cost guardrail (#743)", () => {
       registerTestProvider(instance.core.endpoint, faux.provider);
     });
 
-    const memberSocket = await connectAgent("chat", memberThread, member.cookie);
+    const memberSocket = await connectAgent("chat", memberThread, member.cookie, "en");
     try {
       const rx = frames(memberSocket);
       await rx.until((list) => list.some(isHelloEvent));

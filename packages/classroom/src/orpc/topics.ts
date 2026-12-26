@@ -8,9 +8,9 @@ import {
   createOrGetTopic,
   listTopics,
   localizedTopicOf,
+  matchSystemTopicDraft,
   parsePrompts,
   serializeAxes,
-  type TopicRow,
 } from "../services/members";
 import { copyableTopic, topicPoolSql } from "../services/topic-visibility";
 import { requireUserOf, translationContextOf, type ClassroomImplementer } from "./ports";
@@ -50,7 +50,7 @@ export function registerTopics(implementer: ClassroomImplementer) {
     const { id, ...rest } = input;
     const { classroom, isTeacher } = await classroomAccess(ports.db, rest.classroomId, user);
     if (!isTeacher) fail(403, "forbidden");
-    const source = await copyableTopic<TopicRow>(ports.db, id, user.id);
+    const source = await copyableTopic(ports.db, id, user.id);
     const original = parsePrompts(source);
     const axes = rest.axes ?? original.axes;
     const inheritAxes = serializeAxes(axes) === serializeAxes(original.axes);
@@ -94,6 +94,8 @@ export function registerTopics(implementer: ClassroomImplementer) {
   const generate = implementer.topics.generate.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
+    const matched = await matchSystemTopicDraft(translationContextOf(context), user.id, input.direction);
+    if (matched) return [matched];
     if (ports.llm.LLM_PROVIDER === "mock") {
       context.resHeaders.set("X-Socrates-Fallback", "mock");
       return withGeneratedTopicIds(mockTopics(input.direction).topics, "zh");

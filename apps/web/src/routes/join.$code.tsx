@@ -6,7 +6,9 @@ import { ArrowLeft, ChevronRight, Ghost, UserRound } from "lucide-react";
 import { client, logout, persistActivityId } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { ApiError } from "@/api";
-import { Button, Card, Checkbox, Field, Initial, Input, PageHeader, Spinner, Truncate } from "@/components/ui";
+import { JoinBackButton } from "@/components/JoinBack";
+import { LegalLinks } from "@/components/Legal";
+import { Button, Card, Checkbox, Field, Initial, Input, PageHeader, Pending, Spinner, Truncate } from "@/components/ui";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { apiLangOf, useI18n } from "@/i18n";
 import { normalizeJoinCode } from "@/lib/joinCode";
@@ -30,6 +32,7 @@ function JoinPage() {
   const [tos, setTos] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const [teacherNotice, setTeacherNotice] = useState<string | null>(null);
   const [asGuest, setAsGuest] = useState(false);
   const info = useQuery(joinOptions(code, apiLangOf(locale)));
   const me = useQuery(meQueryOptions);
@@ -65,6 +68,11 @@ function JoinPage() {
         await navigate({ to: "/dialogue", search: { activityId: joined.activityId, ...(draft ? { q: draft } : {}) } });
         return;
       }
+      if (joined.kind === "teacher") {
+        queryClient.setQueryData(meQueryOptions.queryKey, joined.user);
+        setTeacherNotice(joined.classroomId);
+        return;
+      }
       queryClient.setQueryData(meQueryOptions.queryKey, joined.user);
       await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
       if (joined.kind === "member" && draft) {
@@ -93,13 +101,15 @@ function JoinPage() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <PageHeader width="max-w-xl" eyebrow={t("hero_chip_join")} title={info.data?.classroomName ?? t("join_title")} />
+      <PageHeader
+        width="max-w-xl"
+        eyebrow={t("hero_chip_join")}
+        title={info.isPending || topic ? (info.data?.classroomName ?? t("join_title")) : t("join_unavailable_title")}
+      />
       <div className="mx-auto w-full max-w-xl px-4 py-4 md:px-6">
         <Card className="p-4">
           {info.isPending ? (
-            <div className="flex justify-center py-8">
-              <Spinner className="h-6 w-6" />
-            </div>
+            <Pending label={t("common_loading")} />
           ) : info.isError || !topic ? (
             <div className="flex flex-col items-start gap-4">
               <p className="text-[15px] text-ink-soft">
@@ -107,9 +117,7 @@ function JoinPage() {
                   ? t("join_failed")
                   : t("join_invalid")}
               </p>
-              <Button variant="outline" onClick={() => void navigate({ to: "/" })}>
-                {t("common_back")}
-              </Button>
+              <JoinBackButton />
             </div>
           ) : (
             <div className="flex flex-col gap-4">
@@ -126,7 +134,22 @@ function JoinPage() {
                   {failed}
                 </p>
               )}
-              {account ? (
+              {teacherNotice ? (
+                <div className="flex flex-col items-start gap-4">
+                  <div>
+                    <h2 className="font-serif text-xl leading-snug">{t("join_teacher_title")}</h2>
+                    <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{t("join_teacher_hint")}</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      void navigate({ to: "/classrooms/$classroomId", params: { classroomId: teacherNotice } })
+                    }
+                  >
+                    {t("join_teacher_goto")}
+                  </Button>
+                </div>
+              ) : account ? (
                 <div className="flex items-center gap-3 rounded-xl border border-line bg-paper px-3 py-2.5">
                   <Initial name={account.name} className="size-9 text-sm" />
                   <div className="min-w-0 flex-1">
@@ -191,9 +214,13 @@ function JoinPage() {
                   </Field>
                 </>
               )}
-              {(account || asGuest) && (
+              {(account || asGuest) && !teacherNotice && (
                 <>
                   <Checkbox label={t("join_tos")} checked={tos} onCheckedChange={setTos} />
+                  <LegalLinks
+                    className="text-[12px] leading-relaxed text-ink-faint"
+                    linkClassName="underline underline-offset-2 hover:text-ink"
+                  />
                   <Button size="lg" disabled={!ready} onClick={() => void start()}>
                     {submitting ? <Spinner /> : t("join_start")}
                   </Button>

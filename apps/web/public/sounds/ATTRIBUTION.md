@@ -15,11 +15,16 @@ License and source attribution for every audio asset shipped under `apps/web/pub
 | `swipe_01.mp3` | Skip-to-end swipe | pending | pending |
 | `tap_01.mp3` | Default button click | pending | pending |
 | `tap_02.mp3` | Primary-action click | pending | pending |
+| `send.mp3` | Message sent in dialogue | generated in-repo with ffmpeg (rising sine chirp with exponential decay) | project-generated, no third-party rights |
+| `reply.mp3` | Reply received in dialogue | generated in-repo with ffmpeg (two-note sine chime) | project-generated, no third-party rights |
+| `success.mp3` | Success feedback | generated in-repo with ffmpeg (three-note sine arpeggio) | project-generated, no third-party rights |
+| `error.mp3` | Error feedback | generated in-repo with ffmpeg (low dissonant sine pair) | project-generated, no third-party rights |
 | `toggle_off.mp3` | Sound toggle, off | pending | pending |
 | `toggle_on.mp3` | Sound toggle, on | pending | pending |
 | `turn_page.mp3` | Page turn | pending | pending |
-| `walk_in_sand.mp3` | Desert walk ambience (unwired, #128) | pending | pending |
+| `walk_in_sand.mp3` | Desert ambience, wired to the band/desert scene (#128) | pending | pending |
 | `walk.mp3` | Footstep ambience loop | pending | pending |
 | `whispering.mp3` | Crowd whisper ambience loop | pending | pending |
+| `tornado_loop.mp3` | Tornado ambience and hold-to-spin loop, wired to the tornado scene (#128) | generated in-repo with ffmpeg (layered brown/pink/white noise, tremolo gusts, fade seams) | project-generated, no third-party rights |
 
 Owner: PR author / #128 assignee. Update this table in the same PR that wires or confirms each asset.

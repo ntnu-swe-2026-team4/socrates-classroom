@@ -27,6 +27,12 @@ Segmentation: silence ≥1 s cuts a segment; each segment goes out as 16 kHz 16-
 
 Pre-rendered WebP sprite sheets in `public/story/` play on `<canvas>`; after replacing artwork, bump `ASSET_VERSION` to invalidate the immutable cache.
 
+## Story sound assets (landing, #128)
+
+All tracks live under `public/sounds/`, wired through the single `SOUND_EFFECTS` map in `apps/web/src/lib/sound.ts` and loaded lazily — the engine constructs `Audio` elements on demand, so a muted first screen issues zero audio requests. Provenance and license status for every file live in `apps/web/public/sounds/ATTRIBUTION.md`; update that table in the same PR that wires or confirms an asset. `tornado_loop.mp3` is generated in-repo with ffmpeg (layered brown/pink/white noise, tremolo gusts, fade seams) and carries no third-party rights; several legacy tracks (BGM, narration, footsteps) predate #128 and their provenance is still `pending` — do not fabricate sources when updating the table.
+
+Engine behavior: scene ambience tracks (`SCENE_AMBIENCE` map) crossfade over 700 ms via the shared `rampVolume` rAF primitive (single source of truth for every fade), BGM fades in over 900 ms, hold loops fade out over 120 ms; `stopAllSounds` and mute cut clones, narration, ambience, and holds immediately and send BGM through a short 150 ms fade-out. Ambience loops are suppressed under `prefers-reduced-motion` (a live listener retires them mid-session) and suspended on `visibilitychange` hidden, resuming on visible through the existing first-interaction unlock queue; leaving the landing route also clears the BGM desire, so backgrounding the tab on any other page never replays the story BGM.
+
 ## Voice-path history (why the current shape)
 
 - Web Speech API rejected (#688): Chrome stops returning results after ~20 s of continuous speech, never fires `end`, and discards the trailing preview it also drops — the frontend never receives those words.

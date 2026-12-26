@@ -64,3 +64,5 @@ pnpm-debug.log*
 ._*
 [Tt]humbs.db
 [Dd]esktop.ini
+
+apps/server/evals/results/

@@ -88,9 +88,28 @@ test("guest joins an activity invite with a display name and lands in the dialog
   await guest.close();
 });
 
-test("unknown join code shows the invalid-code error", async ({ page }) => {
+test("unknown join code shows the unavailable title and Back returns to the landing page", async ({ page }) => {
   await goto(page, "/join/no-such-code");
+  await expect(page.getByRole("heading", { level: 1, name: uiText("join_unavailable_title") })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: uiText("join_title") })).toHaveCount(0);
   await expect(page.getByText(uiText("join_invalid"))).toBeVisible();
+  await page.getByRole("button", { name: uiText("common_back") }).click();
+  await expect(page).toHaveURL(`${BASE_URL}/`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("signed-in student back out of an invalid join page into the classroom list", async ({ browser, request }) => {
+  const student = await openSessionAs(browser, request, "student", "/join/no-such-code");
+  await expect(student.page.getByRole("heading", { level: 1, name: uiText("join_unavailable_title") })).toBeVisible();
+  await student.page.getByRole("button", { name: uiText("common_back") }).click();
+  await expect(student.page).toHaveURL(/\/classrooms\?view=enrolled$/);
+  await closeSession(student);
+});
+
+test("a malformed activity-invite token shows the unavailable title with a Back button", async ({ page }) => {
+  await goto(page, "/join/i/not-a-valid-token");
+  await expect(page.getByRole("heading", { level: 1, name: uiText("join_unavailable_title") })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText(uiText("invite_invalid"));
   await expect(page.getByRole("button", { name: uiText("common_back") })).toBeVisible();
 });
 

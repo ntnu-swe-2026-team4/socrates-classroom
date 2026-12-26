@@ -3,6 +3,8 @@ import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
+import { TopicDraftSchema } from "@socrates/contract";
+import { z } from "zod";
 import { seedFixture } from "../src/seed";
 import {
   call,
@@ -451,6 +453,70 @@ describe("topic lifecycle (#383)", () => {
     expect((await removeTopic(lifecycleId, topic.id, otherTeacher)).status).toBe(403);
     expect((await removeTopic(lifecycleId, "t_missing", teacher)).status).toBe(404);
     expect((await removeTopic(lifecycleId, topic.id, teacher)).status).toBe(204);
+  });
+});
+
+describe("topic generation resolves default topics (#123)", () => {
+  let ip = 0;
+  const generate = async (direction: string, lang?: string) => {
+    ip += 1;
+    return call("/api/topics/generate", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: teacher,
+        "CF-Connecting-IP": `198.51.100.7${ip}`,
+        ...(lang ? { "Accept-Language": lang } : {}),
+      },
+      body: JSON.stringify({ direction }),
+    });
+  };
+
+  it("returns the seeded default topic when the direction names it", async () => {
+    const response = await generate("電車難題");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("X-Socrates-Fallback")).toBeNull();
+    const [draft] = z.array(TopicDraftSchema).parse(await response.json());
+    expect(draft?.id).toBe("t_fx_trolley");
+    expect(draft?.axes).toHaveLength(1);
+    expect(draft?.axesSourceLang).toBe("zh");
+
+    const created = await call(`/api/classrooms/${classroomId}/topics`, jsonInit(draft, teacher));
+    expect(created.status).toBe(201);
+    expect(str(await created.json(), "id")).toMatch(/^t_/);
+  });
+
+  it("matches across punctuation, case and extra wording", async () => {
+    for (const direction of ["電車難題：你會拉桿嗎？（經典版）", "你會拉桿嗎"]) {
+      const response = await generate(direction);
+      expect(response.status).toBe(200);
+      const drafts = z.array(TopicDraftSchema).parse(await response.json());
+      expect(drafts).toHaveLength(1);
+      expect(drafts[0]?.id).toBe("t_fx_trolley");
+    }
+  });
+
+  it("matches by the localized title and labels the localized axes language", async () => {
+    const response = await generate("The Trolley Problem", "en");
+    expect(response.status).toBe(200);
+    const [draft] = z.array(TopicDraftSchema).parse(await response.json());
+    expect(draft?.id).toBe("t_fx_trolley");
+    expect(draft?.title).toBe("The Trolley Problem: Would You Pull the Lever?");
+    expect(draft?.axes[0]?.name).toBe("Reason for pulling the lever");
+    expect(draft?.axesSourceLang).toBe("en");
+  });
+
+  it("unmatched directions still reach generation", async () => {
+    const response = await generate("契約之外");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("X-Socrates-Fallback")).toBe("mock");
+    expect(z.array(TopicDraftSchema).parse(await response.json())).toHaveLength(3);
+  });
+
+  it("single-character directions never match", async () => {
+    const response = await generate("電");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("X-Socrates-Fallback")).toBe("mock");
   });
 });
 

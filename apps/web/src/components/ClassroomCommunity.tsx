@@ -3,7 +3,7 @@ import { ChevronUp, MessageCircle, Trash2, X } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { client as orpc } from "@/api";
 import { classroomAnnouncementsOptions, classroomPostsOptions, classroomRepliesOptions } from "@/api/queries";
-import { Button, ConfirmDialog, Spinner, cn } from "@/components/ui";
+import { Button, ConfirmDialog, Pending, Spinner, cn } from "@/components/ui";
 import { useFormatDate, useT } from "@/i18n";
 
 type Message = Awaited<ReturnType<typeof orpc.community.posts.list>>["items"][number];
@@ -19,14 +19,7 @@ export function LoadMore({ pending, onClick }: { pending: boolean; onClick: () =
 
 export function PanelState({ pending, error, retry }: { pending: boolean; error: boolean; retry: () => void }) {
   const t = useT();
-  if (pending) {
-    return (
-      <div role="status" className="flex justify-center py-8 text-ink-soft">
-        <Spinner />
-        <span className="sr-only">{t("room_loading")}</span>
-      </div>
-    );
-  }
+  if (pending) return <Pending label={t("room_loading")} />;
   if (error) {
     return (
       <div className="flex flex-wrap items-center gap-3 py-4">
@@ -277,7 +270,7 @@ function Post({
       <div
         id={repliesId}
         hidden={!open}
-        className="ml-[17.5px] min-w-0 border-l border-line-strong pl-[18px] sm:pl-[30px]"
+        className="ml-[calc(var(--spacing)*4.375)] min-w-0 border-l border-line-strong pl-4.5 sm:pl-7.5"
       >
         {open && (
           <Replies

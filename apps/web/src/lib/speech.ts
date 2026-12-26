@@ -1,8 +1,14 @@
 import type { SpeechSource } from "@/lib/companion";
-import { SpeechArbiter, defaultSpeechEnv, type SpeechOutcome } from "@/lib/speechArbiter";
+import {
+  SpeechArbiter,
+  defaultSpeechEnv,
+  type SpeakOptions,
+  type SpeechOutcome,
+  type SpeechStream,
+} from "@/lib/speechArbiter";
 
 export type { SpeechSource } from "@/lib/companion";
-export type { SpeechOutcome } from "@/lib/speechArbiter";
+export type { SpeakOptions, SpeechOutcome, SpeechStream } from "@/lib/speechArbiter";
 
 const arbiter = new SpeechArbiter(defaultSpeechEnv);
 
@@ -14,12 +20,12 @@ export function stopSpeech(source?: SpeechSource): void {
   arbiter.stop(source);
 }
 
-export function speak(
-  source: SpeechSource,
-  text: string,
-  options: { userInitiated?: boolean } = {},
-): Promise<SpeechOutcome> {
+export function speak(source: SpeechSource, text: string, options: SpeakOptions = {}): Promise<SpeechOutcome> {
   return arbiter.speak(source, text, options);
+}
+
+export function speakStream(source: SpeechSource): SpeechStream {
+  return arbiter.stream(source);
 }
 
 export function speakableText(markdown: string): string {

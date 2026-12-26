@@ -9,6 +9,7 @@ import {
   type Profile,
   type User,
 } from "@socrates/contract";
+import type { UserProfileRow } from "@socrates/lib";
 import { perIp, type RestContext } from "@socrates/contract/orpc";
 import {
   REAUTH_COOKIE,
@@ -66,14 +67,7 @@ export const LOGIN_FAIL_WINDOW_MS = 15 * 60_000;
 export const FORGOT_EMAIL_SCOPE = "password-forgot-email";
 export const FORGOT_EMAIL_COOLDOWN_MS = 5 * 60_000;
 
-interface ProfileRow {
-  name: string;
-  email: string | null;
-  lang: Lang;
-  avatar: string | null;
-}
-
-export function profileOf(row: ProfileRow): Profile {
+export function profileOf(row: UserProfileRow): Profile {
   return {
     name: row.name,
     email: row.email,
@@ -355,12 +349,14 @@ export async function oauthCallbackResponse(
     throw error;
   }
   if (pending.intent === "login") {
-    const user = await userForIdentity(ports, context, provider, profile);
-    if (!user) return failed("account_disabled");
-    if ((await startSession(ports.db, scope, sinkOf(context), user)).kind === "user_missing") {
+    const resolved = await userForIdentity(ports, context, provider, profile);
+    if (!resolved) return failed("account_disabled");
+    const classroomId = resolved.created ? await ports.enrollDefaultClassroom(ports.db, resolved.user, nowIso()) : null;
+    if (classroomId) await ports.publishClassroom(classroomId, "members");
+    if ((await startSession(ports.db, scope, sinkOf(context), resolved.user)).kind === "user_missing") {
       return failed("oauth_failed");
     }
-    return redirect(OAUTH_SUCCESS_PATH);
+    return redirect(classroomId ? `/classrooms/${classroomId}` : OAUTH_SUCCESS_PATH);
   }
   const sessionUser = principalUserOf(context);
   const version = principalVersionOf(context);
@@ -400,14 +396,14 @@ async function userForIdentity(
   context: RestContext,
   provider: OAuthProvider,
   profile: OAuthProfile,
-): Promise<User | null> {
+): Promise<{ user: User; created: boolean } | null> {
   const findSql =
     "SELECT u.id, u.name, u.email, u.email_verified_at, u.is_admin, u.disabled_at FROM user_identities i JOIN users u ON u.id = i.user_id WHERE i.provider = $provider AND i.provider_user_id = $subject";
   const key = { provider, subject: profile.subject };
   const existing = await one<OAuthUserRow>(ports.db, findSql, key);
   if (existing) {
     if (existing.disabled_at !== null) return null;
-    return toUser({ ...existing, has_identity: 1 });
+    return { user: toUser({ ...existing, has_identity: 1 }), created: false };
   }
   const id = newId("u_");
   const at = nowIso();
@@ -426,9 +422,9 @@ async function userForIdentity(
     if (!uniqueViolationColumns(error).some(([table]) => table === "user_identities")) throw error;
     const raced = await one<OAuthUserRow>(ports.db, findSql, key);
     if (!raced || raced.disabled_at !== null) return null;
-    return toUser({ ...raced, has_identity: 1 });
+    return { user: toUser({ ...raced, has_identity: 1 }), created: false };
   }
-  return { id, name: profile.name, isAdmin: false, emailVerified: true };
+  return { user: { id, name: profile.name, isAdmin: false, emailVerified: true }, created: true };
 }
 
 interface OAuthUserRow {

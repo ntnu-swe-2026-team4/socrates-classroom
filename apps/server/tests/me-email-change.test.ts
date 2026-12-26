@@ -47,7 +47,7 @@ async function signupAt(email: string): Promise<{ id: string; session: string }>
   const res = await call("/api/auth/signup", {
     method: "POST",
     headers: json,
-    body: JSON.stringify({ email, password: "password-1", name: "換信測試", tosAccepted: true }),
+    body: JSON.stringify({ email, password: "Pw7qx9Kz2Vt!mQe", name: "換信測試", tosAccepted: true }),
   });
   expect(res.status).toBe(200);
   const id = str(await res.json(), "id");
@@ -62,7 +62,7 @@ async function reauthOf(session: string): Promise<string> {
   const res = await call("/api/auth/reauth/password", {
     method: "POST",
     headers: { ...json, Cookie: session },
-    body: JSON.stringify({ password: "password-1" }),
+    body: JSON.stringify({ password: "Pw7qx9Kz2Vt!mQe" }),
   });
   expect(res.status).toBe(200);
   return reauthCookie(res);
@@ -167,13 +167,13 @@ describe("email change (#463: pending_email, dual mails, atomic promote)", () =>
     const loginNew = await request("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: newEmail, password: "password-1" }),
+      body: JSON.stringify({ email: newEmail, password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(loginNew.status).toBe(200);
     const loginOld = await request("/api/auth/login", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: oldEmail, password: "password-1" }),
+      body: JSON.stringify({ email: oldEmail, password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(loginOld.status).toBe(401);
 
@@ -206,7 +206,7 @@ describe("email change (#463: pending_email, dual mails, atomic promote)", () =>
     const blocked = await request("/api/auth/signup", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: claimed, password: "password-2", name: "搶註冊", tosAccepted: true }),
+      body: JSON.stringify({ email: claimed, password: "Tt8wmRc4Yhn!Zp6f", name: "搶註冊", tosAccepted: true }),
     });
     expect(blocked.status).toBe(409);
 
@@ -217,7 +217,7 @@ describe("email change (#463: pending_email, dual mails, atomic promote)", () =>
     const after = await request("/api/auth/signup", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: claimed, password: "password-2", name: "搶註冊", tosAccepted: true }),
+      body: JSON.stringify({ email: claimed, password: "Tt8wmRc4Yhn!Zp6f", name: "搶註冊", tosAccepted: true }),
     });
     expect(after.status).toBe(200);
   });
@@ -365,5 +365,34 @@ describe("email change (#463: pending_email, dual mails, atomic promote)", () =>
     );
     expect(row?.email).toBe(oldEmail);
     expect(row?.pending_email).toBe(newEmail);
+  });
+
+  test("POST /me/email/change is rate limited per user, not per IP (#821)", async () => {
+    const { request } = mailbox();
+    const a = await signupAt(`email-limit-a-${crypto.randomUUID()}@socrates.tw`);
+    const reauthA = await reauthOf(a.session);
+    for (let i = 0; i < 10; i += 1) {
+      const res = await request("/api/me/email/change", {
+        method: "POST",
+        headers: { ...json, Cookie: `${a.session}; ${reauthA}`, "CF-Connecting-IP": "203.0.113.94" },
+        body: JSON.stringify({ email: `email-limit-a-${i}@socrates.tw` }),
+      });
+      expect(res.status).toBe(204);
+    }
+    const limited = await request("/api/me/email/change", {
+      method: "POST",
+      headers: { ...json, Cookie: `${a.session}; ${reauthA}`, "CF-Connecting-IP": "203.0.113.94" },
+      body: JSON.stringify({ email: "email-limit-a-over@socrates.tw" }),
+    });
+    expect(limited.status).toBe(429);
+    expect(str(await limited.json(), "code")).toBe("rate_limited");
+
+    const b = await signupAt(`email-limit-b-${crypto.randomUUID()}@socrates.tw`);
+    const other = await request("/api/me/email/change", {
+      method: "POST",
+      headers: { ...json, Cookie: `${b.session}; ${await reauthOf(b.session)}`, "CF-Connecting-IP": "203.0.113.94" },
+      body: JSON.stringify({ email: `email-limit-b-${crypto.randomUUID()}@socrates.tw` }),
+    });
+    expect(other.status).toBe(204);
   });
 });

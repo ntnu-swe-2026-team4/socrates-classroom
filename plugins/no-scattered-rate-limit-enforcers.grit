@@ -3,7 +3,7 @@ language js
 predicate correct_rate_limit_report($span) {
   register_diagnostic(
     span = $span,
-    message = "rate-limit enforcers are applied only through the single generic applier: declare the policy with the RestMeta builder (perIp/perUser/noLimit in packages/contract/src/orpc/base.ts) and let enforceRestRateLimit in packages/lib/src/http.ts apply it.",
+    message = "rate-limit enforcers are applied only through the single generic applier: declare the policy with the RestMeta builder (perIp/perUser/perCaller/noLimit in packages/contract/src/orpc/base.ts) and let enforceRestRateLimit in packages/lib/src/http.ts apply it.",
     severity = "error"
   ),
   false

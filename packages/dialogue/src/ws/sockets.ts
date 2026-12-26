@@ -233,6 +233,18 @@ export class ChatSockets {
     }
   }
 
+  async disconnectAll(): Promise<void> {
+    const closed = new Set<Connection>();
+    for (const [socket] of [...this.#connections]) {
+      closed.add(socket);
+      await this.#shutdown(socket, 1008, "unauthorized");
+    }
+    for (const socket of this.#connectionsOf?.() ?? []) {
+      if (closed.has(socket)) continue;
+      await this.#shutdown(socket, 1008, "unauthorized");
+    }
+  }
+
   notifyRunFailure(session: string, failureId: string): void {
     for (const [socket, record] of this.#connections) {
       if (sessionOf(record.binding) !== session) continue;
