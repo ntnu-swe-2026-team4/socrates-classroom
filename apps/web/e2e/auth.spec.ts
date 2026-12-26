@@ -1,7 +1,7 @@
 import { goto } from "./utils/navigate";
 import { ClassroomInviteCreatedSchema } from "@socrates/contract";
 import { expect, test } from "./utils/fixtures";
-import { createClassroom } from "./utils/api";
+import { createClassroom, STRONG_E2E_PASSWORD } from "./utils/api";
 import { uniqueName } from "./utils/isolation";
 import { closeSession, ensureSeeded, fixtureAccount, fixturePassword, openSessionAs } from "./utils/server";
 import { uiText, uiTextPattern } from "./utils/i18n";
@@ -67,7 +67,7 @@ test("register requires name, consent, and a password of at least 15 characters"
   await page.getByLabel(uiText("login_email")).fill("prospective@socrates.tw");
   await page.getByLabel(uiText("login_password")).fill("abcdefghijklmn");
   await expect(submit).toBeDisabled();
-  await page.getByLabel(uiText("login_password")).fill("Pw7qx9Kz2Vt!mQe");
+  await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
   await expect(submit).toBeDisabled();
   await page.getByLabel(uiText("register_name")).fill("試用者");
   await expect(submit).toBeDisabled();
@@ -91,7 +91,7 @@ test("signup lands the new account inside the seeded default classroom (#797)", 
   await goto(page, "/login?mode=register");
   await page.getByLabel(uiText("register_name")).fill("試用生 E2E");
   await page.getByLabel(uiText("login_email")).fill(`default-room-${Date.now()}@socrates.tw`);
-  await page.getByLabel(uiText("login_password")).fill("Qx7vTm2Rkn!Wd9ze");
+  await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
   await page.getByRole("checkbox", { name: uiText("join_tos") }).check();
   await page.getByRole("button", { name: uiText("register_submit") }).click();
   await expect(page).toHaveURL(/\/classrooms\/c_fx_/, { timeout: 15_000 });
@@ -109,7 +109,7 @@ test("signup with an invite next keeps the original destination (#797)", async (
   await goto(page, `/login?mode=register&next=${encodeURIComponent(`/join/i/${invite.token}`)}`);
   await page.getByLabel(uiText("register_name")).fill("邀請回訪生");
   await page.getByLabel(uiText("login_email")).fill(`invite-next-${Date.now()}@socrates.tw`);
-  await page.getByLabel(uiText("login_password")).fill("Qx7vTm2Rkn!Wd9ze");
+  await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
   await page.getByRole("checkbox", { name: uiText("join_tos") }).check();
   await page.getByRole("button", { name: uiText("register_submit") }).click();
   await expect(page).toHaveURL(new RegExp(`/join/i/${invite.token}`), { timeout: 15_000 });
@@ -122,7 +122,7 @@ test("registered but unverified account hits the verification gate on protected 
   await goto(page, "/login?mode=register");
   await page.getByLabel(uiText("register_name")).fill("驗證生");
   await page.getByLabel(uiText("login_email")).fill(`gate-${Date.now()}@socrates.tw`);
-  await page.getByLabel(uiText("login_password")).fill("Qx7vTm2Rkn!Wd9ze");
+  await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
   await page.getByRole("checkbox", { name: uiText("join_tos") }).check();
   await page.getByRole("button", { name: uiText("register_submit") }).click();
   await expect(page.getByRole("heading", { name: uiText("verify_gate_title") })).toBeVisible({ timeout: 15_000 });
@@ -195,7 +195,7 @@ test("self-service account deletion requires reauth, then deletes and signs out 
   request,
 }) => {
   const email = `delete-${Date.now()}@socrates.tw`;
-  const password = "Qx7vTm2Rkn!Wd9ze";
+  const password = STRONG_E2E_PASSWORD;
   const signup = await request.post("/api/auth/signup", {
     data: { email, password, name: "刪除樣本", tosAccepted: true },
   });

@@ -45,7 +45,7 @@ const zero: Measured = { totalTokens: 0, costUsd: 0 };
 
 const measure = (row: Measured, metric: UsageMetric): number => (metric === "cost" ? row.costUsd : row.totalTokens);
 
-function formatUsd(value: number): string {
+export function formatUsd(value: number): string {
   return `$${value >= 1 ? value.toFixed(2) : value.toFixed(4)}`;
 }
 
@@ -88,7 +88,7 @@ function detailOwnerLabel(item: UsageDetailItem, t: Translate): string {
   return item.ownerName ?? t("usage_source_teacher");
 }
 
-function UsageMetricTile({ label, value }: { label: string; value: string }) {
+export function UsageMetricTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <div className="text-[11px] uppercase tracking-wide text-ink-faint">{label}</div>

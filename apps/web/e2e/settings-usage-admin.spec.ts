@@ -1,6 +1,15 @@
 import { goto } from "./utils/navigate";
 import { expect, test } from "./utils/fixtures";
-import { adminActions, createClassroom, createTopic, keyProviderModels, startActivity, usageTotals } from "./utils/api";
+import { BASE_URL } from "./utils/env";
+import {
+  adminActions,
+  createClassroom,
+  createTopic,
+  keyProviderModels,
+  startActivity,
+  STRONG_E2E_PASSWORD,
+  usageTotals,
+} from "./utils/api";
 import { sendAndAwaitReply } from "./utils/dialogue";
 import { uiText, uiTextIn } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
@@ -52,7 +61,7 @@ test("the settings password card shows the 15-128 rule before input on the new-p
 test("password change rejects a wrong current password (#519)", async ({ browser, request }) => {
   const student = await openSessionAs(browser, request, "student", "/settings?section=account");
   await student.page.getByLabel(uiText("password_current")).fill("not-the-password");
-  await student.page.getByLabel(uiText("password_new")).fill("Pw7qx9Kz2Vt!mQe");
+  await student.page.getByLabel(uiText("password_new")).fill(STRONG_E2E_PASSWORD);
   await student.page
     .getByRole("button", { name: uiText("common_save") })
     .last()
@@ -252,7 +261,7 @@ test("admin console renders overview, users, audit, topics, and providers; stude
   const createForm = admin.page.locator("form").filter({ has: admin.page.getByLabel(uiText("admin_create_name")) });
   await createForm.getByLabel(uiText("admin_create_name")).fill(newUserName);
   await createForm.getByLabel(uiText("admin_create_email")).fill(`${uniqueName("bulk")}@socrates.tw`);
-  await createForm.getByLabel(uiText("admin_create_password")).fill("Pw7qx9Kz2Vt!mQe");
+  await createForm.getByLabel(uiText("admin_create_password")).fill(STRONG_E2E_PASSWORD);
   await createForm.getByRole("button", { name: uiText("admin_create_submit") }).click();
   await expect(admin.page.getByText(uiText("admin_create_done", { name: newUserName }))).toBeVisible({
     timeout: 15_000,
@@ -277,6 +286,30 @@ test("admin console renders overview, users, audit, topics, and providers; stude
   await closeSession(student);
 });
 
+test("admin provider console shows the teacher key quota water level (#360)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const keyText = `sk-e2e-${uniqueName("quota")}`;
+  const upserted = await teacherApi.put("/api/settings/keys/openrouter", {
+    data: { key: keyText, monthlyQuotaUsd: 50 },
+  });
+  expect(upserted.status(), "upsert teacher key").toBe(200);
+  try {
+    const admin = await openSessionAs(browser, request, "admin", "/admin?tab=providers");
+    await expect(admin.page.getByText(uiText("admin_providers_teacher_title"))).toBeVisible();
+    const level = admin.page.getByText(uiText("admin_providers_quota_level", { n: 0 }));
+    await expect(level).toBeVisible();
+    await expect(admin.page.getByText(`····${keyText.slice(-4)}`)).toBeVisible();
+    expect(await admin.page.getByRole("main").textContent()).not.toContain(keyText);
+    await closeSession(admin);
+  } finally {
+    const removed = await teacherApi.delete("/api/settings/keys/openrouter");
+    expect([204, 404], "remove teacher key").toContain(removed.status());
+  }
+});
+
 test("admin bulk-creates accounts from CSV and reports per-row conflicts (#800)", async ({ browser, request }) => {
   const admin = await openSessionAs(browser, request, "admin", "/admin?tab=users");
   await expect(admin.page.getByRole("heading", { name: uiText("admin_title") })).toBeVisible();
@@ -284,9 +317,12 @@ test("admin bulk-creates accounts from CSV and reports per-row conflicts (#800)"
   const stamp = uniqueName("bulk");
   const firstEmail = `${stamp}-a@socrates.tw`;
   const secondEmail = `${stamp}-b@socrates.tw`;
-  const csv = ["", `批量一號,${firstEmail}`, `批量二號,${secondEmail},Pw7qx9Kz2Vt!mQe`, `批量重複,${firstEmail}`].join(
-    "\n",
-  );
+  const csv = [
+    "",
+    `批量一號,${firstEmail}`,
+    `批量二號,${secondEmail},${STRONG_E2E_PASSWORD}`,
+    `批量重複,${firstEmail}`,
+  ].join("\n");
   await admin.page.getByLabel(uiText("admin_bulk_title")).fill(csv);
   await admin.page.getByRole("button", { name: uiText("admin_bulk_submit", { count: 3 }) }).click();
 
@@ -317,7 +353,7 @@ test("admin bulk-creates accounts from CSV and reports per-row conflicts (#800)"
   const page = await student.newPage();
   await goto(page, "/login");
   await page.getByLabel(uiText("login_email")).fill(secondEmail);
-  await page.getByLabel(uiText("login_password")).fill("Pw7qx9Kz2Vt!mQe");
+  await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
   await expect(page).toHaveURL(/\/home$/);
   await student.close();
@@ -346,4 +382,37 @@ test("teacher keys section shows the usage observation panel (#711)", async ({ b
   const teacher = await openSessionAs(browser, request, "teacher", "/settings?section=keys");
   await expect(teacher.page.getByText(uiText("usage_panel_title"))).toBeVisible({ timeout: 15_000 });
   await closeSession(teacher);
+});
+
+test("monthly spend statement appears on the keys page once a provider key exists (#446)", async ({
+  browser,
+  adminApi,
+}) => {
+  const email = `${uniqueName("monthly")}@socrates.tw`;
+  const password = STRONG_E2E_PASSWORD;
+  const created = await adminApi.post("/api/admin/users", {
+    data: { name: uniqueName("月報表"), email, password },
+  });
+  expect(created.status()).toBe(201);
+
+  const context = await browser.newContext({ baseURL: BASE_URL, locale: "zh-TW", timezoneId: "Asia/Taipei" });
+  const page = await context.newPage();
+  const login = await context.request.post("/api/auth/login", { data: { email, password } });
+  expect(login.status()).toBe(200);
+
+  await goto(page, "/settings?section=keys");
+  await expect(page.getByText(uiText("usage_month_title"))).toHaveCount(0);
+
+  const added = await context.request.put("/api/settings/keys/openrouter", {
+    data: { key: "sk-e2e-monthly-000001" },
+  });
+  expect(added.status()).toBe(200);
+
+  await goto(page, "/settings?section=keys");
+  await expect(page.getByText(uiText("usage_month_title"))).toBeVisible({ timeout: 15_000 });
+  const now = new Date();
+  const month = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+  await expect(page.getByText(uiText("usage_month_label", { month }))).toBeVisible();
+  await expect(page.getByText(uiText("usage_month_empty"))).toBeVisible();
+  await context.close();
 });
