@@ -201,7 +201,7 @@ it("a replayed projection drain writes no duplicate events (#534 idempotency)", 
 
   const snapshot = await all(
     env.DB,
-    "SELECT entry_id, kind, turn, role, text, violation_type, excerpt FROM chat_turn_events WHERE activity_id = $aid ORDER BY entry_id",
+    "SELECT entry_id, kind, turn, role, text, violation_type, excerpt, mode FROM chat_turn_events WHERE activity_id = $aid ORDER BY entry_id",
     { aid: activityId },
   );
   await run(env.DB, "UPDATE chat_projection_checkpoints SET last_entry_id = 0 WHERE activity_id = $aid", {
@@ -211,7 +211,7 @@ it("a replayed projection drain writes no duplicate events (#534 idempotency)", 
   expect(
     await all(
       env.DB,
-      "SELECT entry_id, kind, turn, role, text, violation_type, excerpt FROM chat_turn_events WHERE activity_id = $aid ORDER BY entry_id",
+      "SELECT entry_id, kind, turn, role, text, violation_type, excerpt, mode FROM chat_turn_events WHERE activity_id = $aid ORDER BY entry_id",
       { aid: activityId },
     ),
   ).toEqual(snapshot);
@@ -318,7 +318,7 @@ it("excludes test activities and includes the finished timestamp for live activi
   expect(ActivityLiveSchema.parse(finishedBody)).toMatchObject({ status: "finished", finishedAt, students: [] });
 });
 
-it("projects the latest classifier emotion as the student's tone, even without a new round", async () => {
+it("projects the latest valid mode and tone independently, even without a new round", async () => {
   const { activityId, code } = await classroomWithActivity(teacher, "Live tone");
   const guest = await joinGuest(code, "Guest");
   const stub = env.Chat.getByName(`${activityId}:${guest.participantId}`);
@@ -340,16 +340,25 @@ it("projects the latest classifier emotion as the student's tone, even without a
   });
   await append([
     said("我不懂你的意思"),
+    { kind: "app.socrates_mode", data: { mode: "probing" } },
     { kind: "app.emotion", data: { emotion: "confused" } },
     said("隨便啦"),
     { kind: "app.emotion", data: { emotion: "angry" } },
     { kind: "app.emotion", data: { emotion: "surprised" } },
+    { kind: "app.socrates_mode", data: { mode: "thinking" } },
   ]);
   await stub.projectAll();
-  await expect.poll(student, { timeout: 10_000 }).toMatchObject({ rounds: 2, tone: "dismissive" });
-  await append([{ kind: "app.emotion", data: { emotion: "happy" } }]);
+  await expect.poll(student, { timeout: 10_000 }).toMatchObject({ rounds: 2, tone: "dismissive", mode: "thinking" });
+  await append([
+    { kind: "app.socrates_mode", data: { mode: "lookup" } },
+    { kind: "app.socrates_mode", data: { mode: "invalid" } },
+    { kind: "app.emotion", data: { emotion: "happy" } },
+  ]);
   await stub.projectAll();
-  await expect.poll(student, { timeout: 10_000 }).toMatchObject({ rounds: 2, tone: "engaged" });
+  await expect.poll(student, { timeout: 10_000 }).toMatchObject({ rounds: 2, tone: "engaged", mode: "lookup" });
+  await append([said("接著呢？")]);
+  await stub.projectAll();
+  await expect.poll(student, { timeout: 10_000 }).toMatchObject({ rounds: 3, tone: "engaged", mode: null });
 }, 30_000);
 
 it("shows flags for a 50-student class that speaks at once, and a reload keeps them", async () => {

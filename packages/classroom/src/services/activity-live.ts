@@ -62,6 +62,7 @@ export interface LiveAggregate {
 export interface EventRow {
   participant_id: string | null;
   entry_id: number;
+  turn: number;
   kind: string;
   role: string | null;
   emotion: string | null;
@@ -76,11 +77,13 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
   let concludedAt: number | null = null;
   let conclusionProposed = false;
   let latestEmotion: { entryId: number; emotion: string } | null = null;
-  let latestMode: { entryId: number; mode: SocraticMode } | null = null;
+  let latestUserTurn = 0;
+  let latestMode: { entryId: number; turn: number; mode: SocraticMode } | null = null;
   const flags = new Map<string, LiveFlag>();
   for (const event of events) {
     if (event.kind === "message" && event.role === "user") {
       rounds++;
+      latestUserTurn = Math.max(latestUserTurn, event.turn);
       lastActiveAt = lastActiveAt === null || event.occurred_at >= lastActiveAt ? event.occurred_at : lastActiveAt;
     } else if (event.kind === "conclusion_proposed") {
       conclusionProposed = true;
@@ -94,7 +97,7 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
     } else if (event.kind === "mode" && event.mode !== null) {
       const mode = SOCRATIC_MODES.find((candidate) => candidate === event.mode);
       if (mode && (latestMode === null || event.entry_id > latestMode.entryId))
-        latestMode = { entryId: event.entry_id, mode };
+        latestMode = { entryId: event.entry_id, turn: event.turn, mode };
     } else if (event.kind === "emotion" && event.emotion !== null) {
       if (latestEmotion === null || event.entry_id > latestEmotion.entryId) {
         latestEmotion = { entryId: event.entry_id, emotion: event.emotion };
@@ -109,7 +112,7 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
     conclusionProposed,
     flags: [...flags.values()],
     tone: mappedTone === undefined ? null : LiveToneSchema.parse(mappedTone),
-    mode: latestMode?.mode ?? null,
+    mode: latestMode && latestMode.turn >= latestUserTurn ? latestMode.mode : null,
   };
 }
 
@@ -132,7 +135,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     db,
     `SELECT p.id AS participant_id, p.display_name, p.kind AS participant_kind, a.finished_at, a.live_projection_legacy,
             c.last_entry_id AS checkpoint, c.projector_version,
-            e.entry_id, e.kind, e.role, e.emotion, e.violation_type, e.mode, e.occurred_at
+            e.entry_id, e.kind, e.turn, e.role, e.emotion, e.violation_type, e.mode, e.occurred_at
      FROM activities a
      LEFT JOIN activity_participants p ON p.activity_id = a.id AND p.kind != 'teacher'
      LEFT JOIN chat_projection_checkpoints c ON c.activity_id = p.activity_id AND c.participant_id = p.id

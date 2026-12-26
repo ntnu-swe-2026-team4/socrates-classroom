@@ -1069,6 +1069,7 @@ describe("activity-live single status derivation", () => {
     ): Parameters<typeof liveAggregateOf>[0][number] => ({
       participant_id: "p1",
       entry_id: entryId,
+      turn: 1,
       kind,
       role: null,
       emotion: null,
@@ -1118,6 +1119,7 @@ describe("activity-live single status derivation", () => {
     ): Parameters<typeof liveAggregateOf>[0][number] => ({
       participant_id: "p1",
       entry_id: entryId,
+      turn: 1,
       kind,
       role: null,
       emotion: null,
@@ -1149,6 +1151,7 @@ describe("activity-live single status derivation", () => {
     ): Parameters<typeof liveAggregateOf>[0][number] => ({
       participant_id: "p1",
       entry_id: entryId,
+      turn: 1,
       kind,
       role: null,
       emotion: null,

@@ -1,3 +1,4 @@
+import { ActivityLiveSchema, type SocraticMode } from "@socrates/contract";
 import { expect, test } from "./utils/fixtures";
 import {
   createClassroom,
@@ -105,7 +106,6 @@ test("live board follows a student from silent to active to flagged to concluded
   await expect(row).toContainText(uiText("live_status_silent"));
   await expect(row).toContainText(uiText("live_last_never"));
   await expect(row.getByText(uiText("live_tone_none"))).toHaveCount(1);
-  await expect(hiveCell(uiText("live_status_silent"), 1)).toBeVisible();
   await expect(teacher.page.getByRole("heading", { name: uiText("live_wall_title") })).toBeVisible();
   await expect(
     teacher.page.getByRole("listitem", { name: uiText("live_wall_undeclared") }).filter({ hasText: "1" }),
@@ -159,7 +159,7 @@ test("live board replaces the empty tone state with the tone label once a signal
   const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
   const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
   const asOf = new Date().toISOString();
-  const shared = { kind: "member", concludedAt: null, conclusionProposed: false, flags: [] };
+  const shared = { kind: "member", concludedAt: null, conclusionProposed: false, flags: [], mode: null };
   await teacher.page.route("**/api/activities/*/live", (route) =>
     route.fulfill({
       json: {
@@ -360,9 +360,11 @@ test("teacher can finish a live activity and read the async class report (#674, 
   ).toBeVisible();
 
   await waitForReportReady(teacherApi, started.activityId, 120_000);
+  const overview = teacher.page.getByRole("heading", { name: uiText("report_overview") });
+  await expect(overview).toBeVisible({ timeout: 30_000 });
   await reload(teacher.page);
   await expect(teacher.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible();
-  await expect(teacher.page.getByText(uiText("report_overview"))).toBeVisible();
+  await expect(overview).toBeVisible();
 
   await teacher.page.getByRole("tab", { name: uiText("report_individual") }).click();
   await expect(teacher.page.getByRole("button", { name: /王小明/ })).toBeVisible();
@@ -531,4 +533,52 @@ test("report page names the failure reason and regenerates in place with one cli
   await expect(teacher.page.getByText(uiText("report_generating"))).toBeVisible({ timeout: 30_000 });
   await expect(teacher.page.getByText(uiText("report_failed_other"))).toBeVisible({ timeout: 60_000 });
   await closeSessions([teacher]);
+});
+
+test("the mode wall follows successive declarations in live snapshots (#914)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const room = await createClassroom(teacherApi, uniqueName("modes"));
+  const topic = await createTopic(teacherApi, room.classroomId, {
+    title: "同理與判斷",
+    statement: "可以善意說謊嗎？",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, room.classroomId, topic.id, "live");
+  const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
+  const student = await openStudentJoinedSession(
+    browser,
+    request,
+    started,
+    `/dialogue?activityId=${started.activityId}`,
+  );
+  const page = teacher.page;
+  const wall = page.getByRole("region", { name: uiText("live_wall_title") });
+  const item = (label: string, n: number) => wall.getByRole("listitem", { name: `${label} ${n}`, exact: true });
+  const modeCount = (label: string, n: number) =>
+    wall
+      .getByRole("listitem", { name: uiText("live_wall_mode_heading"), exact: true })
+      .filter({ hasText: `${label} ${n}` });
+  const liveUrl = `**/api/activities/${started.activityId}/live`;
+  try {
+    await expect(item(uiText("live_wall_undeclared"), 1)).toBeVisible({ timeout: 30_000 });
+    let mode: SocraticMode = "probing";
+    await page.route(liveUrl, async (route) => {
+      const response = await route.fetch();
+      const snapshot = ActivityLiveSchema.parse(await response.json());
+      const students = snapshot.students.map((s) => ({ ...s, mode }));
+      await route.fulfill({ response, json: { ...snapshot, students } });
+    });
+    await expect(modeCount(uiText("live_mode_probing"), 1)).toBeVisible({ timeout: 30_000 });
+    await expect(item(uiText("live_wall_undeclared"), 0)).toBeVisible();
+    mode = "lookup";
+    await expect(modeCount(uiText("live_mode_lookup"), 1)).toBeVisible({ timeout: 30_000 });
+    await expect(modeCount(uiText("live_mode_probing"), 0)).toBeVisible();
+    await expect(item(uiText("live_stat_total"), 1)).toBeVisible();
+  } finally {
+    await page.unroute(liveUrl);
+    await closeSessions([teacher, student]);
+  }
 });

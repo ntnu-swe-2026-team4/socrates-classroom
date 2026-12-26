@@ -210,3 +210,63 @@ test("guests join both dials, and an empty class renders every count as zero", (
   expect(item(zh.live_wall_undeclared, 0)).toBeTruthy();
   expect(document.querySelectorAll("[data-wall-bee]").length).toBe(0);
 });
+
+test("concluded students have a ring distinct from the flag even with reduced motion", () => {
+  render(
+    <LiveHiveWall
+      snapshot={snapshot([
+        student("completed", { status: "concluded", mode: "thinking" }),
+        student("both", { status: "concluded", mode: "thinking", flags: [{ id: "f", type: "coding" }] }),
+      ])}
+    />,
+  );
+  for (const pass of ["status", "mode"] as const) {
+    const settled = beeOf(pass, "completed").querySelectorAll("circle");
+    const flagged = beeOf(pass, "both").querySelectorAll("circle");
+    expect(settled).toHaveLength(2);
+    expect(flagged).toHaveLength(3);
+    expect(beeOf(pass, "both").querySelectorAll("circle[stroke-dasharray]")).toHaveLength(1);
+  }
+});
+
+test("the mode hub keeps its undeclared count above the central markers on its own dial", () => {
+  render(<LiveHiveWall snapshot={snapshot([student("quiet"), student("s", { mode: "thinking" })])} />);
+  expect(document.querySelectorAll("[data-wall-cell] .wall-count")).toHaveLength(14);
+  const zone = document.querySelector('[data-wall-dial="mode"] [data-wall-cell="undeclared"]');
+  expect(zone?.getAttribute("transform")).toBe("translate(0.00 0.00)");
+  expect(zone?.querySelector(".wall-count")?.textContent).toBe("1");
+  expect(beeOf("mode", "quiet").dataset.cell).toBe("undeclared");
+});
+
+test("both dials reserve non-overlapping space for all rings in dense and sparse cells", () => {
+  const { rerender } = render(<LiveHiveWall snapshot={snapshot([])} />);
+  for (const count of [2, 6, 8, 218]) {
+    const members = Array.from({ length: count }, (_, i) =>
+      student(String(i).padStart(3, "0"), {
+        mode: count === 8 ? "probing" : null,
+        status: "concluded",
+        flags: [{ id: "f", type: "coding" }],
+      }),
+    );
+    rerender(<LiveHiveWall snapshot={snapshot(members)} />);
+    for (const pass of ["status", "mode"] as const) {
+      const orbs = document.querySelectorAll<SVGGElement>(`[data-wall-dial="${pass}"] [data-wall-bee]`);
+      expect(orbs).toHaveLength(count);
+      const bounds = Array.from(orbs, (bee) => {
+        const [x, y] = bee.style.getPropertyValue("--slot").match(/-?[\d.]+(?=px)/g) ?? [];
+        const radii = Array.from(
+          bee.querySelectorAll("circle"),
+          (c) => Number(c.getAttribute("r")) + Number(c.getAttribute("stroke-width")) / 2,
+        );
+        return { x: Number(x), y: Number(y), r: Math.max(...radii) };
+      });
+      let minGap = Number.POSITIVE_INFINITY;
+      for (const [index, a] of bounds.entries()) {
+        for (const b of bounds.slice(index + 1)) {
+          minGap = Math.min(minGap, Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r);
+        }
+      }
+      expect(minGap).toBeGreaterThan(0);
+    }
+  }
+});
