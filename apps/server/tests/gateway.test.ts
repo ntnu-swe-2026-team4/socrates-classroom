@@ -1,5 +1,5 @@
-import { fakeEnv, must, scopedEnv, stepClock, symbolValue } from "./helpers";
-import { afterEach, describe, expect, inject, it } from "vitest";
+import { fakeEnv, must, pinnedClock, scopedEnv, stepClock, symbolValue } from "./helpers";
+import { afterEach, describe, expect, inject, it, vi } from "vitest";
 import { env } from "cloudflare:workers";
 import {
   evictAllDurableObjects,
@@ -21,6 +21,7 @@ import {
   FAILURE_BASE_MS,
 } from "@socrates/gateway/gateway/ledger";
 import { classifyFailure } from "@socrates/gateway/gateway/failure-class";
+import { quotaWindowOf } from "@socrates/gateway/gateway/quota-window";
 import { LEDGER_TOMBSTONE_CAP, LEDGER_TOMBSTONE_TTL_MS } from "@socrates/gateway/routing-ledger";
 import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import type { LlmEndpoint } from "@socrates/gateway/endpoint/contract";
@@ -378,6 +379,8 @@ describe("endpoint-path classification (#473: the endpoint settles the classifie
     maxConcurrency: 4,
     providerMaxConcurrency: null,
     priority: 0,
+    rpmLimit: null,
+    estimatedCostUsd: 0,
   };
 
   function errorEventOf(message: string): AssistantMessageEvent {
@@ -611,6 +614,8 @@ describe("teacherMembersOf (#152: one member per (provider, model), each its own
         maxConcurrency: 2,
         priority: 0,
         providerMaxConcurrency: null,
+        rpmLimit: null,
+        estimatedCostUsd: 0,
       },
       {
         provider: "openrouter",
@@ -619,6 +624,8 @@ describe("teacherMembersOf (#152: one member per (provider, model), each its own
         maxConcurrency: fallback,
         priority: 0,
         providerMaxConcurrency: null,
+        rpmLimit: null,
+        estimatedCostUsd: 0,
       },
       {
         provider: "deepseek",
@@ -627,6 +634,8 @@ describe("teacherMembersOf (#152: one member per (provider, model), each its own
         maxConcurrency: fallback,
         priority: 0,
         providerMaxConcurrency: 6,
+        rpmLimit: null,
+        estimatedCostUsd: 0,
       },
     ]);
   }, 60_000);
@@ -1193,9 +1202,9 @@ describe("RoutingLedger DO (real DO: limits and cooldowns are exact across isola
 
     const settled = router.settle(decision, "general");
     await settleStarted;
-    const at = Date.now();
+    const startedAt = performance.now();
     await expect(settled).resolves.toBe(false);
-    expect(Date.now() - at).toBeLessThan(LEDGER_SETTLE_DEADLINE_MS + 2_000);
+    expect(performance.now() - startedAt).toBeLessThan(LEDGER_SETTLE_DEADLINE_MS + 2_000);
   }, 20_000);
 });
 
@@ -1297,6 +1306,8 @@ describe("three-tier keyed chain (#355: teacher → admin → YAML binding; admi
         maxConcurrency: gatewayConfig.adminChain.maxConcurrency,
         providerMaxConcurrency: null,
         priority: 0,
+        rpmLimit: null,
+        estimatedCostUsd: 0,
       },
     ]);
   });
@@ -1375,5 +1386,342 @@ describe("AI-only production registry (F1 regression: YAML provider id vs create
     expect(decision.entry.provider).toBe("workers-ai");
     expect(decision.model).toBe("@cf/zai-org/glm-5.3");
     expect(fallback).toBeDefined();
+  });
+});
+
+describe("#476 quota windows, in-flight reserves and per-leg limits", () => {
+  async function seedEnv(): Promise<void> {
+    const { applyD1Migrations } = await import("cloudflare:test");
+    await applyD1Migrations(env.DB, inject("d1Migrations"));
+    await run(env.DB, "DELETE FROM admin_keys");
+    await run(env.DB, "DELETE FROM users WHERE id = 'u_476'");
+    await run(
+      env.DB,
+      `INSERT INTO users (id, name, email, password_hash, lang, created_at)
+       VALUES ('u_476', '窗老師', 'window476@example.com', 'x', 'zh', '2026-11-18T00:00:00.000Z')`,
+    );
+    await run(
+      env.DB,
+      `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at)
+       VALUES ('u_476', 'openrouter', 'enc', 'zzzz', 0, '2026-11-18T00:00:00.000Z')`,
+    );
+  }
+
+  async function seedAdminKey(
+    id: string,
+    options: { quota: number | null; window?: string; sort?: number; provider?: string },
+  ): Promise<void> {
+    await run(
+      env.DB,
+      `INSERT INTO admin_keys (id, provider_id, key_enc, last4, sort_order, updated_at, monthly_quota_usd, quota_window, zdr_status, zdr_verified_at)
+       VALUES ($id, $pid, 'enc', 'zzzz', $sort, '2026-11-18T00:00:00.000Z', $quota, $win, 'approved', strftime('%Y-%m-%d','now'))`,
+      {
+        id,
+        pid: options.provider ?? "openrouter",
+        sort: options.sort ?? 0,
+        quota: options.quota,
+        win: options.window ?? "monthly",
+      },
+    );
+  }
+
+  async function seedAdminModel(id: string, model: string, spendCap: number | null): Promise<void> {
+    await run(
+      env.DB,
+      `INSERT INTO admin_key_models (admin_key_id, model, max_concurrency, spend_cap_monthly, sort_order, updated_at)
+       VALUES ($id, $model, NULL, $cap, 0, '2026-11-18T00:00:00.000Z')`,
+      { id, model, cap: spendCap },
+    );
+  }
+
+  async function seedUsage(
+    table: "admin_key_usage" | "teacher_key_usage",
+    owner: string,
+    model: string,
+    cost: number,
+    createdAt: string,
+  ): Promise<void> {
+    const column = table === "admin_key_usage" ? "admin_key_id" : "user_id";
+    const provider = "openrouter";
+    await run(
+      env.DB,
+      `INSERT INTO ${table} (${column}, provider_id, model, input_tokens, output_tokens, total_tokens, cost_usd, billed, created_at)
+       VALUES ($owner, $pid, $model, 1, 1, 2, $cost, 0, $at)`,
+      { owner, pid: provider, model, cost, at: createdAt },
+    );
+  }
+
+  const adminMemberOf = async (model: string) => {
+    const { adminMembersOf } = await import("@socrates/gateway/credentials");
+    const members = await adminMembersOf(env);
+    return members.find((member) => member.model === model) ?? null;
+  };
+
+  const PINNED_NOW = "2026-11-18T12:00:00.000Z";
+  const daysAgoIso = (days: number): string => new Date(Date.parse(PINNED_NOW) - days * 86_400_000).toISOString();
+
+  it("rolling 7d window: settled spend inside the window skips the leg and the window slides it back in", async () => {
+    pinnedClock(PINNED_NOW);
+    await seedEnv();
+    await seedAdminKey("ak_476_roll", { quota: 0.15, window: "rolling7d" });
+    await seedAdminModel("ak_476_roll", "glm-4.6", null);
+
+    await seedUsage("admin_key_usage", "ak_476_roll", "glm-4.6", 0.11, daysAgoIso(1));
+    await seedUsage("admin_key_usage", "ak_476_roll", "glm-4.6", 0.11, daysAgoIso(6));
+    expect(await adminMemberOf("glm-4.6")).toBeNull();
+
+    await run(env.DB, "DELETE FROM admin_key_usage WHERE admin_key_id = 'ak_476_roll'");
+    await seedUsage("admin_key_usage", "ak_476_roll", "glm-4.6", 0.16, daysAgoIso(8));
+    expect(await adminMemberOf("glm-4.6")).toMatchObject({ credential: "admin:ak_476_roll", rpmLimit: null });
+  });
+
+  it("weekly window: spend this ISO week skips the leg while last week's spend does not", async () => {
+    pinnedClock(PINNED_NOW);
+    await seedEnv();
+    await seedAdminKey("ak_476_week", { quota: 0.1, window: "weekly" });
+    await seedAdminModel("ak_476_week", "glm-4.6", null);
+    const weekStart = quotaWindowOf("weekly").start;
+    const lastWeek = new Date(Date.parse(weekStart) - 86_400_000).toISOString();
+
+    await seedUsage("admin_key_usage", "ak_476_week", "glm-4.6", 0.11, weekStart);
+    expect(await adminMemberOf("glm-4.6")).toBeNull();
+
+    await run(env.DB, "DELETE FROM admin_key_usage WHERE admin_key_id = 'ak_476_week'");
+    await seedUsage("admin_key_usage", "ak_476_week", "glm-4.6", 0.11, lastWeek);
+    expect(await adminMemberOf("glm-4.6")).toMatchObject({ credential: "admin:ak_476_week" });
+  });
+
+  it("in-flight reserves gate quota headroom atomically and release or settle frees it", async () => {
+    pinnedClock(PINNED_NOW);
+    await seedEnv();
+    await seedAdminKey("ak_476_res", { quota: 1 });
+    await seedAdminModel("ak_476_res", "glm-4.6", null);
+    await seedUsage("admin_key_usage", "ak_476_res", "glm-4.6", 0.25, daysAgoIso(0));
+
+    const { keyedMembersOf } = await import("@socrates/gateway/credentials");
+    const member = must(
+      (await keyedMembersOf(env, null)).find((entry) => entry.credential === "admin:ak_476_res"),
+      "member",
+    );
+    expect(member.estimatedCostUsd).toBeCloseTo(0.25);
+    expect(member.keyHeadroomUsd).toBeCloseTo(0.75);
+    vi.useRealTimers();
+
+    const stub = ledgerShard("admin:ak_476_res");
+    const leg = { provider: "openrouter", model: "glm-4.6", credential: "admin:ak_476_res" };
+    const candidate = {
+      key: leg,
+      maxConcurrency: 4,
+      providerMaxConcurrency: null,
+      rpmLimit: null,
+      estimatedCostUsd: member.estimatedCostUsd,
+      keyHeadroomUsd: member.keyHeadroomUsd,
+      legHeadroomUsd: member.legHeadroomUsd,
+    };
+    const reservations = await Promise.all([1, 2, 3, 4, 5].map(() => stub.reserve([candidate], 600_000)));
+    const acquired = reservations.filter((reservation) => reservation !== null);
+    expect(acquired).toHaveLength(3);
+
+    await stub.release(must(acquired[0], "first lease").lease);
+    expect(await stub.reserve([candidate], 600_000)).not.toBeNull();
+
+    await stub.settle(must(acquired[1], "second lease").lease, "ok");
+    expect(await stub.reserve([candidate], 600_000)).not.toBeNull();
+  }, 20_000);
+
+  it("a leg whose trailing average cost exceeds the remaining headroom still routes instead of starving", async () => {
+    pinnedClock(PINNED_NOW);
+    await seedEnv();
+    await seedAdminKey("ak_476_starve", { quota: 0.1, window: "rolling7d" });
+    await seedAdminModel("ak_476_starve", "glm-4.6", null);
+    await seedUsage("admin_key_usage", "ak_476_starve", "glm-4.6", 0.25, daysAgoIso(8));
+
+    const { keyedMembersOf } = await import("@socrates/gateway/credentials");
+    const member = must(
+      (await keyedMembersOf(env, null)).find((entry) => entry.credential === "admin:ak_476_starve"),
+      "member",
+    );
+    expect(member.estimatedCostUsd).toBeCloseTo(0.25);
+    expect(member.keyHeadroomUsd).toBeCloseTo(0.1);
+    vi.useRealTimers();
+
+    const stub = ledgerShard("admin:ak_476_starve");
+    const candidate = {
+      key: { provider: "openrouter", model: "glm-4.6", credential: "admin:ak_476_starve" },
+      maxConcurrency: 4,
+      providerMaxConcurrency: null,
+      rpmLimit: null,
+      estimatedCostUsd: member.estimatedCostUsd,
+      keyHeadroomUsd: member.keyHeadroomUsd,
+      legHeadroomUsd: member.legHeadroomUsd,
+    };
+    const first = await stub.reserve([candidate], 600_000);
+    expect(first).not.toBeNull();
+    expect(await stub.reserve([candidate], 600_000)).toBeNull();
+    await stub.release(must(first, "first lease").lease);
+    expect(await stub.reserve([candidate], 600_000)).not.toBeNull();
+  }, 20_000);
+
+  it("router forwards candidate headroom through reserve and blocks the fourth concurrent pick", async () => {
+    pinnedClock(PINNED_NOW);
+    await seedEnv();
+    await seedAdminKey("ak_476_router", { quota: 1 });
+    await seedAdminModel("ak_476_router", "glm-4.6", null);
+    await seedUsage("admin_key_usage", "ak_476_router", "glm-4.6", 0.25, daysAgoIso(0));
+
+    const { keyedMembersOf } = await import("@socrates/gateway/credentials");
+    const { getRouter } = await import("@socrates/gateway/gateway/router");
+    const members = await keyedMembersOf(env, null);
+    vi.useRealTimers();
+    const router = getRouter(ledgerEnv());
+    const canServe = (entry: { provider: string; model: string }): boolean =>
+      entry.provider === "openrouter" && entry.model === "glm-4.6";
+    const first = must(await router.pick("interactive", canServe, members), "first pick");
+    const second = must(await router.pick("interactive", canServe, members), "second pick");
+    const third = must(await router.pick("interactive", canServe, members), "third pick");
+    expect(await router.pick("interactive", canServe, members)).toBeNull();
+
+    await router.release(first);
+    const fourth = must(await router.pick("interactive", canServe, members), "fourth pick");
+    await router.settle(second, "ok");
+    const fifth = must(await router.pick("interactive", canServe, members), "fifth pick");
+    await router.settle(third, "ok");
+    await router.settle(fourth, "ok");
+    await router.settle(fifth, "ok");
+  }, 20_000);
+
+  it("estimatedCostUsd averages the last 20 settled rows of its own leg, not a global sample", async () => {
+    pinnedClock(PINNED_NOW);
+    await seedEnv();
+    await seedAdminKey("ak_476_avg", { quota: null });
+    await seedAdminModel("ak_476_avg", "glm-4.6", null);
+    await seedAdminModel("ak_476_avg", "glm-5.3", null);
+    await seedUsage("admin_key_usage", "ak_476_avg", "glm-4.6", 0.1, daysAgoIso(2));
+    await seedUsage("admin_key_usage", "ak_476_avg", "glm-4.6", 0.3, daysAgoIso(1));
+    for (let index = 0; index < 205; index += 1) {
+      await seedUsage("admin_key_usage", "ak_476_avg", "glm-5.3", 9, daysAgoIso(0));
+    }
+
+    const member = await adminMemberOf("glm-4.6");
+    expect(member).toMatchObject({ credential: "admin:ak_476_avg" });
+    expect(member).toMatchObject({ estimatedCostUsd: expect.closeTo(0.2) });
+  }, 20_000);
+
+  it("per-leg rpm_limit is enforced by the ledger before contacting the provider; NULL stays unlimited", async () => {
+    await seedEnv();
+    await run(
+      env.DB,
+      `INSERT INTO teacher_key_models (user_id, provider_id, model, rpm_limit, sort_order, updated_at)
+       VALUES ('u_476', 'openrouter', 'z-ai/glm-5.3-flash', 2, 0, '2026-11-18T00:00:00.000Z')`,
+    );
+    const { keyedMembersOf } = await import("@socrates/gateway/credentials");
+    const member = must(
+      (await keyedMembersOf(env, "u_476")).find((entry) => entry.credential === "teacher:u_476"),
+      "teacher member",
+    );
+    expect(member.rpmLimit).toBe(2);
+
+    const stub = ledgerShard("teacher:u_476");
+    const leg = { provider: "openrouter", model: "z-ai/glm-5.3-flash", credential: "teacher:u_476" };
+    const capped = { key: leg, maxConcurrency: 100, providerMaxConcurrency: null, rpmLimit: 2, estimatedCostUsd: 0 };
+    const first = await stub.reserve([capped], 600_000);
+    const second = await stub.reserve([capped], 600_000);
+    const third = await stub.reserve([capped], 600_000);
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+    expect(third).toBeNull();
+
+    await stub.release(must(first, "first lease").lease);
+    expect(await stub.reserve([capped], 600_000)).toBeNull();
+
+    const unlimited = await stub.reserve([{ ...capped, rpmLimit: null }], 600_000);
+    expect(unlimited).not.toBeNull();
+  }, 20_000);
+
+  it("per-leg spend_cap_monthly filters only the capped leg; NULL legs keep flowing", async () => {
+    pinnedClock(PINNED_NOW);
+    await seedEnv();
+    await seedAdminKey("ak_476_cap", { quota: null });
+    await seedAdminModel("ak_476_cap", "glm-4.6", 0.05);
+    await seedAdminModel("ak_476_cap", "glm-5.3", null);
+    await seedUsage("admin_key_usage", "ak_476_cap", "glm-4.6", 0.05, daysAgoIso(0));
+    await seedUsage("admin_key_usage", "ak_476_cap", "glm-5.3", 0.05, daysAgoIso(0));
+
+    const members = await (async () => {
+      const { adminMembersOf } = await import("@socrates/gateway/credentials");
+      return await adminMembersOf(env);
+    })();
+    expect(members.map((member) => member.model)).toEqual(["glm-5.3"]);
+  });
+
+  it("teacher per-leg spend cap and rpm flow through keyedMembersOf", async () => {
+    pinnedClock(PINNED_NOW);
+    await seedEnv();
+    await run(
+      env.DB,
+      `INSERT INTO teacher_key_models (user_id, provider_id, model, rpm_limit, spend_cap_monthly, sort_order, updated_at)
+       VALUES ('u_476', 'openrouter', 'glm-4.6', 5, 0.05, 0, '2026-11-18T00:00:00.000Z'),
+              ('u_476', 'openrouter', 'glm-5.3', NULL, NULL, 1, '2026-11-18T00:00:00.000Z')`,
+    );
+    await seedUsage("teacher_key_usage", "u_476", "glm-4.6", 0.05, daysAgoIso(0));
+    const { keyedMembersOf } = await import("@socrates/gateway/credentials");
+    const members = await keyedMembersOf(env, "u_476");
+    expect(members.map((member) => member.model)).toEqual(["glm-5.3"]);
+  });
+
+  it("reads reserves for every admin key in parallel instead of serializing shards", async () => {
+    await seedEnv();
+    await seedAdminKey("ak_476_par_a", { quota: null, provider: "openrouter" });
+    await seedAdminModel("ak_476_par_a", "glm-4.6", null);
+    await seedAdminKey("ak_476_par_b", { quota: null, provider: "deepseek" });
+    await seedAdminModel("ak_476_par_b", "glm-4.6", null);
+    const calls: string[] = [];
+    const resolvers: Array<() => void> = [];
+    const namespace = {
+      getByName: () => ({
+        reserve: async () => null,
+        admit: async () => [],
+        reservesOf: (credential: string) =>
+          new Promise<Record<string, number>>((resolve) => {
+            calls.push(credential);
+            resolvers.push(() => resolve({}));
+          }),
+        release: async () => {},
+        settle: async () => {},
+      }),
+    };
+    const parallelEnv = scopedEnv({ DB: env.DB, RoutingLedger: namespace, AI: fakeAi });
+    const { adminMembersOf } = await import("@socrates/gateway/credentials");
+    const pending = adminMembersOf(parallelEnv);
+    try {
+      await vi.waitFor(() => expect(calls).toHaveLength(2), { timeout: 500 });
+    } finally {
+      for (const resolve of resolvers) resolve();
+    }
+    const members = await pending;
+    expect(members.map((member) => member.credential).sort((a, b) => a.localeCompare(b))).toEqual([
+      "admin:ak_476_par_a",
+      "admin:ak_476_par_b",
+    ]);
+  }, 20_000);
+
+  it("reservesOf fails open to an empty report when the ledger shard is unreachable", async () => {
+    await seedEnv();
+    await seedAdminKey("ak_476_open", { quota: 0.5 });
+    await seedAdminModel("ak_476_open", "glm-4.6", null);
+    const broken = {
+      getByName: () => ({
+        reserve: () => Promise.reject(new Error("ledger down")),
+        admit: () => Promise.reject(new Error("ledger down")),
+        reservesOf: () => Promise.reject(new Error("ledger down")),
+        release: async () => {},
+        settle: async () => {},
+      }),
+    };
+    const brokenEnv = scopedEnv({ DB: env.DB, RoutingLedger: broken, AI: fakeAi });
+    const { adminMembersOf } = await import("@socrates/gateway/credentials");
+    await expect(adminMembersOf(brokenEnv)).resolves.toMatchObject([
+      { credential: "admin:ak_476_open", estimatedCostUsd: 0 },
+    ]);
   });
 });

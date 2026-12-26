@@ -1,4 +1,4 @@
-import type { Lang } from "@socrates/contract";
+import type { Lang, QuotaWindowKind } from "@socrates/contract";
 import type { EmailMessageBuilder, SendEmailBinding } from "./mail-types";
 
 export interface MailPath {
@@ -14,32 +14,83 @@ export interface QuotaAlertEmail {
   threshold: number;
   spend: string;
   quota: string;
+  window: QuotaWindowKind;
 }
+
+interface QuotaWindowCopy {
+  quotaAdj: Record<Lang, string>;
+  usage: Record<Lang, string>;
+  once: Record<Lang, string>;
+}
+
+const QUOTA_WINDOW_COPY: Record<QuotaWindowKind, QuotaWindowCopy> = {
+  monthly: {
+    quotaAdj: { zh: "每月", en: "monthly", es: "mensual" },
+    usage: { zh: "本月累計用量", en: "this month", es: "este mes" },
+    once: {
+      zh: "同一水位本月只會提醒一次，下個月自動重置。",
+      en: "Each threshold is announced once per month and resets next month.",
+      es: "Cada nivel se avisa una sola vez al mes y se reinicia el mes que viene.",
+    },
+  },
+  weekly: {
+    quotaAdj: { zh: "每週", en: "weekly", es: "semanal" },
+    usage: { zh: "本週累計用量", en: "this week", es: "esta semana" },
+    once: {
+      zh: "同一水位每週只會提醒一次，下週自動重置。",
+      en: "Each threshold is announced once per week and resets next week.",
+      es: "Cada nivel se avisa una sola vez a la semana y se reinicia la semana que viene.",
+    },
+  },
+  rolling7d: {
+    quotaAdj: { zh: "7 天滾動", en: "rolling 7-day", es: "móvil de 7 días" },
+    usage: { zh: "近 7 天累計用量", en: "over the rolling 7 days", es: "en los últimos 7 días" },
+    once: {
+      zh: "同一水位每天只會提醒一次，隔日自動重置。",
+      en: "Each threshold is announced once per day and resets the next day.",
+      es: "Cada nivel se avisa una sola vez al día y se reinicia al día siguiente.",
+    },
+  },
+};
 
 const money = (value: string) => `$${value}`;
 
-const SUBJECT: Record<Lang, (provider: string, threshold: number) => string> = {
+const SUBJECT: Record<Lang, (provider: string, threshold: number, window: QuotaWindowKind) => string> = {
   zh: (provider, threshold) => `【蘇格拉底教室】${provider} 額度已達 ${threshold}%`,
-  en: (provider, threshold) => `[Socrates Classroom] ${provider} usage at ${threshold}% of the monthly quota`,
-  es: (provider, threshold) => `[Aula de Sócrates] ${provider} al ${threshold}% de la cuota mensual`,
+  en: (provider, threshold, window) =>
+    `[Socrates Classroom] ${provider} usage at ${threshold}% of the ${QUOTA_WINDOW_COPY[window].quotaAdj.en} quota`,
+  es: (provider, threshold, window) =>
+    `[Aula de Sócrates] ${provider} al ${threshold}% de la cuota ${QUOTA_WINDOW_COPY[window].quotaAdj.es}`,
 };
 
 const BODY: Record<Lang, (alert: Omit<QuotaAlertEmail, "to" | "lang">) => string> = {
-  zh: (alert) =>
-    `${alert.teacherName} 老師您好：\n\n` +
-    `您在蘇格拉底教室的 ${alert.provider} 帳號，本月累計用量約 ${money(alert.spend)}／額度 ${money(alert.quota)}（${alert.threshold}%）。\n` +
-    `同一水位本月只會提醒一次，下個月自動重置。\n` +
-    `調整額度請到設定頁的 Teacher keys。\n`,
-  en: (alert) =>
-    `Hello ${alert.teacherName},\n\n` +
-    `Your ${alert.provider} account in Socrates Classroom has used about ${money(alert.spend)} of its ${money(alert.quota)} monthly quota (${alert.threshold}%).\n` +
-    `Each threshold is announced once per month and resets next month.\n` +
-    `Adjust the quota on the Teacher keys card in Settings.\n`,
-  es: (alert) =>
-    `Hola, ${alert.teacherName}:\n\n` +
-    `Tu cuenta de ${alert.provider} en el Aula de Sócrates ha usado unos ${money(alert.spend)} de su cuota mensual de ${money(alert.quota)} (${alert.threshold}%).\n` +
-    `Cada nivel se avisa una sola vez al mes y se reinicia el mes que viene.\n` +
-    `Ajusta la cuota en la tarjeta Teacher keys de Ajustes.\n`,
+  zh: (alert) => {
+    const copy = QUOTA_WINDOW_COPY[alert.window];
+    return (
+      `${alert.teacherName} 老師您好：\n\n` +
+      `您在蘇格拉底教室的 ${alert.provider} 帳號，${copy.usage.zh}約 ${money(alert.spend)}／額度 ${money(alert.quota)}（${alert.threshold}%）。\n` +
+      `${copy.once.zh}\n` +
+      `調整額度請到設定頁的 Teacher keys。\n`
+    );
+  },
+  en: (alert) => {
+    const copy = QUOTA_WINDOW_COPY[alert.window];
+    return (
+      `Hello ${alert.teacherName},\n\n` +
+      `Your ${alert.provider} account in Socrates Classroom has used about ${money(alert.spend)} of its ${money(alert.quota)} ${copy.quotaAdj.en} quota (${alert.threshold}%).\n` +
+      `${copy.once.en}\n` +
+      `Adjust the quota on the Teacher keys card in Settings.\n`
+    );
+  },
+  es: (alert) => {
+    const copy = QUOTA_WINDOW_COPY[alert.window];
+    return (
+      `Hola, ${alert.teacherName}:\n\n` +
+      `Tu cuenta de ${alert.provider} en el Aula de Sócrates ha usado unos ${money(alert.spend)} de su cuota ${copy.quotaAdj.es} de ${money(alert.quota)} (${alert.threshold}%).\n` +
+      `${copy.once.es}\n` +
+      `Ajusta la cuota en la tarjeta Teacher keys de Ajustes.\n`
+    );
+  },
 };
 
 export interface PasswordResetEmail {
@@ -218,7 +269,7 @@ export async function sendQuotaAlertEmail(path: MailPath, alert: QuotaAlertEmail
   const message: EmailMessageBuilder = {
     to: alert.to,
     from: path.ALERT_FROM_EMAIL,
-    subject: SUBJECT[alert.lang](alert.provider, alert.threshold),
+    subject: SUBJECT[alert.lang](alert.provider, alert.threshold, alert.window),
     text: BODY[alert.lang](alert),
   };
   await path.SEND_EMAIL.send(message);
@@ -230,32 +281,45 @@ export interface AdminQuotaAlertEmail {
   threshold: number;
   spend: string;
   quota: string;
+  window: QuotaWindowKind;
 }
 
-const ADMIN_SUBJECT: Record<Lang, (provider: string, threshold: number) => string> = {
+const ADMIN_SUBJECT: Record<Lang, (provider: string, threshold: number, window: QuotaWindowKind) => string> = {
   zh: (provider, threshold) => `【蘇格拉底教室】平台池 ${provider} 額度已達 ${threshold}%`,
-  en: (provider, threshold) =>
-    `[Socrates Classroom] platform pool ${provider} usage at ${threshold}% of the monthly quota`,
-  es: (provider, threshold) =>
-    `[Aula de Sócrates] ${provider} (pool de plataforma) al ${threshold}% de la cuota mensual`,
+  en: (provider, threshold, window) =>
+    `[Socrates Classroom] platform pool ${provider} usage at ${threshold}% of the ${QUOTA_WINDOW_COPY[window].quotaAdj.en} quota`,
+  es: (provider, threshold, window) =>
+    `[Aula de Sócrates] ${provider} (pool de plataforma) al ${threshold}% de la cuota ${QUOTA_WINDOW_COPY[window].quotaAdj.es}`,
 };
 
 const ADMIN_BODY: Record<Lang, (alert: Omit<AdminQuotaAlertEmail, "to">) => string> = {
-  zh: (alert) =>
-    `管理員您好：\n\n` +
-    `平台池的 ${alert.provider} admin key 本月累計用量約 ${money(alert.spend)}／額度 ${money(alert.quota)}（${alert.threshold}%）。\n` +
-    `同一水位本月只會提醒一次，下個月自動重置。\n` +
-    `調整額度請到 admin console 的 provider 管理。\n`,
-  en: (alert) =>
-    `Hello admin,\n\n` +
-    `The ${alert.provider} admin key of the platform pool has used about ${money(alert.spend)} of its ${money(alert.quota)} monthly quota (${alert.threshold}%).\n` +
-    `Each threshold is announced once per month and resets next month.\n` +
-    `Adjust the quota in the admin console provider management.\n`,
-  es: (alert) =>
-    `Hola:\n\n` +
-    `La admin key de ${alert.provider} del pool de plataforma ha usado unos ${money(alert.spend)} de su cuota mensual de ${money(alert.quota)} (${alert.threshold}%).\n` +
-    `Cada nivel se avisa una sola vez al mes y se reinicia el mes que viene.\n` +
-    `Ajusta la cuota en la gestión de proveedores de la consola de administración.\n`,
+  zh: (alert) => {
+    const copy = QUOTA_WINDOW_COPY[alert.window];
+    return (
+      `管理員您好：\n\n` +
+      `平台池的 ${alert.provider} admin key ${copy.usage.zh}約 ${money(alert.spend)}／額度 ${money(alert.quota)}（${alert.threshold}%）。\n` +
+      `${copy.once.zh}\n` +
+      `調整額度請到 admin console 的 provider 管理。\n`
+    );
+  },
+  en: (alert) => {
+    const copy = QUOTA_WINDOW_COPY[alert.window];
+    return (
+      `Hello admin,\n\n` +
+      `The ${alert.provider} admin key of the platform pool has used about ${money(alert.spend)} of its ${money(alert.quota)} ${copy.quotaAdj.en} quota (${alert.threshold}%).\n` +
+      `${copy.once.en}\n` +
+      `Adjust the quota in the admin console provider management.\n`
+    );
+  },
+  es: (alert) => {
+    const copy = QUOTA_WINDOW_COPY[alert.window];
+    return (
+      `Hola:\n\n` +
+      `La admin key de ${alert.provider} del pool de plataforma ha usado unos ${money(alert.spend)} de su cuota ${copy.quotaAdj.es} de ${money(alert.quota)} (${alert.threshold}%).\n` +
+      `${copy.once.es}\n` +
+      `Ajusta la cuota en la gestión de proveedores de la consola de administración.\n`
+    );
+  },
 };
 
 export async function sendAdminQuotaAlertEmail(path: MailPath, alert: AdminQuotaAlertEmail): Promise<void> {
@@ -263,7 +327,7 @@ export async function sendAdminQuotaAlertEmail(path: MailPath, alert: AdminQuota
   await path.SEND_EMAIL.send({
     to: alert.to,
     from: path.ALERT_FROM_EMAIL,
-    subject: ADMIN_SUBJECT.zh(alert.provider, alert.threshold),
+    subject: ADMIN_SUBJECT.zh(alert.provider, alert.threshold, alert.window),
     text: ADMIN_BODY.zh(alert),
   });
 }

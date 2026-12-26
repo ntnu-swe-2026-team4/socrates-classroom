@@ -13,25 +13,28 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 protocol chart when the check passes.
 
-## What is covered (sync commit `5c48d175`)
+## What is covered (sync commit `697ce6e7b`)
 
 Last confirmed that the verification describes the code at commit
-`5c48d175` (origin/feat/correct-repo-ratchets). Diff these files against the
-sync commit before trusting a result; see "When the code changes" below.
+`697ce6e7b` (PR #846, branch `feat/476-quota-windows-and-key-limits`).
+Diff these files against the sync commit before trusting a result; see "When
+the code changes" below.
 
 | Modeled behavior | Code |
 | --- | --- |
-| `reserve`: `hasRoom` gate (`inCooldown` + concurrency), `#ledger.begin`, lease stored with a TTL, alarm scheduled | `packages/gateway/src/routing-ledger.ts` (`reserve`) |
-| `release`: active leases only, `#ledger.end`, no verdict (`ConversationBusy` path) | `packages/gateway/src/routing-ledger.ts` (`release`) |
-| `settle`: active → end + `recordVerdict`; swept tombstone → `recordVerdict` only (already ended by the sweep), lease deleted afterwards | `packages/gateway/src/routing-ledger.ts` (`settle`) |
-| `alarm`/`#sweep`: expired actives → end + tombstone; tombstones older than the TTL are dropped (verdict lost, not doubled) | `packages/gateway/src/routing-ledger.ts` (`alarm`, `#sweep`, `#tombstone`) |
+| `reserve`: `hasRoom` gate (`inCooldown` + concurrency + per-leg rolling-60s rpm window + optional candidate key/leg USD headroom compared against the live reserve), `#ledger.begin` (records the minute start), `#ledger.reserveCost` stores the lease's estimated cost reserve, lease stored with a TTL, alarm scheduled | `packages/gateway/src/routing-ledger.ts` (`reserve`), `packages/gateway/src/gateway/ledger.ts` (`begin`, `hasRoom`, `reserveCost`, `releaseCost`) |
+| `reservesOf`: read-only per-credential leg→reserve report (callers fail open to `{}` on error or after the 5s deadline; admin fan-out reads every key in parallel) | `packages/gateway/src/routing-ledger.ts` (`reservesOf`), `packages/gateway/src/gateway/ledger.ts` (`reserveReport`), `packages/gateway/src/credentials.ts` (`reservesOf`) |
+| `release`: active leases only, `#ledger.end` + `#ledger.releaseCost`, no verdict (`ConversationBusy` path) | `packages/gateway/src/routing-ledger.ts` (`release`) |
+| `settle`: active → end + `releaseCost` + `recordVerdict`; swept tombstone → `recordVerdict` only (already ended and un-reserved by the sweep), lease deleted afterwards | `packages/gateway/src/routing-ledger.ts` (`settle`) |
+| `alarm`/`#sweep`: expired actives → end + `releaseCost` + tombstone; tombstones older than the TTL are dropped (verdict lost, not doubled) | `packages/gateway/src/routing-ledger.ts` (`alarm`, `#sweep`, `#tombstone`) |
 | `transitionCooldown`: ok resets to `healthy(failures=0)`; a failure verdict enters cooling once `failures >= MAX_FAILURES_FOR_COOLDOWN` (5); duration `Math.min`-capped per class; `end()` floors counters at 0 | `packages/gateway/src/gateway/ledger.ts` (`transitionCooldown`, `cooldownDurationMs`, `end`, `settle`, `recordVerdict`) |
-| `pick`: one `reserve` per shard group; `#call` failure or 5s deadline → `routed-untracked` while the shard may already hold the lease; missing-index path releases the reserved lease before returning `null` | `packages/gateway/src/gateway/router.ts` (`pick`, `#call`) |
+| rpm window: `begin` appends to a rolling 60s window per leg; `hasRoom` refuses reserve once the window holds `rpmLimit` begins (`rpmLimit` null = unlimited); end/settle/release never free an rpm slot — only time does | `packages/gateway/src/gateway/ledger.ts` (`RPM_WINDOW_MS`, `begin`, `hasRoom`) |
+| `pick`: one `reserve` per shard group (candidates carry `rpmLimit`, `estimatedCostUsd` and optional key/leg headroom); `#call` failure or 5s deadline → `routed-untracked` while the shard may already hold the lease; missing-index path releases the reserved lease before returning `null` | `packages/gateway/src/gateway/router.ts` (`pick`, `#call`, `ledgerCandidate`) |
 | `groupStream`: `settleOnce` exactly once; done / `error(reason="aborted")` settle `ok`; a `callerAborted` flag routes the `finally` block to `callerAborted ? "ok" : "general"`; stall timeout settles `general` only without a caller abort | `packages/gateway/src/endpoint/adapter.ts` (`groupStream`, `settleOnce`, `fireStall`) |
 
 One atomic model step is one indivisible ledger effect: one reserve, one
-release, one settle (with its verdict), one sweep, one tombstone expiry, or one
-cooldown tick.
+release, one settle (with its verdict), one sweep, one tombstone expiry, one
+cooldown tick, or one rpm-window slide (60s passing).
 
 ## Properties (plain English, with the harm if broken)
 
@@ -52,6 +55,21 @@ cooldown tick.
   `MAX_FAILURES_FOR_COOLDOWN` tail of failures.
 - **InFlightNonNegative** (safety): end/settle/release/sweep never drive a
   counter below zero.
+- **ReserveAccounting** (safety): an in-flight cost reserve is held only by an
+  active lease (`reservedCount <= activeCount`) and drains with the last
+  lease — a credential with nothing in flight never reports a phantom reserve
+  to `adminMembersOf`'s quota check. Harm if broken: reserves never returned
+  shrink quota headroom until the DO restarts, and a reserve freed twice lets
+  concurrent legs oversell past the window quota.
+- **NoReserveLeak** (liveness): a held reserve is eventually returned — its
+  lease leaves the active set within bounded time (NoLeaseLeak) and every
+  leaving path (release, settle, sweep) releases the reserve exactly once.
+  Harm if broken: the phantom reserve permanently shrinks the credential's
+  usable quota until the DO restarts.
+- **RpmWindowBounded** (safety): the per-leg rolling 60s window never accepts
+  more than `rpmLimit` reserves, and only time (`MinutePasses`) frees window
+  slots — settling or releasing a lease does not. Harm if broken: provider
+  rate limits get hit, wasting attempts and burning failure verdicts on 429s.
 
 ## Fixed on record (was a finding at `4a3a2e20a`)
 
@@ -81,17 +99,32 @@ now releases immediately (also `fae86f3e1`).
   (`MaxConcurrency = 2`), tombstone capacity abstracted to one slot (real cap
   is 64), failures counter capped at 5 — the bounds needed to reach the
   5-failure cooldown through any verdict mix.
+- Each lease reserves 0 or 1 abstract cost unit (`reservedCount` counts active
+  leases holding a reserve; `estimatedCostUsd = 0` reserves nothing) — the
+  model checks the reserve bookkeeping (held only by actives, released exactly
+  once), not USD arithmetic.
+- `RpmLimit = 2` abstracts the per-leg rolling 60s window; `MinutePasses`
+  models the window sliding (real window `RPM_WINDOW_MS = 60_000` in
+  `ledger.ts`), and rpm accounting is deliberately independent of
+  end/settle/release.
 - Lease ids are never reused, mirroring `crypto.randomUUID()`.
 - Weak fairness on the DO's own duties (`WF_vars` on `Sweep`, `TombExpire`,
-  `CooldownPasses`): the DO eventually runs its scheduled alarm work, so a
-  leaked lease shows up as bounded, not eternal. Caller actions (settle,
-  release, abort) are not assumed fair.
+  `CooldownPasses`, `MinutePasses`): the DO eventually runs its scheduled alarm
+  work and time passes, so a leaked lease or reserve shows up as bounded, not
+  eternal. Caller actions (settle, release, abort) are not assumed fair.
 - Cooldown durations are abstract: the model checks the 5-failure threshold
   rule, not the `Math.min(retryAfterMs|doubled, cap)` duration arithmetic —
   read `cooldownDurationMs` directly for that.
-- Fail-open (`Router` with `ledger = null`, or a lost reserve response)
-  proceeds untracked by construction in the code; the model covers the
-  lost-response leak's bookkeeping, not HTTP-level availability.
+- Fail-open (`Router` with `ledger = null`, a lost reserve response, or
+  `reservesOf` failing in `credentials.ts`) proceeds untracked by construction
+  in the code; the model covers the lost-response leak's bookkeeping, not
+  HTTP-level availability.
+- Quota-window label/start math (`quota-window.ts`), the D1-side window spend
+  sums and candidate headroom derivation in `credentials.ts`, and the
+  60/80/100% alert claim machinery are out of scope (pure functions over D1
+  rows, no protocol state). The optional USD headroom guard in `hasRoom` is
+  omitted from the model, so `Reserve` remains an over-approximation; the
+  reserve bookkeeping it depends on is checked.
 - Retry/backoff in Pi, `budget`/`admit` aggregation, usage recording, and
   credential decryption are out of scope.
 
@@ -140,7 +173,23 @@ a short path. Restore the untouched model afterwards.
 - *Break the floor*: remove the `activeCount > 0 /\` guard from `Release`
   (models an `end()` without a matching `begin()`). `TypeOK` fires first —
   drop `INVARIANT TypeOK` from a scratch cfg copy — then expect
-  `InFlightNonNegative` violated with a negative in-flight count.
+  `InFlightNonNegative` violated with a negative in-flight count. When also
+  dropping the `reservedCount' <= activeCount - 1` conjunct from
+  `LeaveReserve` (otherwise that bound re-enforces the floor).
+- *Forget the sweep's reserve release*: in `Sweep`, replace the `LeaveReserve`
+  conjunct with `UNCHANGED reservedCount` (add it to the UNCHANGED tuple;
+  models losing `#ledger.releaseCost` in `#sweep`). Expect
+  `ReserveAccounting` violated in 2 steps: reserve → sweep (lease leaves
+  active, reserve stays held).
+- *Forget settle's reserve release*: in `SettleOk`, replace `LeaveReserve`
+  with `reservedCount' = reservedCount` (models a settle path that ends the
+  lease but never calls `#ledger.releaseCost`). Expect `ReserveAccounting`
+  violated once the last active lease settles with a reserve still held.
+- *Drop the rpm gate*: in `Reserve`, remove the `rpmCount < RpmLimit` conjunct
+  (models `hasRoom` losing the rolling-window check). `TypeOK` fires first —
+  drop `INVARIANT TypeOK` from a scratch cfg copy — then expect
+  `RpmWindowBounded` violated once more than `RpmLimit` reserves land in one
+  window.
 
 ## When the code changes
 

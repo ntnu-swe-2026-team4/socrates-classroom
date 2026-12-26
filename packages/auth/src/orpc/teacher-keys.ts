@@ -2,6 +2,7 @@ import type { TeacherKeyEcho, TeacherKeyModelEcho, TeacherKeyStatus } from "@soc
 import { keyableModels, keyableProvider, keyableProviders } from "@socrates/gateway/keyable-providers";
 import { encryptKey } from "@socrates/gateway/secret-box";
 import { supportsTools } from "@socrates/gateway/tool-support";
+import { quotaWindowKindOf } from "@socrates/gateway/gateway/quota-window";
 import { all, batch, fail, nowIso, one, run } from "@socrates/lib";
 import { patched } from "../patch";
 import { requireUserOf, type AuthImplementer } from "./ports";
@@ -13,12 +14,15 @@ interface ProviderKeyRow {
   updated_at: string;
   max_concurrency: number | null;
   monthly_quota_usd: number | null;
+  quota_window: string;
 }
 
 interface ModelRow {
   provider_id: string;
   model: string;
   max_concurrency: number | null;
+  rpm_limit: number | null;
+  spend_cap_monthly: number | null;
   sort_order: number;
 }
 
@@ -28,7 +32,7 @@ export function registerTeacherKeys(implementer: AuthImplementer) {
     const user = requireUserOf(context);
     const keys = await all<ProviderKeyRow>(
       ports.db,
-      "SELECT provider_id, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd FROM teacher_keys WHERE user_id = $uid ORDER BY sort_order",
+      "SELECT provider_id, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd, quota_window FROM teacher_keys WHERE user_id = $uid ORDER BY sort_order",
       { uid: user.id },
     );
     const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
@@ -40,7 +44,7 @@ export function registerTeacherKeys(implementer: AuthImplementer) {
     const usageByProvider = new Map(usage.map((row) => [row.provider_id, row]));
     const members = await all<ModelRow>(
       ports.db,
-      "SELECT provider_id, model, max_concurrency, sort_order FROM teacher_key_models WHERE user_id = $uid ORDER BY sort_order",
+      "SELECT provider_id, model, max_concurrency, rpm_limit, spend_cap_monthly, sort_order FROM teacher_key_models WHERE user_id = $uid ORDER BY sort_order",
       { uid: user.id },
     );
     const byProvider = new Map<string, ModelRow[]>();
@@ -54,6 +58,7 @@ export function registerTeacherKeys(implementer: AuthImplementer) {
       last4: row.last4,
       maxConcurrency: row.max_concurrency,
       monthlyQuotaUsd: row.monthly_quota_usd,
+      quotaWindow: quotaWindowKindOf(row.quota_window),
       monthCostUsd: usageByProvider.get(row.provider_id)?.cost ?? 0,
       monthTokens: usageByProvider.get(row.provider_id)?.tokens ?? 0,
       sortOrder: row.sort_order,
@@ -61,6 +66,8 @@ export function registerTeacherKeys(implementer: AuthImplementer) {
       models: (byProvider.get(row.provider_id) ?? []).map((modelRow) => ({
         model: modelRow.model,
         maxConcurrency: modelRow.max_concurrency,
+        rpmLimit: modelRow.rpm_limit,
+        spendCapMonthly: modelRow.spend_cap_monthly,
         sortOrder: modelRow.sort_order,
       })),
     }));
@@ -142,30 +149,52 @@ export function registerTeacherKeys(implementer: AuthImplementer) {
         { uid: user.id, pid: input.provider },
       );
       if (!key) fail(422, "validation");
-      const existing = await one<{ max_concurrency: number | null }>(
+      const existing = await one<{
+        max_concurrency: number | null;
+        rpm_limit: number | null;
+        spend_cap_monthly: number | null;
+      }>(
         ports.db,
-        "SELECT max_concurrency FROM teacher_key_models WHERE user_id = $uid AND provider_id = $pid AND model = $model",
+        "SELECT max_concurrency, rpm_limit, spend_cap_monthly FROM teacher_key_models WHERE user_id = $uid AND provider_id = $pid AND model = $model",
         { uid: user.id, pid: input.provider, model: input.model },
       );
       if (!existing && !supportsTools(def.id, input.model)) fail(422, "byok_model_no_tools");
       const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
+      const rpmLimit = patched(input.rpmLimit, existing?.rpm_limit ?? null);
+      const spendCapMonthly = patched(input.spendCapMonthly, existing?.spend_cap_monthly ?? null);
       if (existing) {
         await run(
           ports.db,
-          "UPDATE teacher_key_models SET max_concurrency = $maxConcurrency, updated_at = $at WHERE user_id = $uid AND provider_id = $pid AND model = $model",
-          { uid: user.id, pid: input.provider, model: input.model, maxConcurrency, at: nowIso() },
+          "UPDATE teacher_key_models SET max_concurrency = $maxConcurrency, rpm_limit = $rpmLimit, spend_cap_monthly = $spendCapMonthly, updated_at = $at WHERE user_id = $uid AND provider_id = $pid AND model = $model",
+          {
+            uid: user.id,
+            pid: input.provider,
+            model: input.model,
+            maxConcurrency,
+            rpmLimit,
+            spendCapMonthly,
+            at: nowIso(),
+          },
         );
       } else {
         await run(
           ports.db,
-          `INSERT INTO teacher_key_models (user_id, provider_id, model, max_concurrency, sort_order, updated_at)
-           SELECT $uid, $pid, $model, $maxConcurrency, COALESCE((
+          `INSERT INTO teacher_key_models (user_id, provider_id, model, max_concurrency, rpm_limit, spend_cap_monthly, sort_order, updated_at)
+           SELECT $uid, $pid, $model, $maxConcurrency, $rpmLimit, $spendCapMonthly, COALESCE((
              SELECT MAX(sort_order) FROM teacher_key_models WHERE user_id = $uid AND provider_id = $pid
            ), -1) + 1, $at`,
-          { uid: user.id, pid: input.provider, model: input.model, maxConcurrency, at: nowIso() },
+          {
+            uid: user.id,
+            pid: input.provider,
+            model: input.model,
+            maxConcurrency,
+            rpmLimit,
+            spendCapMonthly,
+            at: nowIso(),
+          },
         );
       }
-      return { provider: input.provider, model: input.model, maxConcurrency };
+      return { provider: input.provider, model: input.model, maxConcurrency, rpmLimit, spendCapMonthly };
     },
   );
 
@@ -185,29 +214,42 @@ export function registerTeacherKeys(implementer: AuthImplementer) {
     const user = requireUserOf(context);
     if (!keyableProvider(input.provider)) fail(422, "byok_provider_invalid");
     if (input.key === undefined) {
-      const existing = await one<{ max_concurrency: number | null; monthly_quota_usd: number | null }>(
+      const existing = await one<{
+        max_concurrency: number | null;
+        monthly_quota_usd: number | null;
+        quota_window: string;
+      }>(
         ports.db,
-        "SELECT max_concurrency, monthly_quota_usd FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
+        "SELECT max_concurrency, monthly_quota_usd, quota_window FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
         { uid: user.id, pid: input.provider },
       );
       if (!existing) fail(404, "not_found");
       const maxConcurrency = patched(input.maxConcurrency, existing.max_concurrency);
       const monthlyQuotaUsd = patched(input.monthlyQuotaUsd, existing.monthly_quota_usd);
+      const quotaWindow = input.quotaWindow ?? existing.quota_window;
       await run(
         ports.db,
-        "UPDATE teacher_keys SET max_concurrency = $maxConcurrency, monthly_quota_usd = $quota, updated_at = $at WHERE user_id = $uid AND provider_id = $pid",
-        { uid: user.id, pid: input.provider, maxConcurrency, quota: monthlyQuotaUsd, at: nowIso() },
+        "UPDATE teacher_keys SET max_concurrency = $maxConcurrency, monthly_quota_usd = $quota, quota_window = $window, updated_at = $at WHERE user_id = $uid AND provider_id = $pid",
+        {
+          uid: user.id,
+          pid: input.provider,
+          maxConcurrency,
+          quota: monthlyQuotaUsd,
+          window: quotaWindow,
+          at: nowIso(),
+        },
       );
-      return { provider: input.provider, maxConcurrency, monthlyQuotaUsd };
+      return { provider: input.provider, maxConcurrency, monthlyQuotaUsd, quotaWindow: quotaWindowKindOf(quotaWindow) };
     }
     const enc = await encryptKey(ports.llm, input.key);
     const existing = await one<{
       sort_order: number;
       max_concurrency: number | null;
       monthly_quota_usd: number | null;
+      quota_window: string;
     }>(
       ports.db,
-      "SELECT sort_order, max_concurrency, monthly_quota_usd FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
+      "SELECT sort_order, max_concurrency, monthly_quota_usd, quota_window FROM teacher_keys WHERE user_id = $uid AND provider_id = $pid",
       { uid: user.id, pid: input.provider },
     );
     const last = await one<{ n: number }>(
@@ -218,11 +260,12 @@ export function registerTeacherKeys(implementer: AuthImplementer) {
     const order = existing?.sort_order ?? (last?.n ?? -1) + 1;
     const maxConcurrency = patched(input.maxConcurrency, existing?.max_concurrency ?? null);
     const monthlyQuotaUsd = patched(input.monthlyQuotaUsd, existing?.monthly_quota_usd ?? null);
+    const quotaWindow = input.quotaWindow ?? existing?.quota_window ?? "monthly";
     await run(
       ports.db,
-      `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd)
-       VALUES ($uid, $pid, $enc, $last4, $order, $at, $maxConcurrency, $quota)
-       ON CONFLICT(user_id, provider_id) DO UPDATE SET key_enc = $enc, last4 = $last4, updated_at = $at, max_concurrency = $maxConcurrency, monthly_quota_usd = $quota`,
+      `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at, max_concurrency, monthly_quota_usd, quota_window)
+       VALUES ($uid, $pid, $enc, $last4, $order, $at, $maxConcurrency, $quota, $window)
+       ON CONFLICT(user_id, provider_id) DO UPDATE SET key_enc = $enc, last4 = $last4, updated_at = $at, max_concurrency = $maxConcurrency, monthly_quota_usd = $quota, quota_window = $window`,
       {
         uid: user.id,
         pid: input.provider,
@@ -231,10 +274,17 @@ export function registerTeacherKeys(implementer: AuthImplementer) {
         order,
         maxConcurrency,
         quota: monthlyQuotaUsd,
+        window: quotaWindow,
         at: nowIso(),
       },
     );
-    return { provider: input.provider, last4: input.key.slice(-4), maxConcurrency, monthlyQuotaUsd };
+    return {
+      provider: input.provider,
+      last4: input.key.slice(-4),
+      maxConcurrency,
+      monthlyQuotaUsd,
+      quotaWindow: quotaWindowKindOf(quotaWindow),
+    };
   });
 
   const remove = implementer.teacherKeys.remove.handler(async ({ input, context }) => {

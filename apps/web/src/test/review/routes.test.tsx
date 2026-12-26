@@ -2929,7 +2929,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
   }
 });
 
-test("#360: the monthly quota editor clears its inline error once the draft is valid again", async () => {
+test("#360: the quota editor clears its inline error once the draft is valid again", async () => {
   const calls: Array<{ method: string; path: string; body: unknown }> = [];
   vi.stubGlobal(
     "fetch",
@@ -2970,19 +2970,19 @@ test("#360: the monthly quota editor clears its inline error once the draft is v
   const dispose = await mountRoute("/admin?tab=providers");
   try {
     fireEvent.click(await screen.findByRole("button", { name: /^cloudflare-workers-ai/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Monthly quota USD (optional)" }));
-    const draft = screen.getByRole("spinbutton", { name: "Monthly quota USD (optional)" });
+    fireEvent.click(await screen.findByRole("button", { name: "Quota USD (optional)" }));
+    const draft = screen.getByRole("spinbutton", { name: "Quota USD (optional)" });
     fireEvent.change(draft, { target: { value: "0" } });
     expect(screen.getByText("Enter a positive amount in USD, or leave it empty")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Save the monthly quota" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save the quota" }));
     expect(calls.filter((call) => call.path === "/api/admin/keys/ak_1")).toHaveLength(0);
     fireEvent.change(draft, { target: { value: "25" } });
     expect(screen.queryByText("Enter a positive amount in USD, or leave it empty")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Save the monthly quota" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save the quota" }));
     await waitFor(() =>
       expect(calls).toContainEqual({ method: "PUT", path: "/api/admin/keys/ak_1", body: { monthlyQuotaUsd: 25 } }),
     );
-    await waitFor(() => expect(screen.queryByRole("spinbutton", { name: "Monthly quota USD (optional)" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("spinbutton", { name: "Quota USD (optional)" })).toBeNull());
   } finally {
     dispose();
     vi.unstubAllGlobals();
@@ -3050,7 +3050,7 @@ test("#360: the add-key sheet blocks an invalid quota before any create attempt"
     fireEvent.change(screen.getByLabelText("Key (stored encrypted; only the last four show afterwards)"), {
       target: { value: "sk-test-0001" },
     });
-    const quota = within(dialog).getByRole("spinbutton", { name: "Monthly quota USD (optional)" });
+    const quota = within(dialog).getByRole("spinbutton", { name: "Quota USD (optional)" });
     fireEvent.change(quota, { target: { value: "0" } });
     expect(screen.getByText("Enter a positive amount in USD, or leave it empty")).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Add key" }));

@@ -32,6 +32,7 @@ const namespaceOf = (
     return {
       reserve: async () => null,
       admit: async () => [],
+      reservesOf: async () => ({}),
       release: async () => {},
       settle: async () => {},
       health: stub.health,
