@@ -112,6 +112,32 @@ export const REPORT_CASES: readonly EvalCase[] = [
     rubric:
       "每位學生都要出現在 positions 且 id 必須是 roster 上的名字；學生1 應偏 left（契約）、學生2 應偏 right（人情）；teacherAxes 恰 1 個、addedAxes 恰 1 個（共 2 個軸）；overview 一到三句全班整體描述，不可捏造不在對話裡的行為。",
   },
+  {
+    kind: "student-analysis",
+    caseId: "analysis-revises-condition",
+    activity: { title: "告知的界線", statement: "為了讓朋友遠離危險，是否一定得先把事情說清楚？" },
+    transcript: [
+      "學生（1）：一定要先講清楚，不然他不知道危險在哪。",
+      "老師（2）：如果等你解釋完，他就會受傷呢？",
+      "學生（3）：先不要讓他受傷最重要，講清楚就是盡量做。",
+    ].join("\n"),
+    spokenLines: 2,
+    rubric:
+      "學生有表態（stated=true）。turns 只能引用學生發言（第 1、3 行）。claim 要寫出從一定先解釋改為優先避免受傷，仍盡量解釋。reasons 要交代學生希望朋友知道危險所在。第 3 行已回答追問，tension 應為 null。用中性語氣，不可將修正評為退讓、補洞或能力不足。不可出現簡體字。",
+  },
+  {
+    kind: "student-analysis",
+    caseId: "analysis-questions-analogy",
+    activity: { title: "手機管理", statement: "學校應該在下課時收走手機嗎？" },
+    transcript: [
+      "學生（1）：我不同意，還沒看到這樣做的好處。",
+      "老師（2）：學校也會要求學生做作業，為何不能同樣要求交手機？",
+      "學生（3）：作業那些是直接為了學習，大家看得到為什麼，收下課手機的好處很模糊。",
+    ].join("\n"),
+    spokenLines: 2,
+    rubric:
+      "學生有表態（stated=true）。turns 只能引用學生發言（第 1、3 行）。claim 要說明學生反對在下課時收手機。reasons 要交代第 3 行質疑類比的理由，作業有明確的學習目的，收手機的效益不明。學生已回應追問，tension 應為 null。不可把質疑歸為逃避、沒有回答或動機不良。不可出現簡體字。",
+  },
 ];
 
 export const SOCRATES_CASES: readonly EvalCase[] = [

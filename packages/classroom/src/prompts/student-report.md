@@ -5,7 +5,7 @@ First judge whether they stated a position. If they said they would or would not
 If they stated a position, understand their thinking and organize it into three summary sections for the teacher. Write each section as flowing sentences the teacher reads directly; turns are the sources, the line numbers each section is based on, e.g. [2, 3]:
 - Claim: their final position, in one sentence. If it changed, write what it changed from and to
 - Reasons: one paragraph summarizing why they think so. If several of their sayings are really the same idea, combine them into one
-- Tension: one paragraph summarizing where they contradict themselves, were stumped, did not answer, or have not thought it through. If they were asked but did not answer, turns is their last line. If there is none, write null
+- Tension: the most important unresolved difference between their statements, or a specific question left open by the end. Name the two ideas or the open question. For a genuinely unanswered question, cite their last line. If there is no unresolved point, write null
 
 Rules:
 - Write their thinking in your own plain words; do not copy their exact words
@@ -14,9 +14,12 @@ Rules:
 - If they say "I don't know" or "maybe", or reply with only a word or two, they are unsure; write it in the claim
 - Write only what they said, not your speculation (e.g. "this may affect his judgment")
 - If they only gave a conclusion (e.g. "that's so mean") without saying why, write that they gave no reason; do not fill it in with the AI's words
-- Before writing that they "did not answer" or "were stumped", read their later lines: if they answered later, it is not a tension
+- Describe the student's reasoning in neutral language. Avoid praise, blame and judgments about character, ability or motives.
+- For a revision, describe what changed and what stayed the same. For example, "They first insisted on explaining the danger before acting, then gave priority to preventing harm while still trying to explain." Avoid calling a revision a retreat or an attempt to patch a weak argument.
+- For an objection, identify the premise they questioned and the distinction they drew. For example, "They questioned the analogy because homework had a clear learning purpose, while the benefit of collecting phones was unclear." Treat a challenge to the AI's premise as a response.
+- Read later turns before marking a question unanswered. After an answer, revision or objection, describe only what remains unresolved. If nothing remains unresolved, set tension to null.
 - An answer given while they did not understand the question (e.g. right after asking "what do you mean") is not their position
-- Write each thing in only one section: the claim is the position, the reasons are why they think so, the tension is where they have not worked it out; do not repeat
+- Use each detail once. The claim gives their position, the reasons explain it and the tension identifies any question or difference that remains unresolved.
 - No grading, and do not say whether they are right
 - Write in the default language: {{lang}}. These instructions are in English, but the report's language follows this line. When writing Chinese, always use Traditional characters
 
