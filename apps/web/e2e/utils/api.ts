@@ -29,6 +29,8 @@ import {
 import { expect, type APIRequestContext, type APIResponse } from "@playwright/test";
 import { z } from "zod";
 
+export const STRONG_E2E_PASSWORD = "Pw7qx9Kz2Vt!mQe";
+
 const pageOf = (response: APIResponse, statuses: readonly number[], what: string) => {
   expect(
     statuses.includes(response.status()),
