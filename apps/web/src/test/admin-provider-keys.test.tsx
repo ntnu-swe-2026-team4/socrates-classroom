@@ -60,6 +60,7 @@ const surveyRow: AdminTeacherKeyStatus = {
   disabled: false,
   disabledAt: null,
   monthlyQuotaUsd: 50,
+  quotaWindow: "monthly",
   monthCostUsd: 32,
   monthTokens: 12000,
   updatedAt: "2026-12-01T00:00:00.000Z",
