@@ -497,7 +497,7 @@ function LoginPage() {
               })}
             </div>
 
-            <div className="my-[18px] flex items-center gap-3 text-[12px] text-comic-soft lg:short:my-2">
+            <div className="my-4.5 flex items-center gap-3 text-[12px] text-comic-soft lg:short:my-2">
               <span className="flex-1 border-t-2 border-dotted border-comic-ink" />
               {t("login_or")}
               <span className="flex-1 border-t-2 border-dotted border-comic-ink" />
@@ -613,7 +613,7 @@ function LoginPage() {
                 aria-busy={busy}
                 className={cn(
                   BOX,
-                  "comic-sink flex h-[46px] cursor-pointer items-center justify-between bg-ht-accent px-[18px] text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-55",
+                  "comic-sink flex h-[46px] cursor-pointer items-center justify-between bg-ht-accent px-4.5 text-[15px] font-bold disabled:cursor-not-allowed disabled:opacity-55",
                   FOCUS,
                 )}
               >
@@ -660,7 +660,7 @@ function LoginPage() {
               disabled={!joinCode.trim()}
               className={cn(
                 BOX,
-                "comic-sink shrink-0 cursor-pointer bg-comic-ink px-[18px] text-[14px] font-bold text-comic-paper disabled:cursor-not-allowed disabled:opacity-55",
+                "comic-sink shrink-0 cursor-pointer bg-comic-ink px-4.5 text-[14px] font-bold text-comic-paper disabled:cursor-not-allowed disabled:opacity-55",
                 FOCUS,
               )}
             >
