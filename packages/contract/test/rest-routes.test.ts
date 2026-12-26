@@ -50,11 +50,20 @@ describe("matchApiRoute", () => {
 
   test("breaks equal positional-static overlaps by route path regardless of insertion order", () => {
     const routes: readonly RestRoute[] = [
-      { method: "get", path: "/{y}/a", responses: [{ status: 200, schema: undefined }] },
+      { method: "get", path: "/a/{y}", responses: [{ status: 200, schema: undefined }] },
       { method: "get", path: "/a/{x}", responses: [{ status: 200, schema: undefined }] },
     ];
     expect(matchApiRoute("get", "/api/a/a", routes)?.path).toBe("/a/{x}");
     expect(matchApiRoute("get", "/api/a/a", [...routes].reverse())?.path).toBe("/a/{x}");
+  });
+
+  test("prefers the more static route even when its path sorts after the param route", () => {
+    const routes: readonly RestRoute[] = [
+      { method: "get", path: "/~/{x}", responses: [{ status: 200, schema: undefined }] },
+      { method: "get", path: "/{y}/a", responses: [{ status: 200, schema: undefined }] },
+    ];
+    expect(matchApiRoute("get", "/api/~/a", routes)?.path).toBe("/~/{x}");
+    expect(matchApiRoute("get", "/api/~/a", [...routes].reverse())?.path).toBe("/~/{x}");
   });
 
   test("rejects wrong methods, unknown prefixes, extra segments and empty params", () => {
