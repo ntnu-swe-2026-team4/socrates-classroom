@@ -18,14 +18,21 @@ import { withLifecycle } from "./lifecycle";
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 import { ERROR_CODES, LangSchema, UserSchema } from "./orpc/contract-base";
-import type { ErrorCode, Lang } from "./orpc/contract-base";
-export { ERROR_CODES, LangSchema, UserSchema } from "./orpc/contract-base";
-export type { ErrorCode, Lang, User } from "./orpc/contract-base";
-export const LANG_NAMES: Record<Lang, string> = {
-  zh: "Traditional Chinese (繁體中文)",
-  en: "English",
-  es: "Spanish (Español)",
-};
+import type { ErrorCode } from "./orpc/contract-base";
+export {
+  coerceLang,
+  coerceLangOrNull,
+  ERROR_CODES,
+  LANG_CODES,
+  LANG_NAMES,
+  LANGUAGES,
+  LangSchema,
+  LOCALES,
+  LANG_OF_LOCALE,
+  LOCALE_OF_LANG,
+  UserSchema,
+} from "./orpc/contract-base";
+export type { ErrorCode, Lang, Locale, User } from "./orpc/contract-base";
 
 export const EmailVerifyInfoSchema = z.object({
   name: z.string(),
@@ -78,9 +85,12 @@ export const TopicSchema = TopicDraftSchema.extend({
 });
 export type Topic = z.infer<typeof TopicSchema>;
 
+export const TRANSLATION_STATUSES = ["unqueued", "pending", "ready", "failed"] as const;
+export type TranslationStatus = (typeof TRANSLATION_STATUSES)[number];
+export const TranslationStatusSchema = z.enum(TRANSLATION_STATUSES);
 export const AdminSystemTopicSchema = TopicSchema.extend({
   classroomId: z.null(),
-  translationStatuses: z.record(LangSchema, z.enum(["unqueued", "pending", "ready", "failed"])),
+  translationStatuses: z.record(LangSchema, TranslationStatusSchema),
 });
 export type AdminSystemTopic = z.infer<typeof AdminSystemTopicSchema>;
 
@@ -507,14 +517,14 @@ export type AvatarChoice = z.infer<typeof AvatarChoiceSchema>;
 export const ProfileSchema = z.object({
   name: z.string(),
   email: z.string().nullable(),
-  lang: z.enum(["zh", "en", "es"]),
+  lang: LangSchema,
   avatar: AvatarTokenSchema.nullable(),
 });
 export type Profile = z.infer<typeof ProfileSchema>;
 export const ProfileUpdateInputSchema = z
   .object({
     name: DisplayNameSchema.optional(),
-    lang: z.enum(["zh", "en", "es"]).optional(),
+    lang: LangSchema.optional(),
     avatar: AvatarChoiceSchema.optional(),
   })
   .refine((input) => input.name !== undefined || input.lang !== undefined || input.avatar !== undefined);
@@ -759,7 +769,7 @@ export const LookupInputSchema = z.object({ term: z.string().trim().min(1).max(3
 export const TTS_MAX_CHARS = 4000;
 export const TtsInputSchema = z.object({
   text: z.string().min(1).max(TTS_MAX_CHARS),
-  lang: z.enum(["zh", "en", "es"]),
+  lang: LangSchema,
   voiceStyle: VoiceStyleSchema.default(DEFAULT_VOICE_STYLE),
 });
 export const ClassroomSummarySchema = z.object({

@@ -14,8 +14,39 @@ export const perUser = (name: string, limit: number): PerUserPolicy => ({ kind: 
 export const perCaller = (name: string, limit: number): PerCallerPolicy => ({ kind: "perCaller", name, limit });
 export const noLimit = (reason: string): NoLimitPolicy => ({ kind: "none", reason });
 
-export const LangSchema = z.enum(["zh", "en", "es"]);
-export type Lang = z.infer<typeof LangSchema>;
+export const LANGUAGES = [
+  { lang: "zh", locale: "zh-TW", label: "繁體中文", short: "中", promptName: "Traditional Chinese (繁體中文)" },
+  { lang: "en", locale: "en", label: "English", short: "EN", promptName: "English" },
+  { lang: "es", locale: "es", label: "Español", short: "ES", promptName: "Spanish (Español)" },
+  { lang: "ja", locale: "ja", label: "日本語", short: "JA", promptName: "Japanese (日本語)" },
+] as const;
+
+export type Lang = (typeof LANGUAGES)[number]["lang"];
+export type Locale = (typeof LANGUAGES)[number]["locale"];
+export const LANG_CODES = LANGUAGES.map((language) => language.lang);
+export const LangSchema = z.enum(LANG_CODES);
+export const LANG_NAMES = Object.fromEntries(LANGUAGES.map(({ lang, promptName }) => [lang, promptName])) as Record<
+  Lang,
+  string
+>;
+export function coerceLang(value: unknown): Lang {
+  const parsed = LangSchema.safeParse(value);
+  return parsed.success ? parsed.data : LANGUAGES[0].lang;
+}
+export function coerceLangOrNull(value: unknown): Lang | null {
+  if (value === null || value === undefined) return null;
+  const parsed = LangSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+export const LOCALES = LANGUAGES.map((language) => language.locale);
+export const LANG_OF_LOCALE = Object.fromEntries(LANGUAGES.map(({ lang, locale }) => [locale, lang])) as Record<
+  Locale,
+  Lang
+>;
+export const LOCALE_OF_LANG = Object.fromEntries(LANGUAGES.map(({ lang, locale }) => [lang, locale])) as Record<
+  Lang,
+  Locale
+>;
 
 export const UserSchema = z.object({
   id: z.string(),

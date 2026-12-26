@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Lang, QuotaWindowKind } from "@socrates/contract";
-import { QUOTA_WINDOW_KINDS } from "@socrates/contract";
+import { LANG_CODES, QUOTA_WINDOW_KINDS } from "@socrates/contract";
 import { sendAdminQuotaAlertEmail, sendQuotaAlertEmail, type QuotaAlertEmail } from "../src/mail";
 import type { EmailMessageBuilder } from "../src/mail-types";
 
@@ -29,23 +29,26 @@ const alertOf = (lang: Lang, window: QuotaWindowKind): QuotaAlertEmail => ({
   window,
 });
 
-const LANGS: readonly Lang[] = ["zh", "en", "es"];
+const LANGS: readonly Lang[] = LANG_CODES;
 
 const WINDOW_WORDS: Record<QuotaWindowKind, Record<Lang, readonly string[]>> = {
   monthly: {
     zh: ["每月", "本月"],
     en: ["monthly", "this month"],
     es: ["mensual", "este mes"],
+    ja: ["月次", "今月の累計使用量", "来月"],
   },
   weekly: {
     zh: ["每週", "本週"],
     en: ["weekly", "this week"],
     es: ["semanal", "esta semana"],
+    ja: ["週次", "今週の累計使用量", "来週"],
   },
   rolling7d: {
     zh: ["7 天滾動", "近 7 天"],
     en: ["rolling 7-day", "rolling 7 days", "over the rolling 7 days"],
     es: ["móvil de 7 días", "en los últimos 7 días"],
+    ja: ["7日間ローリング", "直近7日間", "翌日"],
   },
 };
 

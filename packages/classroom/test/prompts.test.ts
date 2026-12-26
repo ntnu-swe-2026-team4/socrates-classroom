@@ -4,6 +4,7 @@ import { instructionsFor } from "@socrates/agent/agents/profiles";
 import {
   ClassReportSubmissionSchema,
   EngagementSchema,
+  LANGUAGES,
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
 } from "@socrates/contract";
@@ -15,8 +16,9 @@ import CLASS_REPORT_RAW from "../src/prompts/class-report.md?raw";
 import STUDENT_ENGAGEMENT_RAW from "../src/prompts/student-engagement.md?raw";
 import STUDENT_INDICATORS_RAW from "../src/prompts/student-indicators.md?raw";
 import STUDENT_REPORT_RAW from "../src/prompts/student-report.md?raw";
+import TOPIC_TRANSLATE_RAW from "../src/prompts/topic-translate.md?raw";
 
-const LANGS = ["zh", "en", "es"] as const;
+const LANGS = LANGUAGES.map(({ lang }) => lang);
 const activity = { title: "代理孕母", statement: "契約應該被遵守嗎？" };
 
 describe("prompts (#161): what the report models receive is pinned", () => {
@@ -95,6 +97,13 @@ describe("prompts (#161): what the report models receive is pinned", () => {
       expect(topicGenInput("科技與隱私", lang)).toMatchSnapshot();
     });
   }
+
+  it("topic-translate prompt names every contract language and is pinned", () => {
+    for (const { lang } of LANGUAGES) {
+      expect(TOPIC_TRANSLATE_RAW).toContain(`\`${lang}\``);
+    }
+    expect(TOPIC_TRANSLATE_RAW).toMatchSnapshot();
+  });
 
   it("report prompt assets hold {{lang}} and no other placeholder", () => {
     for (const raw of [

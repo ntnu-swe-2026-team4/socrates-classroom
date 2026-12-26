@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { LANGUAGES } from "@socrates/contract";
 import { QueryClient } from "@tanstack/react-query";
 import { client, persistActivityId } from "@/api";
+import { documentLang } from "@/api/client";
 import { login, logout, signup } from "@/api/session";
 import { stt } from "@/api/voice";
 import { meOf } from "@/api/me";
@@ -74,6 +76,17 @@ describe("oRPC client contract (browser-side actual code)", () => {
     expect(path).toBe("/api/me");
     expect(init.credentials).toBe("include");
     expect(new Headers(init.headers).get("Accept-Language")).toBe("zh");
+  });
+
+  test("documentLang derives every contract language from document.documentElement.lang", () => {
+    for (const { locale, lang } of LANGUAGES) {
+      document.documentElement.lang = locale;
+      expect(documentLang()).toBe(lang);
+    }
+    document.documentElement.lang = "ja-JP";
+    expect(documentLang()).toBe("ja");
+    document.documentElement.lang = "zh-Hant";
+    expect(documentLang()).toBe("zh");
   });
 
   test("topic language selection follows the query language even when the document uses a different locale", async () => {

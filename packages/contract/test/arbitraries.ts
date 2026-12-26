@@ -13,6 +13,7 @@ import {
   type IndicatorSchema,
   type JoinResultSchema,
   type LiveFlagSchema,
+  LANG_CODES,
   OAUTH_PROVIDERS,
   REPORT_FAILURE_CODES,
   REPORT_MISSING_PARTS,
@@ -48,7 +49,7 @@ export const emailArb = fc
   )
   .map(([local, domain, tld]) => `${local}@${domain}.${tld}`);
 export const urlArb = fc.webUrl().filter((url) => url.length <= 500);
-export const langArb = fc.constantFrom("zh", "en", "es");
+export const langArb = fc.constantFrom(...LANG_CODES);
 export const idArb = fc.string({ minLength: 1, maxLength: 12 });
 
 export const indicatorArb: fc.Arbitrary<z.infer<typeof IndicatorSchema>> = fc.record({

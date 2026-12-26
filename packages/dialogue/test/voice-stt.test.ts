@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LANGUAGES } from "@socrates/contract";
 import { STT_MAX_AUDIO_BYTES, sttAudioAccepted, sttBindingInput, transcriptOf } from "../src/orpc/voice";
 
 const SIMPLIFIED_ONLY_CHARS =
@@ -16,7 +17,7 @@ function sortedKeys(input: Record<string, unknown>): string[] {
 
 describe("sttBindingInput (#757)", () => {
   it("always preprocesses audio with voice activity detection and a silence guard", () => {
-    for (const lang of ["zh", "en", "es"] as const) {
+    for (const { lang } of LANGUAGES) {
       const input = sttBindingInput("YXVkaW8=", lang);
       expect(input.vad_filter).toBe(true);
       expect(input.hallucination_silence_threshold).toBeGreaterThan(0);
@@ -35,8 +36,10 @@ describe("sttBindingInput (#757)", () => {
   });
 
   it("leaves initial_prompt unset for non-zh languages", () => {
-    expect(sttBindingInput("YXVkaW8=", "en").initial_prompt).toBeUndefined();
-    expect(sttBindingInput("YXVkaW8=", "es").initial_prompt).toBeUndefined();
+    for (const { lang } of LANGUAGES) {
+      if (lang === "zh") continue;
+      expect(sttBindingInput("YXVkaW8=", lang).initial_prompt).toBeUndefined();
+    }
   });
 
   it("passes only known whisper parameters so the binding schema stays satisfied", () => {
