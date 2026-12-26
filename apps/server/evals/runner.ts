@@ -1,4 +1,4 @@
-import type { AssistantMessage, ThinkingLevel, Tool } from "@earendil-works/pi-ai";
+import type { AssistantMessage, Message, ThinkingLevel, Tool } from "@earendil-works/pi-ai";
 import { instructionsFor } from "@socrates/agent/agents/profiles";
 import { structuredPayloadOf } from "@socrates/agent/agents/structured";
 import CLASS_REPORT_AXES_RAW from "@socrates/classroom/prompts/class-report-axes.md?raw";
@@ -12,7 +12,15 @@ import {
   submitStudentIndicators,
 } from "@socrates/classroom/report-submit";
 import { StudentAnalysisSchema, ThinkingIndicatorsSchema, type Lang } from "@socrates/contract";
-import { SOCRATES_PROMPTS } from "@socrates/dialogue/extensions/socrates";
+import {
+  MODE_ROOTS,
+  SET_MODE_TOOL,
+  extractModeSkillHistory,
+  isSocraticMode,
+  modeMenu,
+  modeSkillReply,
+  type SocraticMode,
+} from "@socrates/dialogue/extensions/socrates-mode";
 import { topicBlock, withReplyLanguage } from "@socrates/dialogue/prompts/assemble";
 import { completeOf, targetModelOf, transcriptContextOf } from "./client";
 import type { EvalCase } from "./cases";
@@ -23,6 +31,7 @@ export interface EvalRunRecord {
   readonly variant: string;
   readonly repeat: number;
   readonly latencyMs: number;
+  readonly mode?: SocraticMode;
   readonly inputTokens: number;
   readonly outputTokens: number;
   readonly failure: string | null;
@@ -60,7 +69,7 @@ function reportSystemOf(raw: string, lang: Lang): string {
 interface CaseRequest {
   readonly systemPrompt: string;
   readonly input: string;
-  readonly tool: Tool | null;
+  readonly tool: Tool;
   readonly validate: (payload: unknown) => boolean;
   readonly outputOf: (message: AssistantMessage, payload: unknown) => string;
 }
@@ -93,10 +102,12 @@ export function requestOf(testCase: EvalCase, assets: EvalAssets): CaseRequest {
       };
     case "dialogue":
       return {
-        systemPrompt: [SOCRATES_PROMPTS.zh, topicBlock(testCase.topic.title, testCase.topic.statement)].join("\n\n"),
+        systemPrompt: [MODE_ROOTS.zh, modeMenu("zh"), topicBlock(testCase.topic.title, testCase.topic.statement)].join(
+          "\n\n",
+        ),
         input: "",
-        tool: null,
-        validate: () => true,
+        tool: SET_MODE_TOOL,
+        validate: (output) => typeof output === "string" && output.trim() !== "",
         outputOf: (message) => messageTextOf(message),
       };
   }
@@ -124,68 +135,77 @@ export async function runCase(
   effort: ThinkingLevel,
   variant: string,
   repeat: number,
+  complete: typeof completeOf = completeOf,
 ): Promise<EvalRunRecord> {
   const request = requestOf(testCase, assets);
   const model = targetModelOf(providerId, modelId);
-  const context = transcriptContextOf(
-    request.systemPrompt,
+  const messages: Message[] =
     testCase.kind === "dialogue"
-      ? { messages: dialogueMessagesOf(testCase.utterances) }
-      : {
-          messages: [{ role: "user" as const, content: request.input, timestamp: Date.now() }],
-          tools: request.tool ? [request.tool] : undefined,
-        },
-  );
+      ? dialogueMessagesOf(testCase.utterances)
+      : [{ role: "user", content: request.input, timestamp: Date.now() }];
   const startedAt = Date.now();
-  let outcome: Awaited<ReturnType<typeof completeOf>>;
-  try {
-    outcome = await completeOf(providerId, model, apiKey, context, effort);
-  } catch (error) {
-    outcome = { kind: "failed", reason: error instanceof Error ? error.message : "request_failed" };
-  }
-  const latencyMs = Date.now() - startedAt;
-  if (outcome.kind === "failed") {
-    return {
-      suite: suiteOf(testCase),
-      caseId: testCase.caseId,
-      variant,
-      repeat,
-      latencyMs,
-      inputTokens: 0,
-      outputTokens: 0,
-      failure: outcome.reason,
-      payloadValid: false,
-      output: "",
-    };
-  }
-  const { message } = outcome;
-  if (request.tool) {
-    const payload = structuredPayloadOf(message, request.tool.name);
-    const payloadValid = payload !== undefined && request.validate(payload);
-    return {
-      suite: suiteOf(testCase),
-      caseId: testCase.caseId,
-      variant,
-      repeat,
-      latencyMs,
-      inputTokens: message.usage.input,
-      outputTokens: message.usage.output,
-      failure: payloadValid ? null : payload === undefined ? "no_structured_answer" : "invalid_payload",
-      payloadValid,
-      output: payload === undefined ? messageTextOf(message) : request.outputOf(message, payload),
-    };
-  }
-  const output = request.outputOf(message, null);
-  return {
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let mode: SocraticMode | undefined;
+  const record = (output: string, failure: string | null): EvalRunRecord => ({
     suite: suiteOf(testCase),
     caseId: testCase.caseId,
     variant,
     repeat,
-    latencyMs,
-    inputTokens: message.usage.input,
-    outputTokens: message.usage.output,
-    failure: output.trim() === "" ? "empty_answer" : null,
-    payloadValid: output.trim() !== "",
+    latencyMs: Date.now() - startedAt,
+    inputTokens,
+    outputTokens,
+    ...(mode ? { mode } : {}),
+    failure,
+    payloadValid: failure === null,
     output,
+  });
+  const send = async (turn: readonly Message[]) => {
+    const context = transcriptContextOf(request.systemPrompt, { messages: [...turn], tools: [request.tool] });
+    const outcome = await complete(providerId, model, apiKey, context, effort);
+    if (outcome.kind === "done") {
+      inputTokens += outcome.message.usage.input;
+      outputTokens += outcome.message.usage.output;
+    }
+    return outcome;
   };
+  let outcome: Awaited<ReturnType<typeof completeOf>>;
+  try {
+    outcome = await send(messages);
+    if (testCase.kind === "dialogue" && outcome.kind === "done") {
+      const calls = outcome.message.content.filter((part) => part.type === "toolCall");
+      const call = calls[0];
+      if (!call) return record("", "missing_set_mode");
+      if (
+        calls.length !== 1 ||
+        call.name !== SET_MODE_TOOL.name ||
+        !isSocraticMode(call.arguments.mode) ||
+        messageTextOf(outcome.message).trim()
+      ) {
+        return record("", "invalid_set_mode");
+      }
+      mode = call.arguments.mode;
+      messages.push(outcome.message, {
+        role: "toolResult",
+        toolCallId: call.id,
+        toolName: call.name,
+        content: [{ type: "text", text: modeSkillReply(mode, "zh") }],
+        isError: false,
+        timestamp: Date.now(),
+      });
+      outcome = await send(extractModeSkillHistory(messages, "zh"));
+    }
+  } catch (error) {
+    return record("", error instanceof Error ? error.message : "request_failed");
+  }
+  if (outcome.kind === "failed") return record("", outcome.reason);
+  const { message } = outcome;
+  if (testCase.kind === "dialogue") {
+    if (message.content.some((part) => part.type === "toolCall")) return record("", "unexpected_tool_call");
+    const output = request.outputOf(message, null);
+    return record(output, request.validate(output) ? null : "empty_answer");
+  }
+  const payload = structuredPayloadOf(message, request.tool.name);
+  if (payload === undefined) return record(messageTextOf(message), "no_structured_answer");
+  return record(request.outputOf(message, payload), request.validate(payload) ? null : "invalid_payload");
 }

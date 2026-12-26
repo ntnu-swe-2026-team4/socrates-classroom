@@ -5,6 +5,7 @@ import {
   SET_MODE_TOOL_NAME,
   SOCRATIC_MODES,
   MODE_ROOTS,
+  currentModeOf,
   extractModeSkillHistory,
   modeMenu,
   modeSkillReply,
@@ -12,12 +13,16 @@ import {
 
 export * from "./modes";
 
+export const SET_MODE_TOOL = {
+  name: SET_MODE_TOOL_NAME,
+  description:
+    "Declare the posture for this one reply before you write it. Declaring loads the full instructions of that mode. Wait for its result before writing your reply. There is no persistent current mode: every reply starts with a fresh declaration, and repeating the same mode is normal.",
+  parameters: obj({ mode: oneOf(SOCRATIC_MODES) }),
+};
+
 export function createSetModeTool(langOf: LangSource) {
   return defineTool({
-    name: SET_MODE_TOOL_NAME,
-    description:
-      "Declare the posture for this one reply before you write it. Declaring loads the full instructions of that mode, followed by the menu of the other modes; write your reply after the declaration. There is no persistent current mode: every reply starts with a fresh declaration, and repeating the same mode is normal.",
-    parameters: obj({ mode: oneOf(SOCRATIC_MODES) }),
+    ...SET_MODE_TOOL,
     replay: "safe",
     async execute(args, _api, _context) {
       const lang = await langOf();
@@ -33,6 +38,20 @@ export function modeSkillExtractionHook(langOf: LangSource): HookRegistration {
       beforeRequest: async ({ messages }) => ({
         messages: extractModeSkillHistory(messages, await langOf()),
       }),
+      afterRun: async (run, api, context) => {
+        if (run.reason !== "answer") return undefined;
+        const { items } = await api.entries(
+          { minEntryId: run.first, maxEntryId: run.last, order: "ascending" },
+          1000,
+          undefined,
+          context,
+        );
+        const messages = items.flatMap((entry) => entry.model ?? []);
+        if (messages.some((message) => message.role === "user") && currentModeOf(messages) === null) {
+          console.warn("[socrates-mode] answer without set_mode");
+        }
+        return undefined;
+      },
     } satisfies Partial<GenerationHooks>,
   };
 }

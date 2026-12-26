@@ -98,11 +98,11 @@ export type DialogueCredentialScope =
 export type DialoguePromptMode = "legacy" | "modes";
 
 export function socratesExtensionFor(
-  promptMode: DialoguePromptMode,
+  promptMode: DialogueEnv["SOCRATES_PROMPT_MODE"],
   langOf: LangSource,
   topicOf: TopicSource,
 ): Extension {
-  return promptMode === "modes" ? socratesModeExtension(langOf, topicOf) : socratesExtension(langOf, topicOf);
+  return promptMode === "legacy" ? socratesExtension(langOf, topicOf) : socratesModeExtension(langOf, topicOf);
 }
 
 export interface DialogueHarnessConfig {
@@ -160,7 +160,7 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
       const oneShot = endpoint.oneShot;
       const langOf = config.getLang ?? (async () => "zh" as const);
       const topicOf = config.getTopic ?? (async () => null);
-      registry.install(socratesExtensionFor(config.promptMode ?? "legacy", langOf, topicOf));
+      registry.install(socratesExtensionFor(config.promptMode ?? env.SOCRATES_PROMPT_MODE, langOf, topicOf));
       registry.install(createAvatarExtension(classifierFor(oneShot, "emotion")));
       registry.install(
         createJudgmentExtension(

@@ -27,9 +27,11 @@ The harness never rewrites prompts — system prompt, tool definitions, and user
 | `packages/classroom/src/prompts/*.md`                                 | report profile system prompts (`{{lang}}` substituted by `instructionsFor`)  |
 | `packages/classroom/src/prompts/inputs.ts`                            | `studentReportInput` / `classReportInput` templates                          |
 | `packages/classroom/src/report-submit.ts`                             | submit tool + JSON schemas (`PlannedClassReportSubmissionSchema`, …)         |
-| `packages/dialogue/src/extensions/socrates.ts` + `prompts/assemble.ts` | Socrates system prompt, `topicBlock`, reply-language tail line              |
+| `packages/dialogue/src/extensions/socrates-mode/` + `prompts/assemble.ts` | Socrates root, mode menu, `set_mode` schema, selected skill, `topicBlock`, reply-language tail line              |
 
-Provider transport uses `@earendil-works/pi-ai` `streamSimple` directly (the same final call the gateway makes to a keyed member), with the provider-native `thinkingLevelMap`, bypassing RoutingLedger (the eval wants raw single-shot behavior, not concurrency behavior). Known deviation: dialogue cases do not attach the websearch tool (excludes search variance, same rationale as the blind test's fixed search results).
+Provider transport uses `@earendil-works/pi-ai` `streamSimple` directly (the same final call the gateway makes to a keyed member), with the provider-native `thinkingLevelMap`, bypassing RoutingLedger to measure raw provider behavior. Known deviation: dialogue cases do not attach the websearch tool (excludes search variance, same rationale as the blind test's fixed search results).
+
+Dialogue cases use the default modes prompt. Each case allows one `set_mode` declaration followed by one answer. The second request uses the production skill extraction hook's pure transform. Missing, malformed, or repeated declarations fail the case before judging. Raw records include the selected `mode` and count token usage and latency across both requests, including the first round when the second fails. Report cases still use one request.
 
 ## Run
 
@@ -58,7 +60,7 @@ Environment variables (defaults in parentheses):
 
 ## Limits
 
-- The harness calls pi-ai `streamSimple` directly, not `runStructured`: it measures single-shot quality; the schema-mismatch repair turn (#754) is off the eval path. The repair turn's message sequence and cross-provider wire conversion are covered by `packages/agent/test/structured.test.ts` and `packages/agent/test/structured-wire.test.ts` against real pi-ai adapters (OpenAI Completions / Anthropic Messages).
+- The harness calls pi-ai `streamSimple` directly, not `runStructured`: report quality is measured on the first attempt without the schema-mismatch repair turn (#754). The repair turn's message sequence and cross-provider wire conversion are covered by `packages/agent/test/structured.test.ts` and `packages/agent/test/structured-wire.test.ts` against real pi-ai adapters (OpenAI Completions / Anthropic Messages).
 - Latency is a local public-network measurement, not production Worker-over-binding numbers; compare variants relatively.
 - One LLM judge (the original blind test used two); for major adoption decisions, have two judges (human or model) score the same `blind-packet` and compare deltas.
 - Cases are a fixed small sample (4 report, 4 dialogue) — a signal, not proof; update these counts when extending the case set.
