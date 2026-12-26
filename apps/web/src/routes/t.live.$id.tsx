@@ -98,7 +98,7 @@ function LivePage() {
               </Link>
             ) : (
               <Button
-                variant="outline"
+                variant="danger"
                 size="sm"
                 onClick={() => setConfirming(id)}
                 disabled={finish.isPending || boardUnavailable}

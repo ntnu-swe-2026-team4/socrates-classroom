@@ -58,38 +58,37 @@ class TestSocket extends EventTarget {
 
 function mount(
   path: string,
-  respond: (url: URL, init?: RequestInit) => Response | undefined,
+  respond: (url: URL, init?: RequestInit) => Response | undefined | Promise<Response | undefined>,
   user: typeof student | null = student,
 ) {
   const fetch = vi.fn(
     fetchMockOf(async (url, init) => {
       if (url.pathname === "/api/me") return Response.json(user);
-      if (url.pathname === "/api/classrooms") return respond(url, init) ?? Response.json([room]);
-      if (url.pathname === "/api/classrooms/room/activities") return respond(url, init) ?? Response.json(page([]));
+      const response = await respond(url, init);
+      if (response) return response;
+      if (url.pathname === "/api/classrooms") return Response.json([room]);
+      if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([]));
       if (url.pathname === "/api/activities/activity") {
-        return (
-          respond(url, init) ??
-          Response.json({
-            id: "activity",
+        return Response.json({
+          id: "activity",
+          classroomId: "room",
+          classroomName: "Ethics",
+          participantId: null,
+          participantKind: "member",
+          mode: "live",
+          topic: {
+            id: "ethics",
             classroomId: "room",
-            classroomName: "Ethics",
-            participantId: null,
-            participantKind: "member",
-            mode: "live",
-            topic: {
-              id: "ethics",
-              classroomId: "room",
-              title: "Privacy debate",
-              statement: "Is tracking justified?",
-              prompts: [],
-              axes: [],
-            },
-            status: "active",
-            finishedAt: null,
-          })
-        );
+            title: "Privacy debate",
+            statement: "Is tracking justified?",
+            prompts: [],
+            axes: [],
+          },
+          status: "active",
+          finishedAt: null,
+        });
       }
-      return respond(url, init) ?? Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
+      return (await respond(url, init)) ?? Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
     }),
   );
   vi.stubGlobal("fetch", fetch);
@@ -792,4 +791,133 @@ test("#928: a finished current activity appears in activity history with report 
     }
     cleanup();
   }
+});
+
+test("#929: classroom home finishes an active activity behind a danger confirmation dialog", async () => {
+  const current = {
+    activityId: "act-now",
+    topicId: "t-now",
+    topicTitle: "Live topic",
+    topicStatement: "Live statement",
+    status: "active",
+    finishedAt: null,
+    translationStatus: "ready",
+  };
+  const finishCalls: string[] = [];
+  let releaseFinish: (() => void) | undefined;
+  const finishGate = new Promise<void>((resolve) => {
+    releaseFinish = resolve;
+  });
+  const { router } = mount("/classrooms/room", async (url, init) => {
+    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher", current }]);
+    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([]));
+    if (url.pathname === "/api/activities/act-now/finish" && init?.method === "POST") {
+      finishCalls.push(url.pathname);
+      await finishGate;
+      return Response.json({ status: "started" }, { status: 202 });
+    }
+    if (url.pathname === "/api/activities/act-now/report") return Response.json({ status: "pending" });
+  });
+  const finishButton = await screen.findByRole("button", { name: "Finish & view report" });
+  expect(finishButton.className).toContain("bg-flag");
+  fireEvent.click(finishButton);
+  const dialog = await screen.findByRole("alertdialog");
+  expect(within(dialog).getByText("End this activity?")).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(finishCalls).toHaveLength(0);
+
+  fireEvent.click(finishButton);
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Finish & view report" }));
+  await waitFor(() => expect(finishCalls).toHaveLength(1));
+  expect(screen.getByRole("button", { name: "Finish & view report" }).hasAttribute("disabled")).toBe(true);
+  releaseFinish?.();
+  await waitFor(() => expect(router.state.location.pathname).toBe("/report/act-now"));
+});
+
+test("#929: a failed finish keeps the teacher on the classroom with a localized alert", async () => {
+  const current = {
+    activityId: "act-now",
+    topicId: "t-now",
+    topicTitle: "Live topic",
+    topicStatement: "Live statement",
+    status: "active",
+    finishedAt: null,
+    translationStatus: "ready",
+  };
+  const { router } = mount("/classrooms/room", (url, init) => {
+    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher", current }]);
+    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([]));
+    if (url.pathname === "/api/activities/act-now/finish" && init?.method === "POST") {
+      return Response.json({ code: "internal_error", message: "finish failed" }, { status: 500 });
+    }
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Finish & view report" }));
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Finish & view report" }));
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toBe("Something went wrong");
+  expect(router.state.location.pathname).toBe("/classrooms/room");
+});
+
+test("#929: a finished current activity keeps the non-danger view report button", async () => {
+  const current = {
+    activityId: "act-now",
+    topicId: "t-now",
+    topicTitle: "Ended topic",
+    topicStatement: "Ended statement",
+    status: "finished",
+    finishedAt: timestamp,
+    translationStatus: "ready",
+  };
+  const { router } = mount("/classrooms/room", (url) => {
+    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher", current }]);
+    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([]));
+    if (url.pathname === "/api/activities/act-now/report") return Response.json({ status: "pending" });
+  });
+  const viewReport = await screen.findByRole("button", { name: "View report" });
+  expect(viewReport.className).not.toContain("bg-flag");
+  expect(screen.queryByRole("button", { name: "Finish & view report" })).toBeNull();
+  fireEvent.click(viewReport);
+  await waitFor(() => expect(router.state.location.pathname).toBe("/report/act-now"));
+});
+
+test("#929: finishing from classroom home invalidates the cached classroom summary", async () => {
+  let finished = false;
+  let classroomReads = 0;
+  const current = {
+    activityId: "act-now",
+    topicId: "t-now",
+    topicTitle: "Live topic",
+    topicStatement: "Live statement",
+    status: "active",
+    finishedAt: null,
+    translationStatus: "ready",
+  };
+  const { router } = mount("/classrooms/room", (url, init) => {
+    if (url.pathname === "/api/classrooms") {
+      classroomReads += 1;
+      return Response.json([
+        {
+          ...room,
+          role: "teacher",
+          current: finished ? { ...current, status: "finished", finishedAt: timestamp } : current,
+        },
+      ]);
+    }
+    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([]));
+    if (url.pathname === "/api/activities/act-now/finish" && init?.method === "POST") {
+      finished = true;
+      return Response.json({ status: "started" }, { status: 202 });
+    }
+    if (url.pathname === "/api/activities/act-now/report") return Response.json({ status: "pending" });
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Finish & view report" }));
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Finish & view report" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/report/act-now"));
+  await waitFor(() => expect(classroomReads).toBeGreaterThan(1));
+  await act(async () => {
+    await router.navigate({ to: "/classrooms/$classroomId", params: { classroomId: "room" } });
+  });
+  expect(await screen.findByRole("button", { name: "View report" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Finish & view report" })).toBeNull();
 });
