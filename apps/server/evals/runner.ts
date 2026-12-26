@@ -25,6 +25,7 @@ import {
 import { topicBlock, withReplyLanguage } from "@socrates/dialogue/prompts/assemble";
 import { completeOf, targetModelOf, transcriptContextOf } from "./client";
 import type { EvalCase } from "./cases";
+import { lengthCheckOf, type LengthCheck } from "./length";
 
 export interface EvalRunRecord {
   readonly suite: string;
@@ -38,6 +39,7 @@ export interface EvalRunRecord {
   readonly failure: string | null;
   readonly payloadValid: boolean;
   readonly output: string;
+  readonly lengthCheck: LengthCheck | null;
 }
 
 export interface EvalAssets {
@@ -148,7 +150,7 @@ export async function runCase(
   let inputTokens = 0;
   let outputTokens = 0;
   let mode: SocraticMode | undefined;
-  const record = (output: string, failure: string | null): EvalRunRecord => ({
+  const record = (output: string, failure: string | null, lengthCheck: LengthCheck | null = null): EvalRunRecord => ({
     suite: suiteOf(testCase),
     caseId: testCase.caseId,
     variant,
@@ -160,6 +162,7 @@ export async function runCase(
     failure,
     payloadValid: failure === null,
     output,
+    lengthCheck,
   });
   const send = async (turn: readonly Message[]) => {
     const context = transcriptContextOf(request.systemPrompt, { messages: [...turn], tools: [request.tool] });
@@ -212,5 +215,8 @@ export async function runCase(
   }
   const payload = structuredPayloadOf(message, request.tool.name);
   if (payload === undefined) return record(messageTextOf(message), "no_structured_answer");
-  return record(request.outputOf(message, payload), request.validate(payload) ? null : "invalid_payload");
+  const payloadValid = request.validate(payload);
+  const lengthCheck =
+    testCase.kind === "student-analysis" && payloadValid ? lengthCheckOf(payloadKeyOf(payload, "report"), "zh") : null;
+  return record(request.outputOf(message, payload), payloadValid ? null : "invalid_payload", lengthCheck);
 }

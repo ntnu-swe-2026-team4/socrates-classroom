@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 import { REPORT_CASES, SOCRATES_CASES } from "./cases";
 import { completeOf, targetModelOf, transcriptContextOf } from "./client";
 import { judgeEntry } from "./judge";
+import { budgetSummaryOf, overBudgetOf } from "./length";
 import { runKeyOf, scoresOf, type JudgeVerdict } from "./judging";
 import { EVAL_ASSETS, runCase, type EvalRunRecord } from "./runner";
 import { targetFromEnv, variantLabelOf } from "./targets";
@@ -81,6 +82,9 @@ guardedIt(
       }
     }
     writeJson("runs", records);
+    const overBudget = overBudgetOf(records);
+    writeJson("length", { summary: budgetSummaryOf(records), overBudget });
+    console.log("[eval] student report length", JSON.stringify(budgetSummaryOf(records), null, 2));
 
     const judged = cases.filter((testCase) => records.some((record) => record.caseId === testCase.caseId));
     const packet = blindPacketOf(
@@ -123,6 +127,7 @@ guardedIt(
     writeJson("summary", summary);
     console.log("[eval] summary", JSON.stringify(summary, null, 2));
     expect(records.length).toBe(cases.length * target.efforts.length * target.repeats);
+    expect(overBudget, "student reports over the #924 length budget").toEqual([]);
   },
   3_600_000,
 );
