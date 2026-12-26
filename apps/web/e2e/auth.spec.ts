@@ -162,6 +162,14 @@ test("/verify-email without a token shows the invalid state on the standalone au
   await expect(page.getByRole("navigation")).toHaveCount(0);
 });
 
+test("/verify-email with a bind link asks before linking and rejects a bad token (#942)", async ({ page }) => {
+  await goto(page, "/verify-email#bind=not-a-token");
+  await expect(page.getByRole("heading", { name: uiText("verify_bind_title") })).toBeVisible();
+  await expect(page.getByText(uiText("verify_bind_hint"))).toBeVisible();
+  await page.getByRole("button", { name: uiText("verify_bind_submit") }).click();
+  await expect(page.getByText(uiText("verify_invalid"))).toBeVisible();
+});
+
 test("role boundaries: student cannot open /admin, guests are bounced from /home", async ({ browser, request }) => {
   const student = await openSessionAs(browser, request, "student", "/admin");
   await expect(student.page).toHaveURL(/\/classrooms/);

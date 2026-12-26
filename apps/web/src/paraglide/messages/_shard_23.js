@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Setup_Axes_Policy_ChangedInputs */
+
+/**
+* | output |
+* | --- |
+* | "The value-axis setting changed. Review the current mode before starting again." |
+**/
+const setup_axes_policy_changed = /** @type {__ParaglideOptionalMessage<Setup_Axes_Policy_ChangedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_policy_changed", () => /** @type {LocalizedString} */ (`價值軸設定已變更。請確認目前的模式後再開始活動。`), () => /** @type {LocalizedString} */ (`The value-axis setting changed. Review the current mode before starting again.`), () => /** @type {LocalizedString} */ (`La configuración de los ejes cambió. Revisa el modo actual antes de iniciar la actividad de nuevo.`), () => /** @type {LocalizedString} */ (`価値軸の設定が変更されました。再度開始する前に現在のモードを確認してください。`)));
+export { setup_axes_policy_changed as "setup_axes_policy_changed" };
+
+/** @typedef {{}} Setup_Axis_AddInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add an axis" |
+**/
+const setup_axis_add = /** @type {__ParaglideOptionalMessage<Setup_Axis_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_add", () => /** @type {LocalizedString} */ (`新增一條`), () => /** @type {LocalizedString} */ (`Add an axis`), () => /** @type {LocalizedString} */ (`Añadir un eje`), () => /** @type {LocalizedString} */ (`軸を追加`)));
+export { setup_axis_add as "setup_axis_add" };
+
+/** @typedef {{}} Setup_Axis_DuplicateInputs */
+
+/**
+* | output |
+* | --- |
+* | "Axis names must differ." |
+**/
+const setup_axis_duplicate = /** @type {__ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_duplicate", () => /** @type {LocalizedString} */ (`軸的名稱不能重複。`), () => /** @type {LocalizedString} */ (`Axis names must differ.`), () => /** @type {LocalizedString} */ (`Los nombres de los ejes deben ser distintos.`), () => /** @type {LocalizedString} */ (`軸の名前は重複できません。`)));
+export { setup_axis_duplicate as "setup_axis_duplicate" };
+
 /** @typedef {{}} Setup_Axis_LeftInputs */
 
 /**
@@ -497,33 +527,3 @@ export { stance_selected as "stance_selected" };
 **/
 const stance_stage_label = /** @type {__ParaglideMessage<Stance_Stage_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_stage_label", i => /** @type {LocalizedString} */ (`立場星圖：${i?.n} 位學生，展開 ${i?.axes} 條軸`), i => /** @type {LocalizedString} */ (`Stance map: ${i?.n} students across ${i?.axes} axes`), i => /** @type {LocalizedString} */ (`Mapa de posturas: ${i?.n} estudiantes en ${i?.axes} ejes`), i => /** @type {LocalizedString} */ (`立場星図：${i?.n} 人の学生、展開 ${i?.axes} 軸`)));
 export { stance_stage_label as "stance_stage_label" };
-
-/** @typedef {{}} Stance_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Stance map" |
-**/
-const stance_title = /** @type {__ParaglideOptionalMessage<Stance_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_title", () => /** @type {LocalizedString} */ (`立場星圖`), () => /** @type {LocalizedString} */ (`Stance map`), () => /** @type {LocalizedString} */ (`Mapa de posturas`), () => /** @type {LocalizedString} */ (`立場星図`)));
-export { stance_title as "stance_title" };
-
-/** @typedef {{}} Story_End_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Ready to be questioned?" |
-**/
-const story_end_title = /** @type {__ParaglideOptionalMessage<Story_End_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("story_end_title", () => /** @type {LocalizedString} */ (`準備好接受詰問了嗎？`), () => /** @type {LocalizedString} */ (`Ready to be questioned?`), () => /** @type {LocalizedString} */ (`¿Listo para el interrogatorio?`), () => /** @type {LocalizedString} */ (`問い詰められる準備はできましたか？`)));
-export { story_end_title as "story_end_title" };
-
-/** @typedef {{}} Student_Profile_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your teacher manages your name and password — ask them to reset it if you forget." |
-**/
-const student_profile_hint = /** @type {__ParaglideOptionalMessage<Student_Profile_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("student_profile_hint", () => /** @type {LocalizedString} */ (`姓名與密碼由老師管理；忘記密碼請找老師重設。`), () => /** @type {LocalizedString} */ (`Your teacher manages your name and password — ask them to reset it if you forget.`), () => /** @type {LocalizedString} */ (`Tu docente gestiona tu nombre y contraseña; pídele que la restablezca si la olvidas.`), () => /** @type {LocalizedString} */ (`名前とパスワードは教師が管理します。忘れたら教師に再設定を依頼してください。`)));
-export { student_profile_hint as "student_profile_hint" };

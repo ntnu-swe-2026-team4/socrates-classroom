@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Profile_Avatar_MossInputs */
+
+/**
+* | output |
+* | --- |
+* | "Moss green" |
+**/
+const profile_avatar_moss = /** @type {__ParaglideOptionalMessage<Profile_Avatar_MossInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_moss", () => /** @type {LocalizedString} */ (`苔綠`), () => /** @type {LocalizedString} */ (`Moss green`), () => /** @type {LocalizedString} */ (`Verde musgo`), () => /** @type {LocalizedString} */ (`苔緑`)));
+export { profile_avatar_moss as "profile_avatar_moss" };
+
+/** @typedef {{}} Profile_Avatar_OchreInputs */
+
+/**
+* | output |
+* | --- |
+* | "Ochre" |
+**/
+const profile_avatar_ochre = /** @type {__ParaglideOptionalMessage<Profile_Avatar_OchreInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_ochre", () => /** @type {LocalizedString} */ (`赭金`), () => /** @type {LocalizedString} */ (`Ochre`), () => /** @type {LocalizedString} */ (`Ocre`), () => /** @type {LocalizedString} */ (`黄土`)));
+export { profile_avatar_ochre as "profile_avatar_ochre" };
+
+/** @typedef {{}} Profile_Avatar_PreviewInputs */
+
+/**
+* | output |
+* | --- |
+* | "Avatar crop preview" |
+**/
+const profile_avatar_preview = /** @type {__ParaglideOptionalMessage<Profile_Avatar_PreviewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_preview", () => /** @type {LocalizedString} */ (`頭像裁切預覽`), () => /** @type {LocalizedString} */ (`Avatar crop preview`), () => /** @type {LocalizedString} */ (`Vista previa del recorte`), () => /** @type {LocalizedString} */ (`アバター切り抜きプレビュー`)));
+export { profile_avatar_preview as "profile_avatar_preview" };
+
 /** @typedef {{}} Profile_Avatar_RemoveInputs */
 
 /**
@@ -497,33 +527,3 @@ export { report_pdf_page as "report_pdf_page" };
 **/
 const report_pdf_person = /** @type {__ParaglideOptionalMessage<Report_Pdf_PersonInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_person", () => /** @type {LocalizedString} */ (`下載個人報告 PDF`), () => /** @type {LocalizedString} */ (`Download student report PDF`), () => /** @type {LocalizedString} */ (`Descargar PDF del informe individual`), () => /** @type {LocalizedString} */ (`学生レポート PDF をダウンロード`)));
 export { report_pdf_person as "report_pdf_person" };
-
-/** @typedef {{}} Report_Pdf_Title_AllInputs */
-
-/**
-* | output |
-* | --- |
-* | "All student reports" |
-**/
-const report_pdf_title_all = /** @type {__ParaglideOptionalMessage<Report_Pdf_Title_AllInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_title_all", () => /** @type {LocalizedString} */ (`全班個人報告`), () => /** @type {LocalizedString} */ (`All student reports`), () => /** @type {LocalizedString} */ (`Informes individuales de la clase`), () => /** @type {LocalizedString} */ (`全学生レポート`)));
-export { report_pdf_title_all as "report_pdf_title_all" };
-
-/** @typedef {{}} Report_Pdf_Title_GroupInputs */
-
-/**
-* | output |
-* | --- |
-* | "Class discussion report" |
-**/
-const report_pdf_title_group = /** @type {__ParaglideOptionalMessage<Report_Pdf_Title_GroupInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_title_group", () => /** @type {LocalizedString} */ (`全班討論報告`), () => /** @type {LocalizedString} */ (`Class discussion report`), () => /** @type {LocalizedString} */ (`Informe de discusión de la clase`), () => /** @type {LocalizedString} */ (`クラス討論レポート`)));
-export { report_pdf_title_group as "report_pdf_title_group" };
-
-/** @typedef {{}} Report_Pdf_Title_PersonInputs */
-
-/**
-* | output |
-* | --- |
-* | "Individual discussion report" |
-**/
-const report_pdf_title_person = /** @type {__ParaglideOptionalMessage<Report_Pdf_Title_PersonInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_title_person", () => /** @type {LocalizedString} */ (`個人討論報告`), () => /** @type {LocalizedString} */ (`Individual discussion report`), () => /** @type {LocalizedString} */ (`Informe de discusión individual`), () => /** @type {LocalizedString} */ (`個人討論レポート`)));
-export { report_pdf_title_person as "report_pdf_title_person" };

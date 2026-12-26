@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Login_OrInputs */
+
+/**
+* | output |
+* | --- |
+* | "or" |
+**/
+const login_or = /** @type {__ParaglideOptionalMessage<Login_OrInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_or", () => /** @type {LocalizedString} */ (`或`), () => /** @type {LocalizedString} */ (`or`), () => /** @type {LocalizedString} */ (`o`), () => /** @type {LocalizedString} */ (`または`)));
+export { login_or as "login_or" };
+
+/** @typedef {{}} Login_PasswordInputs */
+
+/**
+* | output |
+* | --- |
+* | "Password" |
+**/
+const login_password = /** @type {__ParaglideOptionalMessage<Login_PasswordInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_password", () => /** @type {LocalizedString} */ (`密碼`), () => /** @type {LocalizedString} */ (`Password`), () => /** @type {LocalizedString} */ (`Contraseña`), () => /** @type {LocalizedString} */ (`パスワード`)));
+export { login_password as "login_password" };
+
+/** @typedef {{}} Login_Provider_OffInputs */
+
+/**
+* | output |
+* | --- |
+* | "Not configured" |
+**/
+const login_provider_off = /** @type {__ParaglideOptionalMessage<Login_Provider_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_provider_off", () => /** @type {LocalizedString} */ (`尚未設定`), () => /** @type {LocalizedString} */ (`Not configured`), () => /** @type {LocalizedString} */ (`No configurado`), () => /** @type {LocalizedString} */ (`未設定`)));
+export { login_provider_off as "login_provider_off" };
+
 /** @typedef {{}} Login_Switch_AccountInputs */
 
 /**
@@ -497,33 +527,3 @@ export { privacy_access_intro as "privacy_access_intro" };
 **/
 const privacy_access_students = /** @type {__ParaglideOptionalMessage<Privacy_Access_StudentsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_access_students", () => /** @type {LocalizedString} */ (`其他同學：僅看得到教室內的顯示名稱與去識別化（假名）的群體報告。`), () => /** @type {LocalizedString} */ (`Other students: only display names within the classroom and the de-identified (pseudonymous) class report.`), () => /** @type {LocalizedString} */ (`El resto del alumnado: solo los nombres visibles dentro del aula y el informe de grupo seudonimizado.`), () => /** @type {LocalizedString} */ (`他の学生：教室内の表示名と、匿名化（仮名）されたクラスレポートのみ閲覧できます。`)));
 export { privacy_access_students as "privacy_access_students" };
-
-/** @typedef {{}} Privacy_Access_TeacherInputs */
-
-/**
-* | output |
-* | --- |
-* | "Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-stud..." |
-**/
-const privacy_access_teacher = /** @type {__ParaglideOptionalMessage<Privacy_Access_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_access_teacher", () => /** @type {LocalizedString} */ (`授課老師：其教室的成員名單、對話紀錄與報告；群體報告以假名呈現，老師的個人報告保留本名與假名對照。`), () => /** @type {LocalizedString} */ (`Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-student report keeps the real-name mapping.`), () => /** @type {LocalizedString} */ (`El docente de tu aula: la lista de miembros, los registros de conversación y los informes de su aula; los informes de grupo usan seudónimos y el informe individual del docente conserva la correspondencia con el nombre real.`), () => /** @type {LocalizedString} */ (`担当教師：その教室のメンバー名簿、会話記録、レポート。クラスレポートは仮名で表示され、教師用の個人レポートには本名と仮名の対応表が含まれます。`)));
-export { privacy_access_teacher as "privacy_access_teacher" };
-
-/** @typedef {{}} Privacy_Changes_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Pleas..." |
-**/
-const privacy_changes_body = /** @type {__ParaglideOptionalMessage<Privacy_Changes_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_changes_body", () => /** @type {LocalizedString} */ (`本政策如有變更，我們會在本頁更新並修改生效日期；重大變更會另以系統公告通知。建議定期查看本頁。`), () => /** @type {LocalizedString} */ (`When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Please check this page regularly.`), () => /** @type {LocalizedString} */ (`Si esta política cambia, actualizaremos esta página y revisaremos la fecha de entrada en vigor; los cambios importantes se anunciarán además mediante avisos del sistema. Revisa esta página con regularidad.`), () => /** @type {LocalizedString} */ (`本ポリシーに変更がある場合は、このページを更新し発効日を変更します。重要な変更は別途システムのお知らせで通知します。定期的にこのページをご確認ください。`)));
-export { privacy_changes_body as "privacy_changes_body" };
-
-/** @typedef {{}} Privacy_Changes_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Updates to this policy" |
-**/
-const privacy_changes_title = /** @type {__ParaglideOptionalMessage<Privacy_Changes_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_changes_title", () => /** @type {LocalizedString} */ (`政策的更新`), () => /** @type {LocalizedString} */ (`Updates to this policy`), () => /** @type {LocalizedString} */ (`Actualizaciones de esta política`), () => /** @type {LocalizedString} */ (`ポリシーの更新`)));
-export { privacy_changes_title as "privacy_changes_title" };

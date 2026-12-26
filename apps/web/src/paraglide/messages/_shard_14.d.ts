@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Proposed to end" |
+*
+*/
+export const live_status_proposed: __ParaglideOptionalMessage<Live_Status_ProposedInputs>;
+/**
+* | output |
+* | --- |
+* | "Not started" |
+*
+*/
+export const live_status_silent: __ParaglideOptionalMessage<Live_Status_SilentInputs>;
+/**
+* | output |
+* | --- |
+* | "Syncing" |
+*
+*/
+export const live_status_unknown: __ParaglideOptionalMessage<Live_Status_UnknownInputs>;
+/**
+* | output |
+* | --- |
 * | "Test mode" |
 *
 */
@@ -314,28 +335,10 @@ export const login_notice_less: __ParaglideOptionalMessage<Login_Notice_LessInpu
 *
 */
 export const login_notice_megaphone: __ParaglideOptionalMessage<Login_Notice_MegaphoneInputs>;
-/**
-* | output |
-* | --- |
-* | "or" |
-*
-*/
-export const login_or: __ParaglideOptionalMessage<Login_OrInputs>;
-/**
-* | output |
-* | --- |
-* | "Password" |
-*
-*/
-export const login_password: __ParaglideOptionalMessage<Login_PasswordInputs>;
-/**
-* | output |
-* | --- |
-* | "Not configured" |
-*
-*/
-export const login_provider_off: __ParaglideOptionalMessage<Login_Provider_OffInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Status_ProposedInputs = {};
+export type Live_Status_SilentInputs = {};
+export type Live_Status_UnknownInputs = {};
 export type Live_Test_BadgeInputs = {};
 export type Live_Test_BodyInputs = {};
 export type Live_TitleInputs = {};
@@ -381,6 +384,3 @@ export type Login_Notice_AllInputs = {};
 export type Login_Notice_CloseInputs = {};
 export type Login_Notice_LessInputs = {};
 export type Login_Notice_MegaphoneInputs = {};
-export type Login_OrInputs = {};
-export type Login_PasswordInputs = {};
-export type Login_Provider_OffInputs = {};

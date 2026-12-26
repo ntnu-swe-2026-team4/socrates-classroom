@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Loading sign-in methods…" |
+*
+*/
+export const identity_loading: __ParaglideOptionalMessage<Identity_LoadingInputs>;
+/**
+* | output |
+* | --- |
+* | "Not linked" |
+*
+*/
+export const identity_not_linked: __ParaglideOptionalMessage<Identity_Not_LinkedInputs>;
+/**
+* | output |
+* | --- |
+* | "{name} is linked." |
+*
+*/
+export const identity_notice_linked: __ParaglideMessage<Identity_Notice_LinkedInputs>;
+/**
+* | output |
+* | --- |
 * | "Identity confirmed. You can change sign-in methods now." |
 *
 */
@@ -314,28 +335,10 @@ export const join_start: __ParaglideOptionalMessage<Join_StartInputs>;
 *
 */
 export const join_teacher_goto: __ParaglideOptionalMessage<Join_Teacher_GotoInputs>;
-/**
-* | output |
-* | --- |
-* | "Teachers don't join their own classroom with an invite code — you are not counted as a student." |
-*
-*/
-export const join_teacher_hint: __ParaglideOptionalMessage<Join_Teacher_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "This is your own classroom" |
-*
-*/
-export const join_teacher_title: __ParaglideOptionalMessage<Join_Teacher_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "You're about to begin" |
-*
-*/
-export const join_title: __ParaglideOptionalMessage<Join_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Identity_LoadingInputs = {};
+export type Identity_Not_LinkedInputs = {};
+export type Identity_Notice_LinkedInputs = { name: NonNullable<unknown> };
 export type Identity_Notice_ReauthInputs = {};
 export type Identity_Password_ConfirmInputs = {};
 export type Identity_Password_LabelInputs = {};
@@ -381,6 +384,3 @@ export type Join_Pick_ActivityInputs = {};
 export type Join_Pick_Activity_HintInputs = {};
 export type Join_StartInputs = {};
 export type Join_Teacher_GotoInputs = {};
-export type Join_Teacher_HintInputs = {};
-export type Join_Teacher_TitleInputs = {};
-export type Join_TitleInputs = {};

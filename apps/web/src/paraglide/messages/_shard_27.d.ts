@@ -2,6 +2,55 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Verifying this link…" |
+*
+*/
+export const verify_busy: __ParaglideOptionalMessage<Verify_BusyInputs>;
+/**
+* | output |
+* | --- |
+* | "The email change has been cancelled." |
+*
+*/
+export const verify_cancel_done: __ParaglideOptionalMessage<Verify_Cancel_DoneInputs>;
+/**
+* | output |
+* | --- |
+* | "This link cancels the requested email change." |
+*
+*/
+export const verify_cancel_hint: __ParaglideOptionalMessage<Verify_Cancel_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Cancel the change" |
+*
+*/
+export const verify_cancel_submit: __ParaglideOptionalMessage<Verify_Cancel_SubmitInputs>;
+/**
+* | output |
+* | --- |
+* | "Cancel the email change" |
+*
+*/
+export const verify_cancel_title: __ParaglideOptionalMessage<Verify_Cancel_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "The sign-in email has been updated." |
+*
+*/
+export const verify_change_done: __ParaglideOptionalMessage<Verify_Change_DoneInputs>;
+/**
+* | output |
+* | --- |
+* | "This link switches the account sign-in email to this address." |
+*
+*/
+export const verify_change_hint: __ParaglideOptionalMessage<Verify_Change_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "Complete the change" |
 *
 */
@@ -107,7 +156,7 @@ export const verify_submit: __ParaglideOptionalMessage<Verify_SubmitInputs>;
 /**
 * | output |
 * | --- |
-* | "This address is already used by another account, so the change could not be completed." |
+* | "This address is already used by another account, so the request could not be completed." |
 *
 */
 export const verify_taken: __ParaglideOptionalMessage<Verify_TakenInputs>;
@@ -307,31 +356,14 @@ export { $$8df3$$904e$ as "跳過" };
 */
 declare const $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$: __ParaglideOptionalMessage<Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs>;
 export { $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$ as "跳過故事，前往登入" };
-/**
-* | output |
-* | --- |
-* | "Loading story" |
-*
-*/
-declare const $$8f09$$5165$$6545$$4e8b$: __ParaglideOptionalMessage<Message$$8f09$$5165$$6545$$4e8b$Inputs>;
-export { $$8f09$$5165$$6545$$4e8b$ as "載入故事" };
-/**
-* | output |
-* | --- |
-* | "Enter the classroom" |
-*
-*/
-declare const $$9032$$5165$$6559$$5ba4$: __ParaglideOptionalMessage<Message$$9032$$5165$$6559$$5ba4$Inputs>;
-export { $$9032$$5165$$6559$$5ba4$ as "進入教室" };
-/**
-* | output |
-* | --- |
-* | "Replay the “{label}” illustration" |
-*
-*/
-declare const ____label_____: __ParaglideMessage<____Label_____Inputs>;
-export { ____label_____ as "重播「{label}」的插畫" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Verify_BusyInputs = {};
+export type Verify_Cancel_DoneInputs = {};
+export type Verify_Cancel_HintInputs = {};
+export type Verify_Cancel_SubmitInputs = {};
+export type Verify_Cancel_TitleInputs = {};
+export type Verify_Change_DoneInputs = {};
+export type Verify_Change_HintInputs = {};
 export type Verify_Change_SubmitInputs = {};
 export type Verify_Change_TitleInputs = {};
 export type Verify_ContinueInputs = {};
@@ -373,6 +405,3 @@ export type ______________Inputs = {};
 export type Message$$8b93$$554f$$984c$$88ab$$807d$$898b$Inputs = {};
 export type Message$$8df3$$904e$Inputs = {};
 export type Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs = {};
-export type Message$$8f09$$5165$$6545$$4e8b$Inputs = {};
-export type Message$$9032$$5165$$6559$$5ba4$Inputs = {};
-export type ____Label_____Inputs = { label: NonNullable<unknown> };

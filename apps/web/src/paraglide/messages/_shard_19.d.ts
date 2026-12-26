@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Expires {date}" |
+*
+*/
+export const room_invite_expires: __ParaglideMessage<Room_Invite_ExpiresInputs>;
+/**
+* | output |
+* | --- |
+* | "Join the activity as a guest" |
+*
+*/
+export const room_invite_guest: __ParaglideOptionalMessage<Room_Invite_GuestInputs>;
+/**
+* | output |
+* | --- |
+* | "Start a live activity to create an invitation for it." |
+*
+*/
+export const room_invite_no_activity: __ParaglideOptionalMessage<Room_Invite_No_ActivityInputs>;
+/**
+* | output |
+* | --- |
 * | "Copy or share this link before leaving this screen." |
 *
 */
@@ -314,28 +335,10 @@ export const settings_keys_add_title: __ParaglideOptionalMessage<Settings_Keys_A
 *
 */
 export const settings_keys_added: __ParaglideOptionalMessage<Settings_Keys_AddedInputs>;
-/**
-* | output |
-* | --- |
-* | "{name} is already added — open it" |
-*
-*/
-export const settings_keys_added_open: __ParaglideMessage<Settings_Keys_Added_OpenInputs>;
-/**
-* | output |
-* | --- |
-* | "Back" |
-*
-*/
-export const settings_keys_back: __ParaglideOptionalMessage<Settings_Keys_BackInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel" |
-*
-*/
-export const settings_keys_cancel: __ParaglideOptionalMessage<Settings_Keys_CancelInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Invite_ExpiresInputs = { date: NonNullable<unknown> };
+export type Room_Invite_GuestInputs = {};
+export type Room_Invite_No_ActivityInputs = {};
 export type Room_Invite_OnceInputs = {};
 export type Room_Invite_Pick_ActivityInputs = {};
 export type Room_Invite_Requires_AccountInputs = {};
@@ -381,6 +384,3 @@ export type Settings_Keys_Add_ModelInputs = {};
 export type Settings_Keys_Add_ProviderInputs = {};
 export type Settings_Keys_Add_TitleInputs = {};
 export type Settings_Keys_AddedInputs = {};
-export type Settings_Keys_Added_OpenInputs = { name: NonNullable<unknown> };
-export type Settings_Keys_BackInputs = {};
-export type Settings_Keys_CancelInputs = {};

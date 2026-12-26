@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Remove model" |
+*
+*/
+export const settings_keys_remove_model: __ParaglideOptionalMessage<Settings_Keys_Remove_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "Replace key" |
+*
+*/
+export const settings_keys_replace: __ParaglideOptionalMessage<Settings_Keys_ReplaceInputs>;
+/**
+* | output |
+* | --- |
+* | "Replace key" |
+*
+*/
+export const settings_keys_replace_key: __ParaglideOptionalMessage<Settings_Keys_Replace_KeyInputs>;
+/**
+* | output |
+* | --- |
 * | "You are responsible for the data practices (retention, training use) of the providers you choose; the platform guarantees zero data retention only on its own..." |
 *
 */
@@ -314,28 +335,10 @@ export const settings_routing_confirm_delete_title: __ParaglideMessage<Settings_
 *
 */
 export const settings_routing_delete: __ParaglideOptionalMessage<Settings_Routing_DeleteInputs>;
-/**
-* | output |
-* | --- |
-* | "Group the model slots of your API keys and bind one group per traffic class (interactive / judgment / batch). Members are tried in order: the first one that ..." |
-*
-*/
-export const settings_routing_desc: __ParaglideOptionalMessage<Settings_Routing_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "No routing groups yet." |
-*
-*/
-export const settings_routing_empty: __ParaglideOptionalMessage<Settings_Routing_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Group name" |
-*
-*/
-export const settings_routing_group_name: __ParaglideOptionalMessage<Settings_Routing_Group_NameInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Remove_ModelInputs = {};
+export type Settings_Keys_ReplaceInputs = {};
+export type Settings_Keys_Replace_KeyInputs = {};
 export type Settings_Keys_ResponsibilityInputs = {};
 export type Settings_Keys_ReuseInputs = { last4: NonNullable<unknown>, model: NonNullable<unknown> };
 export type Settings_Keys_RpmInputs = { n: NonNullable<unknown> };
@@ -381,6 +384,3 @@ export type Settings_Routing_Class_JudgmentInputs = {};
 export type Settings_Routing_Confirm_Delete_MessageInputs = {};
 export type Settings_Routing_Confirm_Delete_TitleInputs = { name: NonNullable<unknown> };
 export type Settings_Routing_DeleteInputs = {};
-export type Settings_Routing_DescInputs = {};
-export type Settings_Routing_EmptyInputs = {};
-export type Settings_Routing_Group_NameInputs = {};

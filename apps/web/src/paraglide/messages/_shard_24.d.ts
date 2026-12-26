@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Stance map" |
+*
+*/
+export const stance_title: __ParaglideOptionalMessage<Stance_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Ready to be questioned?" |
+*
+*/
+export const story_end_title: __ParaglideOptionalMessage<Story_End_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Your teacher manages your name and password — ask them to reset it if you forget." |
+*
+*/
+export const student_profile_hint: __ParaglideOptionalMessage<Student_Profile_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "Back to" |
 *
 */
@@ -314,28 +335,10 @@ export const thinking_title: __ParaglideOptionalMessage<Thinking_TitleInputs>;
 *
 */
 export const topic_edit_action: __ParaglideOptionalMessage<Topic_Edit_ActionInputs>;
-/**
-* | output |
-* | --- |
-* | "Add prompt" |
-*
-*/
-export const topic_edit_add_prompt: __ParaglideOptionalMessage<Topic_Edit_Add_PromptInputs>;
-/**
-* | output |
-* | --- |
-* | "Detect automatically" |
-*
-*/
-export const topic_edit_auto_language: __ParaglideOptionalMessage<Topic_Edit_Auto_LanguageInputs>;
-/**
-* | output |
-* | --- |
-* | "Value axes (optional)" |
-*
-*/
-export const topic_edit_axes: __ParaglideOptionalMessage<Topic_Edit_AxesInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Stance_TitleInputs = {};
+export type Story_End_TitleInputs = {};
+export type Student_Profile_HintInputs = {};
 export type Term_Back_ToInputs = {};
 export type Term_HintInputs = {};
 export type Term_HistoryInputs = {};
@@ -381,6 +384,3 @@ export type Thinking_S2_CriterionInputs = {};
 export type Thinking_S2_NameInputs = {};
 export type Thinking_TitleInputs = {};
 export type Topic_Edit_ActionInputs = {};
-export type Topic_Edit_Add_PromptInputs = {};
-export type Topic_Edit_Auto_LanguageInputs = {};
-export type Topic_Edit_AxesInputs = {};
