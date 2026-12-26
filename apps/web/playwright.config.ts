@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import { BASE_URL, E2E_SECRETS } from "./e2e/utils/env.ts";
 
+const devServerPort = new URL(BASE_URL).port || "5173";
+
 export default defineConfig({
   testDir: "./e2e",
   testIgnore: /strict-csp\.spec\.ts/,
@@ -42,7 +44,7 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
   webServer: {
-    command: process.env.E2E_PORT ? `pnpm exec vite --port ${process.env.E2E_PORT} --strictPort` : "pnpm dev",
+    command: `pnpm exec vite --port ${devServerPort} --strictPort`,
     cwd: import.meta.dirname,
     url: `${BASE_URL}/health`,
     reuseExistingServer: !process.env.CI,

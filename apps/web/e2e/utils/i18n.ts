@@ -1,4 +1,5 @@
 import { translate, type Locale, type MessageKey } from "../../src/i18n/index.ts";
+import catalog from "../../messages/zh-TW.json" with { type: "json" };
 
 export { LANG_SHORT, locales } from "../../src/i18n/index.ts";
 
@@ -15,6 +16,7 @@ export function escapeRegExp(text: string): string {
 }
 
 export function uiTextPattern(key: MessageKey, vars?: Record<string, string | number>): RegExp {
-  const rendered = escapeRegExp(uiText(key, vars));
-  return new RegExp(rendered.replaceAll("\\{time\\}", ".*"));
+  let template: string = catalog[key];
+  for (const [name, value] of Object.entries(vars ?? {})) template = template.replaceAll(`{${name}}`, String(value));
+  return new RegExp(escapeRegExp(template).replaceAll(/\\\{[^}]+\\\}/g, ".*"));
 }

@@ -4,8 +4,6 @@ import { LANGS, useI18n, useT } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { EFFECTIVE_DATE, OPERATOR_EMAIL, type LegalDoc } from "@/lib/legal";
 
-const LANG_SHORT: Record<(typeof LANGS)[number]["code"], string> = { "zh-TW": "中", en: "EN", es: "ES" };
-
 const LEGAL_LINK_FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-comic-paper focus-visible:ring-2 focus-visible:ring-comic-ink";
 
@@ -38,7 +36,7 @@ function LanguageSwitch() {
           type="button"
           lang={lang.code}
           aria-pressed={locale === lang.code}
-          aria-label={`${lang.label} · ${LANG_SHORT[lang.code]}`}
+          aria-label={`${lang.label} · ${lang.short}`}
           title={lang.label}
           onClick={() => chooseLocale(lang.code)}
           className={cn(
@@ -46,7 +44,7 @@ function LanguageSwitch() {
             locale === lang.code ? "bg-ink font-bold text-paper" : "bg-paper text-ink",
           )}
         >
-          {LANG_SHORT[lang.code]}
+          {lang.short}
         </button>
       ))}
     </fieldset>

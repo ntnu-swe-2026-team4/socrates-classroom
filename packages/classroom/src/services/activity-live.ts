@@ -10,7 +10,7 @@ import {
   type ByokQuotaState,
 } from "@socrates/contract";
 import { all, type Db } from "@socrates/lib";
-import { monthWindow } from "@socrates/gateway/gateway/quota-alerts";
+import { quotaWindowKindOf, quotaWindowOf } from "@socrates/gateway/gateway/quota-window";
 
 const toneOfEmotion = new Map<string, LiveTone>([
   ["happy", "engaged"],
@@ -47,22 +47,40 @@ export function byokQuotaOf(rows: readonly ByokQuotaRow[]): ByokQuotaState {
   return { kind: "ok" };
 }
 
+export interface ByokQuotaSpendRow {
+  provider_id: string;
+  monthly_quota_usd: number | null;
+  quota_window: string;
+  month_spend: number;
+  week_spend: number;
+  rolling_spend: number;
+}
+
+export function byokQuotaRowOf(row: ByokQuotaSpendRow): ByokQuotaRow {
+  const kind = quotaWindowKindOf(row.quota_window);
+  const monthSpend = kind === "weekly" ? row.week_spend : kind === "rolling7d" ? row.rolling_spend : row.month_spend;
+  return { provider: row.provider_id, monthlyQuotaUsd: row.monthly_quota_usd, monthSpend };
+}
+
 export async function byokQuotaRows(db: Db, teacherId: string): Promise<ByokQuotaRow[]> {
-  const { start: monthStart } = monthWindow();
-  const rows = await all<{ provider_id: string; monthly_quota_usd: number | null; month_spend: number }>(
+  const now = new Date();
+  const monthStart = quotaWindowOf("monthly", now).start;
+  const weekStart = quotaWindowOf("weekly", now).start;
+  const rollingStart = quotaWindowOf("rolling7d", now).start;
+  const rows = await all<ByokQuotaSpendRow>(
     db,
-    `SELECT k.provider_id, k.monthly_quota_usd,
+    `SELECT k.provider_id, k.monthly_quota_usd, k.quota_window,
             (SELECT COALESCE(SUM(u.cost_usd), 0) FROM teacher_key_usage u
-             WHERE u.user_id = k.user_id AND u.provider_id = k.provider_id AND u.created_at >= $start) AS month_spend
+             WHERE u.user_id = k.user_id AND u.provider_id = k.provider_id AND u.created_at >= $monthStart) AS month_spend,
+            (SELECT COALESCE(SUM(u.cost_usd), 0) FROM teacher_key_usage u
+             WHERE u.user_id = k.user_id AND u.provider_id = k.provider_id AND u.created_at >= $weekStart) AS week_spend,
+            (SELECT COALESCE(SUM(u.cost_usd), 0) FROM teacher_key_usage u
+             WHERE u.user_id = k.user_id AND u.provider_id = k.provider_id AND u.created_at >= $rollingStart) AS rolling_spend
      FROM teacher_keys k
      WHERE k.user_id = $uid AND k.disabled_at IS NULL`,
-    { uid: teacherId, start: monthStart },
+    { uid: teacherId, monthStart, weekStart, rollingStart },
   );
-  return rows.map((row) => ({
-    provider: row.provider_id,
-    monthlyQuotaUsd: row.monthly_quota_usd,
-    monthSpend: row.month_spend,
-  }));
+  return rows.map(byokQuotaRowOf);
 }
 
 export type StudentLiveStatus = StudentLive["status"];

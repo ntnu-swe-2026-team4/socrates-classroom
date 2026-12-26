@@ -1,0 +1,1 @@
+- 介面語言改為 compiler-first i18n（Paraglide JS）：新增語言只需加一份 messages/{locale}.json 與 contract 語言清單一筆資料；後端錯誤訊息與 503 頁改由同一份 catalog 供給，並新增日語（ja）介面

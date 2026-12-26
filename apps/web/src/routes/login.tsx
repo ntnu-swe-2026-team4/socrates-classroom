@@ -12,7 +12,7 @@ import { readNoticeSeenAt, writeNoticeSeenAt } from "@/api/local";
 import { StoaField } from "@/components/StoaField";
 import { LegalLinks } from "@/components/Legal";
 import { cn, Spinner, Truncate } from "@/components/ui";
-import { LANGS, LANG_SHORT, locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
+import { LANGS, LANG_SHORT, useI18n, useT, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { OAUTH_PROVIDERS, PASSWORD_MAX, PASSWORD_MIN, type ErrorCode, type OAuthProvider } from "@socrates/contract";
 
@@ -353,7 +353,7 @@ function LoginPage() {
           </Link>
           <fieldset className={cn(BOX, "m-0 flex h-10 p-0")}>
             <legend className="sr-only">{t("settings_lang")}</legend>
-            {locales.map((code: Locale) => (
+            {LANGS.map(({ code, short }) => (
               <button
                 key={code}
                 type="button"
@@ -367,7 +367,7 @@ function LoginPage() {
                   FOCUS,
                 )}
               >
-                {code === "zh-TW" ? "中" : code === "en" ? "EN" : "ES"}
+                {short}
               </button>
             ))}
           </fieldset>

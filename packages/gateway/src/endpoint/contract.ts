@@ -8,6 +8,7 @@ import type {
   TranscriptContext,
   Usage,
 } from "@earendil-works/pi-ai";
+import type { LedgerHealthEntry } from "@socrates/contract";
 import type { FailureClass } from "../gateway/failure-class";
 
 export type { FailureClass };
@@ -29,6 +30,10 @@ export interface LlmKeyedMember extends LlmGroupMember {
   readonly maxConcurrency: number;
   readonly providerMaxConcurrency: number | null;
   readonly priority: number;
+  readonly rpmLimit: number | null;
+  readonly estimatedCostUsd: number;
+  readonly keyHeadroomUsd?: number | null;
+  readonly legHeadroomUsd?: number | null;
 }
 
 export interface LlmOneShotModels {
@@ -79,6 +84,10 @@ export interface LlmLedgerCandidate {
   readonly key: LlmGroupMember;
   readonly maxConcurrency: number;
   readonly providerMaxConcurrency: number | null;
+  readonly rpmLimit: number | null;
+  readonly estimatedCostUsd: number;
+  readonly keyHeadroomUsd?: number | null;
+  readonly legHeadroomUsd?: number | null;
 }
 
 export interface LlmLedgerCooldown {
@@ -90,9 +99,11 @@ export interface LlmLedgerCooldown {
 export interface LlmLedgerShard {
   reserve(candidates: LlmLedgerCandidate[], leaseTtlMs: number): Promise<{ index: number; lease: string } | null>;
   admit(candidates: LlmLedgerCandidate[]): Promise<boolean[]>;
+  reservesOf(credential: string): Promise<Record<string, number>>;
   release(lease: string): Promise<void>;
   settle(lease: string, verdict: LlmVerdict, retryAfterMs?: number | null): Promise<void>;
   health(teacherId: string | null): Promise<LlmLedgerCooldown[]>;
+  snapshot(): Promise<LedgerHealthEntry[]>;
 }
 
 export interface LlmLedgerNamespace {
@@ -105,7 +116,10 @@ export type LlmEndpointMode =
 
 export type LlmEndpointPorts = LlmEndpointMode & {
   readonly ledger?: LlmLedgerNamespace | null;
-  readonly keyedMembersOf: (teacherId: string | null) => Promise<readonly LlmKeyedMember[]>;
+  readonly keyedMembersOf: (
+    teacherId: string | null,
+    trafficClass: LlmTrafficClass,
+  ) => Promise<readonly LlmKeyedMember[]>;
   readonly keyOf: (ref: LlmCredentialRef) => Promise<string | null>;
   readonly recordKeyedUsage: (ref: LlmCredentialRef, sample: LlmUsageSample) => Promise<void>;
   readonly envSecretOf: (name: string) => string | undefined;

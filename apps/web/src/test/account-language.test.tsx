@@ -1,4 +1,4 @@
-import { fetchInit, fetchUrl } from "./helpers";
+import { contractFetch, fetchInit, fetchUrl } from "./helpers";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -31,19 +31,22 @@ beforeEach(() => {
   patches = [];
   resetAccountLocaleAdoption();
   setLocale("zh-TW");
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    const path = fetchUrl(input).split("?")[0];
-    const resolved = await fetchInit(input, init);
-    if (path === "/api/me" && resolved.method === "PATCH") {
-      const body: { lang: string } = { lang: "" };
-      if (typeof resolved.json === "object" && resolved.json !== null && "lang" in resolved.json) {
-        body.lang = String(Reflect.get(resolved.json, "lang"));
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = fetchUrl(input).split("?")[0];
+      const resolved = await fetchInit(input, init);
+      if (path === "/api/me" && resolved.method === "PATCH") {
+        const body: { lang: string } = { lang: "" };
+        if (typeof resolved.json === "object" && resolved.json !== null && "lang" in resolved.json) {
+          body.lang = String(Reflect.get(resolved.json, "lang"));
+        }
+        patches.push(body);
+        return Response.json(profileWith(body.lang));
       }
-      patches.push(body);
-      return Response.json(profileWith(body.lang));
-    }
-    throw new Error(`Unexpected request: ${path}`);
-  });
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
 });
 
 afterEach(() => {

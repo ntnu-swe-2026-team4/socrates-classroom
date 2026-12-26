@@ -9,9 +9,10 @@ import { DeleteAccountCard } from "@/components/DeleteAccountCard";
 import { PasswordCard } from "@/components/PasswordCard";
 import { ProfileCard } from "@/components/ProfileCard";
 import { ProviderKeys } from "@/components/ProviderKeys";
+import { RoutingGroups } from "@/components/RoutingGroups";
 import { MonthlyUsageCard } from "@/components/usage/MonthlyUsageCard";
 import { UsageObservation } from "@/components/usage/UsageObservation";
-import { apiLangOf, locales, useI18n, useT, type Locale, type MessageKey } from "@/i18n";
+import { apiLangOf, LANGS, useI18n, useT, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { companion, useCompanion } from "@/lib/companion";
 import { usePreferenceFlag, usePreferenceNumber } from "@/lib/preferences";
@@ -38,6 +39,7 @@ import {
   Volume1,
   Volume2,
   VolumeX,
+  Waypoints,
 } from "lucide-react";
 import { useOnUnmount } from "@/hooks/useSubscription";
 
@@ -46,6 +48,7 @@ const SECTIONS = [
   { id: "general", label: "settings_nav_general", icon: SlidersHorizontal },
   { id: "dialogue", label: "settings_nav_dialogue", icon: MessagesSquare },
   { id: "keys", label: "settings_nav_keys", icon: KeyRound },
+  { id: "routing", label: "settings_nav_routing", icon: Waypoints },
 ] as const satisfies ReadonlyArray<{ id: string; label: MessageKey; icon: typeof KeyRound }>;
 type Section = (typeof SECTIONS)[number]["id"];
 
@@ -138,7 +141,7 @@ function SettingsPage() {
   const wanted = Route.useSearch().section ?? "general";
   const section = SECTIONS.some((item) => item.id === wanted) ? wanted : "general";
   const current = SECTIONS.find((item) => item.id === section) ?? SECTIONS[1];
-  const hasOwnHeading = section === "keys";
+  const hasOwnHeading = section === "keys" || section === "routing";
 
   return (
     <div className="flex min-h-full flex-col bg-paper-deep pb-10">
@@ -195,17 +198,17 @@ function SettingsPage() {
             <Card className="flex flex-col gap-3 p-5">
               <p className="font-serif text-[15.5px] text-ink">{t("settings_lang")}</p>
               <div className="inline-flex gap-0.5 self-start rounded-lg border border-line-strong bg-paper-deep p-0.5">
-                {locales.map((l: Locale) => (
+                {LANGS.map(({ code, label }) => (
                   <button
                     type="button"
-                    key={l}
-                    onClick={() => chooseLocale(l)}
+                    key={code}
+                    onClick={() => chooseLocale(code)}
                     className={cn(
                       "cursor-pointer rounded-lg px-4 py-1.5 text-[13px] transition-colors",
-                      l === locale ? "bg-ink font-semibold text-paper" : "text-ink-soft hover:text-ink",
+                      code === locale ? "bg-ink font-semibold text-paper" : "text-ink-soft hover:text-ink",
                     )}
                   >
-                    {l === "zh-TW" ? "繁體中文" : l === "en" ? "English" : "Español"}
+                    {label}
                   </button>
                 ))}
               </div>
@@ -260,6 +263,7 @@ function SettingsPage() {
               <UsageObservation variant="teacher" />
             </div>
           )}
+          {section === "routing" && <RoutingGroups />}
         </section>
       </div>
     </div>

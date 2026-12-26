@@ -13,6 +13,7 @@ import {
   type IndicatorSchema,
   type JoinResultSchema,
   type LiveFlagSchema,
+  LANG_CODES,
   OAUTH_PROVIDERS,
   REPORT_FAILURE_CODES,
   REPORT_MISSING_PARTS,
@@ -48,7 +49,7 @@ export const emailArb = fc
   )
   .map(([local, domain, tld]) => `${local}@${domain}.${tld}`);
 export const urlArb = fc.webUrl().filter((url) => url.length <= 500);
-export const langArb = fc.constantFrom("zh", "en", "es");
+export const langArb = fc.constantFrom(...LANG_CODES);
 export const idArb = fc.string({ minLength: 1, maxLength: 12 });
 
 export const indicatorArb: fc.Arbitrary<z.infer<typeof IndicatorSchema>> = fc.record({
@@ -259,10 +260,13 @@ export const adminKeyStatusArb: fc.Arbitrary<z.infer<typeof AdminKeyStatusSchema
   sortOrder: fc.integer({ min: 0, max: 1000 }),
   updatedAt: isoArb,
   zdr: zdrVerificationArb,
+  quotaWindow: fc.constantFrom("monthly", "weekly", "rolling7d"),
   models: fc.array(
     fc.record({
       model: textArb,
       maxConcurrency: fc.option(fc.integer({ min: 1, max: 100 }), { nil: null }),
+      rpmLimit: fc.option(fc.integer({ min: 1, max: 10000 }), { nil: null }),
+      spendCapMonthly: fc.option(fc.double({ min: 0.01, max: 100000, noNaN: true }), { nil: null }),
       sortOrder: fc.integer({ min: 0, max: 1000 }),
     }),
     { maxLength: 4 },

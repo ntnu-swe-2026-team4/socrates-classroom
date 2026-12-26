@@ -308,10 +308,11 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
   const options = classroomActivitiesOptions(room.id, apiLangOf(locale));
   const history = useInfiniteQuery(options);
   const teacher = room.role === "teacher";
+  const activeCurrentId = room.current?.status === "active" ? room.current.activityId : null;
   const activities =
     history.data?.pages
       .flatMap((page) => page.items)
-      .filter((activity) => (teacher || activity.mode === "live") && activity.id !== room.current?.activityId) ?? [];
+      .filter((activity) => (teacher || activity.mode === "live") && activity.id !== activeCurrentId) ?? [];
   return (
     <section className="space-y-3">
       <SectionTitle>{t("room_activity_history")}</SectionTitle>

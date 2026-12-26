@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { fetchInit, fetchUrl, must } from "./helpers";
+import { contractFetch, fetchInit, fetchPath, fetchUrl, must } from "./helpers";
 import { ME_VERIFY_POLL_MS, mePollInterval, meQueryOptions } from "@/api/me";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -104,8 +104,14 @@ beforeEach(() => {
   soundCalls.resumeDesiredBgm.mockClear();
   soundCalls.stopAllSounds.mockClear();
   for (const id of ["u1", "u2", "u9"]) localStorage.setItem(`tour-seen:${id}`, "1");
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL) =>
-    Response.json(fetchUrl(input).endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 }),
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL) => {
+      const path = fetchPath(input);
+      if (path.endsWith("/api/me/profile")) return Response.json(profileIn("en"));
+      if (path.endsWith("/api/auth/email/verify/target")) return Response.json({ email: "teacher@example.com" });
+      return Response.json({ items: [], unread: 0 });
+    }),
   );
 });
 
@@ -119,17 +125,19 @@ test("opening the rail bell shows notices and clears the unread count through th
   const user = userEvent.setup();
   const notice = { id: "n1", title: "Maintenance", body: "On Friday", createdAt: "2026-11-20T00:00:00Z" };
   let unread = 1;
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    const path = fetchUrl(input);
-    const resolved = await fetchInit(input, init);
-    console.log("FETCH", path);
-    if (path === "/api/notifications") return Response.json({ items: [notice], unread });
-    if (path === "/api/notifications/seen" && resolved.method === "POST") {
-      unread = 0;
-      return new Response(null, { status: 204 });
-    }
-    throw new Error(`Unexpected request: ${path}`);
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = fetchUrl(input);
+      const resolved = await fetchInit(input, init);
+      if (path === "/api/notifications") return Response.json({ items: [notice], unread });
+      if (path === "/api/notifications/seen" && resolved.method === "POST") {
+        unread = 0;
+        return new Response(null, { status: 204 });
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
   const client = mountShell(teacher, "/home");
   try {
     await user.click(await screen.findByRole("button", { name: "Notifications, 1 unread" }));
@@ -158,8 +166,12 @@ test("choosing a classrooms view in the rail persists the viewpoint", async () =
 
 test("a public feed with a null unread count opens without sending a read request", async () => {
   const user = userEvent.setup();
-  const fetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-    Response.json({ items: [], unread: null }),
+  const fetch = vi.fn(
+    contractFetch(async (input: RequestInfo | URL) =>
+      fetchPath(input).endsWith("/api/me/profile")
+        ? Response.json(profileIn("en"))
+        : Response.json({ items: [], unread: null }),
+    ),
   );
   vi.stubGlobal("fetch", fetch);
   const client = mountShell(teacher, "/home");
@@ -209,7 +221,7 @@ test("a re-check that changes identity reloads the page", async () => {
   Reflect.deleteProperty(window, "location");
   stubWindowLocation({ ...original, reload });
   try {
-    calls.me.mockResolvedValue({ id: "u2", name: "Someone Else", isAdmin: false });
+    calls.me.mockResolvedValue({ id: "u2", name: "Someone Else", isAdmin: false, emailVerified: true });
     const client = mountShell();
     window.dispatchEvent(new StorageEvent("storage", { key: SESSION_SIGNAL_KEY }));
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
@@ -221,7 +233,7 @@ test("a re-check that changes identity reloads the page", async () => {
 });
 
 test("a re-check that only changes admin rights updates the cache without reloading", async () => {
-  calls.me.mockResolvedValue({ id: "u1", name: "Teacher", isAdmin: true });
+  calls.me.mockResolvedValue({ id: "u1", name: "Teacher", isAdmin: true, emailVerified: true });
   const client = mountShell();
   try {
     window.dispatchEvent(new StorageEvent("storage", { key: SESSION_SIGNAL_KEY }));
@@ -459,12 +471,15 @@ test("a page without a companion dock shows no Socrates model", async () => {
 
 test("#437: an unverified account is gated out of the shell with resend and logout", async () => {
   const user = userEvent.setup();
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-    const url = fetchUrl(input);
-    return url.endsWith("/api/auth/email/verify/target")
-      ? Response.json({ email: "newbie@example.com" })
-      : Response.json(url.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 });
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL) => {
+      const url = fetchUrl(input);
+      return url.endsWith("/api/auth/email/verify/target")
+        ? Response.json({ email: "newbie@example.com" })
+        : Response.json(url.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 });
+    }),
+  );
   const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, "/home");
   try {
     expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
@@ -493,12 +508,15 @@ test("#437: an unverified account is gated out of the shell with resend and logo
 });
 
 test("#779: the gate hides the email block when the account has no sign-in email", async () => {
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-    const url = fetchUrl(input);
-    return url.endsWith("/api/auth/email/verify/target")
-      ? Response.json({ email: null })
-      : Response.json(url.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 });
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL) => {
+      const url = fetchUrl(input);
+      return url.endsWith("/api/auth/email/verify/target")
+        ? Response.json({ email: null })
+        : Response.json(url.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 });
+    }),
+  );
   const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, "/home");
   try {
     expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
@@ -575,12 +593,16 @@ test("#779: the tour never starts while the account is unverified", async () => 
 
 test("#664: a tour already finished on another browser is not shown again on this one", async () => {
   const requested: string[] = [];
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-    const path = fetchUrl(input);
-    requested.push(path);
-    if (path === "/api/me/preferences") return Response.json({ tourSeen: true, theme: "dark" });
-    return Response.json({ items: [], unread: 0 });
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL) => {
+      const path = fetchPath(input);
+      requested.push(path);
+      if (path === "/api/me/preferences") return Response.json({ tourSeen: true, theme: "dark" });
+      if (path === "/api/me/profile") return Response.json(profileIn("en"));
+      return Response.json({ items: [], unread: 0 });
+    }),
+  );
   mountShell({ id: "elsewhere", name: "Returning", isAdmin: false, emailVerified: true }, "/home");
   await waitFor(() => expect(localStorage.getItem("tour-seen:elsewhere")).toBe("1"));
   expect(requested).toContain("/api/me/preferences");
@@ -590,21 +612,30 @@ test("#664: a tour already finished on another browser is not shown again on thi
 
 test("#678: when the account has no tour record yet, the tour follows this browser", async () => {
   const requested: string[] = [];
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-    const path = fetchUrl(input);
-    requested.push(path);
-    return path === "/api/me/preferences" ? Response.json({}) : Response.json({ items: [], unread: 0 });
-  });
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL) => {
+      const path = fetchPath(input);
+      requested.push(path);
+      if (path === "/api/me/preferences") return Response.json({});
+      if (path === "/api/me/profile") return Response.json(profileIn("en"));
+      return Response.json({ items: [], unread: 0 });
+    }),
+  );
   mountShell({ id: "unsynced", name: "Newcomer", isAdmin: false, emailVerified: true }, "/home");
   expect(await screen.findByRole("dialog", { name: "Home" })).toBeTruthy();
   expect(requested).toContain("/api/me/preferences");
 });
 
 test("#664: replaying the tour from settings works even when the account has already seen it", async () => {
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL) =>
-    fetchUrl(input) === "/api/me/preferences"
-      ? Response.json({ tourSeen: true })
-      : Response.json({ items: [], unread: 0 }),
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL) => {
+      const path = fetchPath(input);
+      if (path === "/api/me/preferences") return Response.json({ tourSeen: true });
+      if (path === "/api/me/profile") return Response.json(profileIn("en"));
+      return Response.json({ items: [], unread: 0 });
+    }),
   );
   mountShell({ id: "replayer", name: "Replayer", isAdmin: false, emailVerified: true }, "/home");
   await waitFor(() => expect(localStorage.getItem("tour-seen:replayer")).toBe("1"));
@@ -635,8 +666,11 @@ test("#487: a first-time account gets the rail tour, with the rail brought on sc
 });
 
 test("#677: after sign-in the interface switches to the account's language, once", async () => {
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL) =>
-    Response.json(fetchUrl(input).endsWith("/api/me/profile") ? profileIn("es") : { items: [], unread: 0 }),
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL) =>
+      Response.json(fetchUrl(input).endsWith("/api/me/profile") ? profileIn("es") : { items: [], unread: 0 }),
+    ),
   );
   mountShell(teacher, "/home");
   expect(await screen.findByRole("link", { name: "Inicio" })).toBeTruthy();

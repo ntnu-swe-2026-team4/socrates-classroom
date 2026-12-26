@@ -1,6 +1,12 @@
-import { type AdminSystemTopic, type AdminSystemTopicInput, type Lang, LangSchema } from "@socrates/contract";
-import { adminActionEntry, all, batch, type Db, fail, newId, nowIso, type SqlEntry } from "@socrates/lib";
-import { topicById } from "@socrates/lib";
+import {
+  type AdminSystemTopic,
+  type AdminSystemTopicInput,
+  LANGUAGES,
+  type Lang,
+  LangSchema,
+  type TranslationStatus,
+} from "@socrates/contract";
+import { adminActionEntry, all, batch, type Db, fail, newId, nowIso, type SqlEntry, topicById } from "@socrates/lib";
 import { parsePrompts, serializeAxes, type TopicRow, topicTranslationStatus } from "./members";
 import { snapshotReferencedSystemTopic } from "./system-topic-history";
 import { enqueueTopicTranslations, invalidateTopicTranslations, retryTopicTranslations } from "./topic-translation-sql";
@@ -53,7 +59,9 @@ function systemTopicsFromRows(rows: SystemTopicRow[]): AdminSystemTopic[] {
       topic = {
         ...parsePrompts(row),
         classroomId: null,
-        translationStatuses: { zh: "unqueued", en: "unqueued", es: "unqueued" },
+        translationStatuses: Object.fromEntries(
+          LANGUAGES.map(({ lang }) => [lang, "unqueued" satisfies TranslationStatus]),
+        ) as Record<Lang, TranslationStatus>,
       };
       topics.set(row.id, topic);
     }

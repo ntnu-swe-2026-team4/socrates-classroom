@@ -1,4 +1,4 @@
-import { fetchUrl } from "./helpers";
+import { contractFetch, fetchUrl } from "./helpers";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -8,8 +8,8 @@ import { routeTree } from "@/routeTree.gen";
 import { setLocale } from "@/i18n";
 import { viewpointKey } from "@/lib/viewpoint";
 
-function json(body: unknown): Response {
-  return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
 let classrooms: unknown[] = [];
@@ -23,15 +23,18 @@ beforeEach(() => {
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchUrl(input).split("?")[0];
-      const method = input instanceof Request ? input.method : (init?.method ?? "GET");
-      if (path === "/api/me") return json({ id: "u1", name: "User", isAdmin: false, emailVerified: true });
-      if (path === "/api/classrooms" && method === "POST") return createFailure ?? json({ id: "c1" });
-      if (path === "/api/classrooms") return json(classrooms);
-      if (path === "/api/notifications") return json({ items: [], unread: 0 });
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchUrl(input).split("?")[0];
+        const method = input instanceof Request ? input.method : (init?.method ?? "GET");
+        if (path === "/api/me") return json({ id: "u1", name: "User", isAdmin: false, emailVerified: true });
+        if (path === "/api/classrooms" && method === "POST")
+          return createFailure ?? json({ classroomId: "c1", code: "abc234", url: "http://localhost/join/abc234" }, 201);
+        if (path === "/api/classrooms") return json(classrooms);
+        if (path === "/api/notifications") return json({ items: [], unread: 0 });
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
 });
 
@@ -87,7 +90,19 @@ test("without a stored choice an empty membership list opens on My courses", asy
 });
 
 test("a user who only teaches lands on Manage classrooms without a stored choice", async () => {
-  classrooms = [{ id: "r1", name: "Ethics", role: "teacher", teacherName: "Me", memberCount: 3, current: null }];
+  classrooms = [
+    {
+      id: "r1",
+      name: "Ethics",
+      role: "teacher",
+      teacherName: "Me",
+      memberCount: 3,
+      code: null,
+      url: null,
+      current: null,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    },
+  ];
   const { router, dispose } = await mountClassrooms();
   try {
     expect(router.state.location.search).toEqual({ view: "teaching" });

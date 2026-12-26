@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { PanelState } from "@/components/ClassroomCommunity";
 import { Pending } from "@/components/ui";
 import { setLocale } from "@/i18n";
+import { contractFetch, fetchPath } from "./helpers";
 
 const calls = vi.hoisted(() => ({ pathname: "/home", status: "idle" }));
 
@@ -44,7 +45,18 @@ function mountShell(pathname: string, status: "idle" | "pending" = "idle") {
 beforeEach(() => {
   setLocale("en");
   localStorage.clear();
-  vi.stubGlobal("fetch", async () => Response.json({ items: [], unread: 0 }));
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL) => {
+      const path = fetchPath(input);
+      if (path === "/api/me") return Response.json({ id: "u1", name: "User", isAdmin: false, emailVerified: true });
+      if (path === "/api/me/profile") {
+        return Response.json({ name: "User", email: null, lang: "en", avatar: null });
+      }
+      if (path === "/api/me/preferences") return Response.json({ tourSeen: true });
+      return Response.json({ items: [], unread: 0 });
+    }),
+  );
 });
 
 afterEach(() => {

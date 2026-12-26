@@ -3,11 +3,15 @@ import { expect, test } from "./utils/fixtures";
 import { BASE_URL } from "./utils/env";
 import {
   adminActions,
+  adminKeyProviderModels,
+  createAdminKey,
   createClassroom,
   createTopic,
+  deleteAdminKey,
   keyProviderModels,
   startActivity,
   STRONG_E2E_PASSWORD,
+  upsertAdminKeyModel,
   usageTotals,
 } from "./utils/api";
 import { sendAndAwaitReply } from "./utils/dialogue";
@@ -108,6 +112,48 @@ test("classrooms viewpoint preference is applied on the next visit (#649)", asyn
   await expect(teacher.page).toHaveURL(/view=teaching/);
   await expect(teacher.page.getByRole("button", { name: uiText("nav_setup") })).toBeVisible();
   await closeSession(teacher);
+});
+
+test("admin key editor exposes the quota window picker and per-leg limit chips (#476)", async ({
+  browser,
+  request,
+  adminApi,
+}) => {
+  const key = await createAdminKey(adminApi, {
+    provider: "openai",
+    key: uniqueName("sk-e2e-476-"),
+    quotaWindow: "weekly",
+  });
+  try {
+    const catalog = await adminKeyProviderModels(adminApi, "openai");
+    const model = catalog[0]?.id;
+    expect(model).toBeTruthy();
+    if (model === undefined) return;
+    await upsertAdminKeyModel(adminApi, key.id, { model });
+
+    const admin = await openSessionAs(browser, request, "admin", "/admin?tab=providers");
+    await admin.page.getByRole("button").filter({ hasText: "openai" }).first().click();
+    const picker = admin.page.getByRole("group", { name: uiText("settings_keys_quota_window") });
+    await expect(picker).toBeVisible({ timeout: 15_000 });
+    await expect(picker.getByRole("button", { name: uiText("settings_keys_window_weekly") })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await picker.getByRole("button", { name: uiText("settings_keys_window_rolling7d") }).click();
+    await expect(picker.getByRole("button", { name: uiText("settings_keys_window_rolling7d") })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(
+      admin.page.getByRole("button", { name: `${uiText("settings_keys_rpm_edit")} ${model}` }),
+    ).toBeVisible();
+    await expect(
+      admin.page.getByRole("button", { name: `${uiText("settings_keys_spend_cap_edit")} ${model}` }),
+    ).toBeVisible();
+    await closeSession(admin);
+  } finally {
+    await deleteAdminKey(adminApi, key.id);
+  }
 });
 
 test("BYOK key form never hints at a sk- prefixed key (#660)", async ({ browser, request }) => {
@@ -243,6 +289,19 @@ test("usage observation dashboard renders for admins (#686, #626)", async ({ bro
   const admin = await openSessionAs(browser, request, "admin", "/admin?tab=usage");
   await expect(admin.page.getByText(uiText("usage_panel_title"))).toBeVisible({ timeout: 15_000 });
   await expect(admin.page.getByText(uiText("usage_empty")).first()).toBeVisible();
+  await closeSession(admin);
+});
+
+test("admin system health panel renders readable ledger and storage status (#753)", async ({ browser, request }) => {
+  const admin = await openSessionAs(browser, request, "admin", "/admin?tab=providers");
+  await expect(admin.page.getByText(uiText("health_panel_title"))).toBeVisible({ timeout: 15_000 });
+  await expect(admin.page.getByText(uiText("health_ledger_title"))).toBeVisible();
+  await expect(admin.page.getByText(uiText("health_storage_title"))).toBeVisible();
+  await expect(admin.page.getByText(/10\.00 GB/).first()).toBeVisible();
+  const panel = admin.page.getByTestId("admin-system-health");
+  await expect(panel).toBeVisible();
+  const panelText = await panel.textContent();
+  expect(panelText).not.toMatch(/\brate_limit\b|\bquota\b|\binternal_error\b/);
   await closeSession(admin);
 });
 

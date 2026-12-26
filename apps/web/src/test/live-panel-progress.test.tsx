@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { routeTree } from "@/routeTree.gen";
-import { fetchPath } from "./helpers";
+import { contractFetch, fetchPath } from "./helpers";
 import { setLocale } from "@/i18n";
 
 vi.mock("@/components/AppShell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
@@ -65,22 +65,24 @@ afterEach(() => {
 test("the teacher live panel renders the generation progress card while generating (#435)", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
-        "/api/activities/activity-1": activity,
-        "/api/classrooms": [roomSummary("teacher")],
-        "/api/activities/activity-1/live": liveBoard,
-        "/api/activities/activity-1/report": {
-          status: "generating",
-          startedAt: "2026-01-01T01:00:00.000Z",
-          progress: 42,
-        },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true },
+          "/api/activities/activity-1": activity,
+          "/api/classrooms": [roomSummary("teacher")],
+          "/api/activities/activity-1/live": liveBoard,
+          "/api/activities/activity-1/report": {
+            status: "generating",
+            startedAt: "2026-01-01T01:00:00.000Z",
+            progress: 42,
+          },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   setLocale("en");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

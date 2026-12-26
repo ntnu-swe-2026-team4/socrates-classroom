@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { meQueryOptions } from "@/api/me";
 import { setLocale } from "@/i18n";
 import { routeTree } from "@/routeTree.gen";
+import { contractFetch } from "./helpers";
 
 vi.mock("@/components/AppShell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
 
@@ -16,6 +17,7 @@ const topic = {
   summary: "Thrasymachus",
   prompts: [],
   axes: [],
+  classroomId: null,
 };
 
 const member = { id: "u_1", name: "Member", isAdmin: false, emailVerified: true };
@@ -28,11 +30,13 @@ function mount(
   client?: QueryClient,
   hang?: (pathname: string) => boolean,
 ) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-    const { pathname } = input instanceof Request ? new URL(input.url) : new URL(String(input), "http://localhost");
-    if (hang?.(pathname)) return new Promise<Response>(() => {});
-    return responses[pathname] ?? json({ code: "not_found" }, 404);
-  });
+  const fetchMock = vi.fn(
+    contractFetch(async (input: RequestInfo | URL) => {
+      const { pathname } = input instanceof Request ? new URL(input.url) : new URL(String(input), "http://localhost");
+      if (hang?.(pathname)) return new Promise<Response>(() => {});
+      return responses[pathname] ?? json({ message: "Not found", code: "not_found" }, 404);
+    }),
+  );
   vi.stubGlobal("fetch", fetchMock);
   const queryClient = client ?? new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
@@ -75,7 +79,7 @@ async function clickBackAfterSessionSettles() {
 test("an invalid join code shows the error title instead of the teaser, and Back falls back to the landing page", async () => {
   const { router } = mount(["/join/badcode"], {
     "/api/me": json(null),
-    "/api/join/badcode": json({ code: "not_found" }, 404),
+    "/api/join/badcode": json({ message: "Not found", code: "not_found" }, 404),
   });
 
   expect(screen.queryByRole("heading", { level: 1, name: "You're about to begin" })).toBeNull();
@@ -89,8 +93,8 @@ test("an invalid join code shows the error title instead of the teaser, and Back
 test("an anonymous visitor who navigated within the app goes Back to where they came from", async () => {
   const { router } = mount(["/join/othercode", "/join/badcode"], {
     "/api/me": json(null),
-    "/api/join/badcode": json({ code: "not_found" }, 404),
-    "/api/join/othercode": json({ code: "not_found" }, 404),
+    "/api/join/badcode": json({ message: "Not found", code: "not_found" }, 404),
+    "/api/join/othercode": json({ message: "Not found", code: "not_found" }, 404),
   });
 
   await screen.findByRole("heading", { level: 1, name: "Unable to join" });
@@ -101,7 +105,7 @@ test("an anonymous visitor who navigated within the app goes Back to where they 
 test("Back is disabled while the session lookup is pending so a signed-in user is not sent to the wrong destination", async () => {
   const { router } = mount(
     ["/join/badcode"],
-    { "/api/join/badcode": json({ code: "not_found" }, 404) },
+    { "/api/join/badcode": json({ message: "Not found", code: "not_found" }, 404) },
     undefined,
     (pathname) => pathname === "/api/me",
   );
@@ -133,7 +137,7 @@ test("a valid join code keeps the classroom name as the page title", async () =>
 test("an invalid activity invite link shows the error title and Back falls back to the landing page", async () => {
   const { router } = mount(["/join/a/deadtoken"], {
     "/api/me": json(null),
-    "/api/invites/deadtoken": json({ code: "invite_invalid" }, 404),
+    "/api/invites/deadtoken": json({ message: "This invite is invalid", code: "invite_invalid" }, 404),
   });
 
   expect(await screen.findByRole("heading", { level: 1, name: "Unable to join" })).toBeTruthy();
@@ -181,7 +185,7 @@ test("an unknown classroom invitation token shows the error title and Back falls
   const token = "a".repeat(32);
   const { router } = mount([`/join/i/${token}`], {
     "/api/me": json(null),
-    [`/api/classroom-invites/${token}`]: json({ code: "invite_invalid" }, 404),
+    [`/api/classroom-invites/${token}`]: json({ message: "This invite is invalid", code: "invite_invalid" }, 404),
   });
 
   const alert = await screen.findByRole("alert");

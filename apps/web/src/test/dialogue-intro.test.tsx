@@ -2,8 +2,9 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { entryFixture, fetchPath, helloFrame, viewFrame } from "./helpers";
-import { dictionaries, setLocale } from "@/i18n";
+import { contractFetch, entryFixture, fetchPath, helloFrame, viewFrame } from "./helpers";
+import { LOCALES } from "@socrates/contract";
+import { setLocale, translate } from "@/i18n";
 import { routeTree } from "@/routeTree.gen";
 
 type AgentOptions = {
@@ -55,6 +56,8 @@ const topic = {
   title: "電車難題：你會拉桿嗎？",
   statement: "一輛失控電車即將撞上五個人；你可以拉桿讓它轉向另一條軌道，但會撞死一個人。你拉嗎？",
   prompts: ["你的直覺是拉還是不拉？為什麼？"],
+  axes: [],
+  classroomId: "cls-1",
 };
 
 const GUIDANCE = {
@@ -62,6 +65,7 @@ const GUIDANCE = {
     "先讀完下面的討論命題，然後直接說出你的第一個判斷和理由。這裡沒有標準答案，也不會打分數——蘇格拉底會用追問陪你把想法想得更清楚。",
   en: "Read the question below, then say your first judgment and the reason behind it. There are no standard answers here and nothing is graded — Socrates will keep asking questions to help you think it through.",
   es: "Lee la pregunta de abajo y luego di tu primer juicio y el motivo que lo respalda. Aquí no hay respuestas correctas ni calificaciones: Sócrates seguirá preguntando para ayudarte a pensarlo mejor.",
+  ja: "下の討論命題を読んでから、最初の判断と理由を直接述べてください。ここに正解はなく、採点もありません——ソクラテスが問いを重ねて、考えをより明確にする手助けをします。",
 };
 
 function stubBrowserApis() {
@@ -88,10 +92,7 @@ function stubBrowserApis() {
 }
 
 function mount(path: string, handler: (pathname: string) => Response) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (input: RequestInfo | URL) => handler(fetchPath(input))),
-  );
+  vi.stubGlobal("fetch", vi.fn(contractFetch(async (input: RequestInfo | URL) => handler(fetchPath(input)))));
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
     routeTree,
@@ -107,7 +108,7 @@ function mount(path: string, handler: (pathname: string) => Response) {
 
 function dialogueHandler(pathname: string): Response {
   if (pathname === "/api/me") return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true });
-  if (pathname === "/api/notifications") return Response.json({ items: [] });
+  if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
   if (pathname === "/api/activities/act-1") {
     return Response.json({
       id: "act-1",
@@ -117,10 +118,11 @@ function dialogueHandler(pathname: string): Response {
       participantKind: "member",
       mode: "live",
       topic,
+      status: "active",
       finishedAt: null,
     });
   }
-  return Response.json({ code: "not_found" }, { status: 404 });
+  return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
 }
 
 function tryHandler(pathname: string): Response {
@@ -128,7 +130,7 @@ function tryHandler(pathname: string): Response {
   if (pathname === "/api/solo/guest") {
     return Response.json({ guestId: "g_abc", threadId: "solo_try", expiresAt: "2026-12-09T00:00:00.000Z" });
   }
-  return Response.json({ code: "not_found" }, { status: 404 });
+  return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
 }
 
 function dialogueTurns(): string[] {
@@ -171,7 +173,7 @@ test("#804: the raw statement never plays the role of a Socrates bubble", async 
   expect(document.querySelectorAll("[data-intro-statement]")).toHaveLength(1);
 });
 
-const LANGS = ["zh-TW", "en", "es"] as const;
+const LANGS = LOCALES;
 
 test("#804: the opening guidance is student-facing in every interface language", async () => {
   for (const locale of LANGS) {
@@ -218,7 +220,7 @@ test("#804: the guest trial keeps its own Socrates greeting and all three starte
 
   await waitFor(() => expect(dialogueTurns()[0]?.includes("你好，我是蘇格拉底。")).toBe(true), { timeout: 5000 });
   for (const key of ["chat_suggest_1", "chat_suggest_2", "chat_suggest_3"] as const) {
-    expect(screen.getByRole("button", { name: dictionaries["zh-TW"][key] })).toBeTruthy();
+    expect(screen.getByRole("button", { name: translate("zh-TW", key) })).toBeTruthy();
   }
   expect(document.querySelector("[data-intro-statement]")).toBeNull();
   expect(screen.queryByText("討論命題")).toBeNull();

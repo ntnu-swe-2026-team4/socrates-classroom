@@ -4,14 +4,16 @@ import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/rea
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setLocale } from "@/i18n";
 import { routeTree } from "@/routeTree.gen";
-import { must } from "./helpers";
+import { contractFetch, fetchPath, must } from "./helpers";
 
 function mount(path: string) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-    const { pathname } = new URL(String(input), "http://localhost");
-    if (pathname === "/api/me") return Response.json(null);
-    return Response.json({ code: "not_found" }, { status: 404 });
-  });
+  const fetchMock = vi.fn(
+    contractFetch(async (input: RequestInfo | URL) => {
+      const pathname = fetchPath(input);
+      if (pathname === "/api/me") return Response.json(null);
+      return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
+    }),
+  );
   vi.stubGlobal("fetch", fetchMock);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({

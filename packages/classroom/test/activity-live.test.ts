@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BYOK_WARNING_RATIO, byokQuotaOf, type ByokQuotaRow } from "../src/services/activity-live";
+import { BYOK_WARNING_RATIO, byokQuotaOf, byokQuotaRowOf, type ByokQuotaRow } from "../src/services/activity-live";
 
 const row = (provider: string, monthlyQuotaUsd: number | null, monthSpend: number): ByokQuotaRow => ({
   provider,
@@ -48,5 +48,22 @@ describe("byokQuotaOf", () => {
       kind: "exhausted",
       providers: ["anthropic", "zai"],
     });
+  });
+});
+
+describe("byokQuotaRowOf", () => {
+  const spend = {
+    provider_id: "glm",
+    monthly_quota_usd: 100,
+    month_spend: 10,
+    week_spend: 20,
+    rolling_spend: 30,
+  };
+
+  it("selects spend from the key's configured quota window", () => {
+    expect(byokQuotaRowOf({ ...spend, quota_window: "monthly" })).toEqual(row("glm", 100, 10));
+    expect(byokQuotaRowOf({ ...spend, quota_window: "weekly" })).toEqual(row("glm", 100, 20));
+    expect(byokQuotaRowOf({ ...spend, quota_window: "rolling7d" })).toEqual(row("glm", 100, 30));
+    expect(byokQuotaRowOf({ ...spend, quota_window: "unknown" })).toEqual(row("glm", 100, 10));
   });
 });

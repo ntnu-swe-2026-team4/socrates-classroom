@@ -26,6 +26,8 @@
       "!.agents",
       "!.claude",
       "!.playwright-cli",
+      "!apps/web/src/paraglide",
+      "!apps/web/project.inlang/cache",
       "!packages/classroom/src/prompts/**/*.md",
       "!packages/dialogue/src/prompts/**/*.md"
     ]
@@ -182,7 +184,7 @@
       }
     },
     {
-      "includes": ["apps/server/**", "packages/**"],
+      "includes": ["apps/server/**", "packages/**", "scripts/**"],
       "linter": {
         "rules": {
           "suspicious": {
@@ -207,7 +209,10 @@
         "packages/contract/test/arbitraries.ts",
         "packages/contract/test/stored-property.test.ts",
         "packages/contract/test/ws-property.test.ts",
-        "packages/contract/test/http-property.test.ts"
+        "packages/contract/test/http-property.test.ts",
+        "packages/contract/src/orpc/contract-base.ts",
+        "packages/classroom/src/services/system-topics.ts",
+        "apps/web/src/i18n/index.ts"
       ],
       "linter": {
         "rules": {

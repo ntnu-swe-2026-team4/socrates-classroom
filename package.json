@@ -33,6 +33,8 @@
     "pi:check": "node scripts/check-pi-single-instance.ts",
     "formal:check": "node scripts/check-formal.ts",
     "specs:gen": "node scripts/specs.mjs gen",
+    "i18n:gen": "node scripts/i18n-gen.mjs",
+    "i18n:check": "node scripts/i18n-gen.mjs check",
     "specs:check": "node scripts/specs.mjs check",
     "changelog:new": "node scripts/changelog.ts new",
     "changelog:release": "node scripts/changelog.ts release",

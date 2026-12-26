@@ -4,6 +4,7 @@ import {
   StoredTeacherReportCodec,
   type ActivitySlot,
   type EngagementVisibility,
+  type Lang,
   type ParticipantKindValue,
 } from "@socrates/contract";
 import { all, fail, fetchPage, newId, nowIso, one, run, uniqueViolationColumns } from "@socrates/lib";
@@ -45,7 +46,7 @@ const LIVE_BACKFILL_PER_POLL = 8;
 const LIVE_BACKFILL_BUCKET_MS = 5_000;
 const REPORT_RETRY_AFTER_SECONDS = "4";
 
-const SLOT_NAME: Record<"zh" | "en" | "es", string> = { zh: "測試", en: "Test", es: "Prueba" };
+const SLOT_NAME: Record<Lang, string> = { zh: "測試", en: "Test", es: "Prueba", ja: "テスト" };
 
 interface SlotRow {
   id: string;

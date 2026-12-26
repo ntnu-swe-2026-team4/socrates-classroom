@@ -1,5 +1,6 @@
 import { TtsInputSchema } from "@socrates/contract";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { contractFetch } from "./helpers";
 
 const VOICE_STYLE_KEY = "socrates_voice_style";
 
@@ -73,19 +74,21 @@ beforeEach(() => {
   vi.stubGlobal("cancelAnimationFrame", vi.fn());
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = input instanceof Request ? input.url : String(input);
-      const path = new URL(url, "http://localhost").pathname;
-      if (path === "/api/tts") {
-        const bodyText = input instanceof Request ? await input.clone().text() : String(init?.body);
-        captured.push({ path, body: TtsInputSchema.parse(JSON.parse(bodyText)) });
-        return new Response(new ArrayBuffer(64), {
-          status: 200,
-          headers: { "Content-Type": "application/octet-stream" },
-        });
-      }
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = input instanceof Request ? input.url : String(input);
+        const path = new URL(url, "http://localhost").pathname;
+        if (path === "/api/tts") {
+          const bodyText = input instanceof Request ? await input.clone().text() : String(init?.body);
+          captured.push({ path, body: TtsInputSchema.parse(JSON.parse(bodyText)) });
+          return new Response(new ArrayBuffer(64), {
+            status: 200,
+            headers: { "Content-Type": "application/octet-stream" },
+          });
+        }
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
 });
 

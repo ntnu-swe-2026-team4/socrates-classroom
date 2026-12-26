@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
+import { LANGUAGES } from "@socrates/contract";
 import { one, run } from "@socrates/lib/d1";
 import { type AccountTokenPurpose, hashPassword, passwordResetBinding, sealAccountToken } from "@socrates/lib/session";
 import { cookieOf, expiredAccountToken, must, scopedEnv, str, workerFetch } from "./helpers";
@@ -281,10 +282,10 @@ describe("password reset (#230)", () => {
     expect((await reset(m, token, "Tt8wmRc4Yhn!Zp6f")).status).toBe(204);
   });
 
-  test("mail template follows users.lang: zh / en / es each get their own subject", async () => {
+  test("mail template follows users.lang: every contract locale gets its own subject", async () => {
     const m = mailbox();
 
-    for (const lang of ["zh-TW", "en", "es"]) {
+    for (const { locale: lang } of LANGUAGES) {
       const email = freshEmail();
       await signup(m, email, "Pw7qx9Kz2Vt!mQe", lang);
       await requestLink(m, email);
@@ -292,7 +293,7 @@ describe("password reset (#230)", () => {
 
     const subjects = resetMails(m).map((mail) => mail.subject);
     expect(subjects.every((subject) => subject.length > 0)).toBe(true);
-    expect(new Set(subjects).size).toBe(3);
+    expect(new Set(subjects).size).toBe(LANGUAGES.length);
   });
 
   test("account disabled after the link was mailed → 400 reset_token_invalid", async () => {

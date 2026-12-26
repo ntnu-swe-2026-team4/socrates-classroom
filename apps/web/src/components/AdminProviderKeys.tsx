@@ -12,7 +12,13 @@ import {
   keyProvidersOptions,
 } from "@/api/queries";
 import { ModelPicker } from "@/components/ModelPicker";
-import { ProviderIcon } from "@/components/ProviderKeys";
+import {
+  LegLimitChip,
+  parseLimitDrafts,
+  ProviderIcon,
+  QuotaWindowPicker,
+  type LimitEdit,
+} from "@/components/ProviderKeys";
 import {
   Button,
   Card,
@@ -31,15 +37,7 @@ import { focusNextIn, focusRestoreOnUnmount } from "@/lib/focus";
 import { providerKind, quotaLevelOf, type ProviderKind } from "@/lib/providers";
 
 type ConfirmTarget = { kind: "provider" } | { kind: "model"; model: string };
-type LimitEdit = { model: string; draft: string };
 type QuotaEdit = { draft: string };
-
-const parseLimitDraft = (draft: string): number | null | "invalid" => {
-  const trimmed = draft.trim();
-  if (trimmed === "") return null;
-  const value = Number(trimmed);
-  return Number.isInteger(value) && value >= 1 && value <= 100 ? value : "invalid";
-};
 
 const parseQuotaDraft = (draft: string): number | null | "invalid" => {
   const trimmed = draft.trim();
@@ -308,7 +306,6 @@ function AdminKeyEditor({
   const [quotaEdit, setQuotaEdit] = useState<QuotaEdit | null>(null);
   const [keyDraft, setKeyDraft] = useState("");
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget | null>(null);
-  const limitInvalid = limitEdit !== null && parseLimitDraft(limitEdit.draft) === "invalid";
   const quotaInvalid = quotaEdit !== null && parseQuotaDraft(quotaEdit.draft) === "invalid";
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: adminKeysOptions.queryKey });
@@ -343,10 +340,16 @@ function AdminKeyEditor({
   const saveLimit = () => {
     const session = limitEdit;
     if (!session) return;
-    const parsed = parseLimitDraft(session.draft);
+    const parsed = parseLimitDrafts[session.field](session.draft);
     if (parsed === "invalid") return;
     run(async () => {
-      await client.platform.keys.modelUpsert({ id: entry.id, model: session.model, maxConcurrency: parsed });
+      if (session.field === "maxConcurrency") {
+        await client.platform.keys.modelUpsert({ id: entry.id, model: session.model, maxConcurrency: parsed });
+      } else if (session.field === "rpmLimit") {
+        await client.platform.keys.modelUpsert({ id: entry.id, model: session.model, rpmLimit: parsed });
+      } else {
+        await client.platform.keys.modelUpsert({ id: entry.id, model: session.model, spendCapMonthly: parsed });
+      }
       setLimitEdit(null);
     });
   };
@@ -410,58 +413,33 @@ function AdminKeyEditor({
               <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink">
                 <Truncate text={modelRow.model} kind="title" />
               </span>
-              {limitEdit?.model === modelRow.model ? (
-                <span className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={limitEdit.draft}
-                    onChange={(event) => setLimitEdit({ model: modelRow.model, draft: event.target.value })}
-                    placeholder={t("settings_keys_concurrency_default")}
-                    aria-label={t("settings_keys_edit_concurrency")}
-                    className="w-20 rounded-md border border-line-strong bg-paper px-2 py-1 text-[13px] text-ink"
-                  />
-                  <button
-                    type="button"
-                    onClick={saveLimit}
-                    aria-label={t("settings_keys_concurrency_save")}
-                    className="cursor-pointer rounded-full bg-ember px-2.5 py-1 text-[12px] font-semibold text-on-ember"
-                  >
-                    ✓
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLimitEdit(null)}
-                    aria-label={t("settings_keys_cancel")}
-                    className="cursor-pointer rounded-md px-1.5 py-1 text-[12px] text-ink-faint hover:text-ink"
-                  >
-                    ✕
-                  </button>
-                  {limitInvalid ? (
-                    <span role="alert" className="text-[11px] text-flag">
-                      {t("settings_keys_limit_invalid")}
-                    </span>
-                  ) : null}
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setLimitEdit({
-                      model: modelRow.model,
-                      draft: modelRow.maxConcurrency === null ? "" : String(modelRow.maxConcurrency),
-                    })
-                  }
-                  aria-label={`${t("settings_keys_edit_concurrency")} ${modelRow.model}`}
-                  title={t("settings_keys_edit_concurrency")}
-                  className="cursor-pointer rounded-full border border-line bg-paper-deep px-2.5 py-0.5 text-[12px] text-ink-soft hover:text-ink"
-                >
-                  {modelRow.maxConcurrency === null
-                    ? t("settings_keys_concurrency_default")
-                    : t("settings_keys_concurrency", { n: modelRow.maxConcurrency })}
-                </button>
-              )}
+              <LegLimitChip
+                model={modelRow.model}
+                field="maxConcurrency"
+                current={modelRow.maxConcurrency}
+                editing={limitEdit}
+                onEdit={setLimitEdit}
+                onSave={() => saveLimit()}
+                onCancel={() => setLimitEdit(null)}
+              />
+              <LegLimitChip
+                model={modelRow.model}
+                field="rpmLimit"
+                current={modelRow.rpmLimit}
+                editing={limitEdit}
+                onEdit={setLimitEdit}
+                onSave={() => saveLimit()}
+                onCancel={() => setLimitEdit(null)}
+              />
+              <LegLimitChip
+                model={modelRow.model}
+                field="spendCapMonthly"
+                current={modelRow.spendCapMonthly}
+                editing={limitEdit}
+                onEdit={setLimitEdit}
+                onSave={() => saveLimit()}
+                onCancel={() => setLimitEdit(null)}
+              />
               <button
                 type="button"
                 onClick={() => setConfirmTarget({ kind: "model", model: modelRow.model })}
@@ -545,6 +523,14 @@ function AdminKeyEditor({
               : t("admin_providers_quota", { n: entry.monthlyQuotaUsd })}
           </button>
         )}
+        <QuotaWindowPicker
+          value={entry.quotaWindow}
+          onChange={(window) =>
+            run(async () => {
+              await client.platform.keys.update({ id: entry.id, quotaWindow: window });
+            })
+          }
+        />
         <span className="text-[11px] text-ink-faint">
           {t("admin_providers_month_usage", {
             cost: entry.monthCostUsd.toFixed(2),

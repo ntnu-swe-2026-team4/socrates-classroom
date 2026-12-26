@@ -5,6 +5,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { changelogVirtualPlugin } from "./dev/changelog-plugin.ts";
 import { vadAssetsPlugin } from "./dev/vad-assets-plugin.ts";
@@ -81,6 +82,7 @@ export default defineConfig({
   assetsInclude: ["**/*.glb"],
   plugins: [
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
+    paraglideVitePlugin({ project: "./project.inlang", outdir: "./src/paraglide" }),
     react({ compiler: true }),
     tailwindcss(),
     changelogVirtualPlugin(),

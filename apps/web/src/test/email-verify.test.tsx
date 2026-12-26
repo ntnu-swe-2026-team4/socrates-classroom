@@ -1,4 +1,4 @@
-import { fetchInit, fetchPath } from "./helpers";
+import { contractFetch, fetchInit, fetchPath } from "./helpers";
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -27,13 +27,15 @@ beforeEach(() => {
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      if (path === "/api/me") return Response.json(null);
-      const resolved = await fetchInit(input, init);
-      sent.push({ path, body: resolved.json ?? null });
-      return answer(path);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        if (path === "/api/me") return Response.json(null);
+        const resolved = await fetchInit(input, init);
+        sent.push({ path, body: resolved.json ?? null });
+        return answer(path);
+      }),
+    ),
   );
 });
 

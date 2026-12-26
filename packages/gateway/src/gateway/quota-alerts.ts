@@ -3,11 +3,6 @@ import { one, run } from "@socrates/lib/d1";
 const THRESHOLDS = [60, 80, 100] as const;
 const CLAIM_TTL_MS = 60_000;
 
-export function monthWindow(now = new Date()): { start: string; label: string } {
-  const label = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
-  return { start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString(), label };
-}
-
 export const QUOTA_ALERT_THRESHOLDS: readonly number[] = THRESHOLDS;
 
 export type QuotaAlertTable = "teacher_quota_alerts" | "admin_quota_alerts";
@@ -23,13 +18,14 @@ export async function claimQuotaThresholds(
   scope: Record<string, string>,
   spend: number,
   quota: number,
+  windowLabel: string,
   announce: (threshold: number) => Promise<QuotaAnnounceOutcome>,
 ): Promise<void> {
   const columns = Object.keys(scope);
   const columnList = columns.join(", ");
   const valueList = columns.map((column) => `$${column}`).join(", ");
   const where = columns.map((column) => `${column} = $${column}`).join(" AND ");
-  const { label } = monthWindow();
+  const label = windowLabel;
 
   const readClaim = async (threshold: number) =>
     await one<{ claimed_at: string; sent_at: string | null }>(

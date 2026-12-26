@@ -56,6 +56,12 @@ describe("provider management reads for the admin console (#360)", () => {
   test("teacher key survey lists every account's keys with owner identity, last4-only", async () => {
     await putTeacherKey(teacher, "openrouter", "sk-or-v1-teachersrvy");
     await putTeacherLeg(teacher, "openrouter", "z-ai/glm-5.3-flash");
+    const windowed = await call("/api/settings/keys/openrouter", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: teacher },
+      body: JSON.stringify({ quotaWindow: "weekly" }),
+    });
+    expect(windowed.status).toBe(200);
 
     const anonymous = await call("/api/admin/teacher-keys");
     expect(anonymous.status).toBe(401);
@@ -70,6 +76,7 @@ describe("provider management reads for the admin console (#360)", () => {
     expect(entry).toBeTruthy();
     expect(entry?.userName).toBeTruthy();
     expect(entry?.last4).toBe("srvy");
+    expect(entry?.quotaWindow).toBe("weekly");
     expect(entry?.monthCostUsd).toBe(0);
     expect(JSON.stringify(rows)).not.toContain("sk-or-v1-teachersrvy");
   });

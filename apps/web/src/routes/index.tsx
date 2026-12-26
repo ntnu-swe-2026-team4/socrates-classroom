@@ -1648,7 +1648,7 @@ function LanguageMenu() {
           expanded && "bg-comic-ink text-comic-paper",
         )}
       >
-        {LANG_SHORT[locale]}
+        {LANGS.find((lang) => lang.code === locale)?.short}
         <ChevronDown aria-hidden className="size-3" strokeWidth={2.5} />
       </button>
       <div
@@ -1683,7 +1683,7 @@ function LanguageMenu() {
                   : "bg-comic-paper hover:bg-comic-ground",
               )}
             >
-              {LANG_SHORT[lang.code]}
+              {lang.short}
             </button>
           ))}
         </fieldset>

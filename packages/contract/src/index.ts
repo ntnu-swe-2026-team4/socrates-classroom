@@ -18,14 +18,21 @@ import { withLifecycle } from "./lifecycle";
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 import { ERROR_CODES, LangSchema, UserSchema } from "./orpc/contract-base";
-import type { ErrorCode, Lang } from "./orpc/contract-base";
-export { ERROR_CODES, LangSchema, UserSchema } from "./orpc/contract-base";
-export type { ErrorCode, Lang, User } from "./orpc/contract-base";
-export const LANG_NAMES: Record<Lang, string> = {
-  zh: "Traditional Chinese (繁體中文)",
-  en: "English",
-  es: "Spanish (Español)",
-};
+import type { ErrorCode } from "./orpc/contract-base";
+export {
+  coerceLang,
+  coerceLangOrNull,
+  ERROR_CODES,
+  LANG_CODES,
+  LANG_NAMES,
+  LANGUAGES,
+  LangSchema,
+  LOCALES,
+  LANG_OF_LOCALE,
+  LOCALE_OF_LANG,
+  UserSchema,
+} from "./orpc/contract-base";
+export type { ErrorCode, Lang, Locale, User } from "./orpc/contract-base";
 
 export const EmailVerifyInfoSchema = z.object({
   name: z.string(),
@@ -78,9 +85,12 @@ export const TopicSchema = TopicDraftSchema.extend({
 });
 export type Topic = z.infer<typeof TopicSchema>;
 
+export const TRANSLATION_STATUSES = ["unqueued", "pending", "ready", "failed"] as const;
+export type TranslationStatus = (typeof TRANSLATION_STATUSES)[number];
+export const TranslationStatusSchema = z.enum(TRANSLATION_STATUSES);
 export const AdminSystemTopicSchema = TopicSchema.extend({
   classroomId: z.null(),
-  translationStatuses: z.record(LangSchema, z.enum(["unqueued", "pending", "ready", "failed"])),
+  translationStatuses: z.record(LangSchema, TranslationStatusSchema),
 });
 export type AdminSystemTopic = z.infer<typeof AdminSystemTopicSchema>;
 
@@ -507,14 +517,14 @@ export type AvatarChoice = z.infer<typeof AvatarChoiceSchema>;
 export const ProfileSchema = z.object({
   name: z.string(),
   email: z.string().nullable(),
-  lang: z.enum(["zh", "en", "es"]),
+  lang: LangSchema,
   avatar: AvatarTokenSchema.nullable(),
 });
 export type Profile = z.infer<typeof ProfileSchema>;
 export const ProfileUpdateInputSchema = z
   .object({
     name: DisplayNameSchema.optional(),
-    lang: z.enum(["zh", "en", "es"]).optional(),
+    lang: LangSchema.optional(),
     avatar: AvatarChoiceSchema.optional(),
   })
   .refine((input) => input.name !== undefined || input.lang !== undefined || input.avatar !== undefined);
@@ -759,7 +769,7 @@ export const LookupInputSchema = z.object({ term: z.string().trim().min(1).max(3
 export const TTS_MAX_CHARS = 4000;
 export const TtsInputSchema = z.object({
   text: z.string().min(1).max(TTS_MAX_CHARS),
-  lang: z.enum(["zh", "en", "es"]),
+  lang: LangSchema,
   voiceStyle: VoiceStyleSchema.default(DEFAULT_VOICE_STYLE),
 });
 export const ClassroomSummarySchema = z.object({
@@ -822,9 +832,15 @@ export const NotificationInputSchema = z.object({
   body: z.string().trim().min(1).max(2000),
 });
 
+export const QUOTA_WINDOW_KINDS = ["monthly", "weekly", "rolling7d"] as const;
+export type QuotaWindowKind = (typeof QUOTA_WINDOW_KINDS)[number];
+export const QuotaWindowKindSchema = z.enum(QUOTA_WINDOW_KINDS);
+
 export const TeacherKeyModelSchema = z.object({
   model: z.string(),
   maxConcurrency: z.number().int().min(1).max(100).nullable(),
+  rpmLimit: z.number().int().min(1).max(10000).nullable(),
+  spendCapMonthly: z.number().positive().nullable(),
   sortOrder: z.number(),
 });
 export type TeacherKeyModel = z.infer<typeof TeacherKeyModelSchema>;
@@ -834,6 +850,7 @@ export const TeacherKeyStatusSchema = z.object({
   last4: z.string(),
   maxConcurrency: z.number().int().min(1).max(100).nullable(),
   monthlyQuotaUsd: z.number().positive().nullable(),
+  quotaWindow: QuotaWindowKindSchema,
   monthCostUsd: z.number(),
   monthTokens: z.number(),
   sortOrder: z.number(),
@@ -851,6 +868,7 @@ export const AdminTeacherKeyStatusSchema = z.object({
   disabled: z.boolean(),
   disabledAt: z.string().nullable(),
   monthlyQuotaUsd: z.number().positive().nullable(),
+  quotaWindow: QuotaWindowKindSchema,
   monthCostUsd: z.number(),
   monthTokens: z.number(),
   updatedAt: z.string(),
@@ -875,6 +893,45 @@ export const AdminProviderChainSchema = z.object({
 });
 export type AdminProviderChain = z.infer<typeof AdminProviderChainSchema>;
 
+export const LLM_FAILURE_CLASSES = ["rate_limit", "quota", "credit", "general"] as const;
+export type LlmFailureClass = (typeof LLM_FAILURE_CLASSES)[number];
+
+export const LedgerHealthEntrySchema = z.object({
+  provider: z.string(),
+  model: z.string(),
+  credential: z.string(),
+  inFlight: z.number().int().min(0),
+  inFlightProvider: z.number().int().min(0),
+  cooldown: z.boolean(),
+  failureClass: z.enum(LLM_FAILURE_CLASSES).nullable(),
+  failures: z.number().int().min(0),
+  leases: z.number().int().min(0),
+  tombstones: z.number().int().min(0),
+});
+export type LedgerHealthEntry = z.infer<typeof LedgerHealthEntrySchema>;
+
+export const LedgerHealthSchema = z.object({
+  degraded: z.boolean(),
+  credentials: z.array(LedgerHealthEntrySchema),
+});
+export type LedgerHealth = z.infer<typeof LedgerHealthSchema>;
+
+export const STORAGE_HEALTH_STATES = ["ok", "warning", "critical", "unknown"] as const;
+export type StorageHealthState = (typeof STORAGE_HEALTH_STATES)[number];
+
+export const StorageHealthSchema = z.object({
+  bytes: z.number().int().min(0),
+  limitBytes: z.number().int().positive(),
+  state: z.enum(STORAGE_HEALTH_STATES),
+});
+export type StorageHealth = z.infer<typeof StorageHealthSchema>;
+
+export const AdminHealthSchema = z.object({
+  ledger: LedgerHealthSchema,
+  storage: StorageHealthSchema,
+});
+export type AdminHealth = z.infer<typeof AdminHealthSchema>;
+
 export const AdminTeacherKeyDisableInputSchema = z.object({ disabled: z.boolean() });
 
 export const TeacherKeyEchoSchema = z.object({
@@ -882,6 +939,7 @@ export const TeacherKeyEchoSchema = z.object({
   last4: z.string().optional(),
   maxConcurrency: z.number().int().min(1).max(100).nullable(),
   monthlyQuotaUsd: z.number().positive().nullable(),
+  quotaWindow: QuotaWindowKindSchema.optional(),
 });
 export type TeacherKeyEcho = z.infer<typeof TeacherKeyEchoSchema>;
 
@@ -889,8 +947,65 @@ export const TeacherKeyModelEchoSchema = z.object({
   provider: z.string(),
   model: z.string(),
   maxConcurrency: z.number().int().min(1).max(100).nullable(),
+  rpmLimit: z.number().int().min(1).max(10000).nullable(),
+  spendCapMonthly: z.number().positive().nullable(),
 });
 export type TeacherKeyModelEcho = z.infer<typeof TeacherKeyModelEchoSchema>;
+
+export const ROUTING_STRATEGIES = ["order"] as const;
+export const RoutingStrategySchema = z.enum(ROUTING_STRATEGIES);
+export type RoutingStrategy = z.infer<typeof RoutingStrategySchema>;
+export const RoutingTrafficClassSchema = z.enum(["interactive", "judgment", "batch"]);
+export type RoutingTrafficClass = z.infer<typeof RoutingTrafficClassSchema>;
+export const RoutingGroupMemberSchema = z.object({
+  provider: z.string(),
+  model: z.string(),
+  sortOrder: z.number(),
+});
+export type RoutingGroupMember = z.infer<typeof RoutingGroupMemberSchema>;
+export const RoutingGroupSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  strategy: RoutingStrategySchema,
+  sortOrder: z.number(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  members: z.array(RoutingGroupMemberSchema),
+});
+export type RoutingGroup = z.infer<typeof RoutingGroupSchema>;
+export const RoutingBindingsSchema = z.object({
+  interactive: z.string().nullable(),
+  judgment: z.string().nullable(),
+  batch: z.string().nullable(),
+});
+export type RoutingBindings = z.infer<typeof RoutingBindingsSchema>;
+export const RoutingSettingsSchema = z.object({
+  groups: z.array(RoutingGroupSchema),
+  bindings: RoutingBindingsSchema,
+});
+export type RoutingSettings = z.infer<typeof RoutingSettingsSchema>;
+export const RoutingGroupInputSchema = z.object({ name: z.string().trim().min(1).max(80) });
+export type RoutingGroupInput = z.infer<typeof RoutingGroupInputSchema>;
+export const RoutingGroupUpdateInputSchema = z.object({ name: z.string().trim().min(1).max(80).optional() });
+export type RoutingGroupUpdateInput = z.infer<typeof RoutingGroupUpdateInputSchema>;
+export const RoutingMemberInputSchema = z.object({
+  provider: z.string().min(1).max(100),
+  model: z.string().min(1).max(200),
+});
+export const RoutingMembersInputSchema = z
+  .object({ members: z.array(RoutingMemberInputSchema).max(200) })
+  .refine(
+    (input) =>
+      new Set(input.members.map((member) => `${member.provider}\u0000${member.model}`)).size === input.members.length,
+    { message: "duplicate member" },
+  );
+export type RoutingMembersInput = z.infer<typeof RoutingMembersInputSchema>;
+export const RoutingBindingsInputSchema = z.object({
+  interactive: z.string().nullable().optional(),
+  judgment: z.string().nullable().optional(),
+  batch: z.string().nullable().optional(),
+});
+export type RoutingBindingsInput = z.infer<typeof RoutingBindingsInputSchema>;
 
 export const ZdrVerificationSchema = z.discriminatedUnion("status", [
   z.strictObject({ status: z.literal("unverified") }),
@@ -909,6 +1024,7 @@ export const AdminKeyStatusSchema = z.strictObject({
   last4: z.string(),
   maxConcurrency: z.number().int().min(1).max(100).nullable(),
   monthlyQuotaUsd: z.number().positive().nullable(),
+  quotaWindow: QuotaWindowKindSchema,
   monthCostUsd: z.number(),
   monthTokens: z.number(),
   sortOrder: z.number(),
@@ -918,6 +1034,8 @@ export const AdminKeyStatusSchema = z.strictObject({
     z.object({
       model: z.string(),
       maxConcurrency: z.number().int().min(1).max(100).nullable(),
+      rpmLimit: z.number().int().min(1).max(10000).nullable(),
+      spendCapMonthly: z.number().positive().nullable(),
       sortOrder: z.number(),
     }),
   ),
@@ -929,6 +1047,7 @@ export const AdminKeyCreateInputSchema = z.object({
   key: z.string().min(8).max(256),
   maxConcurrency: z.number().int().min(1).max(100).nullable().optional(),
   monthlyQuotaUsd: z.number().positive().max(100000).nullable().optional(),
+  quotaWindow: QuotaWindowKindSchema.optional(),
 });
 
 export const AdminKeyUpdateInputSchema = z
@@ -936,11 +1055,16 @@ export const AdminKeyUpdateInputSchema = z
     key: z.string().min(8).max(256).optional(),
     maxConcurrency: z.number().int().min(1).max(100).nullable().optional(),
     monthlyQuotaUsd: z.number().positive().max(100000).nullable().optional(),
+    quotaWindow: QuotaWindowKindSchema.optional(),
   })
   .refine(
-    (input) => input.key !== undefined || input.maxConcurrency !== undefined || input.monthlyQuotaUsd !== undefined,
+    (input) =>
+      input.key !== undefined ||
+      input.maxConcurrency !== undefined ||
+      input.monthlyQuotaUsd !== undefined ||
+      input.quotaWindow !== undefined,
     {
-      message: "key, maxConcurrency or monthlyQuotaUsd required",
+      message: "key, maxConcurrency, monthlyQuotaUsd or quotaWindow required",
     },
   );
 
@@ -949,12 +1073,16 @@ export const AdminKeyModelEchoSchema = z.object({
   provider: z.string(),
   model: z.string(),
   maxConcurrency: z.number().int().min(1).max(100).nullable(),
+  rpmLimit: z.number().int().min(1).max(10000).nullable(),
+  spendCapMonthly: z.number().positive().nullable(),
 });
 export type AdminKeyModelEcho = z.infer<typeof AdminKeyModelEchoSchema>;
 
 export const AdminKeyModelInputSchema = z.object({
   model: z.string().min(1).max(200),
   maxConcurrency: z.number().int().min(1).max(100).nullable().optional(),
+  rpmLimit: z.number().int().min(1).max(10000).nullable().optional(),
+  spendCapMonthly: z.number().positive().max(100000).nullable().optional(),
 });
 
 export const AdminKeyModelOrderInputSchema = z.object({ models: z.array(z.string().min(1).max(200)).max(200) });

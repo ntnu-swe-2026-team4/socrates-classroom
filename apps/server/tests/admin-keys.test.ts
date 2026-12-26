@@ -193,6 +193,114 @@ describe("admin BYOK credential layer (#354)", () => {
     await call(`/api/admin/keys/${key.id}`, { method: "DELETE", headers: { Cookie: admin } });
   });
 
+  test("quota window and per-leg rpm/spend caps persist through the admin write API (#476)", async () => {
+    const badCreateWindow = await call(
+      "/api/admin/keys",
+      jsonInit({ provider: "openrouter", key: "sk-or-v1-badwindow476", quotaWindow: "daily" }, admin),
+    );
+    expect(badCreateWindow.status).toBe(422);
+
+    const create = await call(
+      "/api/admin/keys",
+      jsonInit({ provider: "openrouter", key: "sk-or-v1-limits476", quotaWindow: "weekly" }, admin),
+    );
+    expect(create.status).toBe(201);
+    const created = AdminKeyStatusSchema.parse(await create.json());
+    expect(created.quotaWindow).toBe("weekly");
+
+    const badWindow = await call(`/api/admin/keys/${created.id}`, putInit({ quotaWindow: "daily" }, admin));
+    expect(badWindow.status).toBe(422);
+
+    const windowed = await call(`/api/admin/keys/${created.id}`, putInit({ quotaWindow: "rolling7d" }, admin));
+    expect(windowed.status).toBe(200);
+    expect(AdminKeyStatusSchema.parse(await windowed.json()).quotaWindow).toBe("rolling7d");
+
+    const preservedWindow = await call(`/api/admin/keys/${created.id}`, putInit({ maxConcurrency: 4 }, admin));
+    expect(preservedWindow.status).toBe(200);
+    expect(AdminKeyStatusSchema.parse(await preservedWindow.json())).toMatchObject({
+      maxConcurrency: 4,
+      quotaWindow: "rolling7d",
+    });
+
+    const leg = await call(
+      `/api/admin/keys/${created.id}/models`,
+      putInit({ model: "z-ai/glm-5.3-flash", rpmLimit: 120, spendCapMonthly: 4.5 }, admin),
+    );
+    expect(leg.status).toBe(200);
+    expect(AdminKeyModelEchoSchema.parse(await leg.json())).toMatchObject({ rpmLimit: 120, spendCapMonthly: 4.5 });
+
+    const badRpm = await call(
+      `/api/admin/keys/${created.id}/models`,
+      putInit({ model: "z-ai/glm-5.3-flash", rpmLimit: 10001 }, admin),
+    );
+    expect(badRpm.status).toBe(422);
+    const badCap = await call(
+      `/api/admin/keys/${created.id}/models`,
+      putInit({ model: "z-ai/glm-5.3-flash", spendCapMonthly: 0 }, admin),
+    );
+    expect(badCap.status).toBe(422);
+    const zeroRpm = await call(
+      `/api/admin/keys/${created.id}/models`,
+      putInit({ model: "z-ai/glm-5.3-flash", rpmLimit: 0 }, admin),
+    );
+    expect(zeroRpm.status).toBe(422);
+    const hugeCap = await call(
+      `/api/admin/keys/${created.id}/models`,
+      putInit({ model: "z-ai/glm-5.3-flash", spendCapMonthly: 100001 }, admin),
+    );
+    expect(hugeCap.status).toBe(422);
+
+    const preserved = await call(
+      `/api/admin/keys/${created.id}/models`,
+      putInit({ model: "z-ai/glm-5.3-flash", maxConcurrency: 2 }, admin),
+    );
+    expect(preserved.status).toBe(200);
+    expect(AdminKeyModelEchoSchema.parse(await preserved.json())).toMatchObject({
+      maxConcurrency: 2,
+      rpmLimit: 120,
+      spendCapMonthly: 4.5,
+    });
+
+    const listed = AdminKeyStatusSchema.array().parse(
+      await (await call("/api/admin/keys", { headers: { Cookie: admin } })).json(),
+    );
+    const row = must(
+      listed.find((entry) => entry.id === created.id),
+      "created admin key",
+    );
+    expect(row.quotaWindow).toBe("rolling7d");
+    expect(row.models).toContainEqual(
+      expect.objectContaining({ model: "z-ai/glm-5.3-flash", maxConcurrency: 2, rpmLimit: 120, spendCapMonthly: 4.5 }),
+    );
+
+    const cleared = await call(
+      `/api/admin/keys/${created.id}/models`,
+      putInit({ model: "z-ai/glm-5.3-flash", rpmLimit: null, spendCapMonthly: null }, admin),
+    );
+    expect(cleared.status).toBe(200);
+    expect(AdminKeyModelEchoSchema.parse(await cleared.json())).toMatchObject({
+      rpmLimit: null,
+      spendCapMonthly: null,
+    });
+    const afterClear = AdminKeyStatusSchema.array().parse(
+      await (await call("/api/admin/keys", { headers: { Cookie: admin } })).json(),
+    );
+    const clearedRow = must(
+      afterClear.find((entry) => entry.id === created.id),
+      "cleared admin key",
+    );
+    expect(clearedRow.models).toContainEqual(
+      expect.objectContaining({
+        model: "z-ai/glm-5.3-flash",
+        maxConcurrency: 2,
+        rpmLimit: null,
+        spendCapMonthly: null,
+      }),
+    );
+
+    await call(`/api/admin/keys/${created.id}`, { method: "DELETE", headers: { Cookie: admin } });
+  });
+
   test("key order endpoint reorders the platform pool", async () => {
     const a = await createAdminKey(admin, "deepseek", "sk-ds-aaaa1111");
     const b = await createAdminKey(admin, "groq", "sk-gq-bbbb2222");

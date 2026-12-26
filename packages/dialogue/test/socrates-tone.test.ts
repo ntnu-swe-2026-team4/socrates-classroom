@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { LANGUAGES } from "@socrates/contract";
 import { SOCRATES_PROMPTS } from "../src/extensions/socrates";
 
-const LANGS = ["zh", "en", "es"] as const;
+const LANGS = LANGUAGES.map(({ lang }) => lang);
 
 type Lang = (typeof LANGS)[number];
 
@@ -89,6 +90,24 @@ const RULES: Record<Lang, ToneRules> = {
     strategyNameHidden: [/el nombre de la estrategia que estás usando/],
     strategyNameRevealedBanned: [/modo de confrontación/],
   },
+  ja: {
+    reductioNeverDefault: [/決まったデフォルトの手法はありません/, /帰謬法（選用）/, /それぞれを使う場面/],
+    reductioDefaultBanned: [/この対話で使う手法は/, /帰謬法（デフォルト）/],
+    concessionAffirmed: [/学生が譲歩したときは、まず肯定してから続ける/, /肯定は具体的で、空疎であってはならず/],
+    revisionAcknowledged: [/まず一文で修正を認めます/],
+    replyBudget: [/返答ごとに問いは最大一つ/, /通常の返答は150字以内/],
+    moderateCases: [
+      /事例は学生の日常経験に近いものにし/,
+      /極端でセンセーショナルな状況を重ねて圧力をかけてはいけません/,
+    ],
+    notEveryTurnRebuts: [/毎回の返答が反論でなければならないわけではありません/, /肯定や導きに重点を置く返答/],
+    everyTurnBanned: [/毎回、学生の\*\*現在の\*\*立場または理由に一つの挑戦を投げかけ/],
+    concreteAffirmation: [/適切な場面で肯定と導きを行う/, /実際にしたことを具体的に肯定し/],
+    emptyPraiseBanned: [/空疎な称賛は使いません/],
+    strategies: [/帰謬法/, /対立弁護/, /代価の引き上げ/],
+    strategyNameHidden: [/使っている手法の名前/],
+    strategyNameRevealedBanned: [/対立手法の名前/],
+  },
 };
 
 interface PressureConsistency {
@@ -121,6 +140,13 @@ const PRESSURE: Record<Lang, PressureConsistency> = {
     stakesOptional: /Subir lo que está en juego \(opcional\)/,
     stakesInvitational: /Invita al estudiante a seguir su propio principio/,
   },
+  ja: {
+    extreme: /極端/,
+    bounded: /単一の次元|極限|重ね|センセーショナル/,
+    blanketBan: /極端な事例で圧力をかけてはいけません/,
+    stakesOptional: /代価の引き上げ（選用）/,
+    stakesInvitational: /学生自身が自分の原則を段階的に極限まで追えるよう促し/,
+  },
 };
 
 const SENTENCE_END = /(?<=[.!?。！？])/;
@@ -145,7 +171,7 @@ function assertPrompt(lang: Lang, patterns: RegExp[], present: boolean): void {
   }
 }
 
-describe("socrates prompt tone (#807): fixed cases across zh/en/es", () => {
+describe("socrates prompt tone (#807): fixed cases across every locale", () => {
   for (const lang of LANGS) {
     const rules = RULES[lang];
 

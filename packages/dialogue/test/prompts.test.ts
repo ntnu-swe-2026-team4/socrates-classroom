@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { instructionsFor } from "@socrates/agent/agents/profiles";
-import { byCodeUnit, VIOLATION_TYPES } from "@socrates/contract";
+import { byCodeUnit, type Lang, LANGUAGES, VIOLATION_TYPES } from "@socrates/contract";
 import BTW_RAW from "../src/prompts/btw.md?raw";
 import { lookupInput, violationToolReply } from "../src/prompts/assemble";
 import { DIALOGUE_PROFILES } from "../src/profiles";
@@ -9,7 +9,7 @@ import { MODE_ROOTS, MODE_SKILLS } from "../src/extensions/socrates-mode/modes";
 import { EMOTION_QUESTION } from "../src/extensions/avatar/index";
 import { VIOLATION_QUESTIONS } from "../src/extensions/judgment/classify";
 
-const LANGS = ["zh", "en", "es"] as const;
+const LANGS = LANGUAGES.map(({ lang }) => lang);
 
 describe("socrates mode stack (#717): the prompt assets are pinned byte-for-byte", () => {
   for (const lang of LANGS) {
@@ -36,21 +36,24 @@ describe("prompts (#161): what the report models receive is pinned", () => {
   }
 
   it("socrates prompts (#430): every locale anchors challenges to the topic and handles subject switches", () => {
-    const anchors = {
+    const anchors: Record<Lang, RegExp> = {
       zh: /挑戰扣住本辯題/,
       en: /Keep every challenge on this topic/,
       es: /Mantén cada desafío en este tema/,
-    } as const;
-    const switches = {
+      ja: /すべての挑戦をこの弁題に留める/,
+    };
+    const switches: Record<Lang, RegExp> = {
       zh: /### 學生想討論別的議題/,
       en: /### When the student wants to discuss another subject/,
       es: /### Cuando el estudiante quiere tratar otro tema/,
-    } as const;
-    const variants = {
+      ja: /### 学生が別の話題で議論したがるとき/,
+    };
+    const variants: Record<Lang, RegExp> = {
       zh: /依「學生想討論別的議題」處理/,
       en: /follow "When the student wants to discuss another subject\./,
       es: /sigue «Cuando el estudiante quiere tratar otro tema»/,
-    } as const;
+      ja: /「学生が別の話題で議論したがるとき」に従います/,
+    };
     for (const lang of LANGS) {
       expect(SOCRATES_PROMPTS[lang]).toMatch(anchors[lang]);
       expect(SOCRATES_PROMPTS[lang]).toMatch(switches[lang]);

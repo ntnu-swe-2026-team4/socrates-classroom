@@ -5,7 +5,7 @@ import { subscribeToClassroom } from "@/api/classroom-events";
 import { ClassroomCalendar } from "@/components/ClassroomCalendar";
 import { setLocale } from "@/i18n";
 import { dayKey, eventsByDay, monthDays } from "@/lib/calendar";
-import { fetchMockOf, fetchUrl, must } from "./helpers";
+import { contractFetch, fetchMockOf, fetchUrl, must } from "./helpers";
 
 afterEach(() => {
   cleanup();
@@ -135,10 +135,14 @@ function calendarServer(
 }
 
 test("switching month keeps the grid on screen while the next month loads", async () => {
-  const fetch = vi.fn(() =>
-    fetch.mock.calls.length === 1
-      ? Promise.resolve(Response.json({ items: [], nextCursor: null }))
-      : new Promise<Response>(() => {}),
+  let requests = 0;
+  const fetch = vi.fn(
+    contractFetch(() => {
+      requests += 1;
+      return requests === 1
+        ? Promise.resolve(Response.json({ items: [], nextCursor: null }))
+        : new Promise<Response>(() => {});
+    }),
   );
   vi.stubGlobal("fetch", fetch);
   mount(false);
@@ -212,24 +216,26 @@ test("a calendar socket update refreshes the visible month", async () => {
   const unsubscribe = subscribeToClassroom(client, "room");
   try {
     const startsAt = new Date().toISOString();
-    fetch.mockResolvedValue(
-      Response.json({
-        items: [
-          {
-            id: "updated",
-            classroomId: "room",
-            topicId: null,
-            activity: null,
-            title: "After update",
-            startsAt,
-            endsAt: null,
-            note: "",
-            createdAt: startsAt,
-            updatedAt: startsAt,
-          },
-        ],
-        nextCursor: null,
-      }),
+    fetch.mockImplementation(
+      contractFetch(async () =>
+        Response.json({
+          items: [
+            {
+              id: "updated",
+              classroomId: "room",
+              topicId: null,
+              activity: null,
+              title: "After update",
+              startsAt,
+              endsAt: null,
+              note: "",
+              createdAt: startsAt,
+              updatedAt: startsAt,
+            },
+          ],
+          nextCursor: null,
+        }),
+      ),
     );
     must(sockets[0], "opened socket").dispatchEvent(
       new MessageEvent("message", { data: JSON.stringify({ type: "classroom.changed", resource: "calendar" }) }),

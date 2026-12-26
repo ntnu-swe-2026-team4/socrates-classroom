@@ -9,9 +9,22 @@ const leasePhase = (v) => {
 
 const coolPhase = (v) => (v.cool === "cooling" ? "Cooling" : "Healthy");
 
+const reservePhase = (v) => {
+  if (v.reservedCount === 0) return "No cost reserves";
+  if (v.reservedCount === 1) return "1 lease holds a cost reserve";
+  return "2 leases hold cost reserves";
+};
+
+const rpmPhase = (v) => {
+  if (v.rpmCount === 0) return "Rpm window empty";
+  return `Rpm window ${v.rpmCount}/${v.RpmLimit ?? 2}`;
+};
+
 export const state = (v) => ({
   Leases: leasePhase(v),
   Cooldown: coolPhase(v),
+  Reserves: reservePhase(v),
+  Rpm: rpmPhase(v),
 });
 
 export const group = (v) => {
@@ -44,6 +57,8 @@ export const step = (action, from, to) => {
       return "the tombstone expires";
     case "CooldownPasses":
       return "the cooldown expires";
+    case "MinutePasses":
+      return "the rpm window slides (60s pass)";
     default:
       return null;
   }

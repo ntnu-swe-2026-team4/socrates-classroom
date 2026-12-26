@@ -1,4 +1,5 @@
 import { parseWsRequest, SOCRATES_WS_PROTOCOL, type ServerMessage, type WsRequestFrame } from "@socrates/contract";
+import { REST_ROUTES, apiRouteResponseSchema, matchApiRoute } from "@socrates/contract/orpc";
 import type { ConversationId, ConversationView, EntryId, EntryRecord, JsonObject } from "@earendil-works/pi-durable";
 import type { Op } from "@earendil-works/chord/delta";
 
@@ -43,6 +44,12 @@ export async function fetchInit(
   return { method: init?.method ?? "GET", body: text, json: text ? JSON.parse(text) : undefined };
 }
 
+export const isApiPath = (path: string): boolean => {
+  const pathname = path.split("?")[0] ?? path;
+  if (pathname === "/api" || pathname.startsWith("/api")) return true;
+  return REST_ROUTES.some((route) => matchApiRoute(route.method, path) !== undefined);
+};
+
 export function fetchMockOf(
   respond: (url: URL, init: RequestInit) => Response | Promise<Response>,
 ): (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> {
@@ -50,7 +57,92 @@ export function fetchMockOf(
     const url = new URL(fetchUrl(input), "http://localhost");
     const resolved = await fetchInit(input, init);
     const headers = input instanceof Request ? Object.fromEntries(input.headers) : init?.headers;
-    return respond(url, { method: resolved.method, body: resolved.body, headers });
+    const response = await respond(url, { method: resolved.method, body: resolved.body, headers });
+    const path = fetchUrl(input);
+    return isApiPath(path) ? validateMockResponse(path, { method: resolved.method }, response) : response;
+  };
+}
+
+export type MockApiHandler = (input: RequestInfo | URL, init?: RequestInit) => Response | Promise<Response>;
+
+export interface MockDriftRecord {
+  readonly method: string;
+  readonly path: string;
+  readonly status: number;
+  readonly detail: string;
+}
+
+const mockDrifts: MockDriftRecord[] = [];
+
+export function takeMockDrifts(): readonly MockDriftRecord[] {
+  return mockDrifts.splice(0, mockDrifts.length);
+}
+
+export function assertNoMockDrifts(): void {
+  const drifts = takeMockDrifts();
+  if (drifts.length === 0) return;
+  const lines = drifts.map(
+    (item) =>
+      `mock ${item.method.toUpperCase()} ${item.path} -> ${item.status} drifted from the HTTP contract: ${item.detail}`,
+  );
+  throw new Error(
+    `contract mock validation rejected ${drifts.length} response(s) the test did not expect:\n${lines.join("\n")}`,
+  );
+}
+
+function drift(method: string, path: string, status: number, detail: string): Error {
+  mockDrifts.push({ method, path, status, detail });
+  return new Error(`mock ${method.toUpperCase()} ${path} -> ${status} drifted from the HTTP contract: ${detail}`);
+}
+
+export async function validateMockResponse(path: string, init: RequestInit, response: Response): Promise<Response> {
+  const method = init.method ?? "GET";
+  const route = matchApiRoute(method, path);
+  if (route === undefined) throw drift(method, path, response.status, "no contract route matches this request");
+  const declared = route.responses.some((entry) => entry.status === response.status);
+  if (!declared && response.status < 400)
+    throw drift(method, path, response.status, `route ${route.path} does not declare status ${response.status}`);
+  const schema = apiRouteResponseSchema(route, response.status);
+  const contentType = response.headers.get("content-type") ?? "";
+  if (schema === undefined) {
+    if (contentType.includes("application/json"))
+      throw drift(method, path, response.status, `route ${route.path} declares no JSON body for ${response.status}`);
+    return response;
+  }
+  if (!contentType.includes("application/json"))
+    throw drift(method, path, response.status, `route ${route.path} declares a JSON schema for ${response.status}`);
+  if (response.bodyUsed) throw drift(method, path, response.status, "response body was already consumed");
+  let cloned: Response;
+  try {
+    cloned = response.clone();
+  } catch {
+    throw drift(method, path, response.status, "response body could not be cloned");
+  }
+  let body: unknown;
+  try {
+    body = await cloned.json();
+  } catch {
+    throw drift(method, path, response.status, "body is not valid JSON");
+  }
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => [issue.path.join("."), issue.message].filter((part) => part.length > 0).join(": "))
+      .join("; ");
+    throw drift(method, path, response.status, `route ${route.path} -> ${issues}`);
+  }
+  return response;
+}
+
+export function contractFetch(
+  handler: MockApiHandler,
+): (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> {
+  return async (input, init) => {
+    const response = await handler(input, init);
+    const path = fetchUrl(input);
+    const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+    if (!isApiPath(path)) return response;
+    return validateMockResponse(path, { method }, response);
   };
 }
 export function fakeStream(trackStop: () => void): MediaStream {

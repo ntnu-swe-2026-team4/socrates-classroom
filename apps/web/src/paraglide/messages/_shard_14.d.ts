@@ -1,0 +1,386 @@
+import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_types.js";
+/**
+* | output |
+* | --- |
+* | "Sign in with Google" |
+*
+*/
+export const login_google: __ParaglideOptionalMessage<Login_GoogleInputs>;
+/**
+* | output |
+* | --- |
+* | "No account? Use an invite code to join one activity as a guest — the guest pass ends with the activity." |
+*
+*/
+export const login_guest_hint: __ParaglideOptionalMessage<Login_Guest_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Have an invite code?" |
+*
+*/
+export const login_have_code: __ParaglideOptionalMessage<Login_Have_CodeInputs>;
+/**
+* | output |
+* | --- |
+* | "Enji · A classroom for Socratic questioning" |
+*
+*/
+export const login_hero_tagline: __ParaglideOptionalMessage<Login_Hero_TaglineInputs>;
+/**
+* | output |
+* | --- |
+* | "Welcome back to the stoa." |
+*
+*/
+export const login_hero_title: __ParaglideOptionalMessage<Login_Hero_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Guests don't need an account — enter from the invite link." |
+*
+*/
+export const login_hint: __ParaglideOptionalMessage<Login_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Email or student username" |
+*
+*/
+export const login_identifier: __ParaglideOptionalMessage<Login_IdentifierInputs>;
+/**
+* | output |
+* | --- |
+* | "you@example.com or abc123-01" |
+*
+*/
+export const login_identifier_placeholder: __ParaglideOptionalMessage<Login_Identifier_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "All" |
+*
+*/
+export const login_notice_all: __ParaglideOptionalMessage<Login_Notice_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "Close announcements" |
+*
+*/
+export const login_notice_close: __ParaglideOptionalMessage<Login_Notice_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "Less" |
+*
+*/
+export const login_notice_less: __ParaglideOptionalMessage<Login_Notice_LessInputs>;
+/**
+* | output |
+* | --- |
+* | "System announcements" |
+*
+*/
+export const login_notice_megaphone: __ParaglideOptionalMessage<Login_Notice_MegaphoneInputs>;
+/**
+* | output |
+* | --- |
+* | "or" |
+*
+*/
+export const login_or: __ParaglideOptionalMessage<Login_OrInputs>;
+/**
+* | output |
+* | --- |
+* | "Password" |
+*
+*/
+export const login_password: __ParaglideOptionalMessage<Login_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "Not configured" |
+*
+*/
+export const login_provider_off: __ParaglideOptionalMessage<Login_Provider_OffInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign out and switch account" |
+*
+*/
+export const login_switch_account: __ParaglideOptionalMessage<Login_Switch_AccountInputs>;
+/**
+* | output |
+* | --- |
+* | "I already have an account" |
+*
+*/
+export const login_switch_to_login: __ParaglideOptionalMessage<Login_Switch_To_LoginInputs>;
+/**
+* | output |
+* | --- |
+* | "I don't have an account" |
+*
+*/
+export const login_switch_to_register: __ParaglideOptionalMessage<Login_Switch_To_RegisterInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in" |
+*
+*/
+export const login_title: __ParaglideOptionalMessage<Login_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Your guest pass belongs to this activity only — once you sign out you can't get back into it." |
+*
+*/
+export const logout_guest_body: __ParaglideOptionalMessage<Logout_Guest_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign out anyway" |
+*
+*/
+export const logout_guest_confirm: __ParaglideOptionalMessage<Logout_Guest_ConfirmInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign out of this guest account?" |
+*
+*/
+export const logout_guest_title: __ParaglideOptionalMessage<Logout_Guest_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Toggle sidebar" |
+*
+*/
+export const menu_open: __ParaglideOptionalMessage<Menu_OpenInputs>;
+/**
+* | output |
+* | --- |
+* | "Activity" |
+*
+*/
+export const nav_activity: __ParaglideOptionalMessage<Nav_ActivityInputs>;
+/**
+* | output |
+* | --- |
+* | "View site" |
+*
+*/
+export const nav_back_to_site: __ParaglideOptionalMessage<Nav_Back_To_SiteInputs>;
+/**
+* | output |
+* | --- |
+* | "Ask" |
+*
+*/
+export const nav_chat: __ParaglideOptionalMessage<Nav_ChatInputs>;
+/**
+* | output |
+* | --- |
+* | "Classrooms" |
+*
+*/
+export const nav_classrooms: __ParaglideOptionalMessage<Nav_ClassroomsInputs>;
+/**
+* | output |
+* | --- |
+* | "My courses" |
+*
+*/
+export const nav_classrooms_enrolled: __ParaglideOptionalMessage<Nav_Classrooms_EnrolledInputs>;
+/**
+* | output |
+* | --- |
+* | "Manage" |
+*
+*/
+export const nav_classrooms_manage: __ParaglideOptionalMessage<Nav_Classrooms_ManageInputs>;
+/**
+* | output |
+* | --- |
+* | "Home" |
+*
+*/
+export const nav_home: __ParaglideOptionalMessage<Nav_HomeInputs>;
+/**
+* | output |
+* | --- |
+* | "Learning" |
+*
+*/
+export const nav_learning: __ParaglideOptionalMessage<Nav_LearningInputs>;
+/**
+* | output |
+* | --- |
+* | "Live dashboard" |
+*
+*/
+export const nav_live: __ParaglideOptionalMessage<Nav_LiveInputs>;
+/**
+* | output |
+* | --- |
+* | "Manage site" |
+*
+*/
+export const nav_manage_site: __ParaglideOptionalMessage<Nav_Manage_SiteInputs>;
+/**
+* | output |
+* | --- |
+* | "New class" |
+*
+*/
+export const nav_setup: __ParaglideOptionalMessage<Nav_SetupInputs>;
+/**
+* | output |
+* | --- |
+* | "Once sent, every account sees it under the bell." |
+*
+*/
+export const notify_admin_desc: __ParaglideOptionalMessage<Notify_Admin_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Notifications" |
+*
+*/
+export const notify_bell: __ParaglideOptionalMessage<Notify_BellInputs>;
+/**
+* | output |
+* | --- |
+* | "Notifications, {n} unread" |
+*
+*/
+export const notify_bell_unread: __ParaglideMessage<Notify_Bell_UnreadInputs>;
+/**
+* | output |
+* | --- |
+* | "Announcements" |
+*
+*/
+export const notify_board: __ParaglideOptionalMessage<Notify_BoardInputs>;
+/**
+* | output |
+* | --- |
+* | "Close notifications" |
+*
+*/
+export const notify_close: __ParaglideOptionalMessage<Notify_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "No notices yet." |
+*
+*/
+export const notify_empty: __ParaglideOptionalMessage<Notify_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Message (optional)" |
+*
+*/
+export const notify_field_body: __ParaglideOptionalMessage<Notify_Field_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Title" |
+*
+*/
+export const notify_field_title: __ParaglideOptionalMessage<Notify_Field_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Send notice" |
+*
+*/
+export const notify_send: __ParaglideOptionalMessage<Notify_SendInputs>;
+/**
+* | output |
+* | --- |
+* | "System notices" |
+*
+*/
+export const notify_title: __ParaglideOptionalMessage<Notify_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Collapse panel" |
+*
+*/
+export const panel_collapse: __ParaglideOptionalMessage<Panel_CollapseInputs>;
+/**
+* | output |
+* | --- |
+* | "Expand panel" |
+*
+*/
+export const panel_expand: __ParaglideOptionalMessage<Panel_ExpandInputs>;
+/**
+* | output |
+* | --- |
+* | "Password updated." |
+*
+*/
+export const password_changed: __ParaglideOptionalMessage<Password_ChangedInputs>;
+/**
+* | output |
+* | --- |
+* | "Old password" |
+*
+*/
+export const password_current: __ParaglideOptionalMessage<Password_CurrentInputs>;
+export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Login_GoogleInputs = {};
+export type Login_Guest_HintInputs = {};
+export type Login_Have_CodeInputs = {};
+export type Login_Hero_TaglineInputs = {};
+export type Login_Hero_TitleInputs = {};
+export type Login_HintInputs = {};
+export type Login_IdentifierInputs = {};
+export type Login_Identifier_PlaceholderInputs = {};
+export type Login_Notice_AllInputs = {};
+export type Login_Notice_CloseInputs = {};
+export type Login_Notice_LessInputs = {};
+export type Login_Notice_MegaphoneInputs = {};
+export type Login_OrInputs = {};
+export type Login_PasswordInputs = {};
+export type Login_Provider_OffInputs = {};
+export type Login_Switch_AccountInputs = {};
+export type Login_Switch_To_LoginInputs = {};
+export type Login_Switch_To_RegisterInputs = {};
+export type Login_TitleInputs = {};
+export type Logout_Guest_BodyInputs = {};
+export type Logout_Guest_ConfirmInputs = {};
+export type Logout_Guest_TitleInputs = {};
+export type Menu_OpenInputs = {};
+export type Nav_ActivityInputs = {};
+export type Nav_Back_To_SiteInputs = {};
+export type Nav_ChatInputs = {};
+export type Nav_ClassroomsInputs = {};
+export type Nav_Classrooms_EnrolledInputs = {};
+export type Nav_Classrooms_ManageInputs = {};
+export type Nav_HomeInputs = {};
+export type Nav_LearningInputs = {};
+export type Nav_LiveInputs = {};
+export type Nav_Manage_SiteInputs = {};
+export type Nav_SetupInputs = {};
+export type Notify_Admin_DescInputs = {};
+export type Notify_BellInputs = {};
+export type Notify_Bell_UnreadInputs = { n: NonNullable<unknown> };
+export type Notify_BoardInputs = {};
+export type Notify_CloseInputs = {};
+export type Notify_EmptyInputs = {};
+export type Notify_Field_BodyInputs = {};
+export type Notify_Field_TitleInputs = {};
+export type Notify_SendInputs = {};
+export type Notify_TitleInputs = {};
+export type Panel_CollapseInputs = {};
+export type Panel_ExpandInputs = {};
+export type Password_ChangedInputs = {};
+export type Password_CurrentInputs = {};

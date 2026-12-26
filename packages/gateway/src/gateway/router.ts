@@ -1,4 +1,5 @@
 import type { Ai } from "@cloudflare/workers-types";
+import type { LedgerHealth, LedgerHealthEntry } from "@socrates/contract";
 import type { LlmEnv } from "../env";
 import type { LlmLedgerCandidate, LlmLedgerNamespace, LlmLedgerShard } from "../endpoint/contract";
 import { providerModelOf, type ProviderSchema, type AvailabilityEntry, type LedgerKey } from "./gateway-schema";
@@ -70,6 +71,15 @@ export function getRouter(env: LlmEnv): Router {
 }
 
 type CallOutcome<T> = { kind: "ok"; value: T } | { kind: "failed" };
+
+type LedgerOp = "reserve" | "admit" | "release" | "settle" | "status";
+
+type CallFlavor = "deadline" | "rpc";
+
+function consequenceOf(what: LedgerOp, flavor: CallFlavor): string {
+  if (what === "status") return "health read marked degraded";
+  return flavor === "deadline" ? "outcome unknown" : "routing without accounting";
+}
 
 const deadlineError = (what: string): Error => {
   const error = new Error(`${what} deadline exceeded`);
@@ -165,9 +175,27 @@ export class Router {
     }
   }
 
+  async ledgerHealth(credentials: readonly string[]): Promise<LedgerHealth> {
+    const namespace = this.#deps.ledger;
+    if (!namespace) return { degraded: true, credentials: [] };
+    const outcomes = await Promise.all(
+      credentials.map((credential) => this.#call(credential, "status", (stub) => stub.snapshot())),
+    );
+    const entries: LedgerHealthEntry[] = [];
+    let degraded = false;
+    for (const outcome of outcomes) {
+      if (outcome.kind === "failed") {
+        degraded = true;
+        continue;
+      }
+      entries.push(...outcome.value);
+    }
+    return { degraded, credentials: entries };
+  }
+
   async #call<T>(
     shard: string,
-    what: string,
+    what: LedgerOp,
     operation: (stub: LlmLedgerShard) => Promise<T>,
   ): Promise<CallOutcome<T>> {
     const namespace = this.#deps.ledger;
@@ -251,17 +279,18 @@ export class Router {
     };
   }
 
-  #warnOnce(shard: string, what: string, error: unknown): void {
-    const flavor = error instanceof Error && error.name === "LedgerDeadlineError" ? "deadline" : "rpc";
+  #warnOnce(shard: string, what: LedgerOp, error: unknown): void {
+    const flavor: CallFlavor = error instanceof Error && error.name === "LedgerDeadlineError" ? "deadline" : "rpc";
     const warned = `${shard}:${what}:${flavor}`;
     if (this.#warned.has(warned)) return;
     this.#warned.add(warned);
+    const consequence = consequenceOf(what, flavor);
     if (flavor === "deadline") {
-      console.warn(`[gateway] ledger ${shard} ${what} blew its ${this.#deadlineMs}ms deadline — outcome unknown`);
+      console.warn(`[gateway] ledger ${shard} ${what} blew its ${this.#deadlineMs}ms deadline — ${consequence}`);
       return;
     }
     console.warn(
-      `[gateway] ledger ${shard} unavailable — routing without accounting`,
+      `[gateway] ledger ${shard} unavailable — ${consequence}`,
       error instanceof Error ? error.message : typeof error,
     );
   }
@@ -271,6 +300,10 @@ const ledgerCandidate = (candidate: Candidate): LlmLedgerCandidate => ({
   key: candidate.key,
   maxConcurrency: candidate.entry.maxConcurrency,
   providerMaxConcurrency: candidate.entry.providerMaxConcurrency ?? null,
+  rpmLimit: candidate.entry.rpmLimit ?? null,
+  estimatedCostUsd: candidate.entry.estimatedCostUsd ?? 0,
+  ...(candidate.entry.keyHeadroomUsd === undefined ? {} : { keyHeadroomUsd: candidate.entry.keyHeadroomUsd }),
+  ...(candidate.entry.legHeadroomUsd === undefined ? {} : { legHeadroomUsd: candidate.entry.legHeadroomUsd }),
 });
 
 function shardGroups(candidates: Candidate[]): Candidate[][] {

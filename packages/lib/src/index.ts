@@ -10,3 +10,4 @@ export * from "./pagination";
 export * from "./principal";
 export * from "./rows";
 export * from "./session";
+export * from "./storage-health";

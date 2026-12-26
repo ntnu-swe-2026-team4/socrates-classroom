@@ -5,8 +5,14 @@ import { REPLY_LANGUAGE_LINES, topicBlock, withReplyLanguage, type Topic } from 
 import ZH from "../prompts/socrates.md?raw";
 import EN from "../prompts/socrates.en.md?raw";
 import ES from "../prompts/socrates.es.md?raw";
+import JA from "../prompts/socrates.ja.md?raw";
 
-export const SOCRATES_PROMPTS: Record<Lang, string> = { zh: ZH.trim(), en: EN.trim(), es: ES.trim() };
+export const SOCRATES_PROMPTS: Record<Lang, string> = {
+  zh: ZH.trim(),
+  en: EN.trim(),
+  es: ES.trim(),
+  ja: JA.trim(),
+};
 
 export type TopicSource = () => Promise<Topic | null>;
 

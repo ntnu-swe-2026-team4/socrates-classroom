@@ -1,11 +1,14 @@
 import {
   StoredAdminJsonCodec,
   type AdminAction,
+  type AdminHealth,
   type AdminOverview,
   type AdminSettings,
   type AdminUser,
   type AdminUserBulkCreateResult,
 } from "@socrates/contract";
+import { attestationCutoff } from "@socrates/gateway/credentials";
+import { getRouter } from "@socrates/gateway/gateway/router";
 import {
   all,
   batchWithAdminAction,
@@ -14,6 +17,7 @@ import {
   newId,
   nowIso,
   one,
+  storageHealthOf,
   temporaryPassword,
   uniqueViolationColumns,
   type Db,
@@ -189,6 +193,22 @@ export function registerAdmin(implementer: AuthImplementer) {
     };
   });
 
+  const systemHealth = implementer.platform.systemHealth.handler(async ({ context }): Promise<AdminHealth> => {
+    requireAdminOf(context);
+    const rows = await all<{ credential: string }>(
+      context.authPorts.db,
+      `SELECT DISTINCT 'admin:' || k.id AS credential
+       FROM admin_keys k JOIN admin_key_models m ON m.admin_key_id = k.id
+       WHERE k.zdr_status = 'approved' AND k.zdr_verified_at IS NOT NULL AND k.zdr_verified_at >= $cutoff`,
+      { cutoff: attestationCutoff() },
+    );
+    const [ledger, storage] = await Promise.all([
+      getRouter(context.authPorts.llm).ledgerHealth(["platform", ...rows.map((row) => row.credential)]),
+      storageHealthOf(context.authPorts.db),
+    ]);
+    return { ledger, storage };
+  });
+
   const usersList = implementer.platform.users.list.handler(async ({ context }): Promise<AdminUser[]> => {
     requireAdminOf(context);
     const rows = await all<AdminUserRow>(
@@ -290,6 +310,7 @@ export function registerAdmin(implementer: AuthImplementer) {
 
   return {
     overview,
+    systemHealth,
     actions,
     users: { list: usersList, create: usersCreate, bulk: usersBulk, update: usersUpdate },
     settings: { get: settingsGet, update: settingsUpdate },

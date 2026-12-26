@@ -147,6 +147,8 @@ describe("admin BYOK ZDR gate (#357)", () => {
         maxConcurrency: (await import("@socrates/gateway/gateway/config.gen")).gatewayConfig.adminChain.maxConcurrency,
         providerMaxConcurrency: null,
         priority: 0,
+        rpmLimit: null,
+        estimatedCostUsd: 0,
       },
     ]);
 

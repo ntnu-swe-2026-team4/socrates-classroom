@@ -92,6 +92,7 @@ it("#791: reading a legacy topic detects its source and translates the requested
   ).toEqual([
     { target: "en", attempts: 0 },
     { target: "es", attempts: 1 },
+    { target: "ja", attempts: 0 },
     { target: "source", attempts: 1 },
   ]);
 });
@@ -134,6 +135,9 @@ it("#791: a saved AI candidate changes from original text to both translations o
   expect(await reader.get(path, "es")).toMatchObject([{ id, translationStatus: "pending" }]);
   await reader.finish();
   await check("es", spanish, "ready");
+  await run(env.DB, "UPDATE classrooms SET current_activity_id = NULL WHERE id = $classroomId", { classroomId });
+  await run(env.DB, "DELETE FROM activities WHERE id = $activityId", { activityId });
+  await run(env.DB, "DELETE FROM topics WHERE id = $id", { id });
 });
 
 it("#791: a manual topic retries after cooldown and the translated title reaches history and reports", async () => {
@@ -189,6 +193,9 @@ it("#791: a manual topic retries after cooldown and the translated title reaches
   expect(await reader.get(activity, "es")).toMatchObject({
     topic: { title: spanish.title, statement: spanish.statement, translationStatus: "ready" },
   });
+  await run(env.DB, "UPDATE classrooms SET current_activity_id = NULL WHERE id = $classroomId", { classroomId });
+  await run(env.DB, "DELETE FROM activities WHERE id = $activityId", { activityId });
+  await run(env.DB, "DELETE FROM topics WHERE id = $id", { id });
 });
 
 it("queues a memberacy topic once when the administrator repeats the backfill", async () => {
@@ -219,19 +226,22 @@ it("detects a memberacy source language and publishes validated translations by 
     prompts: ["Why?"],
   };
   const spanish = { title: "Tema español", statement: "Un argumento", summary: "Resumen", prompts: ["¿Por qué?"] };
-  const testEnv = mockJobEnvironment([{ sourceLang: "zh", axesSourceLang: null }, english, spanish]);
+  const japanese = { title: "日本語の題材", statement: "日本語の陳述", summary: "日本語の概要", prompts: ["なぜ？"] };
+  const testEnv = mockJobEnvironment([{ sourceLang: "zh", axesSourceLang: null }, english, spanish, japanese]);
   const gatewayGroup = vi.spyOn(sharedEndpoint(testEnv), "groupOf");
   await processTopicTranslationJobs(testEnv);
-  expect(gatewayGroup).toHaveBeenCalledTimes(3);
+  expect(gatewayGroup).toHaveBeenCalledTimes(4);
   expect(gatewayGroup).toHaveBeenNthCalledWith(1, "u_fx_lin", "batch");
   expect(gatewayGroup).toHaveBeenNthCalledWith(2, "u_fx_lin", "batch");
   expect(gatewayGroup).toHaveBeenNthCalledWith(3, "u_fx_lin", "batch");
+  expect(gatewayGroup).toHaveBeenNthCalledWith(4, "u_fx_lin", "batch");
   expect(await one(env.DB, "SELECT source_lang FROM topics WHERE id = $id", { id })).toEqual({ source_lang: "zh" });
   expect(
     await all(env.DB, "SELECT target, status FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", { id }),
   ).toEqual([
     { target: "en", status: "ready" },
     { target: "es", status: "ready" },
+    { target: "ja", status: "ready" },
     { target: "source", status: "ready" },
   ]);
   expect(
@@ -243,6 +253,7 @@ it("detects a memberacy source language and publishes validated translations by 
   ).toEqual([
     { lang: "en", ...english, prompts: '["Why?"]' },
     { lang: "es", ...spanish, prompts: '["¿Por qué?"]' },
+    { lang: "ja", ...japanese, prompts: '["なぜ？"]' },
   ]);
 });
 
@@ -296,6 +307,7 @@ it("backoff preserves a successful locale and an administrator can requeue only 
   ).toEqual([
     { target: "en", status: "ready", attempts: 1 },
     { target: "es", status: "pending", attempts: 0 },
+    { target: "ja", status: "pending", attempts: 0 },
   ]);
 });
 

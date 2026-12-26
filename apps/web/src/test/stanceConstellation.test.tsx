@@ -1,10 +1,12 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { StanceConstellation } from "@/components/StanceConstellation";
-import { dictionaries, setLocale } from "@/i18n";
+import { readFileSync } from "node:fs";
+import { setLocale, type MessageKey } from "@/i18n";
 import type { StanceAxis } from "@/lib/stance";
 
-const zh = dictionaries["zh-TW"];
+const catalog = JSON.parse(readFileSync("messages/zh-TW.json", "utf8")) satisfies { [K in MessageKey]: string };
+const zh = (key: MessageKey) => catalog[key];
 
 const axis = (name: string, positions: Record<string, number>): StanceAxis => ({
   name,
@@ -62,7 +64,7 @@ test("groups students from the report positions and leaves out those missing an 
   const first = groups[0];
   if (!(first instanceof HTMLElement)) throw new Error("first stance group is not an element");
   expect(within(first).getByText("學生1、學生2")).toBeTruthy();
-  expect(screen.getByText(zh.stance_partial_note)).toBeTruthy();
+  expect(screen.getByText(zh("stance_partial_note"))).toBeTruthy();
 });
 
 test("unfolds from nothing to a line, a plane and a cube as axes are picked", () => {
@@ -70,7 +72,7 @@ test("unfolds from nothing to a line, a plane and a cube as axes are picked", ()
   fireEvent.click(screen.getByRole("button", { name: /後果/ }));
   fireEvent.click(screen.getByRole("button", { name: /手段/ }));
   expect(stage().dataset.stanceStage).toBe("0");
-  expect(screen.getByText(zh.stance_empty)).toBeTruthy();
+  expect(screen.getByText(zh("stance_empty"))).toBeTruthy();
   expect(points()).toHaveLength(5);
 
   fireEvent.click(screen.getByRole("button", { name: /手段/ }));
@@ -81,27 +83,27 @@ test("unfolds from nothing to a line, a plane and a cube as axes are picked", ()
   fireEvent.click(screen.getByRole("button", { name: /責任/ }));
   expect(stage().dataset.stanceStage).toBe("3");
   expect(stage().getAttribute("tabindex")).toBe("0");
-  expect(screen.getByRole("button", { name: zh.stance_reset_view })).toBeTruthy();
+  expect(screen.getByRole("button", { name: zh("stance_reset_view") })).toBeTruthy();
 });
 
 test("turning off grouping removes the group cards", () => {
   render(<StanceConstellation axes={axes} />);
-  fireEvent.click(screen.getByRole("tab", { name: zh.stance_cluster_off }));
+  fireEvent.click(screen.getByRole("tab", { name: zh("stance_cluster_off") }));
   expect(document.querySelectorAll("[data-stance-group]")).toHaveLength(0);
   expect(pointOf("學生1").dataset.stanceCluster).toBe("");
 });
 
 test("says so when too few students took a position to group", () => {
   render(<StanceConstellation axes={[axis("後果", { 學生1: 0, 學生2: 100 })]} />);
-  expect(screen.getByText(zh.stance_cluster_few)).toBeTruthy();
+  expect(screen.getByText(zh("stance_cluster_few"))).toBeTruthy();
 });
 
 test("picking a dot shows that student's thinking on each picked axis", () => {
   render(<StanceConstellation axes={axes} />);
-  expect(screen.getByText(zh.stance_select_hint)).toBeTruthy();
+  expect(screen.getByText(zh("stance_select_hint"))).toBeTruthy();
   fireEvent.click(pointOf("學生5"));
   expect(screen.getByText(/學生5對後果的想法/)).toBeTruthy();
-  expect(screen.getByText(new RegExp(zh.stance_not_on_axis))).toBeTruthy();
+  expect(screen.getByText(new RegExp(zh("stance_not_on_axis")))).toBeTruthy();
 });
 
 test("the dots are reachable by keyboard: one tab stop, arrows move, Enter picks", () => {
@@ -122,6 +124,6 @@ test("the dots are reachable by keyboard: one tab stop, arrows move, Enter picks
 
 test("says so when asked for more groups than there are students", () => {
   render(<StanceConstellation axes={[axis("後果", { 學生1: 0, 學生2: 50, 學生3: 100 })]} />);
-  fireEvent.click(screen.getByRole("tab", { name: zh.stance_cluster_count.replace("{n}", "4") }));
-  expect(screen.getByText(zh.stance_cluster_short.replace("{n}", "3"))).toBeTruthy();
+  fireEvent.click(screen.getByRole("tab", { name: zh("stance_cluster_count").replace("{n}", "4") }));
+  expect(screen.getByText(zh("stance_cluster_short").replace("{n}", "3"))).toBeTruthy();
 });

@@ -1,4 +1,10 @@
-import type { ActivityMode, ClassroomSummary, ReportAxes, User } from "@socrates/contract";
+import {
+  coerceLangOrNull,
+  type ActivityMode,
+  type ClassroomSummary,
+  type ReportAxes,
+  type User,
+} from "@socrates/contract";
 import { all, fail, namedBatch, newId, nowIso, one, run, type NamedSqlEntry, type SqlEntry } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
 import { publishClassroom } from "../classroom-events";
@@ -70,8 +76,8 @@ function activitySourceCondition(topic: TopicRow, classroomId: string, userId: s
       sourceSummary: topic.summary,
       sourcePrompts: topic.prompts,
       sourceAxes: topic.axes,
-      sourceLang: topic.source_lang,
-      sourceAxesLang: topic.axes_source_lang,
+      sourceLang: coerceLangOrNull(topic.source_lang),
+      sourceAxesLang: coerceLangOrNull(topic.axes_source_lang),
     },
   };
 }

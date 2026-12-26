@@ -1,6 +1,7 @@
 import type { Implementer } from "@orpc/server";
 import type { ClassroomEventResource, ReportAxesPolicy } from "@socrates/contract";
 import type { AuthContract, RestContext } from "@socrates/contract/orpc";
+import type { LlmEnv } from "@socrates/gateway/env";
 import { fail } from "@socrates/lib";
 import type { AdminActionEntry } from "@socrates/lib/audit";
 import type { Db } from "@socrates/lib/d1";
@@ -16,7 +17,7 @@ export interface AccountFootprint {
 export interface AuthPorts {
   readonly db: Db;
   readonly avatars: IdentityEnv["AVATARS"];
-  readonly llm: IdentityEnv;
+  readonly llm: IdentityEnv & LlmEnv;
   readonly rateLimiter: RateLimiterBindings;
   readonly publicBaseUrl: string | undefined;
   readonly authSecret: string;

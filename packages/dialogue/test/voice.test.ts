@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LANGUAGES } from "@socrates/contract";
 import { bindingTtsInput, mockWavBytes } from "../src/orpc/voice";
 
 function pcmSamples(wav: Uint8Array): Int16Array {
@@ -57,7 +58,7 @@ describe("synthWav", () => {
   });
 
   it("renders the elder voice deeper than the natural voice in every language", () => {
-    for (const lang of ["zh", "en", "es"] as const) {
+    for (const { lang } of LANGUAGES) {
       const elder = zeroCrossingsPerSecond(mockWavBytes("正義是什麼？請說說你的看法。", lang, "elder"), 22050);
       const natural = zeroCrossingsPerSecond(mockWavBytes("正義是什麼？請說說你的看法。", lang, "natural"), 22050);
       expect(elder).toBeGreaterThan(100);

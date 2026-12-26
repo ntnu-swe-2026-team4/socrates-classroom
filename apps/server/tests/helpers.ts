@@ -115,6 +115,14 @@ export function stepClock(): { advance: (ms: number) => void } {
   };
 }
 
+export function pinnedClock(iso: string): void {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(iso));
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+}
+
 export function assistantText(view: ConversationView): string {
   return view.entries
     .flatMap((entry) => entry.model ?? [])

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "@/api";
@@ -18,6 +18,13 @@ const calls = vi.hoisted(() => ({
   putTeacherKeyMonthlyQuota: vi.fn().mockResolvedValue({
     provider: "openrouter",
     monthlyQuotaUsd: null,
+    quotaWindow: "monthly",
+  }),
+  putTeacherKeyQuotaWindow: vi.fn().mockResolvedValue({
+    provider: "openrouter",
+    maxConcurrency: null,
+    monthlyQuotaUsd: null,
+    quotaWindow: "weekly",
   }),
   listTeacherKeys: vi.fn(),
   upsertTeacherKey: vi.fn(),
@@ -47,12 +54,15 @@ vi.mock("@/api/client", async (importOriginal) => ({
         key?: string;
         maxConcurrency?: number | null;
         monthlyQuotaUsd?: number | null;
+        quotaWindow?: "monthly" | "weekly" | "rolling7d";
       }) =>
         "key" in input
           ? calls.upsertTeacherKey(input)
-          : "monthlyQuotaUsd" in input
-            ? calls.putTeacherKeyMonthlyQuota(input.provider, input.monthlyQuotaUsd)
-            : calls.putTeacherKeyProviderLimit(input.provider, input.maxConcurrency),
+          : "quotaWindow" in input
+            ? calls.putTeacherKeyQuotaWindow(input.provider, input.quotaWindow)
+            : "monthlyQuotaUsd" in input
+              ? calls.putTeacherKeyMonthlyQuota(input.provider, input.monthlyQuotaUsd)
+              : calls.putTeacherKeyProviderLimit(input.provider, input.maxConcurrency),
     },
   },
 }));
@@ -62,11 +72,12 @@ const fixture: TeacherKeyStatus = {
   last4: "abcd",
   maxConcurrency: null,
   monthlyQuotaUsd: null,
+  quotaWindow: "monthly",
   monthCostUsd: 0,
   monthTokens: 0,
   sortOrder: 0,
   updatedAt: "2026-11-20T00:00:00.000Z",
-  models: [{ model: "z-ai/glm-4.7-flash", maxConcurrency: null, sortOrder: 0 }],
+  models: [{ model: "z-ai/glm-4.7-flash", maxConcurrency: null, rpmLimit: null, spendCapMonthly: null, sortOrder: 0 }],
 };
 
 const keyOf = (provider: string, sortOrder: number): TeacherKeyStatus => ({
@@ -104,6 +115,7 @@ beforeEach(() => {
   calls.orderTeacherKeyModels.mockClear();
   calls.putTeacherKeyProviderLimit.mockClear();
   calls.putTeacherKeyMonthlyQuota.mockClear();
+  calls.putTeacherKeyQuotaWindow.mockClear();
   calls.upsertTeacherKey.mockClear();
   calls.putTeacherKeyModel.mockClear();
   calls.listKeyProviders.mockResolvedValue([]);
@@ -243,14 +255,46 @@ test("editing the provider total cap calls the keyless limit endpoint", async ()
   await waitFor(() => expect(calls.putTeacherKeyProviderLimit).toHaveBeenCalledWith("openrouter", 3));
 });
 
-test("editing the monthly quota calls the keyless quota endpoint", async () => {
+test("editing the quota calls the keyless quota endpoint", async () => {
   renderKeys();
   await expandRow();
-  fireEvent.click(screen.getByRole("button", { name: /monthly quota/i }));
-  const input = screen.getByRole("spinbutton", { name: /monthly quota/i });
+  fireEvent.click(screen.getByRole("button", { name: /quota/i }));
+  const input = screen.getByRole("spinbutton", { name: /quota/i });
   fireEvent.change(input, { target: { value: "5" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save the monthly quota" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save the quota" }));
   await waitFor(() => expect(calls.putTeacherKeyMonthlyQuota).toHaveBeenCalledWith("openrouter", 5));
+});
+
+test("quota window picker and per-leg rpm/spend cap chips update the selected leg", async () => {
+  renderKeys();
+  await expandRow();
+  const picker = screen.getByRole("group", { name: "Quota window" });
+  fireEvent.click(within(picker).getByRole("button", { name: "Weekly" }));
+  await waitFor(() => expect(calls.putTeacherKeyQuotaWindow).toHaveBeenCalledWith("openrouter", "weekly"));
+
+  fireEvent.click(screen.getByRole("button", { name: "Requests per minute cap (RPM) z-ai/glm-4.7-flash" }));
+  const rpm = screen.getByRole("spinbutton", { name: "Requests per minute cap (RPM)" });
+  fireEvent.change(rpm, { target: { value: "120" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save the RPM cap" }));
+  await waitFor(() =>
+    expect(calls.putTeacherKeyModel).toHaveBeenCalledWith({
+      provider: "openrouter",
+      model: "z-ai/glm-4.7-flash",
+      rpmLimit: 120,
+    }),
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Monthly model spend cap (USD) z-ai/glm-4.7-flash" }));
+  const cap = screen.getByRole("spinbutton", { name: "Monthly model spend cap (USD)" });
+  fireEvent.change(cap, { target: { value: "2.5" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save the model spend cap" }));
+  await waitFor(() =>
+    expect(calls.putTeacherKeyModel).toHaveBeenCalledWith({
+      provider: "openrouter",
+      model: "z-ai/glm-4.7-flash",
+      spendCapMonthly: 2.5,
+    }),
+  );
 });
 
 const dragHandle = (provider: string) =>
@@ -368,8 +412,8 @@ test("model entries reorder through the same handle semantics", async () => {
     {
       ...fixture,
       models: [
-        { model: "z-ai/glm-4.7-flash", maxConcurrency: null, sortOrder: 0 },
-        { model: "z-ai/glm-4.6", maxConcurrency: null, sortOrder: 1 },
+        { model: "z-ai/glm-4.7-flash", maxConcurrency: null, rpmLimit: null, spendCapMonthly: null, sortOrder: 0 },
+        { model: "z-ai/glm-4.6", maxConcurrency: null, rpmLimit: null, spendCapMonthly: null, sortOrder: 1 },
       ],
     },
   ]);

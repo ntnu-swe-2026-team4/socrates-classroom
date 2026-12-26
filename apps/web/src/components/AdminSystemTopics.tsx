@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AdminSystemTopicInputSchema,
   LangSchema,
+  LOCALE_OF_LANG,
   type AdminSystemTopic,
   type AdminSystemTopicInput,
   type Lang,
@@ -225,7 +226,7 @@ function SystemTopicRow({
   const canRetry = Object.values(topic.translationStatuses).some(
     (status) => status === "failed" || status === "unqueued",
   );
-  const locale = topic.sourceLang === "zh" ? "zh-TW" : (topic.sourceLang ?? undefined);
+  const locale = topic.sourceLang ? LOCALE_OF_LANG[topic.sourceLang] : undefined;
   return (
     <li>
       <Card className="grid min-w-0 gap-4 px-4 py-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_auto]">

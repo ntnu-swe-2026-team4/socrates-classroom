@@ -64,8 +64,8 @@ export function registerTopics(implementer: ClassroomImplementer) {
       summary: source.summary,
       prompts: original.prompts,
       axes,
-      sourceLang: source.source_lang,
-      axesLang: (inheritAxes ? undefined : rest.axesLang) ?? source.axes_source_lang,
+      sourceLang: original.sourceLang,
+      axesLang: (inheritAxes ? undefined : rest.axesLang) ?? original.axesSourceLang,
       inheritAxes,
     });
     const topic = await localizedTopicOf(translationContextOf(context), row.id);

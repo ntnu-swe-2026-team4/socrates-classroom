@@ -1,4 +1,4 @@
-import type { ErrorCode } from "@socrates/contract";
+import { type ErrorCode, PASSWORD_MAX, PASSWORD_MIN } from "@socrates/contract";
 import type { MessageKey, Translate } from "@/i18n";
 import { ApiError } from "./client";
 
@@ -52,6 +52,12 @@ export const API_ERROR_KEYS = {
 
 export function apiErrorMessage(t: Translate, error: unknown, fallback: MessageKey = "common_error"): string {
   if (error instanceof ApiError) {
+    if (error.code === "password_too_short") {
+      return t("api_err_password_too_short", { min: PASSWORD_MIN });
+    }
+    if (error.code === "password_too_long") {
+      return t("api_err_password_too_long", { max: PASSWORD_MAX });
+    }
     const key = API_ERROR_KEYS[error.code];
     if (key) return t(key);
   }

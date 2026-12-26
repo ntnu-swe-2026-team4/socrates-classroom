@@ -66,3 +66,4 @@ pnpm-debug.log*
 [Dd]esktop.ini
 
 apps/server/evals/results/
+apps/web/project.inlang/cache/

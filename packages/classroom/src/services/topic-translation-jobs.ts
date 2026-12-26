@@ -1,5 +1,13 @@
 import { profileTextOf, runProfile } from "@socrates/agent/agents/profiles";
-import { type Lang, LangSchema, type Topic, TopicAxesInputSchema, TopicCreateInputSchema } from "@socrates/contract";
+import {
+  coerceLang,
+  coerceLangOrNull,
+  type Lang,
+  LangSchema,
+  type Topic,
+  TopicAxesInputSchema,
+  TopicCreateInputSchema,
+} from "@socrates/contract";
 import { all, batch, type Db, one, run, type SqlEntry } from "@socrates/lib/d1";
 import { batchWithAdminAction, type AdminActionEntry } from "@socrates/lib";
 import { z } from "zod";
@@ -90,9 +98,13 @@ interface RequestedTranslations {
   lang: Lang;
 }
 
+interface ClaimedJobRow extends Omit<ClaimedJob, "target"> {
+  target: string;
+}
+
 async function claimJobs(db: Db, scope?: RequestedTranslations): Promise<ClaimedJob[]> {
   const at = Date.now();
-  return all<ClaimedJob>(
+  const rows = await all<ClaimedJobRow>(
     db,
     `UPDATE topic_translation_jobs
         SET status = 'running', attempts = attempts + 1, available_at = NULL,
@@ -113,6 +125,12 @@ async function claimJobs(db: Db, scope?: RequestedTranslations): Promise<Claimed
       limit: scope ? JOBS_PER_TICK : 1,
     },
   );
+  return rows.map((row) => ({
+    topic_id: row.topic_id,
+    target: row.target === "source" ? "source" : coerceLang(row.target),
+    attempts: row.attempts,
+    lease_token: row.lease_token,
+  }));
 }
 
 function jobKey(job: ClaimedJob) {
@@ -247,8 +265,13 @@ async function failJob(db: Db, job: ClaimedJob, code: TranslationFailure) {
   );
 }
 
+type SourceTopicRow = Omit<SourceTopic, "source_lang" | "axes_source_lang"> & {
+  source_lang: unknown;
+  axes_source_lang: unknown;
+};
+
 async function processJob(env: ClassroomEnv, job: ClaimedJob): Promise<void> {
-  const source = await one<SourceTopic>(
+  const row = await one<SourceTopicRow>(
     env.DB,
     `SELECT COALESCE(t.owner_id, c.teacher_id) AS teacher_id, t.source_lang, t.axes_source_lang,
             t.title, t.statement, t.summary, t.prompts, t.axes, v.title AS translated_title, v.axes AS translated_axes
@@ -257,7 +280,12 @@ async function processJob(env: ClassroomEnv, job: ClaimedJob): Promise<void> {
      WHERE t.id = $id`,
     jobKey(job),
   );
-  if (!source) return;
+  if (!row) return;
+  const source: SourceTopic = {
+    ...row,
+    source_lang: coerceLangOrNull(row.source_lang),
+    axes_source_lang: coerceLangOrNull(row.axes_source_lang),
+  };
 
   let writes: SqlEntry[];
   try {

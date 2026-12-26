@@ -1,4 +1,4 @@
-import type { Lang } from "@socrates/contract";
+import { LANG_CODES, type Lang } from "@socrates/contract";
 import type { SqlEntry } from "@socrates/lib";
 
 type Schedule =
@@ -14,6 +14,8 @@ const onConflict = {
     (topic_translation_jobs.status = 'failed' AND COALESCE(topic_translation_jobs.available_at, 0) <= excluded.available_at)`,
 };
 
+const TARGET_LANGS = LANG_CODES.map((lang) => `('${lang}')`).join(", ");
+
 function scheduleTopicTranslations(schedule: Schedule): SqlEntry[] {
   const scope =
     schedule.kind === "request"
@@ -25,7 +27,7 @@ function scheduleTopicTranslations(schedule: Schedule): SqlEntry[] {
   const condition = schedule.kind === "request" ? undefined : schedule.condition;
   return [
     {
-      sql: `WITH targets(lang) AS (VALUES ('source'), ('zh'), ('en'), ('es'))
+      sql: `WITH targets(lang) AS (VALUES ('source'), ${TARGET_LANGS})
       INSERT INTO topic_translation_jobs (topic_id, target, status, available_at)
       SELECT t.id, targets.lang, 'pending', $translationAt
       FROM topics t CROSS JOIN targets

@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 
 const REPO_ROOT = join(import.meta.dirname, "../../../../../");
 const WALK_ROOTS = ["apps", "packages"];
-const SKIP_DIRS = new Set(["node_modules", "dist", ".cloudflare", ".git", "public"]);
+const SKIP_DIRS = new Set(["node_modules", "dist", ".cloudflare", ".git", "public", "paraglide"]);
 const LINTABLE_EXTENSIONS = /\.(ts|tsx|js|jsx|css|json|jsonc|yml|yaml)$/;
 const NON_MODULE_EXTENSIONS = /\.(d\.ts|css|json|jsonc|yml|yaml|sql)$/;
 
@@ -67,6 +67,7 @@ test("#293 step 3: biome-ignore suppressions are frozen to the whitelist — add
 const BIOME_OVERRIDE_WHITELIST: ReadonlyArray<readonly [string, string]> = [
   ["apps/server/**", "suspicious/noConsole"],
   ["packages/**", "suspicious/noConsole"],
+  ["scripts/**", "suspicious/noConsole"],
   ["apps/web/src/test/**", "suspicious/noConsole"],
   ["apps/web/dev/**", "suspicious/noConsole"],
   ["packages/contract/src/stored.ts", "nursery/noUnsafeTypeAssertion"],
@@ -75,6 +76,9 @@ const BIOME_OVERRIDE_WHITELIST: ReadonlyArray<readonly [string, string]> = [
   ["packages/contract/test/stored-property.test.ts", "nursery/noUnsafeTypeAssertion"],
   ["packages/contract/test/ws-property.test.ts", "nursery/noUnsafeTypeAssertion"],
   ["packages/contract/test/http-property.test.ts", "nursery/noUnsafeTypeAssertion"],
+  ["packages/contract/src/orpc/contract-base.ts", "nursery/noUnsafeTypeAssertion"],
+  ["packages/classroom/src/services/system-topics.ts", "nursery/noUnsafeTypeAssertion"],
+  ["apps/web/src/i18n/index.ts", "nursery/noUnsafeTypeAssertion"],
   ["packages/contract/src/ws.ts", "nursery/noUnsafeTypeAssertion"],
   ["packages/contract/test/ws.test.ts", "nursery/noUnsafeTypeAssertion"],
   ["packages/contract/test/ws-client-fsm.test.ts", "nursery/noUnsafeTypeAssertion"],

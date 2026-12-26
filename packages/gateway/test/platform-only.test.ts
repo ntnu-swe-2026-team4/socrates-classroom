@@ -46,6 +46,8 @@ describe("platform-only gateway scope (guest BYOK guardrail)", () => {
       maxConcurrency: 4,
       providerMaxConcurrency: null,
       priority: 0,
+      rpmLimit: null,
+      estimatedCostUsd: 0,
     };
     const { ports, keyedMembersOf, keyOf, recordKeyedUsage } = portsWithKeyedLegs([byokLeg]);
     const endpoint = createEndpoint(ports);

@@ -1,5 +1,7 @@
-export const FAILURE_CLASSES = ["rate_limit", "quota", "credit", "general"] as const;
-export type FailureClass = (typeof FAILURE_CLASSES)[number];
+import { LLM_FAILURE_CLASSES, type LlmFailureClass } from "@socrates/contract";
+
+export const FAILURE_CLASSES = LLM_FAILURE_CLASSES;
+export type FailureClass = LlmFailureClass;
 
 export interface FailureSignal {
   readonly errorMessage?: string;

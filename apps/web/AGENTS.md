@@ -34,7 +34,7 @@ pnpm test:e2e:strict             # production build in workerd (vite preview) un
 
 1. **Critical user paths**: student `/ -> /join/:code (name + ToS) -> /dialogue?activityId=...`; teacher `/login -> /classrooms (New class dialog) -> /classrooms/:id -> /t/live/:id -> /report/:id`; guards redirect on direct URL hits.
 2. **RWD**: 2560 / 1280 / 768 / 390 across every route, zero horizontal overflow; inspect 2560 and 390 visually.
-3. **i18n**: `tsc` enforces zh-TW / en / es completeness; route every visible string and `aria-label` through `t()`; keep `<html lang>` synced.
+3. **i18n**: message keys and parameters are fully typed via the compiled Paraglide catalog (`src/paraglide/`, regenerated from `messages/{locale}.json`); route every visible string and `aria-label` through `t()`; keep `<html lang>` synced; every locale's key set must match (adding a language: the `i18n` skill).
 4. **A11y & dark mode**: keyboard navigation, focus management, `aria-busy` / `aria-live`, `prefers-reduced-motion`, dark contrast (audit with the `a11y` skill).
 5. **Interaction edges**: abort -> resend, double-submit, interrupt, join `draft` race, long content and CJK wrapping.
 6. **Load perf**: route payloads, lazy loading, heavy asset weight (`public/story/`, `src/lib/socrates/socrates.glb`) — audit with the `web-perf` skill.

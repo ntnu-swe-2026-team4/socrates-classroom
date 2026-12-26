@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, test, vi } from "vitest";
 import { TermPanel, type TermPanelHandle } from "@/components/TermPanel";
 import { readTermHistory } from "@/api/local";
+import { contractFetch } from "../helpers";
 
 afterEach(() => {
   cleanup();
@@ -15,10 +16,13 @@ test("F17: successful lookup in the real panel persists its history", async () =
   localStorage.clear();
   vi.stubGlobal(
     "fetch",
-    vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ term: "justice", markdown: "A definition" }), {
-        headers: { "Content-Type": "application/json" },
-      }),
+    vi.fn(
+      contractFetch(
+        async () =>
+          new Response(JSON.stringify({ term: "justice", markdown: "A definition" }), {
+            headers: { "Content-Type": "application/json" },
+          }),
+      ),
     ),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

@@ -210,7 +210,7 @@ describe("SPA shell bootstrap injection", () => {
     });
   });
 
-  test("the shell failure retry page follows Accept-Language across the three product locales", async () => {
+  test("the shell failure retry page follows Accept-Language across every product locale", async () => {
     const broken = {
       fetch: async (): Promise<Response> => {
         throw new Error("assets down");
@@ -233,16 +233,22 @@ describe("SPA shell bootstrap injection", () => {
       expect(html).toContain(snippet);
       expect(html).toContain(`lang="${lang}"`);
     };
-    await expectHtml(undefined, "重新整理", "zh-Hant");
-    await expectHtml("zh-TW,zh;q=0.9", "重新整理", "zh-Hant");
+    await expectHtml(undefined, "重新整理", "zh-TW");
+    await expectHtml("zh-TW,zh;q=0.9", "重新整理", "zh-TW");
+    await expectHtml("zh-CN,zh;q=0.9,en;q=0.8", "重新整理", "zh-TW");
+    await expectHtml("zh, en;q=0.5", "重新整理", "zh-TW");
+    await expectHtml("zh-Hant, en;q=0.9", "重新整理", "zh-TW");
     await expectHtml("en-US,en;q=0.9", "Please refresh", "en");
     await expectHtml("fr-FR,fr;q=0.9,en;q=0.5", "Please refresh", "en");
-    await expectHtml("es-419,es;q=0.8", "Actualiza", "es");
-    await expectHtml("es;q=0.5, en;q=0.6, es-MX;q=1", "Actualiza", "es");
-    await expectHtml("en;q=abc, es;q=0.9", "Actualiza", "es");
-    await expectHtml("*", "重新整理", "zh-Hant");
-    await expectHtml("de-DE,de;q=1", "重新整理", "zh-Hant");
-    await expectHtml("en;q=0", "重新整理", "zh-Hant");
+    await expectHtml("es-419,es;q=0.8", "Recarga", "es");
+    await expectHtml("es;q=0.5, en;q=0.6, es-MX;q=1", "Recarga", "es");
+    await expectHtml("en;q=abc, es;q=0.9", "Recarga", "es");
+    await expectHtml("ja-JP,ja;q=0.9", "再読み込み", "ja");
+    await expectHtml("en;q=0.1, ja;q=0.9", "再読み込み", "ja");
+    await expectHtml("fr, ja;q=0.9", "再読み込み", "ja");
+    await expectHtml("*", "重新整理", "zh-TW");
+    await expectHtml("de-DE,de;q=1", "重新整理", "zh-TW");
+    await expectHtml("en;q=0", "重新整理", "zh-TW");
   });
 
   test("a differently-cased marker id is still injected instead of silently no-oping (#725)", async () => {
