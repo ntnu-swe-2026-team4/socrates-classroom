@@ -153,14 +153,14 @@ describe("topic visibility: the (owner_id, classroom_id) state machine lives in 
 describe("copyableTopic: the copy source guard", () => {
   it("accepts system topics, own personal topics, and topics of classrooms the user teaches", async () => {
     for (const id of ["t_v_system", "t_v_personal_lin", "t_v_class_lin"]) {
-      const row = await copyableTopic<Row>(env.DB, id, LIN);
+      const row = await copyableTopic(env.DB, id, LIN);
       expect(row.id).toBe(id);
     }
   });
 
   it("rejects another teacher's personal topic, another teacher's classroom topic, unknown ids, and deleted topics", async () => {
     for (const id of ["t_v_personal_chen", "t_v_class_chen", "t_v_missing", "t_v_deleted_class_lin"]) {
-      await expect(copyableTopic<Row>(env.DB, id, LIN)).rejects.toMatchObject({ status: 404, code: "not_found" });
+      await expect(copyableTopic(env.DB, id, LIN)).rejects.toMatchObject({ status: 404, code: "not_found" });
     }
   });
 });
