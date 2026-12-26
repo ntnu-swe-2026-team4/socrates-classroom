@@ -16,6 +16,7 @@ import { SOCRATES_PROMPTS } from "@socrates/dialogue/extensions/socrates";
 import { topicBlock, withReplyLanguage } from "@socrates/dialogue/prompts/assemble";
 import { completeOf, targetModelOf, transcriptContextOf } from "./client";
 import type { EvalCase } from "./cases";
+import { lengthCheckOf, type LengthCheck } from "./length";
 
 export interface EvalRunRecord {
   readonly suite: string;
@@ -28,6 +29,7 @@ export interface EvalRunRecord {
   readonly failure: string | null;
   readonly payloadValid: boolean;
   readonly output: string;
+  readonly lengthCheck: LengthCheck | null;
 }
 
 export interface EvalAssets {
@@ -156,6 +158,7 @@ export async function runCase(
       failure: outcome.reason,
       payloadValid: false,
       output: "",
+      lengthCheck: null,
     };
   }
   const { message } = outcome;
@@ -173,6 +176,10 @@ export async function runCase(
       failure: payloadValid ? null : payload === undefined ? "no_structured_answer" : "invalid_payload",
       payloadValid,
       output: payload === undefined ? messageTextOf(message) : request.outputOf(message, payload),
+      lengthCheck:
+        testCase.kind === "student-analysis" && payloadValid
+          ? lengthCheckOf(payloadKeyOf(payload, "report"), "zh")
+          : null,
     };
   }
   const output = request.outputOf(message, null);
@@ -187,5 +194,6 @@ export async function runCase(
     failure: output.trim() === "" ? "empty_answer" : null,
     payloadValid: output.trim() !== "",
     output,
+    lengthCheck: null,
   };
 }

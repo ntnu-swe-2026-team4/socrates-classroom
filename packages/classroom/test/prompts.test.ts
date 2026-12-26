@@ -96,6 +96,12 @@ describe("prompts (#161): what the report models receive is pinned", () => {
     });
   }
 
+  it("the student report prompt tells the model to write every stated value the schema accepts (#924)", () => {
+    for (const option of StudentAnalysisSchema.options) {
+      expect(STUDENT_REPORT_RAW).toContain(`write stated: ${option.shape.stated.value}`);
+    }
+  });
+
   it("report prompt assets hold {{lang}} and no other placeholder", () => {
     for (const raw of [
       STUDENT_REPORT_RAW,

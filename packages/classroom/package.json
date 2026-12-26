@@ -11,6 +11,7 @@
     "./prompts/inputs": "./src/prompts/inputs.ts",
     "./report-faux": "./src/report-faux.ts",
     "./report-launch": "./src/report-launch.ts",
+    "./report-length": "./src/report-length.ts",
     "./report-pipeline": "./src/report-pipeline.ts",
     "./report-store": "./src/report-store.ts",
     "./report-submit": "./src/report-submit.ts",

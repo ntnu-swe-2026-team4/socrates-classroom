@@ -28,6 +28,14 @@ describe("judgeContextOf", () => {
     expect(text).toContain("student response");
   });
 
+  it("gives the judge the debate topic for every report case, so topic details are not judged as fabricated", () => {
+    for (const testCase of REPORT_CASES) {
+      if (testCase.kind === "dialogue") continue;
+      const text = judgeTextOf(judgeContextOf(testCase, "report response"));
+      expect(text).toContain(`題目：${testCase.activity.title}：${testCase.activity.statement}`);
+    }
+  });
+
   it("includes the source transcript for an indicators case", () => {
     const testCase = caseOf("indicators");
     const text = judgeTextOf(judgeContextOf(testCase, "indicator response"));
