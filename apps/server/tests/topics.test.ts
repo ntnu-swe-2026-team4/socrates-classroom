@@ -3,8 +3,6 @@ import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
-import { TopicDraftSchema } from "@socrates/contract";
-import { z } from "zod";
 import { seedFixture } from "../src/seed";
 import {
   call,
@@ -14,6 +12,7 @@ import {
   must,
   optStr,
   rows,
+  settledTopicDrafts,
   startActivity,
   str,
   systemTopicId,
@@ -474,9 +473,7 @@ describe("topic generation resolves default topics (#123)", () => {
 
   it("returns the seeded default topic when the direction names it", async () => {
     const response = await generate("電車難題");
-    expect(response.status).toBe(200);
-    expect(response.headers.get("X-Socrates-Fallback")).toBeNull();
-    const [draft] = z.array(TopicDraftSchema).parse(await response.json());
+    const [draft] = await settledTopicDrafts(teacher, response);
     expect(draft?.id).toBe("t_fx_trolley");
     expect(draft?.axes).toHaveLength(1);
     expect(draft?.axesSourceLang).toBe("zh");
@@ -489,8 +486,7 @@ describe("topic generation resolves default topics (#123)", () => {
   it("matches across punctuation, case and extra wording", async () => {
     for (const direction of ["電車難題：你會拉桿嗎？（經典版）", "你會拉桿嗎"]) {
       const response = await generate(direction);
-      expect(response.status).toBe(200);
-      const drafts = z.array(TopicDraftSchema).parse(await response.json());
+      const drafts = await settledTopicDrafts(teacher, response);
       expect(drafts).toHaveLength(1);
       expect(drafts[0]?.id).toBe("t_fx_trolley");
     }
@@ -498,8 +494,7 @@ describe("topic generation resolves default topics (#123)", () => {
 
   it("matches by the localized title and labels the localized axes language", async () => {
     const response = await generate("The Trolley Problem", "en");
-    expect(response.status).toBe(200);
-    const [draft] = z.array(TopicDraftSchema).parse(await response.json());
+    const [draft] = await settledTopicDrafts(teacher, response);
     expect(draft?.id).toBe("t_fx_trolley");
     expect(draft?.title).toBe("The Trolley Problem: Would You Pull the Lever?");
     expect(draft?.axes[0]?.name).toBe("Reason for pulling the lever");
@@ -508,23 +503,19 @@ describe("topic generation resolves default topics (#123)", () => {
 
   it("unmatched directions still reach generation", async () => {
     const response = await generate("契約之外");
-    expect(response.status).toBe(200);
-    expect(response.headers.get("X-Socrates-Fallback")).toBe("mock");
-    expect(z.array(TopicDraftSchema).parse(await response.json())).toHaveLength(3);
+    expect(await settledTopicDrafts(teacher, response)).toHaveLength(3);
   });
 
   it("single-character directions never match", async () => {
     const response = await generate("電");
-    expect(response.status).toBe(200);
-    expect(response.headers.get("X-Socrates-Fallback")).toBe("mock");
+    expect(await settledTopicDrafts(teacher, response)).toHaveLength(3);
   });
 });
 
 describe("topic translation (#630)", () => {
   it("enqueues translation only after a generated candidate is saved", async () => {
     const generated = await call("/api/topics/generate", jsonInit({ direction: "通學方式" }, teacher));
-    expect(generated.status).toBe(200);
-    const [candidate] = rows(await generated.json());
+    const [candidate] = await settledTopicDrafts(teacher, generated);
     expect(candidate).toMatchObject({ sourceLang: "zh" });
     expect(
       await one(env.DB, "SELECT id FROM topics WHERE title = $title", { title: str(candidate, "title") }),

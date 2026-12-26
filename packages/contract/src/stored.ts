@@ -7,6 +7,7 @@ import {
   ThinkingIndicatorsSchema,
   ViolationSliceSchema,
 } from "./reports";
+import { TopicDraftSchema } from "./topics";
 
 const StudentReportEntryV1Schema = z.object({
   participantName: z.string(),
@@ -107,5 +108,28 @@ export const StoredAdminJsonCodec = versionedStoredJson({
   upcastLegacy: (raw) => z.record(z.string(), z.unknown()).parse(raw),
 });
 
+const TopicGenerationPayloadV1Schema = z.object({ direction: z.string() });
+const TopicGenerationResultV1Schema = z.object({ drafts: z.array(TopicDraftSchema) });
+
+export const StoredTopicGenerationPayloadCodec = versionedStoredJson({
+  payload: TopicGenerationPayloadV1Schema,
+  upcast: (data, version) => {
+    if (version !== 1) throw new Error(`unsupported topic generation payload version: ${version}`);
+    return TopicGenerationPayloadV1Schema.parse(data);
+  },
+  upcastLegacy: (raw) => TopicGenerationPayloadV1Schema.parse(raw),
+});
+
+export const StoredTopicGenerationResultCodec = versionedStoredJson({
+  payload: TopicGenerationResultV1Schema,
+  upcast: (data, version) => {
+    if (version !== 1) throw new Error(`unsupported topic generation result version: ${version}`);
+    return TopicGenerationResultV1Schema.parse(data);
+  },
+  upcastLegacy: (raw) => TopicGenerationResultV1Schema.parse(raw),
+});
+
 export type StoredTeacherReport = z.output<typeof StoredTeacherReportCodec>;
 export type StoredStudentReports = z.output<typeof StoredStudentReportsCodec>;
+export type TopicGenerationPayload = z.output<typeof StoredTopicGenerationPayloadCodec>;
+export type TopicGenerationResult = z.output<typeof StoredTopicGenerationResultCodec>;

@@ -7,7 +7,18 @@ import { sharedEndpoint } from "@socrates/gateway/endpoint";
 import { all, one, run } from "@socrates/lib/d1";
 import { afterEach, beforeAll, expect, inject, it, vi } from "vitest";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
-import { call, cookieOf, createClassroom, must, rows, scopedEnv, startActivity, str, workerFetch } from "./helpers";
+import {
+  call,
+  cookieOf,
+  createClassroom,
+  must,
+  rows,
+  scopedEnv,
+  settledTopicDrafts,
+  startActivity,
+  str,
+  workerFetch,
+} from "./helpers";
 
 const migrations = inject("d1Migrations");
 const backfillUrl = "/api/admin/topics/backfill";
@@ -106,7 +117,7 @@ it("#791: a saved AI candidate changes from original text to both translations o
       body: JSON.stringify(body),
     });
   const generated = await post("/api/topics/generate", { direction: "校園手機" });
-  const draft = TopicCreateInputSchema.parse(rows(await generated.json())[0]);
+  const draft = TopicCreateInputSchema.parse((await settledTopicDrafts(teacher, generated))[0]);
   const path = `/api/classrooms/${classroomId}/topics`;
   const created = await post(path, draft);
   expect(created.status).toBe(201);

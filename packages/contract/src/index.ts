@@ -13,7 +13,10 @@ import {
   type ViolationType,
 } from "./reports";
 import { StudentReportEntryV1Schema } from "./stored";
+import { AXES_MAX, AxisSchema, TopicDraftSchema } from "./topics";
 import { withLifecycle } from "./lifecycle";
+export { AXES_MAX, AxisSchema, TopicDraftSchema } from "./topics";
+export type { Axis, TopicDraft } from "./topics";
 
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -49,26 +52,6 @@ export const LOGIN_METHODS = ["email", ...OAUTH_PROVIDERS] as const;
 export const LoginMethodSchema = z.enum(LOGIN_METHODS);
 export type LoginMethod = z.infer<typeof LoginMethodSchema>;
 export const REAUTH_TTL_SECONDS = 600;
-
-export const AxisSchema = z.object({
-  name: z.string().trim().min(1).max(40),
-  left: z.string().trim().min(1).max(40),
-  right: z.string().trim().min(1).max(40),
-});
-export type Axis = z.infer<typeof AxisSchema>;
-export const AXES_MAX = 3;
-
-export const TopicDraftSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  statement: z.string(),
-  summary: z.string().optional(),
-  prompts: z.array(z.string()),
-  axes: z.array(AxisSchema),
-  sourceLang: LangSchema.nullable().optional(),
-  axesSourceLang: LangSchema.nullable().optional(),
-});
-export type TopicDraft = z.infer<typeof TopicDraftSchema>;
 
 export const TopicSchema = TopicDraftSchema.extend({
   classroomId: z.string().nullable(),
@@ -377,13 +360,74 @@ export const ReportStatusResponseSchema = z.discriminatedUnion("status", [
 ]);
 export type ReportStatusResponse = z.infer<typeof ReportStatusResponseSchema>;
 
+export const BACKGROUND_TASK_KINDS = ["report_generation", "topic_generation"] as const;
+export const BackgroundTaskKindSchema = z.enum(BACKGROUND_TASK_KINDS);
+export type BackgroundTaskKind = z.infer<typeof BackgroundTaskKindSchema>;
+
+export const BACKGROUND_TASK_STATUSES = ["pending", "running", "ready", "failed"] as const;
+export const BackgroundTaskStatusSchema = z.enum(BACKGROUND_TASK_STATUSES);
+export type BackgroundTaskStatus = z.infer<typeof BackgroundTaskStatusSchema>;
+
+export const BACKGROUND_TASK_ERROR_CODES = [
+  "generation_failed",
+  "generation_timeout",
+  "corrupted_report",
+  "llm_unavailable",
+] as const;
+export const BackgroundTaskErrorCodeSchema = z.enum(BACKGROUND_TASK_ERROR_CODES);
+export type BackgroundTaskErrorCode = z.infer<typeof BackgroundTaskErrorCodeSchema>;
+
+const BackgroundTaskBaseSchema = z.object({
+  id: z.string(),
+  status: BackgroundTaskStatusSchema,
+  progress: z.number().int().min(0).max(100),
+  title: z.string(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  error: z.object({ code: BackgroundTaskErrorCodeSchema }).nullable(),
+});
+
+export const ReportBackgroundTaskSchema = BackgroundTaskBaseSchema.extend({
+  kind: z.literal("report_generation"),
+  classroomId: z.string(),
+  activityId: z.string(),
+});
+export type ReportBackgroundTask = z.infer<typeof ReportBackgroundTaskSchema>;
+
+export const TopicGenerationBackgroundTaskSchema = BackgroundTaskBaseSchema.extend({
+  kind: z.literal("topic_generation"),
+  classroomId: z.string().nullable(),
+  direction: z.string(),
+  drafts: z.array(TopicDraftSchema).nullable(),
+});
+export type TopicGenerationBackgroundTask = z.infer<typeof TopicGenerationBackgroundTaskSchema>;
+
+export const BackgroundTaskSchema = z.discriminatedUnion("kind", [
+  ReportBackgroundTaskSchema,
+  TopicGenerationBackgroundTaskSchema,
+]);
+export type BackgroundTask = z.infer<typeof BackgroundTaskSchema>;
+
+export const BackgroundTaskRetryInputSchema = z.object({
+  kind: BackgroundTaskKindSchema,
+  id: z.string().min(1),
+});
+export type BackgroundTaskRetryInput = z.infer<typeof BackgroundTaskRetryInputSchema>;
+
 export {
   StoredAdminJsonCodec,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
+  StoredTopicGenerationPayloadCodec,
+  StoredTopicGenerationResultCodec,
   upcastStudentReportEntryV0,
 } from "./stored";
-export type { StoredStudentReports, StoredTeacherReport } from "./stored";
+export type {
+  StoredStudentReports,
+  StoredTeacherReport,
+  TopicGenerationPayload,
+  TopicGenerationResult,
+} from "./stored";
 
 export const TermExplanationSchema = z.object({ term: z.string(), markdown: z.string() });
 export type TermExplanation = z.infer<typeof TermExplanationSchema>;
@@ -707,6 +751,7 @@ export type AdminSystemTopicInput = z.input<typeof AdminSystemTopicInputSchema>;
 
 export const GenerateTopicsInputSchema = z.object({
   direction: z.string().trim().min(1).max(200),
+  classroomId: z.string().min(1).optional(),
 });
 export const ClassroomCreateInputSchema = z.object({
   name: z.string().trim().min(1).max(80),

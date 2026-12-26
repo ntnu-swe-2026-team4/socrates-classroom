@@ -1,5 +1,11 @@
 import { useRef, useState } from "react";
-import { activityOptions, classroomsOptions, reportOptions, reportScopeOptions } from "@/api/queries";
+import {
+  activityOptions,
+  backgroundTasksScopeOptions,
+  classroomsOptions,
+  reportOptions,
+  reportScopeOptions,
+} from "@/api/queries";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
@@ -16,7 +22,7 @@ import { apiErrorMessage } from "@/api/errors";
 import { StanceConstellation } from "@/components/StanceConstellation";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
-import { Checkbox, ProgressBar, Segmented, Spinner, cn } from "@/components/ui";
+import { Card, Checkbox, ProgressBar, Segmented, Spinner, cn } from "@/components/ui";
 import { apiLangOf, useI18n, useT } from "@/i18n";
 import { ENGAGEMENT_DIMENSIONS } from "@/lib/engagement";
 import { indicatorsToGoals } from "@/lib/thinking";
@@ -52,14 +58,20 @@ function ReportPage() {
           status: "pending",
         });
       }
-      await queryClient.invalidateQueries({ queryKey: reportScopeOptions(id).queryKey });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: reportScopeOptions(id).queryKey }),
+        queryClient.invalidateQueries({ queryKey: backgroundTasksScopeOptions.queryKey }),
+      ]);
     },
   });
 
-  if (report.isPending || (failed && (activity.isPending || rooms.isPending))) {
+  if (failed && (activity.isPending || rooms.isPending)) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Spinner className="h-6 w-6" />
+      <div className="mx-auto w-full max-w-4xl px-5 py-8">
+        <h1 className="font-serif text-2xl font-semibold text-ink">{t("bg_task_report")}</h1>
+        <Card className="mt-6 p-5 text-sm text-ink-soft">
+          <p role="status">{t("report_generating")}</p>
+        </Card>
       </div>
     );
   }
@@ -111,12 +123,20 @@ function ReportPage() {
   if (!data) {
     const progress = report.data?.status === "generating" ? report.data.progress : 0;
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
-        <Spinner className="h-6 w-6" />
-        <p role="status">{t("report_generating")}</p>
-        <div className="w-56 max-w-full">
-          <ProgressBar value={progress} label={t("report_progress", { n: progress })} />
+      <div className="mx-auto w-full max-w-4xl px-5 py-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 pl-12 md:pl-0">
+          <h1 className="font-serif text-2xl font-semibold text-ink">{t("bg_task_report")}</h1>
         </div>
+        <Card className="mt-6 flex flex-col gap-3 p-5">
+          <div className="flex items-center gap-2 text-[14px] text-ink-soft">
+            <Spinner className="size-4" />
+            <p role="status">{t("report_generating")}</p>
+          </div>
+          <div className="max-w-md">
+            <ProgressBar value={progress} label={t("report_progress", { n: progress })} />
+          </div>
+          <p className="text-[12.5px] text-ink-faint">{t("bg_task_report_hint")}</p>
+        </Card>
       </div>
     );
   }

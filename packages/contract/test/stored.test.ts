@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { StoredAdminJsonCodec, StoredStudentReportsCodec, StoredTeacherReportCodec } from "../src/stored";
+import {
+  StoredAdminJsonCodec,
+  StoredStudentReportsCodec,
+  StoredTeacherReportCodec,
+  StoredTopicGenerationPayloadCodec,
+  StoredTopicGenerationResultCodec,
+} from "../src/stored";
 
 function decode<T>(codec: z.ZodCodec<z.ZodType, z.ZodType<T>>, raw: unknown): T {
   const parsed = codec.safeParse(raw);
@@ -98,5 +104,34 @@ describe("StoredAdminJsonCodec", () => {
     expectReject(StoredAdminJsonCodec, { v: 1, data: [] });
     expectReject(StoredAdminJsonCodec, ["not", "an", "object"]);
     expectReject(StoredAdminJsonCodec, "scalar");
+  });
+});
+
+describe("StoredTopicGenerationCodecs", () => {
+  it("round-trips payload and result envelopes", () => {
+    const payload = { direction: "誠實與善意" };
+    const result = {
+      drafts: [
+        {
+          id: "gen_1",
+          title: "T",
+          statement: "S",
+          prompts: ["P"],
+          axes: [],
+          sourceLang: "zh" as const,
+        },
+      ],
+    };
+    expect(decode(StoredTopicGenerationPayloadCodec, encode(StoredTopicGenerationPayloadCodec, payload))).toEqual(
+      payload,
+    );
+    expect(decode(StoredTopicGenerationResultCodec, encode(StoredTopicGenerationResultCodec, result))).toEqual(result);
+  });
+
+  it("rejects malformed envelopes and payloads", () => {
+    expectReject(StoredTopicGenerationPayloadCodec, { v: 2, data: { direction: "x" } });
+    expectReject(StoredTopicGenerationPayloadCodec, { direction: 1 });
+    expectReject(StoredTopicGenerationResultCodec, { v: 999, data: { drafts: [] } });
+    expectReject(StoredTopicGenerationResultCodec, { drafts: [{ id: "x" }] });
   });
 });

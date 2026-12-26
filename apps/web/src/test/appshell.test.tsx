@@ -108,6 +108,7 @@ beforeEach(() => {
     "fetch",
     contractFetch(async (input: RequestInfo | URL) => {
       const path = fetchPath(input);
+      if (path === "/api/background-tasks") return Response.json([]);
       if (path.endsWith("/api/me/profile")) return Response.json(profileIn("en"));
       if (path.endsWith("/api/auth/email/verify/target")) return Response.json({ email: "teacher@example.com" });
       return Response.json({ items: [], unread: 0 });
@@ -130,6 +131,7 @@ test("opening the rail bell shows notices and clears the unread count through th
     contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = fetchUrl(input);
       const resolved = await fetchInit(input, init);
+      if (path === "/api/background-tasks") return Response.json([]);
       if (path === "/api/notifications") return Response.json({ items: [notice], unread });
       if (path === "/api/notifications/seen" && resolved.method === "POST") {
         unread = 0;
@@ -167,11 +169,13 @@ test("choosing a classrooms view in the rail persists the viewpoint", async () =
 test("a public feed with a null unread count opens without sending a read request", async () => {
   const user = userEvent.setup();
   const fetch = vi.fn(
-    contractFetch(async (input: RequestInfo | URL) =>
-      fetchPath(input).endsWith("/api/me/profile")
+    contractFetch(async (input: RequestInfo | URL) => {
+      const path = fetchPath(input);
+      if (path === "/api/background-tasks") return Response.json([]);
+      return path.endsWith("/api/me/profile")
         ? Response.json(profileIn("en"))
-        : Response.json({ items: [], unread: null }),
-    ),
+        : Response.json({ items: [], unread: null });
+    }),
   );
   vi.stubGlobal("fetch", fetch);
   const client = mountShell(teacher, "/home");
@@ -475,6 +479,7 @@ test("#437: an unverified account is gated out of the shell with resend and logo
     "fetch",
     contractFetch(async (input: RequestInfo | URL) => {
       const url = fetchUrl(input);
+      if (url.endsWith("/api/background-tasks")) return Response.json([]);
       return url.endsWith("/api/auth/email/verify/target")
         ? Response.json({ email: "newbie@example.com" })
         : Response.json(url.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 });
@@ -512,6 +517,7 @@ test("#779: the gate hides the email block when the account has no sign-in email
     "fetch",
     contractFetch(async (input: RequestInfo | URL) => {
       const url = fetchUrl(input);
+      if (url.endsWith("/api/background-tasks")) return Response.json([]);
       return url.endsWith("/api/auth/email/verify/target")
         ? Response.json({ email: null })
         : Response.json(url.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 });
@@ -598,6 +604,7 @@ test("#664: a tour already finished on another browser is not shown again on thi
     contractFetch(async (input: RequestInfo | URL) => {
       const path = fetchPath(input);
       requested.push(path);
+      if (path === "/api/background-tasks") return Response.json([]);
       if (path === "/api/me/preferences") return Response.json({ tourSeen: true, theme: "dark" });
       if (path === "/api/me/profile") return Response.json(profileIn("en"));
       return Response.json({ items: [], unread: 0 });
@@ -617,6 +624,7 @@ test("#678: when the account has no tour record yet, the tour follows this brows
     contractFetch(async (input: RequestInfo | URL) => {
       const path = fetchPath(input);
       requested.push(path);
+      if (path === "/api/background-tasks") return Response.json([]);
       if (path === "/api/me/preferences") return Response.json({});
       if (path === "/api/me/profile") return Response.json(profileIn("en"));
       return Response.json({ items: [], unread: 0 });
@@ -632,6 +640,7 @@ test("#664: replaying the tour from settings works even when the account has alr
     "fetch",
     contractFetch(async (input: RequestInfo | URL) => {
       const path = fetchPath(input);
+      if (path === "/api/background-tasks") return Response.json([]);
       if (path === "/api/me/preferences") return Response.json({ tourSeen: true });
       if (path === "/api/me/profile") return Response.json(profileIn("en"));
       return Response.json({ items: [], unread: 0 });
@@ -668,9 +677,11 @@ test("#487: a first-time account gets the rail tour, with the rail brought on sc
 test("#677: after sign-in the interface switches to the account's language, once", async () => {
   vi.stubGlobal(
     "fetch",
-    contractFetch(async (input: RequestInfo | URL) =>
-      Response.json(fetchUrl(input).endsWith("/api/me/profile") ? profileIn("es") : { items: [], unread: 0 }),
-    ),
+    contractFetch(async (input: RequestInfo | URL) => {
+      const url = fetchUrl(input);
+      if (url.endsWith("/api/background-tasks")) return Response.json([]);
+      return Response.json(url.endsWith("/api/me/profile") ? profileIn("es") : { items: [], unread: 0 });
+    }),
   );
   mountShell(teacher, "/home");
   expect(await screen.findByRole("link", { name: "Inicio" })).toBeTruthy();
