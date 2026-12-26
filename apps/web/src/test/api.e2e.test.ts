@@ -199,20 +199,17 @@ describe("oRPC client contract (browser-side actual code)", () => {
     expect(started.activityId).toBe("a_1");
     expect(lastCallN(4)[0]).toBe("/api/classrooms/c_1/activities");
     expect(JSON.parse(String(lastCallN(4)[1].body))).toEqual({ topicId: "t_1", mode: "live" });
-    const topicAxes = [{ name: "Justice", left: "Rules", right: "Outcomes" }];
     await client.classrooms.startActivity({
       id: "c_1",
       topicId: "t_1",
       mode: "live",
       reportAxes: "teacher",
-      topicAxes,
     });
     expect(lastCallN(5)[0]).toBe("/api/classrooms/c_1/activities");
     expect(JSON.parse(String(lastCallN(5)[1].body))).toEqual({
       topicId: "t_1",
       mode: "live",
       reportAxes: "teacher",
-      topicAxes,
     });
   });
 

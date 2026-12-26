@@ -615,6 +615,82 @@ describe("migration 033: conclusion events in chat_turn_events (#666)", () => {
   });
 });
 
+describe("migration 049: activity topic axes snapshot (#932)", () => {
+  it("adds topic_axes defaulting to [] and backfills each existing activity from its topic", async () => {
+    const before = migrations.filter((migration) => migration.name < "049");
+    const backfill = migrations.filter((migration) => migration.name.startsWith("049"));
+    expect(backfill).toHaveLength(1);
+    await applyD1Migrations(env.DB, before);
+
+    const at = "2026-11-24T00:00:00.000Z";
+    const axes = JSON.stringify([{ name: "自由 ↔ 安全", left: "自由", right: "安全" }]);
+    await run(
+      env.DB,
+      `INSERT INTO users (id, name, email, password_hash, lang, created_at)
+       VALUES ('u_t47', '軸老師', 't47@example.com', 'x', 'zh', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO classrooms (id, name, teacher_id, join_code, created_at)
+       VALUES ('c47', '軸班', 'u_t47', 'code-47', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO topics (id, owner_id, classroom_id, title, statement, prompts, axes, created_at)
+       VALUES ('t47_axes', 'u_t47', 'c47', '有軸題', '陳述', '[]', $axes, $at)`,
+      { at, axes },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO topics (id, owner_id, classroom_id, title, statement, prompts, axes, created_at)
+       VALUES ('t47_empty', 'u_t47', 'c47', '無軸題', '陳述', '[]', '[]', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO activities (id, classroom_id, topic_id, created_at)
+       VALUES ('a47_axes', 'c47', 't47_axes', $at), ('a47_empty', 'c47', 't47_empty', $at)`,
+      { at },
+    );
+
+    await applyD1Migrations(env.DB, backfill);
+
+    const columns = await all<{ name: string; notnull: number; dflt_value: string | null }>(
+      env.DB,
+      "SELECT name, \"notnull\", dflt_value FROM pragma_table_info('activities') WHERE name = 'topic_axes'",
+    );
+    expect(columns).toEqual([{ name: "topic_axes", notnull: 1, dflt_value: "'[]'" }]);
+
+    const rows = await all<{ id: string; topic_axes: string }>(
+      env.DB,
+      "SELECT id, topic_axes FROM activities WHERE id IN ('a47_axes', 'a47_empty') ORDER BY id",
+    );
+    expect(rows).toEqual([
+      { id: "a47_axes", topic_axes: axes },
+      { id: "a47_empty", topic_axes: "[]" },
+    ]);
+
+    await run(
+      env.DB,
+      `INSERT INTO activities (id, classroom_id, topic_id, created_at)
+       VALUES ('a47_new', 'c47', 't47_axes', $at)`,
+      { at },
+    );
+    expect(await all<{ topic_axes: string }>(env.DB, "SELECT topic_axes FROM activities WHERE id = 'a47_new'")).toEqual(
+      [{ topic_axes: "[]" }],
+    );
+
+    await run(env.DB, "UPDATE topics SET axes = $axes WHERE id = 't47_axes'", {
+      axes: JSON.stringify([{ name: "後來改的軸", left: "左", right: "右" }]),
+    });
+    expect(
+      await all<{ topic_axes: string }>(env.DB, "SELECT topic_axes FROM activities WHERE id = 'a47_axes'"),
+    ).toEqual([{ topic_axes: axes }]);
+  });
+});
+
 describe("migration 038: usage ledger cache/reasoning columns and nullable cost (#474)", () => {
   it("rebuilds both usage tables: legacy rows survive, cache columns land, cost becomes nullable", async () => {
     const widen = migrations.filter((migration) => migration.name.startsWith("038"));

@@ -9,8 +9,7 @@ import {
 import { z } from "zod";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { inject } from "vitest";
-import { one, run } from "@socrates/lib/d1";
-import { setReportAxesPolicy } from "@socrates/classroom/services/settings";
+import { all, one, run } from "@socrates/lib/d1";
 import { seedFixture } from "../src/seed";
 import worker from "../src/index";
 import {
@@ -1209,8 +1208,8 @@ describe("rate limiting + register gate (round-6 restores)", () => {
   });
 });
 
-describe("starting with edited topic axes", () => {
-  const topicAxes = [{ name: "Justice", left: "Rules", right: "Outcomes" }];
+describe("starting activities snapshots topic axes (#932)", () => {
+  const topicAxes = [{ name: "公平與效率", left: "公平優先", right: "效率優先" }];
 
   async function setupAxesClassroom(name: string) {
     const { classroomId } = await createClassroom(teacher, name);
@@ -1218,15 +1217,22 @@ describe("starting with edited topic axes", () => {
     const seed = await call(`/api/classrooms/${classroomId}/topics`, {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ title: "A topic", statement: "A statement", prompts: [] }),
+      body: JSON.stringify({
+        title: "A topic",
+        statement: "A statement",
+        prompts: [],
+        axes: topicAxes,
+        sourceLang: "zh",
+        axesLang: "zh",
+      }),
     });
     expect(seed.status).toBe(201);
     const topicId = str(await seed.json(), "id");
-    const start = (id = topicId) =>
+    const start = (body: Record<string, unknown> = {}) =>
       call(`/api/classrooms/${classroomId}/activities`, {
         method: "POST",
         headers: json,
-        body: JSON.stringify({ topicId: id, reportAxes: "teacher", topicAxes }),
+        body: JSON.stringify({ topicId, reportAxes: "teacher", ...body }),
       });
     const state = () =>
       one(
@@ -1237,56 +1243,73 @@ describe("starting with edited topic axes", () => {
         FROM classrooms WHERE id = $id`,
         { id: classroomId },
       );
-    return { topicId, start, state };
+    return { classroomId, topicId, start, state, json };
   }
 
-  test("starting with edited topic axes saves a snapshot and reuses it when unchanged", async () => {
-    const { topicId, start, state } = await setupAxesClassroom("Atomic axes success");
+  test("starts reuse topic axes, ignore legacy override fields, and do not copy the topic", async () => {
+    const { classroomId, topicId, start, state } = await setupAxesClassroom("Atomic axes success");
+    const first = await start({
+      topicAxes: [{ name: "Legacy", left: "L", right: "R" }],
+      axesLang: "en",
+    });
+    expect(first.status).toBe(201);
+    const activityId = str(await first.json(), "activityId");
+    expect(await one(env.DB, "SELECT topic_id, topic_axes FROM activities WHERE id = $id", { id: activityId })).toEqual(
+      { topic_id: topicId, topic_axes: JSON.stringify(topicAxes) },
+    );
+    expect(await state()).toEqual({ topics: 1, activities: 1, current_activity_id: activityId });
+
+    const second = await start();
+    expect(second.status).toBe(201);
+    expect(await state()).toMatchObject({ topics: 1, activities: 2 });
+    const activities = await all<{ topic_id: string; topic_axes: string }>(
+      env.DB,
+      "SELECT topic_id, topic_axes FROM activities WHERE classroom_id = $cid ORDER BY id",
+      { cid: classroomId },
+    );
+    expect(activities).toEqual([
+      { topic_id: topicId, topic_axes: JSON.stringify(topicAxes) },
+      { topic_id: topicId, topic_axes: JSON.stringify(topicAxes) },
+    ]);
+  });
+
+  test("editing topic axes later does not change an existing activity snapshot", async () => {
+    const { classroomId, topicId, start, json } = await setupAxesClassroom("Atomic axes edit");
     const started = await start();
     expect(started.status).toBe(201);
     const activityId = str(await started.json(), "activityId");
-    const snapshot = await one<{ id: string; copied_from: string; axes: string; title: string; statement: string }>(
+    const nextAxes = [{ name: "新軸", left: "新左", right: "新右" }];
+    const edited = await call(`/api/topics/${topicId}`, {
+      method: "PATCH",
+      headers: json,
+      body: JSON.stringify({
+        title: "A topic",
+        statement: "A statement",
+        prompts: [],
+        axes: nextAxes,
+        sourceLang: "zh",
+        axesLang: "zh",
+      }),
+    });
+    expect(edited.status).toBe(200);
+    expect(await one(env.DB, "SELECT topic_axes FROM activities WHERE id = $id", { id: activityId })).toEqual({
+      topic_axes: JSON.stringify(topicAxes),
+    });
+    const later = await start();
+    expect(later.status).toBe(201);
+    const laterId = str(await later.json(), "activityId");
+    expect(await one(env.DB, "SELECT topic_axes FROM activities WHERE id = $id", { id: laterId })).toEqual({
+      topic_axes: JSON.stringify(nextAxes),
+    });
+    const activities = await all<{ id: string; topic_id: string; topic_axes: string }>(
       env.DB,
-      "SELECT t.* FROM activities a JOIN topics t ON a.topic_id = t.id WHERE a.id = $id",
-      { id: activityId },
+      "SELECT id, topic_id, topic_axes FROM activities WHERE classroom_id = $cid ORDER BY id",
+      { cid: classroomId },
     );
-    expect(snapshot).toMatchObject({
-      copied_from: topicId,
-      axes: JSON.stringify(topicAxes),
-      title: "A topic",
-      statement: "A statement",
-    });
-    expect(await one(env.DB, "SELECT axes FROM topics WHERE id = $id", { id: topicId })).toEqual({ axes: "[]" });
-    expect(await state()).toEqual({ topics: 2, activities: 1, current_activity_id: activityId });
-
-    expect((await start(must(snapshot, "copied topic").id)).status).toBe(201);
-    expect(await state()).toMatchObject({ topics: 2, activities: 2 });
+    expect(activities.every((row) => row.topic_id === topicId)).toBe(true);
   });
 
-  test("starting with edited topic axes after an AI policy lock writes nothing", async () => {
-    const { start, state } = await setupAxesClassroom("Atomic axes policy lock");
-    await setReportAxesPolicy(env.DB, "ai", {
-      actorId: "u_fx_admin",
-      action: "settings.report_axes",
-      target: "settings",
-      after: { reportAxes: "ai" },
-    });
-    try {
-      const denied = await start();
-      expect(denied.status).toBe(422);
-      expect(await denied.json()).toMatchObject({ code: "report_axes_not_allowed" });
-      expect(await state()).toEqual({ topics: 1, activities: 0, current_activity_id: null });
-    } finally {
-      await setReportAxesPolicy(env.DB, "both", {
-        actorId: "u_fx_admin",
-        action: "settings.report_axes",
-        target: "settings",
-        after: { reportAxes: "both" },
-      });
-    }
-  });
-
-  test("starting with edited topic axes rolls back both inserts if the live pointer update fails", async () => {
+  test("a failed live pointer update rolls back the activity insert", async () => {
     const { start, state } = await setupAxesClassroom("Atomic axes rollback");
     await run(
       env.DB,
