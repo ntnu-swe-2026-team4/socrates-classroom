@@ -331,7 +331,7 @@ export const admin_providers_add: __ParaglideOptionalMessage<Admin_Providers_Add
 /**
 * | output |
 * | --- |
-* | "The build-time fallback chain; changes go through a providers.config.yaml PR. Health/cooldown data awaits #80." |
+* | "The build-time fallback chain; changes go through a providers.config.yaml PR." |
 *
 */
 export const admin_providers_chain_desc: __ParaglideOptionalMessage<Admin_Providers_Chain_DescInputs>;

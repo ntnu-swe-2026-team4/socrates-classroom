@@ -128,6 +128,246 @@ export { guest_try_short as "guest_try_short" };
 const guest_try_sub = /** @type {__ParaglideOptionalMessage<Guest_Try_SubInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guest_try_sub", () => /** @type {LocalizedString} */ (`不需註冊帳號，立即與蘇格拉底對話`), () => /** @type {LocalizedString} */ (`Start a Socratic dialogue instantly, no account needed`), () => /** @type {LocalizedString} */ (`Inicia un diálogo socrático al instante, sin crear cuenta`), () => /** @type {LocalizedString} */ (`アカウント不要で、すぐにソクラテス式対話を始められます`)));
 export { guest_try_sub as "guest_try_sub" };
 
+/** @typedef {{}} Health_Credential_AdminInputs */
+
+/**
+* | output |
+* | --- |
+* | "Platform BYOK key" |
+**/
+const health_credential_admin = /** @type {__ParaglideOptionalMessage<Health_Credential_AdminInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_credential_admin", () => /** @type {LocalizedString} */ (`平台 BYOK key`), () => /** @type {LocalizedString} */ (`Platform BYOK key`), () => /** @type {LocalizedString} */ (`Clave BYOK de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォーム BYOK キー`)));
+export { health_credential_admin as "health_credential_admin" };
+
+/** @typedef {{}} Health_Credential_PlatformInputs */
+
+/**
+* | output |
+* | --- |
+* | "Platform providers" |
+**/
+const health_credential_platform = /** @type {__ParaglideOptionalMessage<Health_Credential_PlatformInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_credential_platform", () => /** @type {LocalizedString} */ (`平台供應商`), () => /** @type {LocalizedString} */ (`Platform providers`), () => /** @type {LocalizedString} */ (`Proveedores de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォームプロバイダー`)));
+export { health_credential_platform as "health_credential_platform" };
+
+/** @typedef {{}} Health_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No provider status yet." |
+**/
+const health_empty = /** @type {__ParaglideOptionalMessage<Health_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_empty", () => /** @type {LocalizedString} */ (`目前沒有任何供應商狀態。`), () => /** @type {LocalizedString} */ (`No provider status yet.`), () => /** @type {LocalizedString} */ (`Todavía no hay estado de proveedores.`), () => /** @type {LocalizedString} */ (`プロバイダーの状態はまだありません。`)));
+export { health_empty as "health_empty" };
+
+/** @typedef {{}} Health_ErrorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Health status is temporarily unreadable." |
+**/
+const health_error = /** @type {__ParaglideOptionalMessage<Health_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_error", () => /** @type {LocalizedString} */ (`健康狀態暫時讀不到。`), () => /** @type {LocalizedString} */ (`Health status is temporarily unreadable.`), () => /** @type {LocalizedString} */ (`El estado de salud no se puede leer ahora.`), () => /** @type {LocalizedString} */ (`ヘルス状態を一時的に取得できません。`)));
+export { health_error as "health_error" };
+
+/** @typedef {{}} Health_Failure_CreditInputs */
+
+/**
+* | output |
+* | --- |
+* | "Provider credits exhausted" |
+**/
+const health_failure_credit = /** @type {__ParaglideOptionalMessage<Health_Failure_CreditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_credit", () => /** @type {LocalizedString} */ (`供應商額度（credits）不足`), () => /** @type {LocalizedString} */ (`Provider credits exhausted`), () => /** @type {LocalizedString} */ (`Créditos del proveedor agotados`), () => /** @type {LocalizedString} */ (`プロバイダーのクレジットが不足しています`)));
+export { health_failure_credit as "health_failure_credit" };
+
+/** @typedef {{}} Health_Failure_GeneralInputs */
+
+/**
+* | output |
+* | --- |
+* | "Provider reported an error" |
+**/
+const health_failure_general = /** @type {__ParaglideOptionalMessage<Health_Failure_GeneralInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_general", () => /** @type {LocalizedString} */ (`供應商發生錯誤`), () => /** @type {LocalizedString} */ (`Provider reported an error`), () => /** @type {LocalizedString} */ (`El proveedor reportó un error`), () => /** @type {LocalizedString} */ (`プロバイダーでエラーが発生しました`)));
+export { health_failure_general as "health_failure_general" };
+
+/** @typedef {{}} Health_Failure_QuotaInputs */
+
+/**
+* | output |
+* | --- |
+* | "Provider quota exhausted" |
+**/
+const health_failure_quota = /** @type {__ParaglideOptionalMessage<Health_Failure_QuotaInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_quota", () => /** @type {LocalizedString} */ (`供應商配額用盡`), () => /** @type {LocalizedString} */ (`Provider quota exhausted`), () => /** @type {LocalizedString} */ (`Cuota del proveedor agotada`), () => /** @type {LocalizedString} */ (`プロバイダーのクォータを使い切りました`)));
+export { health_failure_quota as "health_failure_quota" };
+
+/** @typedef {{}} Health_Failure_Rate_LimitInputs */
+
+/**
+* | output |
+* | --- |
+* | "Provider is rate limiting requests" |
+**/
+const health_failure_rate_limit = /** @type {__ParaglideOptionalMessage<Health_Failure_Rate_LimitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_rate_limit", () => /** @type {LocalizedString} */ (`供應商回報請求過多（速率限制）`), () => /** @type {LocalizedString} */ (`Provider is rate limiting requests`), () => /** @type {LocalizedString} */ (`El proveedor está limitando las solicitudes`), () => /** @type {LocalizedString} */ (`プロバイダーがリクエスト過多（レート制限）を返しています`)));
+export { health_failure_rate_limit as "health_failure_rate_limit" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Health_FailuresInputs */
+
+/**
+* | output |
+* | --- |
+* | "{n} consecutive failures" |
+**/
+const health_failures = /** @type {__ParaglideMessage<Health_FailuresInputs>} */ (/* @__PURE__ */ __paraglideMessage("health_failures", i => /** @type {LocalizedString} */ (`連續失敗 ${i?.n}`), i => /** @type {LocalizedString} */ (`${i?.n} consecutive failures`), i => /** @type {LocalizedString} */ (`${i?.n} fallos consecutivos`), i => /** @type {LocalizedString} */ (`連続失敗 ${i?.n}`)));
+export { health_failures as "health_failures" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Health_In_FlightInputs */
+
+/**
+* | output |
+* | --- |
+* | "{n} in flight" |
+**/
+const health_in_flight = /** @type {__ParaglideMessage<Health_In_FlightInputs>} */ (/* @__PURE__ */ __paraglideMessage("health_in_flight", i => /** @type {LocalizedString} */ (`進行中 ${i?.n}`), i => /** @type {LocalizedString} */ (`${i?.n} in flight`), i => /** @type {LocalizedString} */ (`${i?.n} en curso`), i => /** @type {LocalizedString} */ (`処理中 ${i?.n}`)));
+export { health_in_flight as "health_in_flight" };
+
+/** @typedef {{}} Health_Ledger_DegradedInputs */
+
+/**
+* | output |
+* | --- |
+* | "AI routing status is temporarily incomplete; the data below may be missing entries." |
+**/
+const health_ledger_degraded = /** @type {__ParaglideOptionalMessage<Health_Ledger_DegradedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_ledger_degraded", () => /** @type {LocalizedString} */ (`AI 路由狀態暫時無法完整讀取，以下資料可能缺漏。`), () => /** @type {LocalizedString} */ (`AI routing status is temporarily incomplete; the data below may be missing entries.`), () => /** @type {LocalizedString} */ (`El estado del enrutamiento de IA está temporalmente incompleto; los datos pueden faltar.`), () => /** @type {LocalizedString} */ (`AI ルーティングの状態を一時的に完全には取得できません。以下のデータに欠落がある可能性があります。`)));
+export { health_ledger_degraded as "health_ledger_degraded" };
+
+/** @typedef {{}} Health_Ledger_HealthyInputs */
+
+/**
+* | output |
+* | --- |
+* | "AI routing is healthy; no provider is cooling down." |
+**/
+const health_ledger_healthy = /** @type {__ParaglideOptionalMessage<Health_Ledger_HealthyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_ledger_healthy", () => /** @type {LocalizedString} */ (`AI 路由正常，目前沒有冷卻中的供應商。`), () => /** @type {LocalizedString} */ (`AI routing is healthy; no provider is cooling down.`), () => /** @type {LocalizedString} */ (`El enrutamiento de IA está sano; ningún proveedor está en enfriamiento.`), () => /** @type {LocalizedString} */ (`AI ルーティングは正常です。クールダウン中のプロバイダーはありません。`)));
+export { health_ledger_healthy as "health_ledger_healthy" };
+
+/** @typedef {{}} Health_Ledger_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "AI provider routing" |
+**/
+const health_ledger_title = /** @type {__ParaglideOptionalMessage<Health_Ledger_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_ledger_title", () => /** @type {LocalizedString} */ (`AI 供應商路由`), () => /** @type {LocalizedString} */ (`AI provider routing`), () => /** @type {LocalizedString} */ (`Enrutamiento de proveedores de IA`), () => /** @type {LocalizedString} */ (`AI プロバイダーのルーティング`)));
+export { health_ledger_title as "health_ledger_title" };
+
+/** @typedef {{}} Health_LoadingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Loading…" |
+**/
+const health_loading = /** @type {__ParaglideOptionalMessage<Health_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_loading", () => /** @type {LocalizedString} */ (`載入中…`), () => /** @type {LocalizedString} */ (`Loading…`), () => /** @type {LocalizedString} */ (`Cargando…`), () => /** @type {LocalizedString} */ (`読み込み中…`)));
+export { health_loading as "health_loading" };
+
+/** @typedef {{}} Health_Panel_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "System health" |
+**/
+const health_panel_title = /** @type {__ParaglideOptionalMessage<Health_Panel_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_panel_title", () => /** @type {LocalizedString} */ (`系統健康`), () => /** @type {LocalizedString} */ (`System health`), () => /** @type {LocalizedString} */ (`Salud del sistema`), () => /** @type {LocalizedString} */ (`システムヘルス`)));
+export { health_panel_title as "health_panel_title" };
+
+/** @typedef {{}} Health_RetryInputs */
+
+/**
+* | output |
+* | --- |
+* | "Retry" |
+**/
+const health_retry = /** @type {__ParaglideOptionalMessage<Health_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
+export { health_retry as "health_retry" };
+
+/** @typedef {{}} Health_State_CooldownInputs */
+
+/**
+* | output |
+* | --- |
+* | "The AI service is temporarily busy; it will recover on its own." |
+**/
+const health_state_cooldown = /** @type {__ParaglideOptionalMessage<Health_State_CooldownInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_state_cooldown", () => /** @type {LocalizedString} */ (`AI 服務暫時忙碌，稍後會自動恢復。`), () => /** @type {LocalizedString} */ (`The AI service is temporarily busy; it will recover on its own.`), () => /** @type {LocalizedString} */ (`El servicio de IA está temporalmente ocupado; se recuperará solo.`), () => /** @type {LocalizedString} */ (`AI サービスは一時的に混雑しています。しばらくすると自動的に回復します。`)));
+export { health_state_cooldown as "health_state_cooldown" };
+
+/** @typedef {{}} Health_State_ReadyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Serving normally" |
+**/
+const health_state_ready = /** @type {__ParaglideOptionalMessage<Health_State_ReadyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_state_ready", () => /** @type {LocalizedString} */ (`正常服務中`), () => /** @type {LocalizedString} */ (`Serving normally`), () => /** @type {LocalizedString} */ (`Sirviendo con normalidad`), () => /** @type {LocalizedString} */ (`正常に稼働中`)));
+export { health_state_ready as "health_state_ready" };
+
+/** @typedef {{}} Health_Storage_CriticalInputs */
+
+/**
+* | output |
+* | --- |
+* | "Storage is near the D1 limit; writes will soon fail. Clean up or shard now." |
+**/
+const health_storage_critical = /** @type {__ParaglideOptionalMessage<Health_Storage_CriticalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_storage_critical", () => /** @type {LocalizedString} */ (`空間接近 D1 上限，寫入即將失敗，請立即清理或分片。`), () => /** @type {LocalizedString} */ (`Storage is near the D1 limit; writes will soon fail. Clean up or shard now.`), () => /** @type {LocalizedString} */ (`El espacio está cerca del límite de D1; las escrituras fallarán pronto. Limpia o divide ahora.`), () => /** @type {LocalizedString} */ (`容量が D1 の上限に近づいており、書き込みがまもなく失敗します。今すぐ整理またはシャーディングしてください。`)));
+export { health_storage_critical as "health_storage_critical" };
+
+/** @typedef {{}} Health_Storage_OkInputs */
+
+/**
+* | output |
+* | --- |
+* | "Plenty of headroom." |
+**/
+const health_storage_ok = /** @type {__ParaglideOptionalMessage<Health_Storage_OkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_storage_ok", () => /** @type {LocalizedString} */ (`空間充裕。`), () => /** @type {LocalizedString} */ (`Plenty of headroom.`), () => /** @type {LocalizedString} */ (`Hay espacio de sobra.`), () => /** @type {LocalizedString} */ (`容量に余裕があります。`)));
+export { health_storage_ok as "health_storage_ok" };
+
+/** @typedef {{}} Health_Storage_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Database storage (D1)" |
+**/
+const health_storage_title = /** @type {__ParaglideOptionalMessage<Health_Storage_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_storage_title", () => /** @type {LocalizedString} */ (`資料庫空間（D1）`), () => /** @type {LocalizedString} */ (`Database storage (D1)`), () => /** @type {LocalizedString} */ (`Almacenamiento de la base de datos (D1)`), () => /** @type {LocalizedString} */ (`データベース容量（D1）`)));
+export { health_storage_title as "health_storage_title" };
+
+/** @typedef {{}} Health_Storage_UnknownInputs */
+
+/**
+* | output |
+* | --- |
+* | "Database size is temporarily unreadable." |
+**/
+const health_storage_unknown = /** @type {__ParaglideOptionalMessage<Health_Storage_UnknownInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_storage_unknown", () => /** @type {LocalizedString} */ (`暫時無法讀取資料庫大小。`), () => /** @type {LocalizedString} */ (`Database size is temporarily unreadable.`), () => /** @type {LocalizedString} */ (`El tamaño de la base de datos no se puede leer ahora.`), () => /** @type {LocalizedString} */ (`データベースサイズを一時的に取得できません。`)));
+export { health_storage_unknown as "health_storage_unknown" };
+
+/** @typedef {{ used: NonNullable<unknown>, limit: NonNullable<unknown>, percent: NonNullable<unknown> }} Health_Storage_UsageInputs */
+
+/**
+* | output |
+* | --- |
+* | "{used} of {limit} used ({percent})" |
+**/
+const health_storage_usage = /** @type {__ParaglideMessage<Health_Storage_UsageInputs>} */ (/* @__PURE__ */ __paraglideMessage("health_storage_usage", i => /** @type {LocalizedString} */ (`已用 ${i?.used} / ${i?.limit}（${i?.percent}）`), i => /** @type {LocalizedString} */ (`${i?.used} of ${i?.limit} used (${i?.percent})`), i => /** @type {LocalizedString} */ (`${i?.used} de ${i?.limit} usados (${i?.percent})`), i => /** @type {LocalizedString} */ (`使用済み ${i?.used} / ${i?.limit}（${i?.percent}）`)));
+export { health_storage_usage as "health_storage_usage" };
+
+/** @typedef {{}} Health_Storage_WarningInputs */
+
+/**
+* | output |
+* | --- |
+* | "Storage is filling up; start planning data cleanup or sharding." |
+**/
+const health_storage_warning = /** @type {__ParaglideOptionalMessage<Health_Storage_WarningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_storage_warning", () => /** @type {LocalizedString} */ (`空間漸滿，請開始規劃資料清理或分片。`), () => /** @type {LocalizedString} */ (`Storage is filling up; start planning data cleanup or sharding.`), () => /** @type {LocalizedString} */ (`El almacenamiento se está llenando; planifica la limpieza o el particionado de datos.`), () => /** @type {LocalizedString} */ (`容量が埋まりつつあります。データの整理やシャーディングを計画してください。`)));
+export { health_storage_warning as "health_storage_warning" };
+
 /** @typedef {{}} Hero_Chip_JoinInputs */
 
 /**
@@ -287,243 +527,3 @@ export { home_recent_chats as "home_recent_chats" };
 **/
 const home_resume = /** @type {__ParaglideOptionalMessage<Home_ResumeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("home_resume", () => /** @type {LocalizedString} */ (`繼續上次的對話`), () => /** @type {LocalizedString} */ (`Pick up where you left off`), () => /** @type {LocalizedString} */ (`Retoma tu última conversación`), () => /** @type {LocalizedString} */ (`続きから再開`)));
 export { home_resume as "home_resume" };
-
-/** @typedef {{}} Home_StartInputs */
-
-/**
-* | output |
-* | --- |
-* | "Start" |
-**/
-const home_start = /** @type {__ParaglideOptionalMessage<Home_StartInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("home_start", () => /** @type {LocalizedString} */ (`開始對話`), () => /** @type {LocalizedString} */ (`Start`), () => /** @type {LocalizedString} */ (`Empezar`), () => /** @type {LocalizedString} */ (`開始`)));
-export { home_start as "home_start" };
-
-/** @typedef {{}} Home_Stat_ChatsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Chats" |
-**/
-const home_stat_chats = /** @type {__ParaglideOptionalMessage<Home_Stat_ChatsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("home_stat_chats", () => /** @type {LocalizedString} */ (`對話數量`), () => /** @type {LocalizedString} */ (`Chats`), () => /** @type {LocalizedString} */ (`Chats`), () => /** @type {LocalizedString} */ (`チャット数`)));
-export { home_stat_chats as "home_stat_chats" };
-
-/** @typedef {{}} Home_Stat_ClassroomsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Classrooms" |
-**/
-const home_stat_classrooms = /** @type {__ParaglideOptionalMessage<Home_Stat_ClassroomsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("home_stat_classrooms", () => /** @type {LocalizedString} */ (`教室數量`), () => /** @type {LocalizedString} */ (`Classrooms`), () => /** @type {LocalizedString} */ (`Aulas`), () => /** @type {LocalizedString} */ (`教室数`)));
-export { home_stat_classrooms as "home_stat_classrooms" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Home_Stat_RunningInputs */
-
-/**
-* | output |
-* | --- |
-* | "{n} discussions running" |
-**/
-const home_stat_running = /** @type {__ParaglideMessage<Home_Stat_RunningInputs>} */ (/* @__PURE__ */ __paraglideMessage("home_stat_running", i => /** @type {LocalizedString} */ (`${i?.n} 個進行中的討論`), i => /** @type {LocalizedString} */ (`${i?.n} discussions running`), i => /** @type {LocalizedString} */ (`${i?.n} discusiones en curso`), i => /** @type {LocalizedString} */ (`進行中の議論 ${i?.n} 件`)));
-export { home_stat_running as "home_stat_running" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Home_Stat_StudentsInputs */
-
-/**
-* | output |
-* | --- |
-* | "{n} students in total" |
-**/
-const home_stat_students = /** @type {__ParaglideMessage<Home_Stat_StudentsInputs>} */ (/* @__PURE__ */ __paraglideMessage("home_stat_students", i => /** @type {LocalizedString} */ (`共 ${i?.n} 位學生`), i => /** @type {LocalizedString} */ (`${i?.n} students in total`), i => /** @type {LocalizedString} */ (`${i?.n} estudiantes en total`), i => /** @type {LocalizedString} */ (`合計 ${i?.n} 人の学生`)));
-export { home_stat_students as "home_stat_students" };
-
-/** @typedef {{}} Identity_BindInputs */
-
-/**
-* | output |
-* | --- |
-* | "Link" |
-**/
-const identity_bind = /** @type {__ParaglideOptionalMessage<Identity_BindInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind", () => /** @type {LocalizedString} */ (`綁定`), () => /** @type {LocalizedString} */ (`Link`), () => /** @type {LocalizedString} */ (`Vincular`), () => /** @type {LocalizedString} */ (`紐付ける`)));
-export { identity_bind as "identity_bind" };
-
-/** @typedef {{}} Identity_Bind_Email_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "We will send a verification email. Until you verify it, email + password cannot be used to sign in; your linked third-party sign-in keeps working." |
-**/
-const identity_bind_email_hint = /** @type {__ParaglideOptionalMessage<Identity_Bind_Email_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind_email_hint", () => /** @type {LocalizedString} */ (`綁定後會寄出驗證信，完成驗證前不能以 Email＋密碼登入；已綁的第三方登入不受影響。`), () => /** @type {LocalizedString} */ (`We will send a verification email. Until you verify it, email + password cannot be used to sign in; your linked third-party sign-in keeps working.`), () => /** @type {LocalizedString} */ (`Enviaremos un correo de verificación. Hasta verificarlo, no podrás iniciar sesión con email y contraseña; tu acceso externo vinculado sigue funcionando.`), () => /** @type {LocalizedString} */ (`確認メールを送信します。検証が完了するまで、メール＋パスワードではサインインできません。紐付け済みの外部サインインはそのまま使えます。`)));
-export { identity_bind_email_hint as "identity_bind_email_hint" };
-
-/** @typedef {{}} Identity_Bind_Email_SubmitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Link email" |
-**/
-const identity_bind_email_submit = /** @type {__ParaglideOptionalMessage<Identity_Bind_Email_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind_email_submit", () => /** @type {LocalizedString} */ (`綁定 Email`), () => /** @type {LocalizedString} */ (`Link email`), () => /** @type {LocalizedString} */ (`Vincular email`), () => /** @type {LocalizedString} */ (`メールを紐付ける`)));
-export { identity_bind_email_submit as "identity_bind_email_submit" };
-
-/** @typedef {{}} Identity_Bind_Email_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add email and password" |
-**/
-const identity_bind_email_title = /** @type {__ParaglideOptionalMessage<Identity_Bind_Email_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind_email_title", () => /** @type {LocalizedString} */ (`加上 Email＋密碼`), () => /** @type {LocalizedString} */ (`Add email and password`), () => /** @type {LocalizedString} */ (`Añadir email y contraseña`), () => /** @type {LocalizedString} */ (`メールとパスワードを追加`)));
-export { identity_bind_email_title as "identity_bind_email_title" };
-
-/** @typedef {{}} Identity_CancelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Cancel" |
-**/
-const identity_cancel = /** @type {__ParaglideOptionalMessage<Identity_CancelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_cancel", () => /** @type {LocalizedString} */ (`取消`), () => /** @type {LocalizedString} */ (`Cancel`), () => /** @type {LocalizedString} */ (`Cancelar`), () => /** @type {LocalizedString} */ (`キャンセル`)));
-export { identity_cancel as "identity_cancel" };
-
-/** @typedef {{}} Identity_ChangeInputs */
-
-/**
-* | output |
-* | --- |
-* | "Change" |
-**/
-const identity_change = /** @type {__ParaglideOptionalMessage<Identity_ChangeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change", () => /** @type {LocalizedString} */ (`變更`), () => /** @type {LocalizedString} */ (`Change`), () => /** @type {LocalizedString} */ (`Cambiar`), () => /** @type {LocalizedString} */ (`変更`)));
-export { identity_change as "identity_change" };
-
-/** @typedef {{}} Identity_Change_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "The new address receives a verification email; until it is confirmed, sign-in and password recovery on the current address keep working." |
-**/
-const identity_change_hint = /** @type {__ParaglideOptionalMessage<Identity_Change_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change_hint", () => /** @type {LocalizedString} */ (`新信箱會收到驗證信；完成驗證前，目前信箱的登入與密碼找回不受影響。`), () => /** @type {LocalizedString} */ (`The new address receives a verification email; until it is confirmed, sign-in and password recovery on the current address keep working.`), () => /** @type {LocalizedString} */ (`La nueva dirección recibirá un correo de verificación; hasta confirmarlo, el acceso y la recuperación de contraseña del correo actual siguen funcionando.`), () => /** @type {LocalizedString} */ (`新しいアドレスに確認メールを送ります。確認が完了するまで、現在のアドレスでのサインインとパスワード復旧は通常どおり使えます。`)));
-export { identity_change_hint as "identity_change_hint" };
-
-/** @typedef {{}} Identity_Change_SentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Verification email sent. The change takes effect once the link in the new inbox is opened." |
-**/
-const identity_change_sent = /** @type {__ParaglideOptionalMessage<Identity_Change_SentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change_sent", () => /** @type {LocalizedString} */ (`驗證信已寄出，到新信箱點連結才會生效。`), () => /** @type {LocalizedString} */ (`Verification email sent. The change takes effect once the link in the new inbox is opened.`), () => /** @type {LocalizedString} */ (`Correo de verificación enviado. El cambio surte efecto al abrir el enlace en la nueva bandeja.`), () => /** @type {LocalizedString} */ (`確認メールを送信しました。新しい受信箱でリンクを開くと有効になります。`)));
-export { identity_change_sent as "identity_change_sent" };
-
-/** @typedef {{}} Identity_Change_SubmitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Send verification email" |
-**/
-const identity_change_submit = /** @type {__ParaglideOptionalMessage<Identity_Change_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change_submit", () => /** @type {LocalizedString} */ (`寄送驗證信`), () => /** @type {LocalizedString} */ (`Send verification email`), () => /** @type {LocalizedString} */ (`Enviar correo de verificación`), () => /** @type {LocalizedString} */ (`確認メールを送信`)));
-export { identity_change_submit as "identity_change_submit" };
-
-/** @typedef {{}} Identity_Change_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Change sign-in email" |
-**/
-const identity_change_title = /** @type {__ParaglideOptionalMessage<Identity_Change_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change_title", () => /** @type {LocalizedString} */ (`變更登入信箱`), () => /** @type {LocalizedString} */ (`Change sign-in email`), () => /** @type {LocalizedString} */ (`Cambiar el correo de acceso`), () => /** @type {LocalizedString} */ (`サインイン用メールアドレスを変更`)));
-export { identity_change_title as "identity_change_title" };
-
-/** @typedef {{}} Identity_DescInputs */
-
-/**
-* | output |
-* | --- |
-* | "An account can have several sign-in methods, but at least one must remain. You confirm your identity again before linking or removing one." |
-**/
-const identity_desc = /** @type {__ParaglideOptionalMessage<Identity_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_desc", () => /** @type {LocalizedString} */ (`一個帳號可以有多種登入方式，但至少保留一種。綁定或解綁之前，要先再驗證一次身分。`), () => /** @type {LocalizedString} */ (`An account can have several sign-in methods, but at least one must remain. You confirm your identity again before linking or removing one.`), () => /** @type {LocalizedString} */ (`Una cuenta puede tener varios métodos de acceso, pero al menos uno debe quedar. Antes de vincular o quitar uno, confirmas tu identidad de nuevo.`), () => /** @type {LocalizedString} */ (`アカウントには複数のサインイン方法を持てますが、少なくとも1つは残す必要があります。紐付けや削除の前に、再度本人確認をします。`)));
-export { identity_desc as "identity_desc" };
-
-/** @typedef {{}} Identity_EmailInputs */
-
-/**
-* | output |
-* | --- |
-* | "Email and password" |
-**/
-const identity_email = /** @type {__ParaglideOptionalMessage<Identity_EmailInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_email", () => /** @type {LocalizedString} */ (`Email 與密碼`), () => /** @type {LocalizedString} */ (`Email and password`), () => /** @type {LocalizedString} */ (`Email y contraseña`), () => /** @type {LocalizedString} */ (`メールとパスワード`)));
-export { identity_email as "identity_email" };
-
-/** @typedef {{}} Identity_Email_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Email" |
-**/
-const identity_email_label = /** @type {__ParaglideOptionalMessage<Identity_Email_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_email_label", () => /** @type {LocalizedString} */ (`Email`), () => /** @type {LocalizedString} */ (`Email`), () => /** @type {LocalizedString} */ (`Email`), () => /** @type {LocalizedString} */ (`Email`)));
-export { identity_email_label as "identity_email_label" };
-
-/** @typedef {{}} Identity_Err_GenericInputs */
-
-/**
-* | output |
-* | --- |
-* | "That did not work. Please try again." |
-**/
-const identity_err_generic = /** @type {__ParaglideOptionalMessage<Identity_Err_GenericInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_err_generic", () => /** @type {LocalizedString} */ (`無法完成這個動作，請再試一次。`), () => /** @type {LocalizedString} */ (`That did not work. Please try again.`), () => /** @type {LocalizedString} */ (`No se pudo completar. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`完了できませんでした。もう一度お試しください。`)));
-export { identity_err_generic as "identity_err_generic" };
-
-/** @typedef {{}} Identity_Err_Identity_TakenInputs */
-
-/**
-* | output |
-* | --- |
-* | "That account is already linked to another user." |
-**/
-const identity_err_identity_taken = /** @type {__ParaglideOptionalMessage<Identity_Err_Identity_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_err_identity_taken", () => /** @type {LocalizedString} */ (`這個帳號已經綁在另一個使用者身上了。`), () => /** @type {LocalizedString} */ (`That account is already linked to another user.`), () => /** @type {LocalizedString} */ (`Esa cuenta ya está vinculada a otro usuario.`), () => /** @type {LocalizedString} */ (`そのアカウントは既に別のユーザーに紐付いています。`)));
-export { identity_err_identity_taken as "identity_err_identity_taken" };
-
-/** @typedef {{}} Identity_Err_Provider_Already_LinkedInputs */
-
-/**
-* | output |
-* | --- |
-* | "You have already linked this sign-in method." |
-**/
-const identity_err_provider_already_linked = /** @type {__ParaglideOptionalMessage<Identity_Err_Provider_Already_LinkedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_err_provider_already_linked", () => /** @type {LocalizedString} */ (`你已經綁定這個登入方式了。`), () => /** @type {LocalizedString} */ (`You have already linked this sign-in method.`), () => /** @type {LocalizedString} */ (`Ya has vinculado este método de acceso.`), () => /** @type {LocalizedString} */ (`このサインイン方法は既に紐付けています。`)));
-export { identity_err_provider_already_linked as "identity_err_provider_already_linked" };
-
-/** @typedef {{}} Identity_Err_Reauth_Identity_MismatchInputs */
-
-/**
-* | output |
-* | --- |
-* | "The account you verified with is not the account that is signed in." |
-**/
-const identity_err_reauth_identity_mismatch = /** @type {__ParaglideOptionalMessage<Identity_Err_Reauth_Identity_MismatchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_err_reauth_identity_mismatch", () => /** @type {LocalizedString} */ (`驗證回來的帳號和目前登入的帳號不同，請再試一次。`), () => /** @type {LocalizedString} */ (`The account you verified with is not the account that is signed in.`), () => /** @type {LocalizedString} */ (`La cuenta con la que te verificaste no es la cuenta actual.`), () => /** @type {LocalizedString} */ (`本人確認で確認されたアカウントが、サインイン中のアカウントと異なります。`)));
-export { identity_err_reauth_identity_mismatch as "identity_err_reauth_identity_mismatch" };
-
-/** @typedef {{}} Identity_Err_Reauth_RequiredInputs */
-
-/**
-* | output |
-* | --- |
-* | "Confirm your identity again first." |
-**/
-const identity_err_reauth_required = /** @type {__ParaglideOptionalMessage<Identity_Err_Reauth_RequiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_err_reauth_required", () => /** @type {LocalizedString} */ (`請先再驗證一次身分。`), () => /** @type {LocalizedString} */ (`Confirm your identity again first.`), () => /** @type {LocalizedString} */ (`Confirma tu identidad de nuevo primero.`), () => /** @type {LocalizedString} */ (`先に本人確認をもう一度行ってください。`)));
-export { identity_err_reauth_required as "identity_err_reauth_required" };
-
-/** @typedef {{}} Identity_Last_Method_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "This is your only sign-in method right now — at least one must remain." |
-**/
-const identity_last_method_hint = /** @type {__ParaglideOptionalMessage<Identity_Last_Method_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_last_method_hint", () => /** @type {LocalizedString} */ (`這是你目前唯一的一種登入方式，至少要保留一種。`), () => /** @type {LocalizedString} */ (`This is your only sign-in method right now — at least one must remain.`), () => /** @type {LocalizedString} */ (`Es tu único método de acceso ahora mismo; al menos uno debe quedar.`), () => /** @type {LocalizedString} */ (`これは現在前から1つだけのサインイン方法です。少なくとも1つは残す必要があります。`)));
-export { identity_last_method_hint as "identity_last_method_hint" };

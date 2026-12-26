@@ -2,6 +2,209 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Sign in with Google" |
+*
+*/
+export const login_google: __ParaglideOptionalMessage<Login_GoogleInputs>;
+/**
+* | output |
+* | --- |
+* | "No account? Use an invite code to join one activity as a guest — the guest pass ends with the activity." |
+*
+*/
+export const login_guest_hint: __ParaglideOptionalMessage<Login_Guest_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Have an invite code?" |
+*
+*/
+export const login_have_code: __ParaglideOptionalMessage<Login_Have_CodeInputs>;
+/**
+* | output |
+* | --- |
+* | "Enji · A classroom for Socratic questioning" |
+*
+*/
+export const login_hero_tagline: __ParaglideOptionalMessage<Login_Hero_TaglineInputs>;
+/**
+* | output |
+* | --- |
+* | "Welcome back to the stoa." |
+*
+*/
+export const login_hero_title: __ParaglideOptionalMessage<Login_Hero_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Guests don't need an account — enter from the invite link." |
+*
+*/
+export const login_hint: __ParaglideOptionalMessage<Login_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Email or student username" |
+*
+*/
+export const login_identifier: __ParaglideOptionalMessage<Login_IdentifierInputs>;
+/**
+* | output |
+* | --- |
+* | "you@example.com or abc123-01" |
+*
+*/
+export const login_identifier_placeholder: __ParaglideOptionalMessage<Login_Identifier_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "All" |
+*
+*/
+export const login_notice_all: __ParaglideOptionalMessage<Login_Notice_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "Close announcements" |
+*
+*/
+export const login_notice_close: __ParaglideOptionalMessage<Login_Notice_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "Less" |
+*
+*/
+export const login_notice_less: __ParaglideOptionalMessage<Login_Notice_LessInputs>;
+/**
+* | output |
+* | --- |
+* | "System announcements" |
+*
+*/
+export const login_notice_megaphone: __ParaglideOptionalMessage<Login_Notice_MegaphoneInputs>;
+/**
+* | output |
+* | --- |
+* | "or" |
+*
+*/
+export const login_or: __ParaglideOptionalMessage<Login_OrInputs>;
+/**
+* | output |
+* | --- |
+* | "Password" |
+*
+*/
+export const login_password: __ParaglideOptionalMessage<Login_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "Not configured" |
+*
+*/
+export const login_provider_off: __ParaglideOptionalMessage<Login_Provider_OffInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign out and switch account" |
+*
+*/
+export const login_switch_account: __ParaglideOptionalMessage<Login_Switch_AccountInputs>;
+/**
+* | output |
+* | --- |
+* | "I already have an account" |
+*
+*/
+export const login_switch_to_login: __ParaglideOptionalMessage<Login_Switch_To_LoginInputs>;
+/**
+* | output |
+* | --- |
+* | "I don't have an account" |
+*
+*/
+export const login_switch_to_register: __ParaglideOptionalMessage<Login_Switch_To_RegisterInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in" |
+*
+*/
+export const login_title: __ParaglideOptionalMessage<Login_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Your guest pass belongs to this activity only — once you sign out you can't get back into it." |
+*
+*/
+export const logout_guest_body: __ParaglideOptionalMessage<Logout_Guest_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign out anyway" |
+*
+*/
+export const logout_guest_confirm: __ParaglideOptionalMessage<Logout_Guest_ConfirmInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign out of this guest account?" |
+*
+*/
+export const logout_guest_title: __ParaglideOptionalMessage<Logout_Guest_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Toggle sidebar" |
+*
+*/
+export const menu_open: __ParaglideOptionalMessage<Menu_OpenInputs>;
+/**
+* | output |
+* | --- |
+* | "Activity" |
+*
+*/
+export const nav_activity: __ParaglideOptionalMessage<Nav_ActivityInputs>;
+/**
+* | output |
+* | --- |
+* | "View site" |
+*
+*/
+export const nav_back_to_site: __ParaglideOptionalMessage<Nav_Back_To_SiteInputs>;
+/**
+* | output |
+* | --- |
+* | "Ask" |
+*
+*/
+export const nav_chat: __ParaglideOptionalMessage<Nav_ChatInputs>;
+/**
+* | output |
+* | --- |
+* | "Classrooms" |
+*
+*/
+export const nav_classrooms: __ParaglideOptionalMessage<Nav_ClassroomsInputs>;
+/**
+* | output |
+* | --- |
+* | "My courses" |
+*
+*/
+export const nav_classrooms_enrolled: __ParaglideOptionalMessage<Nav_Classrooms_EnrolledInputs>;
+/**
+* | output |
+* | --- |
+* | "Manage" |
+*
+*/
+export const nav_classrooms_manage: __ParaglideOptionalMessage<Nav_Classrooms_ManageInputs>;
+/**
+* | output |
+* | --- |
 * | "Home" |
 *
 */
@@ -132,210 +335,36 @@ export const password_changed: __ParaglideOptionalMessage<Password_ChangedInputs
 *
 */
 export const password_current: __ParaglideOptionalMessage<Password_CurrentInputs>;
-/**
-* | output |
-* | --- |
-* | "Changing the password signs out every other device; this one stays signed in." |
-*
-*/
-export const password_desc: __ParaglideOptionalMessage<Password_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "The current password is not correct." |
-*
-*/
-export const password_err_current: __ParaglideOptionalMessage<Password_Err_CurrentInputs>;
-/**
-* | output |
-* | --- |
-* | "This password has appeared in large data breaches. Choose another one." |
-*
-*/
-export const password_err_pwned: __ParaglideOptionalMessage<Password_Err_PwnedInputs>;
-/**
-* | output |
-* | --- |
-* | "This password is too easy to guess (a common password, keyboard pattern, or repetition). Choose another one." |
-*
-*/
-export const password_err_weak: __ParaglideOptionalMessage<Password_Err_WeakInputs>;
-/**
-* | output |
-* | --- |
-* | "Hide" |
-*
-*/
-export const password_hide: __ParaglideOptionalMessage<Password_HideInputs>;
-/**
-* | output |
-* | --- |
-* | "Password must be {min}–{max} characters" |
-*
-*/
-export const password_length_hint: __ParaglideMessage<Password_Length_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "New password" |
-*
-*/
-export const password_new: __ParaglideOptionalMessage<Password_NewInputs>;
-/**
-* | output |
-* | --- |
-* | "Show" |
-*
-*/
-export const password_show: __ParaglideOptionalMessage<Password_ShowInputs>;
-/**
-* | output |
-* | --- |
-* | "Password" |
-*
-*/
-export const password_title: __ParaglideOptionalMessage<Password_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Administrators: when needed for operation, security and abuse prevention." |
-*
-*/
-export const privacy_access_admin: __ParaglideOptionalMessage<Privacy_Access_AdminInputs>;
-/**
-* | output |
-* | --- |
-* | "Who can see your data:" |
-*
-*/
-export const privacy_access_intro: __ParaglideOptionalMessage<Privacy_Access_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "Other students: only display names within the classroom and the de-identified (pseudonymous) class report." |
-*
-*/
-export const privacy_access_students: __ParaglideOptionalMessage<Privacy_Access_StudentsInputs>;
-/**
-* | output |
-* | --- |
-* | "Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-stud..." |
-*
-*/
-export const privacy_access_teacher: __ParaglideOptionalMessage<Privacy_Access_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Pleas..." |
-*
-*/
-export const privacy_changes_body: __ParaglideOptionalMessage<Privacy_Changes_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Updates to this policy" |
-*
-*/
-export const privacy_changes_title: __ParaglideOptionalMessage<Privacy_Changes_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Account data: display name, email, password (stored as a one-way hash only), interface language, and the avatar image you optionally upload." |
-*
-*/
-export const privacy_collect_account: __ParaglideOptionalMessage<Privacy_Collect_AccountInputs>;
-/**
-* | output |
-* | --- |
-* | "Cookies and local storage: session cookie (about 30 days), guest participation cookie (expires about 24 hours after the activity), OAuth state cookie (about ..." |
-*
-*/
-export const privacy_collect_cookies: __ParaglideOptionalMessage<Privacy_Collect_CookiesInputs>;
-/**
-* | output |
-* | --- |
-* | "Conversation records: what you say to the AI Socrates (including voice-transcribed text), the classroom and topic it belongs to, and the reports generated fr..." |
-*
-*/
-export const privacy_collect_dialogue: __ParaglideOptionalMessage<Privacy_Collect_DialogueInputs>;
-/**
-* | output |
-* | --- |
-* | "Depending on how you use the service, we may process the following categories of personal data:" |
-*
-*/
-export const privacy_collect_intro: __ParaglideOptionalMessage<Privacy_Collect_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "IP address: used only as short-lived rate-limit counters for traffic control and abuse prevention." |
-*
-*/
-export const privacy_collect_ip: __ParaglideOptionalMessage<Privacy_Collect_IpInputs>;
-/**
-* | output |
-* | --- |
-* | "Third-party sign-in (Google/Facebook): the user id, name and email returned by that platform; the access token used for sign-in is discarded immediately and ..." |
-*
-*/
-export const privacy_collect_sso: __ParaglideOptionalMessage<Privacy_Collect_SsoInputs>;
-/**
-* | output |
-* | --- |
-* | "What data we collect" |
-*
-*/
-export const privacy_collect_title: __ParaglideOptionalMessage<Privacy_Collect_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Usage records: time, provider, model, tokens and cost of model requests (no conversation content), plus violation and off-topic flags." |
-*
-*/
-export const privacy_collect_usage: __ParaglideOptionalMessage<Privacy_Collect_UsageInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice: a push-to-talk recording is sent for speech recognition in real time and is not kept after transcription; read-aloud sends the reply text out for spee..." |
-*
-*/
-export const privacy_collect_voice: __ParaglideOptionalMessage<Privacy_Collect_VoiceInputs>;
-/**
-* | output |
-* | --- |
-* | "To delete your account and related personal data: sign in and open the Delete account card in the Account section of Settings, complete re-authentication and..." |
-*
-*/
-export const privacy_delete_body: __ParaglideMessage<Privacy_Delete_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Conversations and reports inside a classroom: ask the teacher, or request by email." |
-*
-*/
-export const privacy_delete_classroom: __ParaglideOptionalMessage<Privacy_Delete_ClassroomInputs>;
-/**
-* | output |
-* | --- |
-* | "Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store s..." |
-*
-*/
-export const privacy_delete_sso: __ParaglideOptionalMessage<Privacy_Delete_SsoInputs>;
-/**
-* | output |
-* | --- |
-* | "How to request deletion" |
-*
-*/
-export const privacy_delete_title: __ParaglideOptionalMessage<Privacy_Delete_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "This policy describes what personal data this service collects, how it is used and stored, and your rights." |
-*
-*/
-export const privacy_intro: __ParaglideOptionalMessage<Privacy_IntroInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Login_GoogleInputs = {};
+export type Login_Guest_HintInputs = {};
+export type Login_Have_CodeInputs = {};
+export type Login_Hero_TaglineInputs = {};
+export type Login_Hero_TitleInputs = {};
+export type Login_HintInputs = {};
+export type Login_IdentifierInputs = {};
+export type Login_Identifier_PlaceholderInputs = {};
+export type Login_Notice_AllInputs = {};
+export type Login_Notice_CloseInputs = {};
+export type Login_Notice_LessInputs = {};
+export type Login_Notice_MegaphoneInputs = {};
+export type Login_OrInputs = {};
+export type Login_PasswordInputs = {};
+export type Login_Provider_OffInputs = {};
+export type Login_Switch_AccountInputs = {};
+export type Login_Switch_To_LoginInputs = {};
+export type Login_Switch_To_RegisterInputs = {};
+export type Login_TitleInputs = {};
+export type Logout_Guest_BodyInputs = {};
+export type Logout_Guest_ConfirmInputs = {};
+export type Logout_Guest_TitleInputs = {};
+export type Menu_OpenInputs = {};
+export type Nav_ActivityInputs = {};
+export type Nav_Back_To_SiteInputs = {};
+export type Nav_ChatInputs = {};
+export type Nav_ClassroomsInputs = {};
+export type Nav_Classrooms_EnrolledInputs = {};
+export type Nav_Classrooms_ManageInputs = {};
 export type Nav_HomeInputs = {};
 export type Nav_LearningInputs = {};
 export type Nav_LiveInputs = {};
@@ -355,32 +384,3 @@ export type Panel_CollapseInputs = {};
 export type Panel_ExpandInputs = {};
 export type Password_ChangedInputs = {};
 export type Password_CurrentInputs = {};
-export type Password_DescInputs = {};
-export type Password_Err_CurrentInputs = {};
-export type Password_Err_PwnedInputs = {};
-export type Password_Err_WeakInputs = {};
-export type Password_HideInputs = {};
-export type Password_Length_HintInputs = { min: NonNullable<unknown>, max: NonNullable<unknown> };
-export type Password_NewInputs = {};
-export type Password_ShowInputs = {};
-export type Password_TitleInputs = {};
-export type Privacy_Access_AdminInputs = {};
-export type Privacy_Access_IntroInputs = {};
-export type Privacy_Access_StudentsInputs = {};
-export type Privacy_Access_TeacherInputs = {};
-export type Privacy_Changes_BodyInputs = {};
-export type Privacy_Changes_TitleInputs = {};
-export type Privacy_Collect_AccountInputs = {};
-export type Privacy_Collect_CookiesInputs = {};
-export type Privacy_Collect_DialogueInputs = {};
-export type Privacy_Collect_IntroInputs = {};
-export type Privacy_Collect_IpInputs = {};
-export type Privacy_Collect_SsoInputs = {};
-export type Privacy_Collect_TitleInputs = {};
-export type Privacy_Collect_UsageInputs = {};
-export type Privacy_Collect_VoiceInputs = {};
-export type Privacy_Delete_BodyInputs = { email: NonNullable<unknown> };
-export type Privacy_Delete_ClassroomInputs = {};
-export type Privacy_Delete_SsoInputs = {};
-export type Privacy_Delete_TitleInputs = {};
-export type Privacy_IntroInputs = {};

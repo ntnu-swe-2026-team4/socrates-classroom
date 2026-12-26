@@ -2,386 +2,385 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "LLM usage" |
+* | "Six axes for six thinking goals, showing what was observed in this dialogue. This is not a grade." |
 *
 */
-export const usage_panel_title: __ParaglideOptionalMessage<Usage_Panel_TitleInputs>;
+export const thinking_hint: __ParaglideOptionalMessage<Thinking_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "{percent}% used" |
+* | "Not observed" |
 *
 */
-export const usage_percent: __ParaglideMessage<Usage_PercentInputs>;
+export const thinking_level_0: __ParaglideOptionalMessage<Thinking_Level_0Inputs>;
 /**
 * | output |
 * | --- |
-* | "Enter a whole number of at least 1,000 tokens." |
+* | "Emerging" |
 *
 */
-export const usage_quota_invalid: __ParaglideOptionalMessage<Usage_Quota_InvalidInputs>;
+export const thinking_level_1: __ParaglideOptionalMessage<Thinking_Level_1Inputs>;
 /**
 * | output |
 * | --- |
-* | "Monthly quota (tokens)" |
+* | "Partly" |
 *
 */
-export const usage_quota_label: __ParaglideOptionalMessage<Usage_Quota_LabelInputs>;
+export const thinking_level_2: __ParaglideOptionalMessage<Thinking_Level_2Inputs>;
 /**
 * | output |
 * | --- |
-* | "Remove quota" |
+* | "Met" |
 *
 */
-export const usage_quota_remove: __ParaglideOptionalMessage<Usage_Quota_RemoveInputs>;
+export const thinking_level_3: __ParaglideOptionalMessage<Thinking_Level_3Inputs>;
 /**
 * | output |
 * | --- |
-* | "{from} to {to}" |
+* | "States a rule that applies beyond this case and names the value it rests on." |
 *
 */
-export const usage_range: __ParaglideMessage<Usage_RangeInputs>;
+export const thinking_s1_criterion: __ParaglideOptionalMessage<Thinking_S1_CriterionInputs>;
 /**
 * | output |
 * | --- |
-* | "Resets {date}" |
+* | "General principle" |
 *
 */
-export const usage_resets: __ParaglideMessage<Usage_ResetsInputs>;
+export const thinking_s1_name: __ParaglideOptionalMessage<Thinking_S1_NameInputs>;
 /**
 * | output |
 * | --- |
-* | "Retry" |
+* | "Gives reasons for the judgement that point to the consequences, duties or rights involved." |
 *
 */
-export const usage_retry: __ParaglideOptionalMessage<Usage_RetryInputs>;
+export const thinking_s2_criterion: __ParaglideOptionalMessage<Thinking_S2_CriterionInputs>;
 /**
 * | output |
 * | --- |
-* | "All" |
+* | "Reasons" |
 *
 */
-export const usage_source_all: __ParaglideOptionalMessage<Usage_Source_AllInputs>;
+export const thinking_s2_name: __ParaglideOptionalMessage<Thinking_S2_NameInputs>;
 /**
 * | output |
 * | --- |
-* | "Source pool" |
+* | "Thinking in this dialogue" |
 *
 */
-export const usage_source_label: __ParaglideOptionalMessage<Usage_Source_LabelInputs>;
+export const thinking_title: __ParaglideOptionalMessage<Thinking_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Platform keys" |
+* | "Translation failed. Untranslated text appears in the original language." |
 *
 */
-export const usage_source_platform: __ParaglideOptionalMessage<Usage_Source_PlatformInputs>;
+export const topic_translation_failed: __ParaglideOptionalMessage<Topic_Translation_FailedInputs>;
 /**
 * | output |
 * | --- |
-* | "Teacher keys" |
+* | "Original" |
 *
 */
-export const usage_source_teacher: __ParaglideOptionalMessage<Usage_Source_TeacherInputs>;
+export const topic_translation_original: __ParaglideOptionalMessage<Topic_Translation_OriginalInputs>;
 /**
 * | output |
 * | --- |
-* | "Platform keys {platform} ({platformPct}%) · Teacher keys {teacher} ({teacherPct}%)" |
+* | "Translation in progress. Untranslated text appears in the original language." |
 *
 */
-export const usage_split: __ParaglideMessage<Usage_SplitInputs>;
+export const topic_translation_pending: __ParaglideOptionalMessage<Topic_Translation_PendingInputs>;
 /**
 * | output |
 * | --- |
-* | "Email sent" |
+* | "Translation ready" |
 *
 */
-export const usage_threshold_emailed: __ParaglideOptionalMessage<Usage_Threshold_EmailedInputs>;
+export const topic_translation_ready: __ParaglideOptionalMessage<Topic_Translation_ReadyInputs>;
 /**
 * | output |
 * | --- |
-* | "Reached, email pending" |
+* | "Translation not queued. Showing the original text." |
 *
 */
-export const usage_threshold_pending: __ParaglideOptionalMessage<Usage_Threshold_PendingInputs>;
+export const topic_translation_unqueued: __ParaglideOptionalMessage<Topic_Translation_UnqueuedInputs>;
 /**
 * | output |
 * | --- |
-* | "Not reached" |
+* | "Open settings or sign out here. You can replay this tour any time from Settings." |
 *
 */
-export const usage_threshold_waiting: __ParaglideOptionalMessage<Usage_Threshold_WaitingInputs>;
+export const tour_account_body: __ParaglideOptionalMessage<Tour_Account_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Usage" |
+* | "Account" |
 *
 */
-export const usage_title: __ParaglideOptionalMessage<Usage_TitleInputs>;
+export const tour_account_title: __ParaglideOptionalMessage<Tour_Account_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "{tokens} tokens · {requests} turns" |
+* | "Back" |
 *
 */
-export const usage_tokens: __ParaglideMessage<Usage_TokensInputs>;
+export const tour_back: __ParaglideOptionalMessage<Tour_BackInputs>;
 /**
 * | output |
 * | --- |
-* | "This link belongs to the account:" |
+* | "Talk any question through one-on-one with Socrates. He asks questions that help you think it over." |
 *
 */
-export const verify_account_caption: __ParaglideOptionalMessage<Verify_Account_CaptionInputs>;
+export const tour_chat_body: __ParaglideOptionalMessage<Tour_Chat_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "If you did not register this account, do not verify it." |
+* | "Click to open two entries: My courses are the classes you joined, Manage is for the classes you run." |
 *
 */
-export const verify_account_warning: __ParaglideOptionalMessage<Verify_Account_WarningInputs>;
+export const tour_classrooms_body: __ParaglideOptionalMessage<Tour_Classrooms_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Verifying this link…" |
+* | "Done" |
 *
 */
-export const verify_busy: __ParaglideOptionalMessage<Verify_BusyInputs>;
+export const tour_done: __ParaglideOptionalMessage<Tour_DoneInputs>;
 /**
 * | output |
 * | --- |
-* | "The email change has been cancelled." |
+* | "Where you land after signing in. Jump back to your recent dialogues and classrooms from here." |
 *
 */
-export const verify_cancel_done: __ParaglideOptionalMessage<Verify_Cancel_DoneInputs>;
+export const tour_home_body: __ParaglideOptionalMessage<Tour_Home_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "This link cancels the requested email change." |
+* | "Next" |
 *
 */
-export const verify_cancel_hint: __ParaglideOptionalMessage<Verify_Cancel_HintInputs>;
+export const tour_next: __ParaglideOptionalMessage<Tour_NextInputs>;
 /**
 * | output |
 * | --- |
-* | "Cancel the change" |
+* | "Announcements from teachers and news such as a discussion starting show up here." |
 *
 */
-export const verify_cancel_submit: __ParaglideOptionalMessage<Verify_Cancel_SubmitInputs>;
+export const tour_notifications_body: __ParaglideOptionalMessage<Tour_Notifications_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Cancel the email change" |
+* | "Notifications" |
 *
 */
-export const verify_cancel_title: __ParaglideOptionalMessage<Verify_Cancel_TitleInputs>;
+export const tour_notifications_title: __ParaglideOptionalMessage<Tour_Notifications_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "The sign-in email has been updated." |
+* | "Skip" |
 *
 */
-export const verify_change_done: __ParaglideOptionalMessage<Verify_Change_DoneInputs>;
+export const tour_skip: __ParaglideOptionalMessage<Tour_SkipInputs>;
 /**
 * | output |
 * | --- |
-* | "This link switches the account sign-in email to this address." |
+* | "Switch between the light and dark look." |
 *
 */
-export const verify_change_hint: __ParaglideOptionalMessage<Verify_Change_HintInputs>;
+export const tour_theme_body: __ParaglideOptionalMessage<Tour_Theme_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Complete the change" |
+* | "Light and dark" |
 *
 */
-export const verify_change_submit: __ParaglideOptionalMessage<Verify_Change_SubmitInputs>;
+export const tour_theme_title: __ParaglideOptionalMessage<Tour_Theme_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Confirm the email change" |
+* | "When usage reaches 60%, 80% and 100% of the quota, you and the administrators get an email. Each level is sent once a month." |
 *
 */
-export const verify_change_title: __ParaglideOptionalMessage<Verify_Change_TitleInputs>;
+export const usage_alert_hint: __ParaglideOptionalMessage<Usage_Alert_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Go to the classroom" |
+* | "{time} UTC: {tokens} tokens, {requests} requests, {cost}" |
 *
 */
-export const verify_continue: __ParaglideOptionalMessage<Verify_ContinueInputs>;
+export const usage_bar_aria: __ParaglideMessage<Usage_Bar_AriaInputs>;
 /**
 * | output |
 * | --- |
-* | "Your email is verified. Password resets and notices will go to this address." |
+* | "Daily" |
 *
 */
-export const verify_done: __ParaglideOptionalMessage<Verify_DoneInputs>;
+export const usage_bucket_day: __ParaglideOptionalMessage<Usage_Bucket_DayInputs>;
 /**
 * | output |
 * | --- |
-* | "We sent a verification email to" |
+* | "No usage at {time} UTC" |
 *
 */
-export const verify_gate_email_to: __ParaglideOptionalMessage<Verify_Gate_Email_ToInputs>;
+export const usage_bucket_empty: __ParaglideMessage<Usage_Bucket_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "Resend failed. Please try again later." |
+* | "Hourly" |
 *
 */
-export const verify_gate_failed: __ParaglideOptionalMessage<Verify_Gate_FailedInputs>;
+export const usage_bucket_hour: __ParaglideOptionalMessage<Usage_Bucket_HourInputs>;
 /**
 * | output |
 * | --- |
-* | "Open the link in the email to finish verifying and continue. Didn't get it? Resend below." |
+* | "Bucket size" |
 *
 */
-export const verify_gate_hint: __ParaglideOptionalMessage<Verify_Gate_HintInputs>;
+export const usage_bucket_label: __ParaglideOptionalMessage<Usage_Bucket_LabelInputs>;
 /**
 * | output |
 * | --- |
-* | "Log out" |
+* | "Weekly" |
 *
 */
-export const verify_gate_logout: __ParaglideOptionalMessage<Verify_Gate_LogoutInputs>;
+export const usage_bucket_week: __ParaglideOptionalMessage<Usage_Bucket_WeekInputs>;
 /**
 * | output |
 * | --- |
-* | "Resend verification email" |
+* | "Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned." |
 *
 */
-export const verify_gate_resend: __ParaglideOptionalMessage<Verify_Gate_ResendInputs>;
+export const usage_chart_hint: __ParaglideOptionalMessage<Usage_Chart_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Resent" |
+* | "Usage time series" |
 *
 */
-export const verify_gate_sent: __ParaglideOptionalMessage<Verify_Gate_SentInputs>;
+export const usage_chart_label: __ParaglideOptionalMessage<Usage_Chart_LabelInputs>;
 /**
 * | output |
 * | --- |
-* | "Verify your email first" |
+* | "Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC)." |
 *
 */
-export const verify_gate_title: __ParaglideOptionalMessage<Verify_Gate_TitleInputs>;
+export const usage_desc: __ParaglideOptionalMessage<Usage_DescInputs>;
 /**
 * | output |
 * | --- |
-* | "Wrong address? Log out and register again with the correct email." |
+* | "Clear selection" |
 *
 */
-export const verify_gate_wrong_email: __ParaglideOptionalMessage<Verify_Gate_Wrong_EmailInputs>;
+export const usage_detail_clear: __ParaglideOptionalMessage<Usage_Detail_ClearInputs>;
 /**
 * | output |
 * | --- |
-* | "Use the button below to finish verifying this address." |
+* | "No requests in this bucket." |
 *
 */
-export const verify_hint: __ParaglideOptionalMessage<Verify_HintInputs>;
+export const usage_detail_empty: __ParaglideOptionalMessage<Usage_Detail_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "This verification link is invalid or has expired." |
+* | "Request detail" |
 *
 */
-export const verify_invalid: __ParaglideOptionalMessage<Verify_InvalidInputs>;
+export const usage_detail_title: __ParaglideOptionalMessage<Usage_Detail_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Verify this address" |
+* | "{input} in · {output} out · {total} tokens" |
 *
 */
-export const verify_submit: __ParaglideOptionalMessage<Verify_SubmitInputs>;
+export const usage_detail_tokens: __ParaglideMessage<Usage_Detail_TokensInputs>;
 /**
 * | output |
 * | --- |
-* | "This address is already used by another account, so the change could not be completed." |
+* | "Owner" |
 *
 */
-export const verify_taken: __ParaglideOptionalMessage<Verify_TakenInputs>;
+export const usage_dimension_credential: __ParaglideOptionalMessage<Usage_Dimension_CredentialInputs>;
 /**
 * | output |
 * | --- |
-* | "Verify your email" |
+* | "Breakdown" |
 *
 */
-export const verify_title: __ParaglideOptionalMessage<Verify_TitleInputs>;
+export const usage_dimension_label: __ParaglideOptionalMessage<Usage_Dimension_LabelInputs>;
 /**
 * | output |
 * | --- |
-* | "Microphone permission denied — allow it in your browser settings." |
+* | "Model" |
 *
 */
-export const voice_denied: __ParaglideOptionalMessage<Voice_DeniedInputs>;
+export const usage_dimension_model: __ParaglideOptionalMessage<Usage_Dimension_ModelInputs>;
 /**
 * | output |
 * | --- |
-* | "Voice input failed. Please try again." |
+* | "Provider" |
 *
 */
-export const voice_failed: __ParaglideOptionalMessage<Voice_FailedInputs>;
+export const usage_dimension_provider: __ParaglideOptionalMessage<Usage_Dimension_ProviderInputs>;
 /**
 * | output |
 * | --- |
-* | "Voice input is not supported in this browser." |
+* | "Email delivery is not switched on yet, so alerts only show here and in the admin console for now." |
 *
 */
-export const voice_unsupported: __ParaglideOptionalMessage<Voice_UnsupportedInputs>;
+export const usage_email_off: __ParaglideOptionalMessage<Usage_Email_OffInputs>;
 /**
 * | output |
 * | --- |
-* | "A team of engineers, in the middle of a long build, woke a soul that had slept for twenty-four hundred years." |
+* | "No usage in this range yet." |
 *
 */
-declare const __________________________________: __ParaglideOptionalMessage<__________________________________Inputs>;
-export { __________________________________ as "一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。" };
+export const usage_empty: __ParaglideOptionalMessage<Usage_EmptyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Usage_Panel_TitleInputs = {};
-export type Usage_PercentInputs = { percent: NonNullable<unknown> };
-export type Usage_Quota_InvalidInputs = {};
-export type Usage_Quota_LabelInputs = {};
-export type Usage_Quota_RemoveInputs = {};
-export type Usage_RangeInputs = { from: NonNullable<unknown>, to: NonNullable<unknown> };
-export type Usage_ResetsInputs = { date: NonNullable<unknown> };
-export type Usage_RetryInputs = {};
-export type Usage_Source_AllInputs = {};
-export type Usage_Source_LabelInputs = {};
-export type Usage_Source_PlatformInputs = {};
-export type Usage_Source_TeacherInputs = {};
-export type Usage_SplitInputs = { platform: NonNullable<unknown>, platformPct: NonNullable<unknown>, teacher: NonNullable<unknown>, teacherPct: NonNullable<unknown> };
-export type Usage_Threshold_EmailedInputs = {};
-export type Usage_Threshold_PendingInputs = {};
-export type Usage_Threshold_WaitingInputs = {};
-export type Usage_TitleInputs = {};
-export type Usage_TokensInputs = { tokens: NonNullable<unknown>, requests: NonNullable<unknown> };
-export type Verify_Account_CaptionInputs = {};
-export type Verify_Account_WarningInputs = {};
-export type Verify_BusyInputs = {};
-export type Verify_Cancel_DoneInputs = {};
-export type Verify_Cancel_HintInputs = {};
-export type Verify_Cancel_SubmitInputs = {};
-export type Verify_Cancel_TitleInputs = {};
-export type Verify_Change_DoneInputs = {};
-export type Verify_Change_HintInputs = {};
-export type Verify_Change_SubmitInputs = {};
-export type Verify_Change_TitleInputs = {};
-export type Verify_ContinueInputs = {};
-export type Verify_DoneInputs = {};
-export type Verify_Gate_Email_ToInputs = {};
-export type Verify_Gate_FailedInputs = {};
-export type Verify_Gate_HintInputs = {};
-export type Verify_Gate_LogoutInputs = {};
-export type Verify_Gate_ResendInputs = {};
-export type Verify_Gate_SentInputs = {};
-export type Verify_Gate_TitleInputs = {};
-export type Verify_Gate_Wrong_EmailInputs = {};
-export type Verify_HintInputs = {};
-export type Verify_InvalidInputs = {};
-export type Verify_SubmitInputs = {};
-export type Verify_TakenInputs = {};
-export type Verify_TitleInputs = {};
-export type Voice_DeniedInputs = {};
-export type Voice_FailedInputs = {};
-export type Voice_UnsupportedInputs = {};
-export type __________________________________Inputs = {};
+export type Thinking_HintInputs = {};
+export type Thinking_Level_0Inputs = {};
+export type Thinking_Level_1Inputs = {};
+export type Thinking_Level_2Inputs = {};
+export type Thinking_Level_3Inputs = {};
+export type Thinking_S1_CriterionInputs = {};
+export type Thinking_S1_NameInputs = {};
+export type Thinking_S2_CriterionInputs = {};
+export type Thinking_S2_NameInputs = {};
+export type Thinking_TitleInputs = {};
+export type Topic_Translation_FailedInputs = {};
+export type Topic_Translation_OriginalInputs = {};
+export type Topic_Translation_PendingInputs = {};
+export type Topic_Translation_ReadyInputs = {};
+export type Topic_Translation_UnqueuedInputs = {};
+export type Tour_Account_BodyInputs = {};
+export type Tour_Account_TitleInputs = {};
+export type Tour_BackInputs = {};
+export type Tour_Chat_BodyInputs = {};
+export type Tour_Classrooms_BodyInputs = {};
+export type Tour_DoneInputs = {};
+export type Tour_Home_BodyInputs = {};
+export type Tour_NextInputs = {};
+export type Tour_Notifications_BodyInputs = {};
+export type Tour_Notifications_TitleInputs = {};
+export type Tour_SkipInputs = {};
+export type Tour_Theme_BodyInputs = {};
+export type Tour_Theme_TitleInputs = {};
+export type Usage_Alert_HintInputs = {};
+export type Usage_Bar_AriaInputs = { time: NonNullable<unknown>, tokens: NonNullable<unknown>, requests: NonNullable<unknown>, cost: NonNullable<unknown> };
+export type Usage_Bucket_DayInputs = {};
+export type Usage_Bucket_EmptyInputs = { time: NonNullable<unknown> };
+export type Usage_Bucket_HourInputs = {};
+export type Usage_Bucket_LabelInputs = {};
+export type Usage_Bucket_WeekInputs = {};
+export type Usage_Chart_HintInputs = {};
+export type Usage_Chart_LabelInputs = {};
+export type Usage_DescInputs = {};
+export type Usage_Detail_ClearInputs = {};
+export type Usage_Detail_EmptyInputs = {};
+export type Usage_Detail_TitleInputs = {};
+export type Usage_Detail_TokensInputs = { input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> };
+export type Usage_Dimension_CredentialInputs = {};
+export type Usage_Dimension_LabelInputs = {};
+export type Usage_Dimension_ModelInputs = {};
+export type Usage_Dimension_ProviderInputs = {};
+export type Usage_Email_OffInputs = {};
+export type Usage_EmptyInputs = {};

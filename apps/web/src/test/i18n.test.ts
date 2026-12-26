@@ -13,7 +13,7 @@ import {
   type Locale,
 } from "@/i18n";
 
-const catalogOf = (locale: Locale) =>
+const catalogOf = (locale: Locale): Record<string, string> =>
   JSON.parse(readFileSync(`messages/${locale}.json`, "utf8")) satisfies Record<string, string>;
 
 const placeholdersOf = (text: string): string[] =>
@@ -53,10 +53,11 @@ describe("i18n", () => {
   });
 
   it("every locale keeps the identical placeholder set for each key", () => {
-    const reference = Object.entries(dictionaries["zh-TW"]).map(([key, text]) => [key, placeholdersOf(text)] as const);
-    for (const locale of ["en", "es"] as const) {
+    const reference = Object.entries(catalogOf("zh-TW")).map(([key, text]) => [key, placeholdersOf(text)] as const);
+    for (const locale of locales) {
+      if (locale === "zh-TW") continue;
       const localized = new Map<string, string[]>(
-        Object.entries(dictionaries[locale]).map(([key, text]) => [key, placeholdersOf(text)]),
+        Object.entries(catalogOf(locale)).map(([key, text]) => [key, placeholdersOf(text)]),
       );
       for (const [key, placeholders] of reference) {
         expect(localized.get(key), `${locale} ${key}`).toEqual(placeholders);

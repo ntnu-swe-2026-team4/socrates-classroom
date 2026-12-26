@@ -2,6 +2,209 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "AI services: the platform dialogue chain uses zero-data-retention (ZDR) providers (Cloudflare Workers AI and others); conversation content is sent to them to..." |
+*
+*/
+export const privacy_tp_ai: __ParaglideOptionalMessage<Privacy_Tp_AiInputs>;
+/**
+* | output |
+* | --- |
+* | "Cloudflare (Workers, D1, R2, Durable Objects): infrastructure and storage." |
+*
+*/
+export const privacy_tp_cloudflare: __ParaglideOptionalMessage<Privacy_Tp_CloudflareInputs>;
+/**
+* | output |
+* | --- |
+* | "System emails (verification, password reset, quota alerts) are sent through Cloudflare Email Service." |
+*
+*/
+export const privacy_tp_email: __ParaglideOptionalMessage<Privacy_Tp_EmailInputs>;
+/**
+* | output |
+* | --- |
+* | "Google/Facebook: when you use third-party sign-in, those platforms process the sign-in data under their own privacy policies." |
+*
+*/
+export const privacy_tp_sso: __ParaglideOptionalMessage<Privacy_Tp_SsoInputs>;
+/**
+* | output |
+* | --- |
+* | "Providers with teacher-supplied keys: when a teacher configures Teacher keys, conversation content is sent to that provider per their configuration; its rete..." |
+*
+*/
+export const privacy_tp_teacher_keys: __ParaglideOptionalMessage<Privacy_Tp_Teacher_KeysInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice: speech recognition (Cloudflare Workers AI Whisper) and speech synthesis (the TTS model) receive the current audio or text; recordings are not retained..." |
+*
+*/
+export const privacy_tp_voice: __ParaglideOptionalMessage<Privacy_Tp_VoiceInputs>;
+/**
+* | output |
+* | --- |
+* | "Background colour" |
+*
+*/
+export const profile_avatar: __ParaglideOptionalMessage<Profile_AvatarInputs>;
+/**
+* | output |
+* | --- |
+* | "Apply crop" |
+*
+*/
+export const profile_avatar_apply: __ParaglideOptionalMessage<Profile_Avatar_ApplyInputs>;
+/**
+* | output |
+* | --- |
+* | "Discard image" |
+*
+*/
+export const profile_avatar_discard: __ParaglideOptionalMessage<Profile_Avatar_DiscardInputs>;
+/**
+* | output |
+* | --- |
+* | "This image could not be read. Try another one." |
+*
+*/
+export const profile_avatar_error: __ParaglideOptionalMessage<Profile_Avatar_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Graphite" |
+*
+*/
+export const profile_avatar_graphite: __ParaglideOptionalMessage<Profile_Avatar_GraphiteInputs>;
+/**
+* | output |
+* | --- |
+* | "Ink black" |
+*
+*/
+export const profile_avatar_ink: __ParaglideOptionalMessage<Profile_Avatar_InkInputs>;
+/**
+* | output |
+* | --- |
+* | "Moss green" |
+*
+*/
+export const profile_avatar_moss: __ParaglideOptionalMessage<Profile_Avatar_MossInputs>;
+/**
+* | output |
+* | --- |
+* | "Ochre" |
+*
+*/
+export const profile_avatar_ochre: __ParaglideOptionalMessage<Profile_Avatar_OchreInputs>;
+/**
+* | output |
+* | --- |
+* | "Avatar crop preview" |
+*
+*/
+export const profile_avatar_preview: __ParaglideOptionalMessage<Profile_Avatar_PreviewInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove image" |
+*
+*/
+export const profile_avatar_remove: __ParaglideOptionalMessage<Profile_Avatar_RemoveInputs>;
+/**
+* | output |
+* | --- |
+* | "Upload image" |
+*
+*/
+export const profile_avatar_upload: __ParaglideOptionalMessage<Profile_Avatar_UploadInputs>;
+/**
+* | output |
+* | --- |
+* | "Vermilion" |
+*
+*/
+export const profile_avatar_vermilion: __ParaglideOptionalMessage<Profile_Avatar_VermilionInputs>;
+/**
+* | output |
+* | --- |
+* | "Zoom" |
+*
+*/
+export const profile_avatar_zoom: __ParaglideOptionalMessage<Profile_Avatar_ZoomInputs>;
+/**
+* | output |
+* | --- |
+* | "Your name and avatar appear in the sidebar, the account menu, and what others see; class rosters and past activities keep the name they were given." |
+*
+*/
+export const profile_desc: __ParaglideOptionalMessage<Profile_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Saving failed. Please try again." |
+*
+*/
+export const profile_error: __ParaglideOptionalMessage<Profile_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Display name" |
+*
+*/
+export const profile_name: __ParaglideOptionalMessage<Profile_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Saved" |
+*
+*/
+export const profile_saved: __ParaglideOptionalMessage<Profile_SavedInputs>;
+/**
+* | output |
+* | --- |
+* | "Profile" |
+*
+*/
+export const profile_title: __ParaglideOptionalMessage<Profile_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Classroom invite QR code" |
+*
+*/
+export const qr_alt: __ParaglideOptionalMessage<Qr_AltInputs>;
+/**
+* | output |
+* | --- |
+* | "Check the email format; passwords need 15–128 characters." |
+*
+*/
+export const register_err_validation: __ParaglideOptionalMessage<Register_Err_ValidationInputs>;
+/**
+* | output |
+* | --- |
+* | "Display name" |
+*
+*/
+export const register_name: __ParaglideOptionalMessage<Register_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Create account" |
+*
+*/
+export const register_submit: __ParaglideOptionalMessage<Register_SubmitInputs>;
+/**
+* | output |
+* | --- |
+* | "Register" |
+*
+*/
+export const register_title: __ParaglideOptionalMessage<Register_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Stance distribution" |
 *
 */
@@ -132,210 +335,36 @@ export const report_failed_timeout: __ParaglideOptionalMessage<Report_Failed_Tim
 *
 */
 export const report_generating: __ParaglideOptionalMessage<Report_GeneratingInputs>;
-/**
-* | output |
-* | --- |
-* | "Group" |
-*
-*/
-export const report_group: __ParaglideOptionalMessage<Report_GroupInputs>;
-/**
-* | output |
-* | --- |
-* | "Individual" |
-*
-*/
-export const report_individual: __ParaglideOptionalMessage<Report_IndividualInputs>;
-/**
-* | output |
-* | --- |
-* | "No analysis available" |
-*
-*/
-export const report_no_data: __ParaglideOptionalMessage<Report_No_DataInputs>;
-/**
-* | output |
-* | --- |
-* | "This discussion is still running. The report is created once it ends." |
-*
-*/
-export const report_not_finished: __ParaglideOptionalMessage<Report_Not_FinishedInputs>;
-/**
-* | output |
-* | --- |
-* | "Class overview" |
-*
-*/
-export const report_overview: __ParaglideOptionalMessage<Report_OverviewInputs>;
-/**
-* | output |
-* | --- |
-* | "The class report failed to generate (retryable); the completed individual reports follow." |
-*
-*/
-export const report_partial: __ParaglideOptionalMessage<Report_PartialInputs>;
-/**
-* | output |
-* | --- |
-* | "Download all student reports PDF" |
-*
-*/
-export const report_pdf_all: __ParaglideOptionalMessage<Report_Pdf_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "Could not download the PDF. Try again." |
-*
-*/
-export const report_pdf_error: __ParaglideOptionalMessage<Report_Pdf_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Preparing PDF…" |
-*
-*/
-export const report_pdf_generating: __ParaglideOptionalMessage<Report_Pdf_GeneratingInputs>;
-/**
-* | output |
-* | --- |
-* | "Download group report PDF" |
-*
-*/
-export const report_pdf_group: __ParaglideOptionalMessage<Report_Pdf_GroupInputs>;
-/**
-* | output |
-* | --- |
-* | "Page {page} of {pages}" |
-*
-*/
-export const report_pdf_page: __ParaglideMessage<Report_Pdf_PageInputs>;
-/**
-* | output |
-* | --- |
-* | "Download student report PDF" |
-*
-*/
-export const report_pdf_person: __ParaglideOptionalMessage<Report_Pdf_PersonInputs>;
-/**
-* | output |
-* | --- |
-* | "All student reports" |
-*
-*/
-export const report_pdf_title_all: __ParaglideOptionalMessage<Report_Pdf_Title_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "Class discussion report" |
-*
-*/
-export const report_pdf_title_group: __ParaglideOptionalMessage<Report_Pdf_Title_GroupInputs>;
-/**
-* | output |
-* | --- |
-* | "Individual discussion report" |
-*
-*/
-export const report_pdf_title_person: __ParaglideOptionalMessage<Report_Pdf_Title_PersonInputs>;
-/**
-* | output |
-* | --- |
-* | "Position {at}" |
-*
-*/
-export const report_position: __ParaglideMessage<Report_PositionInputs>;
-/**
-* | output |
-* | --- |
-* | "My positions" |
-*
-*/
-export const report_positions: __ParaglideOptionalMessage<Report_PositionsInputs>;
-/**
-* | output |
-* | --- |
-* | "{n}% generated" |
-*
-*/
-export const report_progress: __ParaglideMessage<Report_ProgressInputs>;
-/**
-* | output |
-* | --- |
-* | "Reason" |
-*
-*/
-export const report_reason: __ParaglideOptionalMessage<Report_ReasonInputs>;
-/**
-* | output |
-* | --- |
-* | "Regenerate report" |
-*
-*/
-export const report_regenerate: __ParaglideOptionalMessage<Report_RegenerateInputs>;
-/**
-* | output |
-* | --- |
-* | "Retry" |
-*
-*/
-export const report_retry: __ParaglideOptionalMessage<Report_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "Argument summary" |
-*
-*/
-export const report_summary: __ParaglideOptionalMessage<Report_SummaryInputs>;
-/**
-* | output |
-* | --- |
-* | "Tension" |
-*
-*/
-export const report_tension: __ParaglideOptionalMessage<Report_TensionInputs>;
-/**
-* | output |
-* | --- |
-* | "Class report" |
-*
-*/
-export const report_title: __ParaglideOptionalMessage<Report_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Line {turns}" |
-*
-*/
-export const report_turn_ref: __ParaglideMessage<Report_Turn_RefInputs>;
-/**
-* | output |
-* | --- |
-* | "Not yet stated" |
-*
-*/
-export const report_unstated: __ParaglideOptionalMessage<Report_UnstatedInputs>;
-/**
-* | output |
-* | --- |
-* | "Violations" |
-*
-*/
-export const report_violations: __ParaglideOptionalMessage<Report_ViolationsInputs>;
-/**
-* | output |
-* | --- |
-* | "Your password has been updated. Sign in with the new password." |
-*
-*/
-export const reset_done: __ParaglideOptionalMessage<Reset_DoneInputs>;
-/**
-* | output |
-* | --- |
-* | "This reset link is invalid or has expired." |
-*
-*/
-export const reset_invalid: __ParaglideOptionalMessage<Reset_InvalidInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Privacy_Tp_AiInputs = {};
+export type Privacy_Tp_CloudflareInputs = {};
+export type Privacy_Tp_EmailInputs = {};
+export type Privacy_Tp_SsoInputs = {};
+export type Privacy_Tp_Teacher_KeysInputs = {};
+export type Privacy_Tp_VoiceInputs = {};
+export type Profile_AvatarInputs = {};
+export type Profile_Avatar_ApplyInputs = {};
+export type Profile_Avatar_DiscardInputs = {};
+export type Profile_Avatar_ErrorInputs = {};
+export type Profile_Avatar_GraphiteInputs = {};
+export type Profile_Avatar_InkInputs = {};
+export type Profile_Avatar_MossInputs = {};
+export type Profile_Avatar_OchreInputs = {};
+export type Profile_Avatar_PreviewInputs = {};
+export type Profile_Avatar_RemoveInputs = {};
+export type Profile_Avatar_UploadInputs = {};
+export type Profile_Avatar_VermilionInputs = {};
+export type Profile_Avatar_ZoomInputs = {};
+export type Profile_DescInputs = {};
+export type Profile_ErrorInputs = {};
+export type Profile_NameInputs = {};
+export type Profile_SavedInputs = {};
+export type Profile_TitleInputs = {};
+export type Qr_AltInputs = {};
+export type Register_Err_ValidationInputs = {};
+export type Register_NameInputs = {};
+export type Register_SubmitInputs = {};
+export type Register_TitleInputs = {};
 export type Report_AxesInputs = {};
 export type Report_ClaimInputs = {};
 export type Report_DoingInputs = {};
@@ -355,32 +384,3 @@ export type Report_Failed_OtherInputs = {};
 export type Report_Failed_StudentInputs = {};
 export type Report_Failed_TimeoutInputs = {};
 export type Report_GeneratingInputs = {};
-export type Report_GroupInputs = {};
-export type Report_IndividualInputs = {};
-export type Report_No_DataInputs = {};
-export type Report_Not_FinishedInputs = {};
-export type Report_OverviewInputs = {};
-export type Report_PartialInputs = {};
-export type Report_Pdf_AllInputs = {};
-export type Report_Pdf_ErrorInputs = {};
-export type Report_Pdf_GeneratingInputs = {};
-export type Report_Pdf_GroupInputs = {};
-export type Report_Pdf_PageInputs = { page: NonNullable<unknown>, pages: NonNullable<unknown> };
-export type Report_Pdf_PersonInputs = {};
-export type Report_Pdf_Title_AllInputs = {};
-export type Report_Pdf_Title_GroupInputs = {};
-export type Report_Pdf_Title_PersonInputs = {};
-export type Report_PositionInputs = { at: NonNullable<unknown> };
-export type Report_PositionsInputs = {};
-export type Report_ProgressInputs = { n: NonNullable<unknown> };
-export type Report_ReasonInputs = {};
-export type Report_RegenerateInputs = {};
-export type Report_RetryInputs = {};
-export type Report_SummaryInputs = {};
-export type Report_TensionInputs = {};
-export type Report_TitleInputs = {};
-export type Report_Turn_RefInputs = { turns: NonNullable<unknown> };
-export type Report_UnstatedInputs = {};
-export type Report_ViolationsInputs = {};
-export type Reset_DoneInputs = {};
-export type Reset_InvalidInputs = {};

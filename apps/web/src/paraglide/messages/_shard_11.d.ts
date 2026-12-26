@@ -2,6 +2,174 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Activity invite" |
+*
+*/
+export const invite_eyebrow: __ParaglideOptionalMessage<Invite_EyebrowInputs>;
+/**
+* | output |
+* | --- |
+* | "The activity is over, so you can no longer join." |
+*
+*/
+export const invite_finished_hint: __ParaglideOptionalMessage<Invite_Finished_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "This activity has ended" |
+*
+*/
+export const invite_finished_title: __ParaglideOptionalMessage<Invite_Finished_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "This activity invite link is invalid or no longer active." |
+*
+*/
+export const invite_invalid: __ParaglideOptionalMessage<Invite_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "You'll join as “{name}”" |
+*
+*/
+export const join_as: __ParaglideMessage<Join_AsInputs>;
+/**
+* | output |
+* | --- |
+* | "How do you want to join this classroom?" |
+*
+*/
+export const join_choose: __ParaglideOptionalMessage<Join_ChooseInputs>;
+/**
+* | output |
+* | --- |
+* | "Choose again" |
+*
+*/
+export const join_choose_again: __ParaglideOptionalMessage<Join_Choose_AgainInputs>;
+/**
+* | output |
+* | --- |
+* | "Join classroom" |
+*
+*/
+export const join_code_go: __ParaglideOptionalMessage<Join_Code_GoInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter your invite code" |
+*
+*/
+export const join_code_label: __ParaglideOptionalMessage<Join_Code_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Invite code" |
+*
+*/
+export const join_code_placeholder: __ParaglideOptionalMessage<Join_Code_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "This classroom’s activity has ended and can no longer be joined." |
+*
+*/
+export const join_err_finished: __ParaglideOptionalMessage<Join_Err_FinishedInputs>;
+/**
+* | output |
+* | --- |
+* | "That name is already taken — pick another and join again." |
+*
+*/
+export const join_err_name_taken: __ParaglideOptionalMessage<Join_Err_Name_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "Your account name is already taken in this classroom — switch accounts or contact your teacher." |
+*
+*/
+export const join_err_name_taken_account: __ParaglideOptionalMessage<Join_Err_Name_Taken_AccountInputs>;
+/**
+* | output |
+* | --- |
+* | "Failed to join. Please try again later." |
+*
+*/
+export const join_failed: __ParaglideOptionalMessage<Join_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Invalid or expired join code" |
+*
+*/
+export const join_invalid: __ParaglideOptionalMessage<Join_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "Your name" |
+*
+*/
+export const join_name_label: __ParaglideOptionalMessage<Join_Name_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Shown to your teacher" |
+*
+*/
+export const join_name_placeholder: __ParaglideOptionalMessage<Join_Name_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "Use my account" |
+*
+*/
+export const join_option_account: __ParaglideOptionalMessage<Join_Option_AccountInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in or register (email or Google) — your history stays with your account" |
+*
+*/
+export const join_option_account_hint: __ParaglideOptionalMessage<Join_Option_Account_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Join as a guest" |
+*
+*/
+export const join_option_guest: __ParaglideOptionalMessage<Join_Option_GuestInputs>;
+/**
+* | output |
+* | --- |
+* | "Join just this activity, no sign-up. Expires 24 hours after the activity ends." |
+*
+*/
+export const join_option_guest_hint: __ParaglideOptionalMessage<Join_Option_Guest_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Start the dialogue" |
+*
+*/
+export const join_start: __ParaglideOptionalMessage<Join_StartInputs>;
+/**
+* | output |
+* | --- |
+* | "Go to your classroom" |
+*
+*/
+export const join_teacher_goto: __ParaglideOptionalMessage<Join_Teacher_GotoInputs>;
+/**
+* | output |
+* | --- |
+* | "Teachers don't join their own classroom with an invite code — you are not counted as a student." |
+*
+*/
+export const join_teacher_hint: __ParaglideOptionalMessage<Join_Teacher_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "This is your own classroom" |
 *
 */
@@ -167,175 +335,31 @@ export const live_col_status: __ParaglideOptionalMessage<Live_Col_StatusInputs>;
 *
 */
 export const live_col_tone: __ParaglideOptionalMessage<Live_Col_ToneInputs>;
-/**
-* | output |
-* | --- |
-* | "No students have joined this topic yet." |
-*
-*/
-export const live_empty: __ParaglideOptionalMessage<Live_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Activity ended" |
-*
-*/
-export const live_ended: __ParaglideOptionalMessage<Live_EndedInputs>;
-/**
-* | output |
-* | --- |
-* | "Flagged only" |
-*
-*/
-export const live_filter_flagged: __ParaglideOptionalMessage<Live_Filter_FlaggedInputs>;
-/**
-* | output |
-* | --- |
-* | "Finish & view report" |
-*
-*/
-export const live_finish: __ParaglideOptionalMessage<Live_FinishInputs>;
-/**
-* | output |
-* | --- |
-* | "Students will no longer be able to send messages. The report will begin generating." |
-*
-*/
-export const live_finish_body: __ParaglideOptionalMessage<Live_Finish_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "End this activity?" |
-*
-*/
-export const live_finish_title: __ParaglideOptionalMessage<Live_Finish_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Coding homework" |
-*
-*/
-export const live_flag_coding: __ParaglideOptionalMessage<Live_Flag_CodingInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} flagged" |
-*
-*/
-export const live_flag_count: __ParaglideMessage<Live_Flag_CountInputs>;
-/**
-* | output |
-* | --- |
-* | "Prompt injection" |
-*
-*/
-export const live_flag_injection: __ParaglideOptionalMessage<Live_Flag_InjectionInputs>;
-/**
-* | output |
-* | --- |
-* | "Math homework" |
-*
-*/
-export const live_flag_math: __ParaglideOptionalMessage<Live_Flag_MathInputs>;
-/**
-* | output |
-* | --- |
-* | "Other off-topic" |
-*
-*/
-export const live_flag_other: __ParaglideOptionalMessage<Live_Flag_OtherInputs>;
-/**
-* | output |
-* | --- |
-* | "Spoke at {time}" |
-*
-*/
-export const live_last_at: __ParaglideMessage<Live_Last_AtInputs>;
-/**
-* | output |
-* | --- |
-* | "Spoke just now" |
-*
-*/
-export const live_last_just_now: __ParaglideOptionalMessage<Live_Last_Just_NowInputs>;
-/**
-* | output |
-* | --- |
-* | "Spoke {n} min ago" |
-*
-*/
-export const live_last_minutes: __ParaglideMessage<Live_Last_MinutesInputs>;
-/**
-* | output |
-* | --- |
-* | "No messages yet" |
-*
-*/
-export const live_last_never: __ParaglideOptionalMessage<Live_Last_NeverInputs>;
-/**
-* | output |
-* | --- |
-* | "Sent a message in the last {minutes} minutes." |
-*
-*/
-export const live_legend_active: __ParaglideMessage<Live_Legend_ActiveInputs>;
-/**
-* | output |
-* | --- |
-* | "The student ended this discussion." |
-*
-*/
-export const live_legend_concluded: __ParaglideOptionalMessage<Live_Legend_ConcludedInputs>;
-/**
-* | output |
-* | --- |
-* | "Has spoken, but not in the last {minutes} minutes." |
-*
-*/
-export const live_legend_idle: __ParaglideMessage<Live_Legend_IdleInputs>;
-/**
-* | output |
-* | --- |
-* | "The dialogue proposed to end and is waiting for the student to confirm." |
-*
-*/
-export const live_legend_proposed: __ParaglideOptionalMessage<Live_Legend_ProposedInputs>;
-/**
-* | output |
-* | --- |
-* | "Joined but has not sent a message yet." |
-*
-*/
-export const live_legend_silent: __ParaglideOptionalMessage<Live_Legend_SilentInputs>;
-/**
-* | output |
-* | --- |
-* | "How is status decided?" |
-*
-*/
-export const live_legend_toggle: __ParaglideOptionalMessage<Live_Legend_ToggleInputs>;
-/**
-* | output |
-* | --- |
-* | "This student's data is still being prepared and will update shortly." |
-*
-*/
-export const live_legend_unknown: __ParaglideOptionalMessage<Live_Legend_UnknownInputs>;
-/**
-* | output |
-* | --- |
-* | "Live activity" |
-*
-*/
-export const live_live_badge: __ParaglideOptionalMessage<Live_Live_BadgeInputs>;
-/**
-* | output |
-* | --- |
-* | "The student roster is unavailable right now." |
-*
-*/
-export const live_load_failed: __ParaglideOptionalMessage<Live_Load_FailedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Invite_EyebrowInputs = {};
+export type Invite_Finished_HintInputs = {};
+export type Invite_Finished_TitleInputs = {};
+export type Invite_InvalidInputs = {};
+export type Join_AsInputs = { name: NonNullable<unknown> };
+export type Join_ChooseInputs = {};
+export type Join_Choose_AgainInputs = {};
+export type Join_Code_GoInputs = {};
+export type Join_Code_LabelInputs = {};
+export type Join_Code_PlaceholderInputs = {};
+export type Join_Err_FinishedInputs = {};
+export type Join_Err_Name_TakenInputs = {};
+export type Join_Err_Name_Taken_AccountInputs = {};
+export type Join_FailedInputs = {};
+export type Join_InvalidInputs = {};
+export type Join_Name_LabelInputs = {};
+export type Join_Name_PlaceholderInputs = {};
+export type Join_Option_AccountInputs = {};
+export type Join_Option_Account_HintInputs = {};
+export type Join_Option_GuestInputs = {};
+export type Join_Option_Guest_HintInputs = {};
+export type Join_StartInputs = {};
+export type Join_Teacher_GotoInputs = {};
+export type Join_Teacher_HintInputs = {};
 export type Join_Teacher_TitleInputs = {};
 export type Join_TitleInputs = {};
 export type Join_TosInputs = {};
@@ -360,27 +384,3 @@ export type Live_Col_NameInputs = {};
 export type Live_Col_RoundsInputs = {};
 export type Live_Col_StatusInputs = {};
 export type Live_Col_ToneInputs = {};
-export type Live_EmptyInputs = {};
-export type Live_EndedInputs = {};
-export type Live_Filter_FlaggedInputs = {};
-export type Live_FinishInputs = {};
-export type Live_Finish_BodyInputs = {};
-export type Live_Finish_TitleInputs = {};
-export type Live_Flag_CodingInputs = {};
-export type Live_Flag_CountInputs = { n: NonNullable<unknown> };
-export type Live_Flag_InjectionInputs = {};
-export type Live_Flag_MathInputs = {};
-export type Live_Flag_OtherInputs = {};
-export type Live_Last_AtInputs = { time: NonNullable<unknown> };
-export type Live_Last_Just_NowInputs = {};
-export type Live_Last_MinutesInputs = { n: NonNullable<unknown> };
-export type Live_Last_NeverInputs = {};
-export type Live_Legend_ActiveInputs = { minutes: NonNullable<unknown> };
-export type Live_Legend_ConcludedInputs = {};
-export type Live_Legend_IdleInputs = { minutes: NonNullable<unknown> };
-export type Live_Legend_ProposedInputs = {};
-export type Live_Legend_SilentInputs = {};
-export type Live_Legend_ToggleInputs = {};
-export type Live_Legend_UnknownInputs = {};
-export type Live_Live_BadgeInputs = {};
-export type Live_Load_FailedInputs = {};

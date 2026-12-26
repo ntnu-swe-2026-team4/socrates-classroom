@@ -2,385 +2,385 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Done" |
+* | "Groups" |
 *
 */
-export const tour_done: __ParaglideOptionalMessage<Tour_DoneInputs>;
+export const stance_clusters: __ParaglideOptionalMessage<Stance_ClustersInputs>;
 /**
 * | output |
 * | --- |
-* | "Where you land after signing in. Jump back to your recent dialogues and classrooms from here." |
+* | "No axis picked, so everyone sits in the middle. Pick an axis to spread them out." |
 *
 */
-export const tour_home_body: __ParaglideOptionalMessage<Tour_Home_BodyInputs>;
+export const stance_empty: __ParaglideOptionalMessage<Stance_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "Next" |
+* | "Each dot is one student. Pick up to {max} axes and the map unfolds from a line to a plane to a cube." |
 *
 */
-export const tour_next: __ParaglideOptionalMessage<Tour_NextInputs>;
+export const stance_hint: __ParaglideMessage<Stance_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Announcements from teachers and news such as a discussion starting show up here." |
+* | "did not talk about this axis" |
 *
 */
-export const tour_notifications_body: __ParaglideOptionalMessage<Tour_Notifications_BodyInputs>;
+export const stance_not_on_axis: __ParaglideOptionalMessage<Stance_Not_On_AxisInputs>;
 /**
 * | output |
 * | --- |
-* | "Notifications" |
+* | "Hollow dots: the student did not talk about one of these axes. They sit in the middle of that axis and are left out of the groups." |
 *
 */
-export const tour_notifications_title: __ParaglideOptionalMessage<Tour_Notifications_TitleInputs>;
+export const stance_partial_note: __ParaglideOptionalMessage<Stance_Partial_NoteInputs>;
 /**
 * | output |
 * | --- |
-* | "Skip" |
+* | "Axes to unfold" |
 *
 */
-export const tour_skip: __ParaglideOptionalMessage<Tour_SkipInputs>;
+export const stance_pick_axes: __ParaglideOptionalMessage<Stance_Pick_AxesInputs>;
 /**
 * | output |
 * | --- |
-* | "Switch between the light and dark look." |
+* | "Reset view" |
 *
 */
-export const tour_theme_body: __ParaglideOptionalMessage<Tour_Theme_BodyInputs>;
+export const stance_reset_view: __ParaglideOptionalMessage<Stance_Reset_ViewInputs>;
 /**
 * | output |
 * | --- |
-* | "Light and dark" |
+* | "Drag or use the arrow keys to turn" |
 *
 */
-export const tour_theme_title: __ParaglideOptionalMessage<Tour_Theme_TitleInputs>;
+export const stance_rotate_hint: __ParaglideOptionalMessage<Stance_Rotate_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "When usage reaches 60%, 80% and 100% of the quota, you and the administrators get an email. Each level is sent once a month." |
+* | "Pick a dot to read that student's thinking on each axis." |
 *
 */
-export const usage_alert_hint: __ParaglideOptionalMessage<Usage_Alert_HintInputs>;
+export const stance_select_hint: __ParaglideOptionalMessage<Stance_Select_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "{time} UTC: {tokens} tokens, {requests} requests, {cost}" |
+* | "Selected student" |
 *
 */
-export const usage_bar_aria: __ParaglideMessage<Usage_Bar_AriaInputs>;
+export const stance_selected: __ParaglideOptionalMessage<Stance_SelectedInputs>;
 /**
 * | output |
 * | --- |
-* | "Daily" |
+* | "Stance map: {n} students across {axes} axes" |
 *
 */
-export const usage_bucket_day: __ParaglideOptionalMessage<Usage_Bucket_DayInputs>;
+export const stance_stage_label: __ParaglideMessage<Stance_Stage_LabelInputs>;
 /**
 * | output |
 * | --- |
-* | "No usage at {time} UTC" |
+* | "Stance map" |
 *
 */
-export const usage_bucket_empty: __ParaglideMessage<Usage_Bucket_EmptyInputs>;
+export const stance_title: __ParaglideOptionalMessage<Stance_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Hourly" |
+* | "Ready to be questioned?" |
 *
 */
-export const usage_bucket_hour: __ParaglideOptionalMessage<Usage_Bucket_HourInputs>;
+export const story_end_title: __ParaglideOptionalMessage<Story_End_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Bucket size" |
+* | "Your teacher manages your name and password — ask them to reset it if you forget." |
 *
 */
-export const usage_bucket_label: __ParaglideOptionalMessage<Usage_Bucket_LabelInputs>;
+export const student_profile_hint: __ParaglideOptionalMessage<Student_Profile_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Weekly" |
+* | "Back to" |
 *
 */
-export const usage_bucket_week: __ParaglideOptionalMessage<Usage_Bucket_WeekInputs>;
+export const term_back_to: __ParaglideOptionalMessage<Term_Back_ToInputs>;
 /**
 * | output |
 * | --- |
-* | "Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned." |
+* | "Select a word in the dialogue or the explanation to look it up. Your queries stay here." |
 *
 */
-export const usage_chart_hint: __ParaglideOptionalMessage<Usage_Chart_HintInputs>;
+export const term_hint: __ParaglideOptionalMessage<Term_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Usage time series" |
+* | "Query history" |
 *
 */
-export const usage_chart_label: __ParaglideOptionalMessage<Usage_Chart_LabelInputs>;
+export const term_history: __ParaglideOptionalMessage<Term_HistoryInputs>;
 /**
 * | output |
 * | --- |
-* | "Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC)." |
+* | "Look up" |
 *
 */
-export const usage_desc: __ParaglideOptionalMessage<Usage_DescInputs>;
+export const term_lookup: __ParaglideOptionalMessage<Term_LookupInputs>;
 /**
 * | output |
 * | --- |
-* | "Clear selection" |
+* | "No queries yet" |
 *
 */
-export const usage_detail_clear: __ParaglideOptionalMessage<Usage_Detail_ClearInputs>;
+export const term_no_query: __ParaglideOptionalMessage<Term_No_QueryInputs>;
 /**
 * | output |
 * | --- |
-* | "No requests in this bucket." |
+* | "Lookup" |
 *
 */
-export const usage_detail_empty: __ParaglideOptionalMessage<Usage_Detail_EmptyInputs>;
+export const term_panel: __ParaglideOptionalMessage<Term_PanelInputs>;
 /**
 * | output |
 * | --- |
-* | "Request detail" |
+* | "Look up again" |
 *
 */
-export const usage_detail_title: __ParaglideOptionalMessage<Usage_Detail_TitleInputs>;
+export const term_retry: __ParaglideOptionalMessage<Term_RetryInputs>;
 /**
 * | output |
 * | --- |
-* | "{input} in · {output} out · {total} tokens" |
+* | "Socrates' replies are generated by AI and may be wrong, incomplete or factually incorrect; report summaries, indicators and stance readings are likewise gene..." |
 *
 */
-export const usage_detail_tokens: __ParaglideMessage<Usage_Detail_TokensInputs>;
+export const terms_ai_body: __ParaglideOptionalMessage<Terms_Ai_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Owner" |
+* | "Nature of AI replies" |
 *
 */
-export const usage_dimension_credential: __ParaglideOptionalMessage<Usage_Dimension_CredentialInputs>;
+export const terms_ai_title: __ParaglideOptionalMessage<Terms_Ai_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Breakdown" |
+* | "Verify important judgements with your teacher or the original sources." |
 *
 */
-export const usage_dimension_label: __ParaglideOptionalMessage<Usage_Dimension_LabelInputs>;
+export const terms_ai_verify: __ParaglideOptionalMessage<Terms_Ai_VerifyInputs>;
 /**
 * | output |
 * | --- |
-* | "Model" |
+* | "When these terms change, we will update this page and revise the effective date; material changes will also be announced through system announcements. Contin..." |
 *
 */
-export const usage_dimension_model: __ParaglideOptionalMessage<Usage_Dimension_ModelInputs>;
+export const terms_changes_body: __ParaglideOptionalMessage<Terms_Changes_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Provider" |
+* | "Changes to these terms" |
 *
 */
-export const usage_dimension_provider: __ParaglideOptionalMessage<Usage_Dimension_ProviderInputs>;
+export const terms_changes_title: __ParaglideOptionalMessage<Terms_Changes_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Email delivery is not switched on yet, so alerts only show here and in the admin console for now." |
+* | "For questions about these terms or the service, email {email}, or reach out through your teacher." |
 *
 */
-export const usage_email_off: __ParaglideOptionalMessage<Usage_Email_OffInputs>;
+export const terms_contact_body: __ParaglideMessage<Terms_Contact_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "No usage in this range yet." |
+* | "Contact" |
 *
 */
-export const usage_empty: __ParaglideOptionalMessage<Usage_EmptyInputs>;
+export const terms_contact_title: __ParaglideOptionalMessage<Terms_Contact_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Couldn't load usage data." |
+* | "These terms govern how you use this service (Enji · Socratic Dialogue Classroom). By starting to use it — including joining as a guest — you confirm that you..." |
 *
 */
-export const usage_error: __ParaglideOptionalMessage<Usage_ErrorInputs>;
+export const terms_intro: __ParaglideOptionalMessage<Terms_IntroInputs>;
 /**
 * | output |
 * | --- |
-* | "Load more" |
+* | "Using the service to write homework or code, or treating it as a test target." |
 *
 */
-export const usage_load_more: __ParaglideOptionalMessage<Usage_Load_MoreInputs>;
+export const terms_prohibited_1: __ParaglideOptionalMessage<Terms_Prohibited_1Inputs>;
 /**
 * | output |
 * | --- |
-* | "Loading…" |
+* | "Disrupting or breaking the normal operation of the service, including automated bulk requests or attempts to bypass system limits." |
 *
 */
-export const usage_loading: __ParaglideOptionalMessage<Usage_LoadingInputs>;
+export const terms_prohibited_2: __ParaglideOptionalMessage<Terms_Prohibited_2Inputs>;
 /**
 * | output |
 * | --- |
-* | "Cost (USD)" |
+* | "Submitting unlawful content, content that infringes others' rights, content unrelated to the classroom, or impersonating another person." |
 *
 */
-export const usage_metric_cost: __ParaglideOptionalMessage<Usage_Metric_CostInputs>;
+export const terms_prohibited_3: __ParaglideOptionalMessage<Terms_Prohibited_3Inputs>;
 /**
 * | output |
 * | --- |
-* | "Metric" |
+* | "Accessing other accounts or data that is not yours without authorization." |
 *
 */
-export const usage_metric_label: __ParaglideOptionalMessage<Usage_Metric_LabelInputs>;
+export const terms_prohibited_4: __ParaglideOptionalMessage<Terms_Prohibited_4Inputs>;
 /**
 * | output |
 * | --- |
-* | "Requests" |
+* | "Prohibited conduct" |
 *
 */
-export const usage_metric_requests: __ParaglideOptionalMessage<Usage_Metric_RequestsInputs>;
+export const terms_prohibited_title: __ParaglideOptionalMessage<Terms_Prohibited_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Tokens" |
+* | "If these terms are violated (especially disrupting the service or abusive use), an administrator may disable the account or remove a guest's participation. A..." |
 *
 */
-export const usage_metric_tokens: __ParaglideOptionalMessage<Usage_Metric_TokensInputs>;
+export const terms_suspension_body: __ParaglideOptionalMessage<Terms_Suspension_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Input tokens" |
+* | "Account suspension" |
 *
 */
-export const usage_metric_tokens_in: __ParaglideOptionalMessage<Usage_Metric_Tokens_InInputs>;
+export const terms_suspension_title: __ParaglideOptionalMessage<Terms_Suspension_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Output tokens" |
+* | "This classroom exists for philosophical inquiry: dialoguing with the AI Socrates, practising expression and argument, taking part in classroom discussions, a..." |
 *
 */
-export const usage_metric_tokens_out: __ParaglideOptionalMessage<Usage_Metric_Tokens_OutInputs>;
+export const terms_use_body: __ParaglideOptionalMessage<Terms_Use_BodyInputs>;
 /**
 * | output |
 * | --- |
-* | "Total tokens" |
+* | "Permitted use" |
 *
 */
-export const usage_metric_tokens_total: __ParaglideOptionalMessage<Usage_Metric_Tokens_TotalInputs>;
+export const terms_use_title: __ParaglideOptionalMessage<Terms_Use_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "This month" |
+* | "Toggle dark / light" |
 *
 */
-export const usage_month: __ParaglideOptionalMessage<Usage_MonthInputs>;
+export const theme_toggle: __ParaglideOptionalMessage<Theme_ToggleInputs>;
 /**
 * | output |
 * | --- |
-* | "No usage this month yet." |
+* | "States the strongest reason for the other side and what would change their own mind." |
 *
 */
-export const usage_month_empty: __ParaglideOptionalMessage<Usage_Month_EmptyInputs>;
+export const thinking_a1_criterion: __ParaglideOptionalMessage<Thinking_A1_CriterionInputs>;
 /**
 * | output |
 * | --- |
-* | "{month} (UTC)" |
+* | "Opposing view" |
 *
 */
-export const usage_month_label: __ParaglideMessage<Usage_Month_LabelInputs>;
+export const thinking_a1_name: __ParaglideOptionalMessage<Thinking_A1_NameInputs>;
 /**
 * | output |
 * | --- |
-* | "LLM usage and spend attributed to your account, accumulated on the UTC calendar month." |
+* | "Their certainty about the same judgement changes from start to end, and they can say why." |
 *
 */
-export const usage_month_subtitle: __ParaglideOptionalMessage<Usage_Month_SubtitleInputs>;
+export const thinking_a2_criterion: __ParaglideOptionalMessage<Thinking_A2_CriterionInputs>;
 /**
 * | output |
 * | --- |
-* | "This month's spend" |
+* | "Shift in certainty" |
 *
 */
-export const usage_month_title: __ParaglideOptionalMessage<Usage_Month_TitleInputs>;
+export const thinking_a2_name: __ParaglideOptionalMessage<Thinking_A2_NameInputs>;
 /**
 * | output |
 * | --- |
-* | "You have no API keys yet. This panel only tracks usage on your own keys, so it starts recording once you add one." |
+* | "Points out an unexamined premise or a possible bias in their own thinking." |
 *
 */
-export const usage_no_keys: __ParaglideOptionalMessage<Usage_No_KeysInputs>;
+export const thinking_c1_criterion: __ParaglideOptionalMessage<Thinking_C1_CriterionInputs>;
 /**
 * | output |
 * | --- |
-* | "Add an API key" |
+* | "Blind spots" |
 *
 */
-export const usage_no_keys_action: __ParaglideOptionalMessage<Usage_No_Keys_ActionInputs>;
+export const thinking_c1_name: __ParaglideOptionalMessage<Thinking_C1_NameInputs>;
 /**
 * | output |
 * | --- |
-* | "No quota set" |
+* | "Separates what the case gives from a premise they brought in without justifying it." |
 *
 */
-export const usage_no_quota: __ParaglideOptionalMessage<Usage_No_QuotaInputs>;
+export const thinking_c2_criterion: __ParaglideOptionalMessage<Thinking_C2_CriterionInputs>;
 /**
 * | output |
 * | --- |
-* | "quota {quota} tokens" |
+* | "Hidden premises" |
 *
 */
-export const usage_of_quota: __ParaglideMessage<Usage_Of_QuotaInputs>;
+export const thinking_c2_name: __ParaglideOptionalMessage<Thinking_C2_NameInputs>;
 /**
 * | output |
 * | --- |
-* | "Platform key" |
+* | "Thinking chart: {n} goals" |
 *
 */
-export const usage_owner_platform: __ParaglideOptionalMessage<Usage_Owner_PlatformInputs>;
+export const thinking_chart_label: __ParaglideMessage<Thinking_Chart_LabelInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Tour_DoneInputs = {};
-export type Tour_Home_BodyInputs = {};
-export type Tour_NextInputs = {};
-export type Tour_Notifications_BodyInputs = {};
-export type Tour_Notifications_TitleInputs = {};
-export type Tour_SkipInputs = {};
-export type Tour_Theme_BodyInputs = {};
-export type Tour_Theme_TitleInputs = {};
-export type Usage_Alert_HintInputs = {};
-export type Usage_Bar_AriaInputs = { time: NonNullable<unknown>, tokens: NonNullable<unknown>, requests: NonNullable<unknown>, cost: NonNullable<unknown> };
-export type Usage_Bucket_DayInputs = {};
-export type Usage_Bucket_EmptyInputs = { time: NonNullable<unknown> };
-export type Usage_Bucket_HourInputs = {};
-export type Usage_Bucket_LabelInputs = {};
-export type Usage_Bucket_WeekInputs = {};
-export type Usage_Chart_HintInputs = {};
-export type Usage_Chart_LabelInputs = {};
-export type Usage_DescInputs = {};
-export type Usage_Detail_ClearInputs = {};
-export type Usage_Detail_EmptyInputs = {};
-export type Usage_Detail_TitleInputs = {};
-export type Usage_Detail_TokensInputs = { input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> };
-export type Usage_Dimension_CredentialInputs = {};
-export type Usage_Dimension_LabelInputs = {};
-export type Usage_Dimension_ModelInputs = {};
-export type Usage_Dimension_ProviderInputs = {};
-export type Usage_Email_OffInputs = {};
-export type Usage_EmptyInputs = {};
-export type Usage_ErrorInputs = {};
-export type Usage_Load_MoreInputs = {};
-export type Usage_LoadingInputs = {};
-export type Usage_Metric_CostInputs = {};
-export type Usage_Metric_LabelInputs = {};
-export type Usage_Metric_RequestsInputs = {};
-export type Usage_Metric_TokensInputs = {};
-export type Usage_Metric_Tokens_InInputs = {};
-export type Usage_Metric_Tokens_OutInputs = {};
-export type Usage_Metric_Tokens_TotalInputs = {};
-export type Usage_MonthInputs = {};
-export type Usage_Month_EmptyInputs = {};
-export type Usage_Month_LabelInputs = { month: NonNullable<unknown> };
-export type Usage_Month_SubtitleInputs = {};
-export type Usage_Month_TitleInputs = {};
-export type Usage_No_KeysInputs = {};
-export type Usage_No_Keys_ActionInputs = {};
-export type Usage_No_QuotaInputs = {};
-export type Usage_Of_QuotaInputs = { quota: NonNullable<unknown> };
-export type Usage_Owner_PlatformInputs = {};
+export type Stance_ClustersInputs = {};
+export type Stance_EmptyInputs = {};
+export type Stance_HintInputs = { max: NonNullable<unknown> };
+export type Stance_Not_On_AxisInputs = {};
+export type Stance_Partial_NoteInputs = {};
+export type Stance_Pick_AxesInputs = {};
+export type Stance_Reset_ViewInputs = {};
+export type Stance_Rotate_HintInputs = {};
+export type Stance_Select_HintInputs = {};
+export type Stance_SelectedInputs = {};
+export type Stance_Stage_LabelInputs = { n: NonNullable<unknown>, axes: NonNullable<unknown> };
+export type Stance_TitleInputs = {};
+export type Story_End_TitleInputs = {};
+export type Student_Profile_HintInputs = {};
+export type Term_Back_ToInputs = {};
+export type Term_HintInputs = {};
+export type Term_HistoryInputs = {};
+export type Term_LookupInputs = {};
+export type Term_No_QueryInputs = {};
+export type Term_PanelInputs = {};
+export type Term_RetryInputs = {};
+export type Terms_Ai_BodyInputs = {};
+export type Terms_Ai_TitleInputs = {};
+export type Terms_Ai_VerifyInputs = {};
+export type Terms_Changes_BodyInputs = {};
+export type Terms_Changes_TitleInputs = {};
+export type Terms_Contact_BodyInputs = { email: NonNullable<unknown> };
+export type Terms_Contact_TitleInputs = {};
+export type Terms_IntroInputs = {};
+export type Terms_Prohibited_1Inputs = {};
+export type Terms_Prohibited_2Inputs = {};
+export type Terms_Prohibited_3Inputs = {};
+export type Terms_Prohibited_4Inputs = {};
+export type Terms_Prohibited_TitleInputs = {};
+export type Terms_Suspension_BodyInputs = {};
+export type Terms_Suspension_TitleInputs = {};
+export type Terms_Use_BodyInputs = {};
+export type Terms_Use_TitleInputs = {};
+export type Theme_ToggleInputs = {};
+export type Thinking_A1_CriterionInputs = {};
+export type Thinking_A1_NameInputs = {};
+export type Thinking_A2_CriterionInputs = {};
+export type Thinking_A2_NameInputs = {};
+export type Thinking_C1_CriterionInputs = {};
+export type Thinking_C1_NameInputs = {};
+export type Thinking_C2_CriterionInputs = {};
+export type Thinking_C2_NameInputs = {};
+export type Thinking_Chart_LabelInputs = { n: NonNullable<unknown> };

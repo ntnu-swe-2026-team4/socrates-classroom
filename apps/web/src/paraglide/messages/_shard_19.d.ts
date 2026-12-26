@@ -2,6 +2,209 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Topics" |
+*
+*/
+export const room_tab_topics: __ParaglideOptionalMessage<Room_Tab_TopicsInputs>;
+/**
+* | output |
+* | --- |
+* | "Classroom sections" |
+*
+*/
+export const room_tabs: __ParaglideOptionalMessage<Room_TabsInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher" |
+*
+*/
+export const room_teacher_badge: __ParaglideOptionalMessage<Room_Teacher_BadgeInputs>;
+/**
+* | output |
+* | --- |
+* | "Review the current version and what changed across releases." |
+*
+*/
+export const settings_changelog_desc: __ParaglideOptionalMessage<Settings_Changelog_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "View release notes" |
+*
+*/
+export const settings_changelog_open: __ParaglideOptionalMessage<Settings_Changelog_OpenInputs>;
+/**
+* | output |
+* | --- |
+* | "Release notes" |
+*
+*/
+export const settings_changelog_title: __ParaglideOptionalMessage<Settings_Changelog_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Add a key or model" |
+*
+*/
+export const settings_keys_add: __ParaglideOptionalMessage<Settings_Keys_AddInputs>;
+/**
+* | output |
+* | --- |
+* | "Add model entry" |
+*
+*/
+export const settings_keys_add_model: __ParaglideOptionalMessage<Settings_Keys_Add_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "+ Add a provider" |
+*
+*/
+export const settings_keys_add_provider: __ParaglideOptionalMessage<Settings_Keys_Add_ProviderInputs>;
+/**
+* | output |
+* | --- |
+* | "Add a provider" |
+*
+*/
+export const settings_keys_add_title: __ParaglideOptionalMessage<Settings_Keys_Add_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "key saved" |
+*
+*/
+export const settings_keys_added: __ParaglideOptionalMessage<Settings_Keys_AddedInputs>;
+/**
+* | output |
+* | --- |
+* | "{name} is already added — open it" |
+*
+*/
+export const settings_keys_added_open: __ParaglideMessage<Settings_Keys_Added_OpenInputs>;
+/**
+* | output |
+* | --- |
+* | "Back" |
+*
+*/
+export const settings_keys_back: __ParaglideOptionalMessage<Settings_Keys_BackInputs>;
+/**
+* | output |
+* | --- |
+* | "Cancel" |
+*
+*/
+export const settings_keys_cancel: __ParaglideOptionalMessage<Settings_Keys_CancelInputs>;
+/**
+* | output |
+* | --- |
+* | "Close" |
+*
+*/
+export const settings_keys_close: __ParaglideOptionalMessage<Settings_Keys_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} at once" |
+*
+*/
+export const settings_keys_concurrency: __ParaglideMessage<Settings_Keys_ConcurrencyInputs>;
+/**
+* | output |
+* | --- |
+* | "Follow default" |
+*
+*/
+export const settings_keys_concurrency_default: __ParaglideOptionalMessage<Settings_Keys_Concurrency_DefaultInputs>;
+/**
+* | output |
+* | --- |
+* | "Save concurrency limit" |
+*
+*/
+export const settings_keys_concurrency_save: __ParaglideOptionalMessage<Settings_Keys_Concurrency_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "This deletes the key and every model entry on it — their order and concurrency settings go with them, and the key must be pasted again." |
+*
+*/
+export const settings_keys_confirm_delete_provider_message: __ParaglideOptionalMessage<Settings_Keys_Confirm_Delete_Provider_MessageInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove {name}?" |
+*
+*/
+export const settings_keys_confirm_delete_provider_title: __ParaglideMessage<Settings_Keys_Confirm_Delete_Provider_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove" |
+*
+*/
+export const settings_keys_confirm_remove: __ParaglideOptionalMessage<Settings_Keys_Confirm_RemoveInputs>;
+/**
+* | output |
+* | --- |
+* | "This model entry is removed from your chain; you can add it back later." |
+*
+*/
+export const settings_keys_confirm_remove_model_message: __ParaglideOptionalMessage<Settings_Keys_Confirm_Remove_Model_MessageInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove model {model}?" |
+*
+*/
+export const settings_keys_confirm_remove_model_title: __ParaglideMessage<Settings_Keys_Confirm_Remove_Model_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete provider" |
+*
+*/
+export const settings_keys_delete: __ParaglideOptionalMessage<Settings_Keys_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "“{name}” will be removed from the priority order." |
+*
+*/
+export const settings_keys_delete_body: __ParaglideMessage<Settings_Keys_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete this entry?" |
+*
+*/
+export const settings_keys_delete_title: __ParaglideOptionalMessage<Settings_Keys_Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Your API keys take priority for solo dialogue and for dialogue and reports in classrooms you own. Add one key per provider with multiple models. Drag to chan..." |
+*
+*/
+export const settings_keys_desc: __ParaglideOptionalMessage<Settings_Keys_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Drag to reorder — the higher one is tried first" |
+*
+*/
+export const settings_keys_drag: __ParaglideOptionalMessage<Settings_Keys_DragInputs>;
+/**
+* | output |
+* | --- |
+* | "Drag the handle to reorder" |
+*
+*/
+export const settings_keys_drag_hint: __ParaglideOptionalMessage<Settings_Keys_Drag_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "Edit concurrency limit" |
 *
 */
@@ -132,210 +335,36 @@ export const settings_keys_placeholder: __ParaglideOptionalMessage<Settings_Keys
 *
 */
 export const settings_keys_platform: __ParaglideOptionalMessage<Settings_Keys_PlatformInputs>;
-/**
-* | output |
-* | --- |
-* | "Priority order" |
-*
-*/
-export const settings_keys_priority: __ParaglideOptionalMessage<Settings_Keys_PriorityInputs>;
-/**
-* | output |
-* | --- |
-* | "Total limit {n}" |
-*
-*/
-export const settings_keys_provider_limit: __ParaglideMessage<Settings_Keys_Provider_LimitInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit the provider's total concurrency cap" |
-*
-*/
-export const settings_keys_provider_limit_edit: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_EditInputs>;
-/**
-* | output |
-* | --- |
-* | "No total limit" |
-*
-*/
-export const settings_keys_provider_limit_none: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_NoneInputs>;
-/**
-* | output |
-* | --- |
-* | "Save the total concurrency cap" |
-*
-*/
-export const settings_keys_provider_limit_save: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_SaveInputs>;
-/**
-* | output |
-* | --- |
-* | "Quota {n} USD/mo" |
-*
-*/
-export const settings_keys_quota: __ParaglideMessage<Settings_Keys_QuotaInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit the monthly quota (USD)" |
-*
-*/
-export const settings_keys_quota_edit: __ParaglideOptionalMessage<Settings_Keys_Quota_EditInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter a positive amount in USD, or leave it empty" |
-*
-*/
-export const settings_keys_quota_invalid: __ParaglideOptionalMessage<Settings_Keys_Quota_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "No quota" |
-*
-*/
-export const settings_keys_quota_none: __ParaglideOptionalMessage<Settings_Keys_Quota_NoneInputs>;
-/**
-* | output |
-* | --- |
-* | "Save the monthly quota" |
-*
-*/
-export const settings_keys_quota_save: __ParaglideOptionalMessage<Settings_Keys_Quota_SaveInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove model" |
-*
-*/
-export const settings_keys_remove_model: __ParaglideOptionalMessage<Settings_Keys_Remove_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "Replace key" |
-*
-*/
-export const settings_keys_replace: __ParaglideOptionalMessage<Settings_Keys_ReplaceInputs>;
-/**
-* | output |
-* | --- |
-* | "Replace key" |
-*
-*/
-export const settings_keys_replace_key: __ParaglideOptionalMessage<Settings_Keys_Replace_KeyInputs>;
-/**
-* | output |
-* | --- |
-* | "You are responsible for the data practices (retention, training use) of the providers you choose; the platform guarantees zero data retention only on its own..." |
-*
-*/
-export const settings_keys_responsibility: __ParaglideOptionalMessage<Settings_Keys_ResponsibilityInputs>;
-/**
-* | output |
-* | --- |
-* | "Reuse •••• {last4} ({model})" |
-*
-*/
-export const settings_keys_reuse: __ParaglideMessage<Settings_Keys_ReuseInputs>;
-/**
-* | output |
-* | --- |
-* | "Save key" |
-*
-*/
-export const settings_keys_save: __ParaglideOptionalMessage<Settings_Keys_SaveInputs>;
-/**
-* | output |
-* | --- |
-* | "Saving…" |
-*
-*/
-export const settings_keys_saving: __ParaglideOptionalMessage<Settings_Keys_SavingInputs>;
-/**
-* | output |
-* | --- |
-* | "Search models…" |
-*
-*/
-export const settings_keys_search_model: __ParaglideOptionalMessage<Settings_Keys_Search_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "API keys (bring your own)" |
-*
-*/
-export const settings_keys_title: __ParaglideOptionalMessage<Settings_Keys_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Language" |
-*
-*/
-export const settings_lang: __ParaglideOptionalMessage<Settings_LangInputs>;
-/**
-* | output |
-* | --- |
-* | "Socrates 3D model" |
-*
-*/
-export const settings_model: __ParaglideOptionalMessage<Settings_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "When on, a small window with a 3D portrait of Socrates sits on the right edge of the dialogue: drag it up or down, tuck it away to the right, or drag the mod..." |
-*
-*/
-export const settings_model_hint: __ParaglideOptionalMessage<Settings_Model_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Model off" |
-*
-*/
-export const settings_model_off: __ParaglideOptionalMessage<Settings_Model_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "Model on" |
-*
-*/
-export const settings_model_on: __ParaglideOptionalMessage<Settings_Model_OnInputs>;
-/**
-* | output |
-* | --- |
-* | "Use the 3D model" |
-*
-*/
-export const settings_model_toggle: __ParaglideOptionalMessage<Settings_Model_ToggleInputs>;
-/**
-* | output |
-* | --- |
-* | "Account" |
-*
-*/
-export const settings_nav_account: __ParaglideOptionalMessage<Settings_Nav_AccountInputs>;
-/**
-* | output |
-* | --- |
-* | "Dialogue" |
-*
-*/
-export const settings_nav_dialogue: __ParaglideOptionalMessage<Settings_Nav_DialogueInputs>;
-/**
-* | output |
-* | --- |
-* | "General" |
-*
-*/
-export const settings_nav_general: __ParaglideOptionalMessage<Settings_Nav_GeneralInputs>;
-/**
-* | output |
-* | --- |
-* | "API keys" |
-*
-*/
-export const settings_nav_keys: __ParaglideOptionalMessage<Settings_Nav_KeysInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Tab_TopicsInputs = {};
+export type Room_TabsInputs = {};
+export type Room_Teacher_BadgeInputs = {};
+export type Settings_Changelog_DescInputs = {};
+export type Settings_Changelog_OpenInputs = {};
+export type Settings_Changelog_TitleInputs = {};
+export type Settings_Keys_AddInputs = {};
+export type Settings_Keys_Add_ModelInputs = {};
+export type Settings_Keys_Add_ProviderInputs = {};
+export type Settings_Keys_Add_TitleInputs = {};
+export type Settings_Keys_AddedInputs = {};
+export type Settings_Keys_Added_OpenInputs = { name: NonNullable<unknown> };
+export type Settings_Keys_BackInputs = {};
+export type Settings_Keys_CancelInputs = {};
+export type Settings_Keys_CloseInputs = {};
+export type Settings_Keys_ConcurrencyInputs = { n: NonNullable<unknown> };
+export type Settings_Keys_Concurrency_DefaultInputs = {};
+export type Settings_Keys_Concurrency_SaveInputs = {};
+export type Settings_Keys_Confirm_Delete_Provider_MessageInputs = {};
+export type Settings_Keys_Confirm_Delete_Provider_TitleInputs = { name: NonNullable<unknown> };
+export type Settings_Keys_Confirm_RemoveInputs = {};
+export type Settings_Keys_Confirm_Remove_Model_MessageInputs = {};
+export type Settings_Keys_Confirm_Remove_Model_TitleInputs = { model: NonNullable<unknown> };
+export type Settings_Keys_DeleteInputs = {};
+export type Settings_Keys_Delete_BodyInputs = { name: NonNullable<unknown> };
+export type Settings_Keys_Delete_TitleInputs = {};
+export type Settings_Keys_DescInputs = {};
+export type Settings_Keys_DragInputs = {};
+export type Settings_Keys_Drag_HintInputs = {};
 export type Settings_Keys_Edit_ConcurrencyInputs = {};
 export type Settings_Keys_EmptyInputs = {};
 export type Settings_Keys_FindInputs = {};
@@ -355,32 +384,3 @@ export type Settings_Keys_No_ProviderInputs = { q: NonNullable<unknown> };
 export type Settings_Keys_One_ModelInputs = {};
 export type Settings_Keys_PlaceholderInputs = {};
 export type Settings_Keys_PlatformInputs = {};
-export type Settings_Keys_PriorityInputs = {};
-export type Settings_Keys_Provider_LimitInputs = { n: NonNullable<unknown> };
-export type Settings_Keys_Provider_Limit_EditInputs = {};
-export type Settings_Keys_Provider_Limit_NoneInputs = {};
-export type Settings_Keys_Provider_Limit_SaveInputs = {};
-export type Settings_Keys_QuotaInputs = { n: NonNullable<unknown> };
-export type Settings_Keys_Quota_EditInputs = {};
-export type Settings_Keys_Quota_InvalidInputs = {};
-export type Settings_Keys_Quota_NoneInputs = {};
-export type Settings_Keys_Quota_SaveInputs = {};
-export type Settings_Keys_Remove_ModelInputs = {};
-export type Settings_Keys_ReplaceInputs = {};
-export type Settings_Keys_Replace_KeyInputs = {};
-export type Settings_Keys_ResponsibilityInputs = {};
-export type Settings_Keys_ReuseInputs = { last4: NonNullable<unknown>, model: NonNullable<unknown> };
-export type Settings_Keys_SaveInputs = {};
-export type Settings_Keys_SavingInputs = {};
-export type Settings_Keys_Search_ModelInputs = {};
-export type Settings_Keys_TitleInputs = {};
-export type Settings_LangInputs = {};
-export type Settings_ModelInputs = {};
-export type Settings_Model_HintInputs = {};
-export type Settings_Model_OffInputs = {};
-export type Settings_Model_OnInputs = {};
-export type Settings_Model_ToggleInputs = {};
-export type Settings_Nav_AccountInputs = {};
-export type Settings_Nav_DialogueInputs = {};
-export type Settings_Nav_GeneralInputs = {};
-export type Settings_Nav_KeysInputs = {};

@@ -133,9 +133,9 @@ export { admin_providers_month_usage as "admin_providers_month_usage" };
 /**
 * | output |
 * | --- |
-* | "Runtime keyed members of the platform pool: add keys, set monthly quotas, and approve ZDR — no deploy needed." |
+* | "Runtime keyed members of the platform pool: add keys, set quotas, and approve ZDR — no deploy needed." |
 **/
-const admin_providers_pool_desc = /** @type {__ParaglideOptionalMessage<Admin_Providers_Pool_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_pool_desc", () => /** @type {LocalizedString} */ (`平台池的 runtime keyed 成員：新增、設定月額度、通過 ZDR 核可後生效；不用等發版。`), () => /** @type {LocalizedString} */ (`Runtime keyed members of the platform pool: add keys, set monthly quotas, and approve ZDR — no deploy needed.`), () => /** @type {LocalizedString} */ (`Miembros con key del pool en runtime: añade claves, fija cuotas mensuales y aprueba ZDR sin desplegar.`), () => /** @type {LocalizedString} */ (`プラットフォームプールのランタイム管理メンバー：キーの追加、月次クォータ設定、ZDR 承認がデプロイ不要で行えます。`)));
+const admin_providers_pool_desc = /** @type {__ParaglideOptionalMessage<Admin_Providers_Pool_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_pool_desc", () => /** @type {LocalizedString} */ (`平台池的 runtime keyed 成員：新增、設定額度、通過 ZDR 核可後生效；不用等發版。`), () => /** @type {LocalizedString} */ (`Runtime keyed members of the platform pool: add keys, set quotas, and approve ZDR — no deploy needed.`), () => /** @type {LocalizedString} */ (`Miembros con key del pool en runtime: añade claves, fija cuotas y aprueba ZDR sin desplegar.`), () => /** @type {LocalizedString} */ (`プラットフォームプールのランタイム管理メンバー：キーの追加、クォータ設定、ZDR 承認がデプロイ不要で行えます。`)));
 export { admin_providers_pool_desc as "admin_providers_pool_desc" };
 
 /** @typedef {{}} Admin_Providers_Pool_EmptyInputs */
@@ -183,9 +183,9 @@ export { admin_providers_quota_level as "admin_providers_quota_level" };
 /**
 * | output |
 * | --- |
-* | "Monthly quota USD (optional)" |
+* | "Quota USD (optional)" |
 **/
-const admin_providers_quota_optional = /** @type {__ParaglideOptionalMessage<Admin_Providers_Quota_OptionalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_quota_optional", () => /** @type {LocalizedString} */ (`每月額度 USD（選填）`), () => /** @type {LocalizedString} */ (`Monthly quota USD (optional)`), () => /** @type {LocalizedString} */ (`Cuota mensual USD (opcional)`), () => /** @type {LocalizedString} */ (`月次クォータ USD（任意）`)));
+const admin_providers_quota_optional = /** @type {__ParaglideOptionalMessage<Admin_Providers_Quota_OptionalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_quota_optional", () => /** @type {LocalizedString} */ (`額度 USD（選填）`), () => /** @type {LocalizedString} */ (`Quota USD (optional)`), () => /** @type {LocalizedString} */ (`Cuota USD (opcional)`), () => /** @type {LocalizedString} */ (`クォータ USD（任意）`)));
 export { admin_providers_quota_optional as "admin_providers_quota_optional" };
 
 /** @typedef {{}} Admin_Providers_Teacher_DescInputs */

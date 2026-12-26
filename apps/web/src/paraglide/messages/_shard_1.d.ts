@@ -58,7 +58,7 @@ export const admin_providers_month_usage: __ParaglideMessage<Admin_Providers_Mon
 /**
 * | output |
 * | --- |
-* | "Runtime keyed members of the platform pool: add keys, set monthly quotas, and approve ZDR — no deploy needed." |
+* | "Runtime keyed members of the platform pool: add keys, set quotas, and approve ZDR — no deploy needed." |
 *
 */
 export const admin_providers_pool_desc: __ParaglideOptionalMessage<Admin_Providers_Pool_DescInputs>;
@@ -93,7 +93,7 @@ export const admin_providers_quota_level: __ParaglideMessage<Admin_Providers_Quo
 /**
 * | output |
 * | --- |
-* | "Monthly quota USD (optional)" |
+* | "Quota USD (optional)" |
 *
 */
 export const admin_providers_quota_optional: __ParaglideOptionalMessage<Admin_Providers_Quota_OptionalInputs>;

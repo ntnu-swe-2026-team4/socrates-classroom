@@ -46,7 +46,12 @@ const QUOTA_WINDOW_COPY: Record<QuotaWindowKind, QuotaWindowCopy> = {
   },
   rolling7d: {
     quotaAdj: { zh: "7 天滾動", en: "rolling 7-day", es: "móvil de 7 días", ja: "7日間ローリング" },
-    usage: { zh: "近 7 天累計用量", en: "over the rolling 7 days", es: "en los últimos 7 días", ja: "直近7日間の累計使用量" },
+    usage: {
+      zh: "近 7 天累計用量",
+      en: "over the rolling 7 days",
+      es: "en los últimos 7 días",
+      ja: "直近7日間の累計使用量",
+    },
     once: {
       zh: "同一水位每天只會提醒一次，隔日自動重置。",
       en: "Each threshold is announced once per day and resets the next day.",
@@ -118,6 +123,7 @@ const RESET_SUBJECT: Record<Lang, string> = {
   zh: "【蘇格拉底教室】重設密碼",
   en: "[Socrates Classroom] Reset your password",
   es: "[Aula de Sócrates] Restablece tu contraseña",
+  ja: "【ソクラテス教室】パスワードの再設定",
 };
 
 const RESET_BODY: Record<Lang, (mail: Omit<PasswordResetEmail, "to" | "lang">) => string> = {
@@ -136,6 +142,11 @@ const RESET_BODY: Record<Lang, (mail: Omit<PasswordResetEmail, "to" | "lang">) =
     `Recibimos una solicitud para restablecer tu contraseña del Aula de Sócrates. Abre este enlace en los próximos ${mail.minutes} minutos para elegir una nueva:\n` +
     `${mail.link}\n\n` +
     `Si no la solicitaste, puedes ignorar este correo; tu contraseña no cambiará.\n`,
+  ja: (mail) =>
+    `こんにちは\n\n` +
+    `ソクラテス教室のパスワード再設定の申請を受け付けました。${mail.minutes} 分以内に以下のリンクを開いて新しいパスワードを設定してください：\n` +
+    `${mail.link}\n\n` +
+    `心当たりがない場合は、このメールを無視してください。パスワードは変更されません。\n`,
 };
 
 export interface EmailVerificationEmail {
@@ -149,6 +160,7 @@ const VERIFY_SUBJECT: Record<Lang, string> = {
   zh: "【蘇格拉底教室】請驗證你的信箱",
   en: "[Socrates Classroom] Verify your email address",
   es: "[Aula de Sócrates] Verifica tu correo electrónico",
+  ja: "【ソクラテス教室】メールアドレスの検証をお願いします",
 };
 
 const VERIFY_BODY: Record<Lang, (mail: Omit<EmailVerificationEmail, "to" | "lang">) => string> = {
@@ -167,6 +179,11 @@ const VERIFY_BODY: Record<Lang, (mail: Omit<EmailVerificationEmail, "to" | "lang
     `Esta dirección se acaba de usar para crear una cuenta en el Aula de Sócrates. Abre este enlace en las próximas ${mail.hours} horas para demostrar que la dirección es tuya:\n` +
     `${mail.link}\n\n` +
     `Hasta que lo abras, la dirección cuenta como no verificada. Si no te registraste tú, puedes ignorar este correo; la dirección seguirá sin verificar.\n`,
+  ja: (mail) =>
+    `こんにちは\n\n` +
+    `このメールアドレスがソクラテス教室への登録に使われました。${mail.hours} 時間以内に以下のリンクを開いて、このアドレスがあなたのものであることを確認してください：\n` +
+    `${mail.link}\n\n` +
+    `リンクを開くまで、このアドレスは未検証のままです。登録に心当たりがない場合は、このメールを無視してください。アドレスは未検証のままになります。\n`,
 };
 
 export async function sendEmailVerificationEmail(path: MailPath, mail: EmailVerificationEmail): Promise<void> {
@@ -201,6 +218,7 @@ const CHANGE_VERIFY_SUBJECT: Record<Lang, string> = {
   zh: "【蘇格拉底教室】確認信箱變更",
   en: "[Socrates Classroom] Confirm your email change",
   es: "[Aula de Sócrates] Confirma el cambio de correo",
+  ja: "【ソクラテス教室】メールアドレス変更の確認",
 };
 
 const CHANGE_VERIFY_BODY: Record<Lang, (mail: Omit<EmailChangeVerifyEmail, "to" | "lang">) => string> = {
@@ -222,6 +240,12 @@ const CHANGE_VERIFY_BODY: Record<Lang, (mail: Omit<EmailChangeVerifyEmail, "to" 
     `${mail.link}\n\n` +
     `Después de confirmar, esta dirección podrá iniciar sesión en esa cuenta y recibirá sus correos de restablecimiento. Hasta que abras el enlace, la cuenta no cambia.\n` +
     `Si no lo solicitaste, ignora este correo.\n`,
+  ja: (mail) =>
+    `こんにちは\n\n` +
+    `ソクラテス教室のアカウント「${mail.name}」が、サインイン用メールアドレスをこのアドレスに変更するよう申請しました。${mail.minutes} 分以内に以下のリンクを開いて変更を完了してください：\n` +
+    `${mail.link}\n\n` +
+    `確認後、このアドレスでそのアカウントにサインインできるようになり、パスワード再設定のメールもこちらに届きます。リンクを開くまで、アカウントは変更されません。\n` +
+    `心当たりがない場合は、このメールを無視してください。\n`,
 };
 
 export interface EmailChangeNoticeEmail {
@@ -235,6 +259,7 @@ const CHANGE_NOTICE_SUBJECT: Record<Lang, string> = {
   zh: "【蘇格拉底教室】你的信箱被要求變更",
   en: "[Socrates Classroom] An email change was requested",
   es: "[Aula de Sócrates] Se solicitó un cambio de correo",
+  ja: "【ソクラテス教室】メールアドレスの変更が申請されました",
 };
 
 const CHANGE_NOTICE_BODY: Record<Lang, (mail: Omit<EmailChangeNoticeEmail, "to" | "lang">) => string> = {
@@ -255,6 +280,12 @@ const CHANGE_NOTICE_BODY: Record<Lang, (mail: Omit<EmailChangeNoticeEmail, "to" 
     `Una cuenta que inicia sesión con esta dirección pidió cambiar su correo de acceso a «${mail.newEmail}".\n` +
     `Hasta que la nueva dirección se confirme, el acceso y la recuperación de contraseña de esta dirección siguen funcionando.\n\n` +
     `Si no fuiste tú, abre este enlace para cancelar el cambio:\n` +
+    `${mail.cancelLink}\n`,
+  ja: (mail) =>
+    `こんにちは\n\n` +
+    `このメールアドレスでサインインしているソクラテス教室のアカウントが、サインイン用メールアドレスを「${mail.newEmail}」に変更するよう申請しました。\n` +
+    `新しいアドレスの検証が完了するまで、このアドレスでのサインインとパスワード復旧は影響を受けません。\n\n` +
+    `心当たりがない場合は、以下のリンクを開くとこの変更を取り消せます：\n` +
     `${mail.cancelLink}\n`,
 };
 
