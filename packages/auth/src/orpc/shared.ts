@@ -39,7 +39,7 @@ import {
   type CookieSink,
 } from "@socrates/lib";
 import { enforceRestRateLimit } from "@socrates/lib/http";
-import { identityPresence, unbindDecision } from "../identity-state";
+import { CLEAR_PENDING_EMAIL, identityPresence, unbindDecision } from "../identity-state";
 import {
   OAuthError,
   facebookAuthorizeUrl,
@@ -108,12 +108,11 @@ export function pendingEmailCutoff(now = Date.now()): string {
   return new Date(now - EMAIL_CHANGE_TTL_MINUTES * 60_000).toISOString();
 }
 
-export async function emailPendingClaimed(db: AuthPorts["db"], email: string, excludeId = ""): Promise<boolean> {
-  const row = await one<{ id: string }>(
-    db,
-    "SELECT id FROM users WHERE pending_email = $email AND pending_email_at > $cutoff AND id IS NOT $id",
-    { email, cutoff: pendingEmailCutoff(), id: excludeId },
-  );
+export async function emailOwnedByAnother(db: AuthPorts["db"], email: string, userId: string): Promise<boolean> {
+  const row = await one<{ id: string }>(db, "SELECT id FROM users WHERE email = $email AND id IS NOT $id", {
+    email,
+    id: userId,
+  });
   return row !== null;
 }
 
@@ -137,6 +136,16 @@ interface EmailClaimRow {
   created_at: string;
 }
 
+export async function releaseStaleLinkedEmail(db: AuthPorts["db"], email: string, exceptId = ""): Promise<void> {
+  await run(
+    db,
+    `UPDATE users SET email = NULL, password_hash = NULL
+     WHERE email = $email AND id IS NOT $except AND email_verified_at IS NULL AND created_at <= $cutoff
+       AND EXISTS (SELECT 1 FROM user_identities WHERE user_id = users.id)`,
+    { email, except: exceptId, cutoff: new Date(Date.now() - EMAIL_VERIFY_TTL_HOURS * 3_600_000).toISOString() },
+  );
+}
+
 export async function takeoverStaleUnverified(
   db: AuthPorts["db"],
   email: string,
@@ -148,8 +157,10 @@ export async function takeoverStaleUnverified(
   if (!row || !isStaleUnverified(row)) return null;
   const result = await run(
     db,
-    `UPDATE users SET name = $name, password_hash = $hash, lang = $lang, created_at = $at, session_version = session_version + 1
-     WHERE id = $id AND email_verified_at IS NULL`,
+    `UPDATE users SET name = $name, password_hash = $hash, lang = $lang, created_at = $at, ${CLEAR_PENDING_EMAIL},
+         session_version = session_version + 1
+     WHERE id = $id AND email_verified_at IS NULL
+       AND NOT EXISTS (SELECT 1 FROM user_identities WHERE user_id = users.id)`,
     { id: row.id, name: next.name, hash: next.hash, lang: next.lang, at: nowIso() },
   );
   return result.meta.changes ? row.id : null;

@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Link2, ShieldCheck } from "lucide-react";
-import { OAUTH_PROVIDERS, PASSWORD_MAX, PASSWORD_MIN, type LoginMethod, type OAuthProvider } from "@socrates/contract";
+import {
+  EMAIL_CHANGE_TTL_MINUTES,
+  OAUTH_PROVIDERS,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  type LoginMethod,
+  type OAuthProvider,
+} from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
 import { meQueryOptions } from "@/api/me";
@@ -45,6 +52,7 @@ export function LoginMethods() {
   const oauth = data?.oauth ?? {};
   const linkedProviders = OAUTH_PROVIDERS.filter((provider) => oauth[provider] !== undefined);
   const pendingEmail = data?.pendingEmail ?? null;
+  const bindPending = pendingEmail !== null && email === null;
   const reauthActive = data?.reauthExpiresAt != null;
   const methodCount = data?.methods.length ?? 0;
   const lastVerifiedProvider = email !== null && !email.verified && linkedProviders.length === 1;
@@ -222,9 +230,14 @@ export function LoginMethods() {
           {pendingEmail && (
             <div className="flex flex-col gap-2.5 rounded-lg border border-line-strong bg-paper-deep/60 p-3.5">
               <div className="flex flex-col gap-1">
-                <p className="text-[13.5px] font-semibold text-ink">{t("identity_pending_title")}</p>
+                <p className="text-[13.5px] font-semibold text-ink">
+                  {t(bindPending ? "identity_bind_pending_title" : "identity_pending_title")}
+                </p>
                 <p className="text-[12.5px] leading-relaxed text-ink-soft">
-                  {t("identity_pending_hint", { email: pendingEmail })}
+                  {t(bindPending ? "identity_bind_pending_hint" : "identity_pending_hint", {
+                    email: pendingEmail,
+                    minutes: EMAIL_CHANGE_TTL_MINUTES,
+                  })}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -235,7 +248,7 @@ export function LoginMethods() {
                   aria-busy={busy === "cancel-email"}
                   onClick={() => void cancelPendingEmail()}
                 >
-                  {t("identity_pending_cancel")}
+                  {t(bindPending ? "identity_bind_pending_cancel" : "identity_pending_cancel")}
                 </Button>
               </div>
             </div>
@@ -391,7 +404,7 @@ export function LoginMethods() {
             })}
           </ul>
 
-          {email === null && (
+          {email === null && pendingEmail === null && (
             <form
               aria-label={t("identity_bind_email_title")}
               className="flex flex-col gap-2.5 rounded-lg border border-line-strong bg-paper-deep/60 p-3.5"
@@ -403,7 +416,9 @@ export function LoginMethods() {
             >
               <div className="flex flex-col gap-1">
                 <p className="text-[13.5px] font-semibold text-ink">{t("identity_bind_email_title")}</p>
-                <p className="text-[12.5px] leading-relaxed text-ink-soft">{t("identity_bind_email_hint")}</p>
+                <p className="text-[12.5px] leading-relaxed text-ink-soft">
+                  {t("identity_bind_email_hint", { minutes: EMAIL_CHANGE_TTL_MINUTES })}
+                </p>
               </div>
               <Field label={t("identity_email_label")}>
                 <Input

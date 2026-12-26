@@ -114,6 +114,18 @@ test("verify-email with an email_taken conflict shows the dedicated message", as
   expect(sent.filter(({ path }) => path === "/api/auth/email/verify/info")).toEqual([]);
 });
 
+test("verify-email with a bind link warns the reader, promotes through the change endpoint, and confirms (#942)", async () => {
+  await mountRoute("/verify-email#bind=bind.token");
+
+  expect(await screen.findByRole("heading", { name: "Confirm linking this email" })).toBeTruthy();
+  expect(screen.getByText(/If you did not request it, just close this page/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Finish linking" }));
+
+  expect(await screen.findByRole("status")).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toContain("This email is linked");
+  expect(sent).toEqual([{ path: "/api/auth/email/change/verify", body: { token: "bind.token" } }]);
+});
+
 test("verify-email without a token shows the invalid state and sends nothing", async () => {
   await mountRoute("/verify-email");
 

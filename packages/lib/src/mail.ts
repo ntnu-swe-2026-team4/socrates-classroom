@@ -210,6 +210,43 @@ const CHANGE_VERIFY_BODY: Record<Lang, (mail: Omit<EmailChangeVerifyEmail, "to" 
     `Si no lo solicitaste, ignora este correo.\n`,
 };
 
+const BIND_VERIFY_SUBJECT: Record<Lang, string> = {
+  zh: "【蘇格拉底教室】確認把這個信箱加為登入方式",
+  en: "[Socrates Classroom] Confirm adding this email as a sign-in method",
+  es: "[Aula de Sócrates] Confirma añadir este correo como método de acceso",
+};
+
+const BIND_VERIFY_BODY: Record<Lang, (mail: Omit<EmailChangeVerifyEmail, "to" | "lang">) => string> = {
+  zh: (mail) =>
+    `你好：\n\n` +
+    `帳號「${mail.name}」要求把這個地址加為蘇格拉底教室的登入信箱。請在 ${mail.minutes} 分鐘內開啟以下連結完成綁定：\n` +
+    `${mail.link}\n\n` +
+    `驗證之後，這個地址就可以用來登入該帳號，也會收到該帳號的密碼重設信。在你開啟連結之前，這個地址不屬於任何帳號，你仍然可以用它自行註冊。\n` +
+    `如果這不是你申請的，請不要開啟連結，忽略這封信即可。\n`,
+  en: (mail) =>
+    `Hello,\n\n` +
+    `The Socrates Classroom account "${mail.name}" asked to add this address as its sign-in email. Open this link within ${mail.minutes} minutes to confirm:\n` +
+    `${mail.link}\n\n` +
+    `After you confirm, this address can sign in to that account and receives its password reset emails. Until you open the link, the address belongs to no account and you can still sign up with it yourself.\n` +
+    `If you did not request this, do not open the link; just ignore this email.\n`,
+  es: (mail) =>
+    `Hola:\n\n` +
+    `La cuenta «${mail.name}» del Aula de Sócrates pidió añadir esta dirección como su correo de acceso. Abre este enlace en los próximos ${mail.minutes} minutos para confirmar:\n` +
+    `${mail.link}\n\n` +
+    `Después de confirmar, esta dirección podrá iniciar sesión en esa cuenta y recibirá sus correos de restablecimiento. Hasta que abras el enlace, la dirección no pertenece a ninguna cuenta y puedes registrarte con ella tú mismo.\n` +
+    `Si no lo solicitaste, no abras el enlace; ignora este correo.\n`,
+};
+
+export async function sendEmailBindVerifyEmail(path: MailPath, mail: EmailChangeVerifyEmail): Promise<void> {
+  if (!path.SEND_EMAIL || !path.ALERT_FROM_EMAIL) throw new Error("email_path_missing");
+  await path.SEND_EMAIL.send({
+    to: mail.to,
+    from: path.ALERT_FROM_EMAIL,
+    subject: BIND_VERIFY_SUBJECT[mail.lang],
+    text: BIND_VERIFY_BODY[mail.lang](mail),
+  });
+}
+
 export interface EmailChangeNoticeEmail {
   to: string;
   lang: Lang;

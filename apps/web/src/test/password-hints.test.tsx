@@ -138,6 +138,30 @@ test("the bind-email form explains the rule on the password field", async () => 
   expect(screen.getByLabelText("Password").getAttribute("aria-describedby")).toBe(hint.id);
 });
 
+test("a pending bind replaces the bind form with a notice that the address is not linked yet (#942)", async () => {
+  renderCard(<LoginMethods />, {
+    "/api/me/identities": () =>
+      json({
+        email: null,
+        pendingEmail: "wang@school.tw",
+        oauth: { google: { email: "holder@example.com", linkedAt: "2026-12-01T00:00:00.000Z" } },
+        methods: ["google"],
+        reauthExpiresAt: null,
+      }),
+    "/api/auth/providers": () => json({ providers: ["google"] }),
+  });
+
+  expect(await screen.findByText("Email awaiting verification")).toBeTruthy();
+  expect(
+    screen.getByText(
+      "We sent a verification link to wang@school.tw. Open it within 30 minutes to finish linking; until then the address does not belong to your account.",
+    ),
+  ).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Cancel linking" })).toBeTruthy();
+  expect(screen.queryByText("Add email and password")).toBeNull();
+  expect(screen.queryByText("Email change pending")).toBeNull();
+});
+
 test("admin account creation shows the rule on the initial-password field", async () => {
   stubRoutes({
     "/api/me": () => json({ id: "admin-1", name: "Admin", isAdmin: true }),

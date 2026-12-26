@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 import { one, run } from "@socrates/lib/d1";
-import { issueSessionToken } from "@socrates/lib/session";
+import { issueSessionToken, passwordResetBinding, sealAccountToken } from "@socrates/lib/session";
 import { call, field, must, scopedEnv, str, workerFetch } from "./helpers";
 
 interface SentEmail {
@@ -196,30 +196,122 @@ describe("email change (#463: pending_email, dual mails, atomic promote)", () =>
     expect(str(await res.json(), "code")).toBe("email_taken");
   });
 
-  test("a pending claim blocks signup within its window and lapses after", async () => {
-    const { request } = mailbox();
+  test("a pending claim never blocks signup; the claimant's late verify answers email_taken (#942)", async () => {
+    const { request, sent } = mailbox();
+    const oldEmail = `squat-old-${crypto.randomUUID()}@example.com`;
     const claimed = `squat-target-${crypto.randomUUID()}@example.com`;
-    const { session } = await signupAt(`squat-old-${crypto.randomUUID()}@example.com`);
+    const { id, session } = await signupAt(oldEmail);
     const reauth = await reauthOf(session);
-    await requestChange(request, session, claimed, reauth);
+    for (let round = 0; round < 2; round += 1) {
+      expect((await requestChange(request, session, claimed, reauth)).status).toBe(204);
+    }
 
-    const blocked = await request("/api/auth/signup", {
+    const signup = await request("/api/auth/signup", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: claimed, password: "Tt8wmRc4Yhn!Zp6f", name: "搶註冊", tosAccepted: true }),
+      body: JSON.stringify({ email: claimed, password: "Tt8wmRc4Yhn!Zp6f", name: "王老師", tosAccepted: true }),
     });
-    expect(blocked.status).toBe(409);
+    expect(signup.status).toBe(200);
+    expect(str(await signup.json(), "id")).not.toBe(id);
 
-    await run(env.DB, "UPDATE users SET pending_email_at = $at WHERE pending_email = $email", {
-      email: claimed,
-      at: new Date(Date.now() - 31 * 60_000).toISOString(),
-    });
-    const after = await request("/api/auth/signup", {
+    const verifyMail = must(
+      sent.find((mail) => mail.to === claimed && mail.text.includes("#change=")),
+      "verify mail",
+    );
+    const late = await request("/api/auth/email/change/verify", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ email: claimed, password: "Tt8wmRc4Yhn!Zp6f", name: "搶註冊", tosAccepted: true }),
+      body: JSON.stringify({ token: tokenOf(verifyMail, "#change") }),
     });
-    expect(after.status).toBe(200);
+    expect(late.status).toBe(409);
+    expect(str(await late.json(), "code")).toBe("email_taken");
+    const row = await one<{ email: string | null }>(env.DB, "SELECT email FROM users WHERE id = $id", { id });
+    expect(row?.email).toBe(oldEmail);
+  });
+
+  test("two accounts may stage the same address; the first to confirm owns it (#942)", async () => {
+    const { request, sent } = mailbox();
+    const target = `race-target-${crypto.randomUUID()}@example.com`;
+    const firstOld = `race-a-${crypto.randomUUID()}@example.com`;
+    const secondOld = `race-b-${crypto.randomUUID()}@example.com`;
+    const first = await signupAt(firstOld);
+    const second = await signupAt(secondOld);
+    expect((await requestChange(request, first.session, target, await reauthOf(first.session))).status).toBe(204);
+    expect((await requestChange(request, second.session, target, await reauthOf(second.session))).status).toBe(204);
+
+    const mails = sent.filter((mail) => mail.to === target);
+    expect(mails).toHaveLength(2);
+    const verify = (mail: SentEmail): Promise<Response> =>
+      request("/api/auth/email/change/verify", {
+        method: "POST",
+        headers: json,
+        body: JSON.stringify({ token: tokenOf(mail, "#change") }),
+      });
+    expect((await verify(must(mails[1], "second mail"))).status).toBe(204);
+    const loser = await verify(must(mails[0], "first mail"));
+    expect(loser.status).toBe(409);
+    expect(str(await loser.json(), "code")).toBe("email_taken");
+
+    const rows = await Promise.all(
+      [first.id, second.id].map((id) =>
+        one<{ email: string | null }>(env.DB, "SELECT email FROM users WHERE id = $id", { id }),
+      ),
+    );
+    expect(rows.map((row) => row?.email)).toEqual([firstOld, target]);
+  });
+
+  test("changing or resetting the password drops a pending email change (#942)", async () => {
+    const { request, sent } = mailbox();
+    for (const how of ["change", "reset"] as const) {
+      const oldEmail = `cred-${how}-old-${crypto.randomUUID()}@example.com`;
+      const staged = `cred-${how}-new-${crypto.randomUUID()}@example.com`;
+      const { id, session } = await signupAt(oldEmail);
+      const reauth = await reauthOf(session);
+      expect((await requestChange(request, session, staged, reauth)).status).toBe(204);
+      const verifyMail = must(
+        sent.find((mail) => mail.to === staged),
+        "verify mail",
+      );
+
+      if (how === "change") {
+        const changed = await request("/api/me/password", {
+          method: "POST",
+          headers: { ...json, Cookie: `${session}; ${reauth}` },
+          body: JSON.stringify({ currentPassword: "Pw7qx9Kz2Vt!mQe", newPassword: "Tt8wmRc4Yhn!Zp6f" }),
+        });
+        expect(changed.status).toBe(204);
+      } else {
+        const current = must(
+          await one<{ password_hash: string }>(env.DB, "SELECT password_hash FROM users WHERE id = $id", { id }),
+          "user row",
+        );
+        const token = await sealAccountToken(
+          { env },
+          "password_reset",
+          id,
+          passwordResetBinding(current.password_hash, oldEmail),
+        );
+        const reset = await request("/api/auth/password/reset", {
+          method: "POST",
+          headers: json,
+          body: JSON.stringify({ token, password: "Tt8wmRc4Yhn!Zp6f" }),
+        });
+        expect(reset.status).toBe(204);
+      }
+
+      const late = await request("/api/auth/email/change/verify", {
+        method: "POST",
+        headers: json,
+        body: JSON.stringify({ token: tokenOf(verifyMail, "#change") }),
+      });
+      expect(late.status).toBe(400);
+      const row = await one<{ email: string | null; pending_email: string | null }>(
+        env.DB,
+        "SELECT email, pending_email FROM users WHERE id = $id",
+        { id },
+      );
+      expect(row).toEqual({ email: oldEmail, pending_email: null });
+    }
   });
 
   test("cancel by token clears the pending claim; a late verify fails", async () => {

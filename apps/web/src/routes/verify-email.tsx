@@ -6,25 +6,47 @@ import { emailVerifyInfoOptions, meQueryOptions, profileQueryOptions } from "@/a
 import { identitiesOptions } from "@/api/queries";
 import { AUTH_BOX, AUTH_PRIMARY, AUTH_SECONDARY, AuthPage } from "@/components/AuthPage";
 import { cn } from "@/components/ui";
-import { useT } from "@/i18n";
+import { type MessageKey, useT } from "@/i18n";
 
 export const Route = createFileRoute("/verify-email")({
   component: VerifyEmailPage,
 });
 
-type VerifyMode = "verify" | "change" | "cancel" | null;
+type VerifyMode = "verify" | "change" | "bind" | "cancel";
 
-function fragmentOf(hash: string): { mode: VerifyMode; token: string } {
+const FRAGMENT_MODES: readonly (readonly [string, VerifyMode])[] = [
+  ["token", "verify"],
+  ["change", "change"],
+  ["bind", "bind"],
+  ["cancel", "cancel"],
+];
+
+const MODE_COPY: Record<VerifyMode, Record<"title" | "hint" | "submit" | "done", MessageKey>> = {
+  verify: { title: "verify_title", hint: "verify_hint", submit: "verify_submit", done: "verify_done" },
+  change: {
+    title: "verify_change_title",
+    hint: "verify_change_hint",
+    submit: "verify_change_submit",
+    done: "verify_change_done",
+  },
+  bind: {
+    title: "verify_bind_title",
+    hint: "verify_bind_hint",
+    submit: "verify_bind_submit",
+    done: "verify_bind_done",
+  },
+  cancel: {
+    title: "verify_cancel_title",
+    hint: "verify_cancel_hint",
+    submit: "verify_cancel_submit",
+    done: "verify_cancel_done",
+  },
+};
+
+function fragmentOf(hash: string): { mode: VerifyMode | null; token: string } {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
-  const token = params.get("token") ?? params.get("change") ?? params.get("cancel") ?? "";
-  const mode = params.has("token")
-    ? "verify"
-    : params.has("change")
-      ? "change"
-      : params.has("cancel")
-        ? "cancel"
-        : null;
-  return { mode, token };
+  const found = FRAGMENT_MODES.find(([key]) => params.has(key));
+  return found ? { mode: found[1], token: params.get(found[0]) ?? "" } : { mode: null, token: "" };
 }
 
 function VerifyEmailPage() {
@@ -35,22 +57,20 @@ function VerifyEmailPage() {
   const [state, setState] = useState<"idle" | "busy" | "done" | "invalid" | "taken" | "error">(
     mode && token ? "idle" : "invalid",
   );
+  const [finished, setFinished] = useState<VerifyMode | null>(null);
   const info = useQuery({ ...emailVerifyInfoOptions(token), enabled: mode === "verify" && token !== "" });
 
-  const heading =
-    mode === "change" ? t("verify_change_title") : mode === "cancel" ? t("verify_cancel_title") : t("verify_title");
-  const hint =
-    mode === "change" ? t("verify_change_hint") : mode === "cancel" ? t("verify_cancel_hint") : t("verify_hint");
-  const submitLabel =
-    mode === "change" ? t("verify_change_submit") : mode === "cancel" ? t("verify_cancel_submit") : t("verify_submit");
-  const doneLabel =
-    mode === "change" ? t("verify_change_done") : mode === "cancel" ? t("verify_cancel_done") : t("verify_done");
+  const copy = MODE_COPY[finished ?? mode ?? "verify"];
+  const heading = t(copy.title);
+  const hint = t(copy.hint);
+  const submitLabel = t(copy.submit);
+  const doneLabel = t(copy.done);
 
   async function submit() {
     if (!mode || !token || state === "busy") return;
     setState("busy");
     try {
-      if (mode === "change") await client.auth.emailChangeVerify({ token });
+      if (mode === "change" || mode === "bind") await client.auth.emailChangeVerify({ token });
       else if (mode === "cancel") await client.me.emailChangeCancel({ token });
       else {
         await client.auth.emailVerify({ token });
@@ -58,6 +78,7 @@ function VerifyEmailPage() {
         await queryClient.invalidateQueries({ queryKey: profileQueryOptions.queryKey });
       }
       await queryClient.invalidateQueries({ queryKey: identitiesOptions.queryKey });
+      setFinished(mode);
       setState("done");
       await navigate({ to: "/verify-email", hash: "", replace: true });
     } catch (error) {
