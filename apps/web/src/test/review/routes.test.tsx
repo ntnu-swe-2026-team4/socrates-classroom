@@ -1670,6 +1670,192 @@ test("#666: a student the model proposed to end is labelled without changing the
   }
 });
 
+test("#622: new flags are marked on their students and listed first until dismissed, even after a reload", async () => {
+  const user = userEvent.setup();
+  const roster = [
+    liveStudent("a", "Active Al", "active", LIVE_ASOF, null),
+    { ...liveStudent("b", "Silent Sam", "not_started", null, null), rounds: 0 },
+    { ...liveStudent("c", "Coding Cy", "active", LIVE_ASOF, null), flags: [{ id: "4", type: "coding" }] },
+    {
+      ...liveStudent("d", "Math Mo", "idle", "2026-11-23T00:50:00.000Z", null),
+      flags: [
+        { id: "9", type: "math" },
+        { id: "11", type: "injection" },
+      ],
+    },
+  ];
+  const order = ["Coding Cy", "Math Mo", "Silent Sam", "Active Al"];
+  const first = await mountLiveRoster(roster);
+  try {
+    expect(await screen.findByText("New flags: 3")).toBeTruthy();
+    expect(first.names()).toEqual(order);
+    const mathMo = must(within(first.table).getByText("Math Mo").closest("tr"), "Math Mo row");
+    expect(within(mathMo).getByText("Prompt injection")).toBeTruthy();
+    expect(within(mathMo).getAllByText("New")).toHaveLength(2);
+    expect(
+      within(mathMo)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Math homework New", "Prompt injection New"]);
+    expect(within(first.table).getAllByText("New")).toHaveLength(3);
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText(/New flags/)).toBeNull();
+    expect(within(first.table).queryByText("New")).toBeNull();
+    expect(first.names()).toEqual(order);
+  } finally {
+    first.dispose();
+  }
+  const reloaded = await mountLiveRoster(roster);
+  try {
+    expect(reloaded.names()).toEqual(order);
+    expect(screen.queryByText(/New flags/)).toBeNull();
+    expect(within(reloaded.table).queryByText("New")).toBeNull();
+  } finally {
+    reloaded.dispose();
+  }
+});
+
+test("#622: a flag raised between polls or while the board was closed is announced once", async () => {
+  const user = userEvent.setup();
+  const coding = { id: "4", type: "coding" };
+  let students: unknown[] = [{ ...liveStudent("c", "Coding Cy", "active", LIVE_ASOF, null), flags: [coding] }];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = fetchPath(input);
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+        "/api/activities/activity-1": liveActivity,
+        "/api/classrooms": [roomSummary("teacher")],
+        "/api/activities/activity-1/live": {
+          activityId: "activity-1",
+          asOf: LIVE_ASOF,
+          status: "active",
+          finishedAt: null,
+          students,
+        },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return Response.json(responses[path]);
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const polling = await mountRoute("/t/live/activity-1", client);
+  try {
+    expect(await screen.findByText("New flags: 1")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+    students = [
+      {
+        ...liveStudent("c", "Coding Cy", "active", LIVE_ASOF, null),
+        flags: [coding, { id: "6", type: "math" }],
+      },
+    ];
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    expect(await screen.findByText("New flags: 1")).toBeTruthy();
+    const row = must(screen.getByRole("rowheader", { name: "Coding Cy" }).closest("tr"), "Coding Cy row");
+    expect(within(row).getByText("Math homework").parentElement?.textContent).toBe("Math homework New");
+    expect(within(row).getByText("Coding homework").parentElement?.textContent).not.toContain("New");
+  } finally {
+    polling();
+  }
+  students = [
+    ...students,
+    { ...liveStudent("e", "Other Eve", "idle", "2026-11-23T00:40:00.000Z", null), flags: [{ id: "2", type: "other" }] },
+  ];
+  const reopened = await mountRoute("/t/live/activity-1");
+  try {
+    expect(await screen.findByText("New flags: 2")).toBeTruthy();
+    expect(screen.getAllByRole("rowheader").map((cell) => cell.textContent)).toEqual(["Coding Cy", "Other Eve"]);
+  } finally {
+    reopened();
+  }
+});
+
+async function mountPolledLiveRoster(initial: unknown[]) {
+  let students = initial;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const path = fetchPath(input);
+      const responses: Record<string, unknown> = {
+        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+        "/api/activities/activity-1": liveActivity,
+        "/api/classrooms": [roomSummary("teacher")],
+        "/api/activities/activity-1/live": {
+          activityId: "activity-1",
+          asOf: LIVE_ASOF,
+          status: "active",
+          finishedAt: null,
+          students,
+        },
+      };
+      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+      return Response.json(responses[path]);
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const dispose = await mountRoute("/t/live/activity-1", client);
+  const poll = async (next: unknown[], landed: { name: string; text: string }) => {
+    students = next;
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    const row = must(screen.getByRole("rowheader", { name: landed.name }).closest("tr"), `${landed.name} row`);
+    expect(await within(row).findByText(landed.text)).toBeTruthy();
+    return row;
+  };
+  return { poll, dispose };
+}
+
+const codingCy = (rounds: number, flags: unknown[], tone: string | null = null) => ({
+  ...liveStudent("c", "Coding Cy", "active", LIVE_ASOF, null),
+  rounds,
+  flags,
+  tone,
+});
+
+test("#622: after a dismissal, a second record from the same turn keeps the flag id and is not announced", async () => {
+  const user = userEvent.setup();
+  const { poll, dispose } = await mountPolledLiveRoster([codingCy(11, [{ id: "41", type: "coding" }])]);
+  try {
+    expect(await screen.findByText("New flags: 1")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText(/New flags/)).toBeNull();
+    const row = await poll([codingCy(11, [{ id: "41", type: "coding" }], "confused")], {
+      name: "Coding Cy",
+      text: "Confused",
+    });
+    expect(screen.queryByText(/New flags/)).toBeNull();
+    expect(within(row).getByText("Coding homework").parentElement?.textContent).not.toContain("New");
+  } finally {
+    dispose();
+  }
+});
+
+test("#622: after a dismissal, the same category in a later turn is announced again", async () => {
+  const user = userEvent.setup();
+  const { poll, dispose } = await mountPolledLiveRoster([
+    liveStudent("a", "Active Al", "active", LIVE_ASOF, null),
+    codingCy(11, [{ id: "41", type: "coding" }]),
+  ]);
+  try {
+    expect(await screen.findByText("New flags: 1")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText(/New flags/)).toBeNull();
+    const laterTurn = [
+      liveStudent("a", "Active Al", "active", LIVE_ASOF, null),
+      codingCy(12, [{ id: "57", type: "coding" }]),
+    ];
+    const row = await poll(laterTurn, { name: "Coding Cy", text: "12" });
+    expect(await screen.findByText("New flags: 1")).toBeTruthy();
+    expect(within(row).getByText("Coding homework").parentElement?.textContent).toBe("Coding homework New");
+    expect(screen.getAllByRole("rowheader").map((cell) => cell.textContent)).toEqual(["Coding Cy", "Active Al"]);
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+    await poll(laterTurn, { name: "Coding Cy", text: "12" });
+    expect(screen.queryByText(/New flags/)).toBeNull();
+  } finally {
+    dispose();
+  }
+});
+
 test("#620: the summary counts idle students and explains how each status is decided", async () => {
   const { dispose } = await mountLiveRoster([
     liveStudent("a", "Active Al", "active", "2026-11-23T00:59:30.000Z", null),
@@ -1885,6 +2071,8 @@ test("#182: announces only new flags and hides the roster after permission is re
   const dispose = await mountRoute("/t/live/activity-1", client);
   try {
     expect(await screen.findByRole("rowheader", { name: "Student" })).toBeTruthy();
+    expect(await screen.findByText("New flags: 1")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByText("New flags: 1")).toBeNull();
     flag = "2";
     await act(() => client.refetchQueries({ queryKey: options.queryKey }));

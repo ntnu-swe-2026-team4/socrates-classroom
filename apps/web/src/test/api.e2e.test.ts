@@ -243,13 +243,20 @@ describe("oRPC client contract (browser-side actual code)", () => {
     expect(localStorage.getItem("socrates_session_changed")).not.toBeNull();
   });
 
-  test("logout clears the term history and activity leftovers", async () => {
+  test("logout clears the term history, activity leftovers and live-board flag acknowledgements", async () => {
     handler.mockReturnValue(new Response(null, { status: 204 }));
     localStorage.setItem("socrates_terms", JSON.stringify([{ term: "正義", at: "2026-11-21T00:00:00.000Z" }]));
     localStorage.setItem("socrates_activity", "a_1");
+    localStorage.setItem(
+      "socrates_live_flag_acks",
+      JSON.stringify([
+        { activityId: "a_1", at: "2026-12-13T01:00:00.000Z", flags: [{ studentId: "p_1", type: "math", id: "3" }] },
+      ]),
+    );
     await logout();
     expect(localStorage.getItem("socrates_terms")).toBeNull();
     expect(localStorage.getItem("socrates_activity")).toBeNull();
+    expect(localStorage.getItem("socrates_live_flag_acks")).toBeNull();
   });
 
   test("meOf treats an identity failure as logged out and caches success", async () => {
