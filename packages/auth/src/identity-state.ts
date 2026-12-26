@@ -4,6 +4,8 @@ import { type Db, one } from "@socrates/lib";
 export const HAS_EMAIL_LOGIN_METHOD = "email IS NOT NULL AND password_hash IS NOT NULL";
 export const HAS_VERIFIED_LOGIN_METHOD = `${HAS_EMAIL_LOGIN_METHOD} AND email_verified_at IS NOT NULL`;
 export const LACKS_EMAIL_LOGIN_METHOD = "email IS NULL AND password_hash IS NULL";
+export const CLEAR_PENDING_EMAIL = "pending_email = NULL, pending_email_at = NULL, pending_password_hash = NULL";
+export const PENDING_EMAIL_PROMOTABLE = "(email IS NOT NULL OR pending_password_hash IS NOT NULL)";
 
 export type EmailMethod =
   | { kind: "none" }

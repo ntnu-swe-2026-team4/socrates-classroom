@@ -8797,7 +8797,7 @@
           }
         },
         "security": [],
-        "summary": "Confirm an email change with the token from the change mail",
+        "summary": "Confirm a pending email change or email bind with the token from the verification mail",
         "tags": ["auth"],
         "x-socrates-auth": "public"
       }
@@ -12113,7 +12113,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Cancel a pending email change (by session or cancel token)",
+        "summary": "Cancel a pending email change or email bind (by session or cancel token)",
         "tags": ["auth"],
         "x-socrates-auth": "session"
       }
@@ -12188,7 +12188,7 @@
                 }
               }
             },
-            "description": "Bound email (pending verification)"
+            "description": "Staged email (pending verification)"
           },
           "default": {
             "content": {
@@ -12206,7 +12206,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Bind an email+password method (reauth protected)",
+        "summary": "Stage an email+password method; it takes effect once the mailed link is confirmed (reauth protected)",
         "tags": ["identity"],
         "x-socrates-auth": "user"
       }
