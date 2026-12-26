@@ -112,7 +112,12 @@ function injectBootstrapScript(html: string, payload: BootstrapPayload): string 
   return `${html.slice(0, marker.index)}${bootstrapScript(payload)}${html.slice(marker.index)}`;
 }
 
-const prefsCache = new TtlCache<string | null>(PREFS_CACHE_TTL_MS, PREFS_CACHE_MAX_ENTRIES);
+interface PreferenceSnapshot {
+  preferences: string | null;
+  preferences_updated_at: string | null;
+}
+
+const prefsCache = new TtlCache<PreferenceSnapshot>(PREFS_CACHE_TTL_MS, PREFS_CACHE_MAX_ENTRIES);
 const prefsRevisions = new TtlCache<number>(PREFS_CACHE_TTL_MS, PREFS_CACHE_MAX_ENTRIES);
 
 export function invalidatePreferencesCache(userId: string): void {
@@ -134,13 +139,17 @@ async function bootstrapPayload(request: Request, env: Env): Promise<BootstrapPa
     if (session.kind !== "ok" || !session.session.user.emailVerified) return null;
     const userId = session.session.user.id;
     const cached = prefsCache.get(userId);
-    if (cached !== undefined) return canonicalPayload(userId, cached);
+    if (cached && cached.preferences_updated_at === session.preferencesUpdatedAt) {
+      return canonicalPayload(userId, cached.preferences);
+    }
     const revision = prefsRevisions.get(userId) ?? 0;
-    const row = await one<{ preferences: string | null }>(env.DB, "SELECT preferences FROM users WHERE id = $id", {
-      id: userId,
-    });
+    const row = await one<PreferenceSnapshot>(
+      env.DB,
+      "SELECT preferences, preferences_updated_at FROM users WHERE id = $id",
+      { id: userId },
+    );
     if (!row) return null;
-    if ((prefsRevisions.get(userId) ?? 0) === revision) prefsCache.set(userId, row.preferences);
+    if ((prefsRevisions.get(userId) ?? 0) === revision) prefsCache.set(userId, row);
     return canonicalPayload(userId, row.preferences);
   } catch {
     return null;
