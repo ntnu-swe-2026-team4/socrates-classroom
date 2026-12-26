@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n";
 
 export const AUTH_BOX = "border-[1.5px] border-comic-ink";
 
-export const AUTH_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
+export const AUTH_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember";
 
 export const AUTH_PRIMARY = cn(
   AUTH_BOX,

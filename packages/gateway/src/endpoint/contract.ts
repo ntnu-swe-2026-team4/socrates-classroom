@@ -81,11 +81,18 @@ export interface LlmLedgerCandidate {
   readonly providerMaxConcurrency: number | null;
 }
 
+export interface LlmLedgerCooldown {
+  readonly provider: string;
+  readonly failureClass: FailureClass;
+  readonly until: number;
+}
+
 export interface LlmLedgerShard {
   reserve(candidates: LlmLedgerCandidate[], leaseTtlMs: number): Promise<{ index: number; lease: string } | null>;
   admit(candidates: LlmLedgerCandidate[]): Promise<boolean[]>;
   release(lease: string): Promise<void>;
   settle(lease: string, verdict: LlmVerdict, retryAfterMs?: number | null): Promise<void>;
+  health(teacherId: string | null): Promise<LlmLedgerCooldown[]>;
 }
 
 export interface LlmLedgerNamespace {

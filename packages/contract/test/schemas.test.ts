@@ -557,9 +557,53 @@ describe("lifecycle applied across the wire types", () => {
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
+        systemHealth: { kind: "healthy" },
+        byokQuota: { kind: "unused" },
         students: [],
       }).success,
     ).toBe(true);
+    expect(
+      ActivityLiveSchema.safeParse({
+        activityId: "a_1",
+        status: "finished",
+        finishedAt: "2026-01-01T00:00:00.000Z",
+        asOf: "2026-01-01T00:00:00.000Z",
+        systemHealth: { kind: "degraded", scope: "teacher", providers: ["glm"], retryableAt: null },
+        byokQuota: { kind: "exhausted", providers: ["glm"] },
+        students: [],
+      }).success,
+    ).toBe(true);
+    expect(
+      ActivityLiveSchema.safeParse({
+        activityId: "a_1",
+        status: "finished",
+        finishedAt: "2026-01-01T00:00:00.000Z",
+        asOf: "2026-01-01T00:00:00.000Z",
+        systemHealth: { kind: "degraded", scope: "classroom", providers: ["glm"], retryableAt: null },
+        byokQuota: { kind: "unused" },
+        students: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      ActivityLiveSchema.safeParse({
+        activityId: "a_1",
+        status: "finished",
+        finishedAt: "2026-01-01T00:00:00.000Z",
+        asOf: "2026-01-01T00:00:00.000Z",
+        systemHealth: { kind: "healthy" },
+        byokQuota: { kind: "warning", providers: [] },
+        students: [],
+      }).success,
+    ).toBe(false);
+    expect(
+      ActivityLiveSchema.safeParse({
+        activityId: "a_1",
+        status: "finished",
+        finishedAt: "2026-01-01T00:00:00.000Z",
+        asOf: "2026-01-01T00:00:00.000Z",
+        students: [],
+      }).success,
+    ).toBe(false);
   });
 
   it("CalendarEventSchema.activity and ClassroomSummarySchema.current carry the lifecycle", () => {

@@ -53,7 +53,7 @@ function ForgotPasswordPage() {
             />
           </label>
           {state === "error" && (
-            <p role="alert" className="text-[13px] text-vermilion">
+            <p role="alert" className="text-[13px] text-ember">
               {t("common_error")}
             </p>
           )}

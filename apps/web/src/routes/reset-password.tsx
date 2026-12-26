@@ -61,7 +61,7 @@ function ResetPasswordPage() {
         </div>
       ) : !token || state.kind === "invalid" ? (
         <div className="mt-3 flex flex-col items-start gap-4">
-          <p role="alert" className="text-[13px] leading-relaxed text-vermilion">
+          <p role="alert" className="text-[13px] leading-relaxed text-ember">
             {t("reset_invalid")}
           </p>
           <Link to="/forgot-password" className={AUTH_SECONDARY}>
@@ -103,7 +103,7 @@ function ResetPasswordPage() {
             {showPassword ? t("password_hide") : t("password_show")}
           </button>
           {state.kind === "error" && (
-            <p role="alert" className="text-[13px] text-vermilion">
+            <p role="alert" className="text-[13px] text-ember">
               {state.message ? t(state.message) : t("common_error")}
             </p>
           )}

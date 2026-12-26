@@ -72,14 +72,14 @@ const IRIS = { size: 0.118, reachX: 0.6, reachY: 0.1 } as const;
 const TURN_TIMING = { frames: 24, columns: 6, fillMs: 1500, drainMs: 650 } as const;
 const HEAD_SPIN = { frames: 36, columns: 6, idle: 0.22, fast: 2.3, wakeAfter: 2.2 } as const;
 const PLATE = "flex h-9 items-stretch border-2 border-comic-ink bg-comic-paper text-comic-ink";
-const PLATE_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
+const PLATE_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember";
 const CTA_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-comic-paper";
 const TAG_REST: { x: number; y: number } = { x: 0.5, y: 0.8 };
 const PAINT_MS = 30;
 const FRAME = "border-[3px] border-comic-ink";
 const FLAME_HEIGHT = "h-[clamp(170px,30vw,420px)]";
 const TAG_BUTTON =
-  "absolute top-0 left-0 size-[88px] -translate-x-1/2 -translate-y-1/2 cursor-pointer touch-none rounded-full transition-opacity duration-300 select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-vermilion";
+  "absolute top-0 left-0 size-[88px] -translate-x-1/2 -translate-y-1/2 cursor-pointer touch-none rounded-full transition-opacity duration-300 select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ember";
 const TAG_FACE =
   "flex size-full items-center justify-center rounded-full border-2 border-comic-ink bg-comic-paper text-center text-[11.5px] leading-tight font-bold tracking-[0.18em] whitespace-pre-line text-comic-ink transition-transform duration-200";
 
@@ -441,7 +441,7 @@ function EyesInset({ label }: { label: string }) {
       aria-label={label}
       title={label}
       onClick={() => setColour((colour + 1) % IRIS_COLOURS.length)}
-      className="relative block size-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion"
+      className="relative block size-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
     >
       <img
         src={asset("eyes-base")}
@@ -895,7 +895,7 @@ function CrowdVoice({ lines, tilt }: { lines: MessageKey[]; tilt: string }) {
         title={t("comic_next_line")}
         onClick={() => setIndex((index + 1) % lines.length)}
         className={cn(
-          "relative block cursor-pointer border-2 border-comic-ink bg-comic-paper px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-comic-ink hover:bg-comic-ink hover:text-comic-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion md:px-3.5 md:py-2 md:text-[15px]",
+          "relative block cursor-pointer border-2 border-comic-ink bg-comic-paper px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap text-comic-ink hover:bg-comic-ink hover:text-comic-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember md:px-3.5 md:py-2 md:text-[15px]",
           tilt,
         )}
       >
@@ -1385,7 +1385,7 @@ function Tornado({ label, ariaLabel, onAwake }: { label: string; ariaLabel: stri
       <span
         ref={probe}
         aria-hidden
-        className="hidden border-t border-comic-ochre bg-comic-ink text-comic-paper outline-vermilion"
+        className="hidden border-t border-comic-ochre bg-comic-ink text-comic-paper outline-ember"
       />
       <CursorTag layer={layer} tag={tag} label={label} ariaLabel={ariaLabel} pressed={pressed} />
     </div>

@@ -71,6 +71,7 @@ function controlledEndpoint(
         reserve: async () => ({ index: 0, lease: "test-lease" }),
         admit: async () => [true],
         release: async () => {},
+        health: async () => [],
         settle: async (_lease, verdict) => {
           await settle();
           observed.settlements += 1;

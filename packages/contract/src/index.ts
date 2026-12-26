@@ -191,6 +191,28 @@ export const ActivitySlotCreateInputSchema = z.object({
 
 export const LIVE_ACTIVE_WINDOW_MS = 120_000;
 
+export const LIVE_HEALTH_SCOPES = ["teacher", "platform"] as const;
+export type LiveHealthScope = (typeof LIVE_HEALTH_SCOPES)[number];
+
+export const SystemHealthSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("healthy") }),
+  z.object({
+    kind: z.literal("degraded"),
+    scope: z.enum(LIVE_HEALTH_SCOPES),
+    providers: z.array(z.string()).min(1),
+    retryableAt: z.iso.datetime().nullable(),
+  }),
+]);
+export type SystemHealth = z.infer<typeof SystemHealthSchema>;
+
+export const ByokQuotaStateSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("unused") }),
+  z.object({ kind: z.literal("ok") }),
+  z.object({ kind: z.literal("warning"), providers: z.array(z.string()).min(1) }),
+  z.object({ kind: z.literal("exhausted"), providers: z.array(z.string()).min(1) }),
+]);
+export type ByokQuotaState = z.infer<typeof ByokQuotaStateSchema>;
+
 export const StudentLiveSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -208,6 +230,8 @@ export type StudentLive = z.infer<typeof StudentLiveSchema>;
 export const ActivityLiveSchema = withLifecycle({
   activityId: z.string(),
   asOf: z.iso.datetime(),
+  systemHealth: SystemHealthSchema,
+  byokQuota: ByokQuotaStateSchema,
   students: z.array(StudentLiveSchema),
 });
 export type ActivityLive = z.infer<typeof ActivityLiveSchema>;

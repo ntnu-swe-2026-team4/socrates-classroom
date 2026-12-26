@@ -1540,6 +1540,8 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
           status: "active",
           finishedAt: null,
           asOf,
+          systemHealth: { kind: "healthy" },
+          byokQuota: { kind: "unused" },
           students,
         },
       };
@@ -1607,6 +1609,8 @@ async function mountLiveRoster(students: unknown[]) {
           asOf: LIVE_ASOF,
           status: "active",
           finishedAt: null,
+          systemHealth: { kind: "healthy" },
+          byokQuota: { kind: "unused" },
           students,
         },
       };
@@ -1731,8 +1735,13 @@ test("#621: tone labels are readable and students without a signal get an explic
   }
 });
 
+let liveSystemHealth: unknown = { kind: "healthy" };
+let liveByokQuota: unknown = { kind: "unused" };
+
 function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished" }) {
   const liveCalls = { count: 0 };
+  liveSystemHealth = { kind: "healthy" };
+  liveByokQuota = { kind: "unused" };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
@@ -1748,6 +1757,8 @@ function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished"
           asOf: LIVE_ASOF,
           status: state.lifecycle,
           finishedAt: state.lifecycle === "finished" ? LIVE_ASOF : null,
+          systemHealth: liveSystemHealth,
+          byokQuota: liveByokQuota,
           students: [liveStudent("a", "Active Al", "active", LIVE_ASOF, null)],
         });
       }
@@ -1762,6 +1773,70 @@ function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished"
   );
   return liveCalls;
 }
+
+test("#624: a persistently failing teacher key shows a plain-language health warning that clears on recovery", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  stubLiveBoard({ status: 200, lifecycle: "active" });
+  const dispose = await mountRoute("/t/live/activity-1", client);
+  try {
+    expect(await screen.findByRole("rowheader", { name: "Active Al" })).toBeTruthy();
+    expect(screen.queryByText(/temporarily unavailable/)).toBeNull();
+    liveSystemHealth = {
+      kind: "degraded",
+      scope: "teacher",
+      providers: ["glm"],
+      retryableAt: "2026-11-23T01:02:00.000Z",
+    };
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Your AI key (glm) is temporarily unavailable");
+    expect(screen.getByRole("alert").textContent).toMatch(/Expected to recover after \d{1,2}:\d{2}/);
+    liveSystemHealth = { kind: "healthy" };
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(screen.getByRole("rowheader", { name: "Active Al" })).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
+test("#624: a degraded platform is worded differently from a failing teacher key", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  stubLiveBoard({ status: 200, lifecycle: "active" });
+  const dispose = await mountRoute("/t/live/activity-1", client);
+  try {
+    expect(await screen.findByRole("rowheader", { name: "Active Al" })).toBeTruthy();
+    liveSystemHealth = { kind: "degraded", scope: "platform", providers: ["workers-ai"], retryableAt: null };
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("The platform AI service is responding unreliably (workers-ai)");
+    expect(alert.textContent).not.toContain("Expected to recover");
+    expect(alert.textContent).not.toContain("Your AI key");
+  } finally {
+    dispose();
+  }
+});
+
+test("#624: BYOK quota pressure warns before exhaustion and recovers when the quota clears", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  stubLiveBoard({ status: 200, lifecycle: "active" });
+  const dispose = await mountRoute("/t/live/activity-1", client);
+  try {
+    expect(await screen.findByRole("rowheader", { name: "Active Al" })).toBeTruthy();
+    liveByokQuota = { kind: "warning", providers: ["glm"] };
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Your AI key (glm) is close to its monthly quota");
+    liveByokQuota = { kind: "exhausted", providers: ["glm", "openrouter"] };
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Your AI key (glm, openrouter) has used up its monthly quota",
+    );
+    liveByokQuota = { kind: "unused" };
+    await act(() => client.refetchQueries({ queryKey: activityLiveOptions("activity-1").queryKey }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  } finally {
+    dispose();
+  }
+});
 
 test("#623: a failed background update keeps the roster, says so, and recovers with Retry", async () => {
   const user = userEvent.setup();
@@ -1862,6 +1937,8 @@ test("#182: announces only new flags and hides the roster after permission is re
           asOf,
           status: "active",
           finishedAt: null,
+          systemHealth: { kind: "healthy" },
+          byokQuota: { kind: "unused" },
           students: [
             {
               id: "student",

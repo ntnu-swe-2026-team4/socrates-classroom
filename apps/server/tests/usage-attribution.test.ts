@@ -616,6 +616,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             reserve: async () => ({ index: 0, lease: "lease-1" }),
             admit: async () => [true],
             release: async () => {},
+            health: async () => [],
             settle,
           }),
         },
@@ -702,6 +703,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             reserve: async () => ({ index: 0, lease: "lease-err" }),
             admit: async () => [true],
             release: async () => {},
+            health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleOrder.push("settle");
               settleCalls.push({ lease, verdict });
@@ -793,6 +795,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             reserve: async () => ({ index: 0, lease: "lease-abort" }),
             admit: async () => [true],
             release: async () => {},
+            health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
@@ -875,6 +878,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             reserve: async () => ({ index: 0, lease: "lease-blank" }),
             admit: async () => [true],
             release: async () => {},
+            health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push(`${lease}:${verdict}`);
             },
@@ -988,6 +992,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             reserve: async () => ({ index: 0, lease: "lease-abandon" }),
             admit: async () => [true],
             release: async () => {},
+            health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
@@ -1117,6 +1122,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             reserve: async () => ({ index: 0, lease: "lease-listener" }),
             admit: async () => [true],
             release: async () => {},
+            health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
@@ -1221,6 +1227,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             reserve: async () => ({ index: 0, lease: "lease-stall" }),
             admit: async () => [true],
             release: async () => {},
+            health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
@@ -1322,6 +1329,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             reserve: async () => ({ index: 0, lease: "lease-gaps" }),
             admit: async () => [true],
             release: async () => {},
+            health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
@@ -1412,6 +1420,7 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             reserve: async () => ({ index: 0, lease: "lease-ttft" }),
             admit: async () => [true],
             release: async () => {},
+            health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },

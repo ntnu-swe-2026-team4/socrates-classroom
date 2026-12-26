@@ -75,7 +75,7 @@ const PROVIDER_LABELS: Record<OAuthProvider, MessageKey> = {
 const RIGHT_COLUMN_PX = 680;
 const FLIP_HALF_MS = 260;
 const BOX = "border-[1.5px] border-comic-ink";
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember";
 const INPUT_HEIGHT = "h-[42px] lg:short:h-9";
 const FORM_GAP = "flex flex-col gap-3.5 lg:short:gap-2.5";
 const TOS = "flex cursor-pointer items-start gap-2.5 text-[12.5px] leading-relaxed";
@@ -603,7 +603,7 @@ function LoginPage() {
                 </div>
               )}
               {errorKey && (
-                <p role="alert" className="text-[12.5px] text-vermilion">
+                <p role="alert" className="text-[12.5px] text-ember">
                   {t(errorKey)}
                 </p>
               )}

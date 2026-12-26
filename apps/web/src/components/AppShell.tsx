@@ -102,7 +102,7 @@ const BARE_ROUTES = [
   /^\/(verify-email|forgot-password|reset-password)\/?$/,
 ];
 
-const RAIL_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermilion";
+const RAIL_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember";
 const NAV_BTN = cn(
   "comic-sink flex w-[76px] cursor-pointer flex-col items-center gap-1 border-[1.5px] border-transparent py-2.25 text-[11.5px] text-ht-soft hover:border-ht-line hover:bg-ht-hover hover:text-ht-ink",
   RAIL_FOCUS,
@@ -290,7 +290,7 @@ function VerifyGate() {
       <p className="mt-3 text-[13px] leading-relaxed text-comic-soft">{t("verify_gate_hint")}</p>
       {email && <p className="mt-2 text-[13px] leading-relaxed text-comic-soft">{t("verify_gate_wrong_email")}</p>}
       {failed && (
-        <p role="alert" className="mt-2 text-[13px] leading-relaxed text-vermilion">
+        <p role="alert" className="mt-2 text-[13px] leading-relaxed text-ember">
           {t("verify_gate_failed")}
         </p>
       )}
