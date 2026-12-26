@@ -34,6 +34,16 @@ describe("prompts (#161): what the report models receive is pinned", () => {
     }
   }
 
+  for (const lang of LANGS) {
+    it(`keeps revisions and objections distinct from missing answers in ${lang} (#923)`, () => {
+      const prompt = instructionsFor(CLASSROOM_PROFILES["student-report"], lang);
+      expect(prompt).toContain("describe what changed and what stayed the same");
+      expect(prompt).toContain("identify the premise they questioned");
+      expect(prompt).toContain("A challenge is a response");
+      expect(prompt).not.toContain("were stumped");
+    });
+  }
+
   it("report inputs", () => {
     expect(studentReportInput(activity, "學生1（1）：契約要守")).toMatchSnapshot();
     expect(

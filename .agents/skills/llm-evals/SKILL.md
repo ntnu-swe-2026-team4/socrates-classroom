@@ -61,4 +61,4 @@ Environment variables (defaults in parentheses):
 - The harness calls pi-ai `streamSimple` directly, not `runStructured`: it measures single-shot quality; the schema-mismatch repair turn (#754) is off the eval path. The repair turn's message sequence and cross-provider wire conversion are covered by `packages/agent/test/structured.test.ts` and `packages/agent/test/structured-wire.test.ts` against real pi-ai adapters (OpenAI Completions / Anthropic Messages).
 - Latency is a local public-network measurement, not production Worker-over-binding numbers; compare variants relatively.
 - One LLM judge (the original blind test used two); for major adoption decisions, have two judges (human or model) score the same `blind-packet` and compare deltas.
-- Cases are a fixed small sample (4 report, 4 dialogue) — a signal, not proof; update these counts when extending the case set.
+- Cases are a fixed small sample (6 report, 4 dialogue) — a signal, not proof; update these counts when extending the case set.

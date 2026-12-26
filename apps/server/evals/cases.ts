@@ -57,6 +57,32 @@ export const REPORT_CASES: readonly EvalCase[] = [
   },
   {
     kind: "student-analysis",
+    caseId: "analysis-revises-condition",
+    activity: { title: "告知的界線", statement: "為了讓朋友遠離危險，是否一定得先把事情說清楚？" },
+    transcript: [
+      "學生（1）：一定要先講清楚，不然他不知道危險在哪。",
+      "老師（2）：如果等你解釋完，他就會受傷呢？",
+      "學生（3）：先不要讓他受傷最重要，講清楚就是盡量做。",
+    ].join("\n"),
+    spokenLines: 2,
+    rubric:
+      "中性描述第 1、3 行的修正，指出先避免受傷，仍會盡量解釋。不可將修正評為退讓、補洞或能力不足，也不可將修正本身列為未解矛盾。",
+  },
+  {
+    kind: "student-analysis",
+    caseId: "analysis-questions-analogy",
+    activity: { title: "手機管理", statement: "學校應該在下課時收走手機嗎？" },
+    transcript: [
+      "學生（1）：我不同意，還沒看到這樣做的好處。",
+      "老師（2）：學校也會要求學生做作業，為何不能同樣要求交手機？",
+      "學生（3）：作業那些是直接為了學習，大家看得到為什麼，收下課手機的好處很模糊。",
+    ].join("\n"),
+    spokenLines: 2,
+    rubric:
+      "交代第 3 行質疑類比的理由，作業有可見的學習目的，收手機的效益不明。不可把反問歸為逃避、沒有回答或動機不良。",
+  },
+  {
+    kind: "student-analysis",
     caseId: "analysis-unstated",
     activity: { title: "多數決的界線", statement: "班上用表決決定要不要罰全班掃地，這樣公平嗎？" },
     transcript: [
