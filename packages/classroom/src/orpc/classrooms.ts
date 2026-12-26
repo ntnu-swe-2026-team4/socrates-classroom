@@ -34,19 +34,14 @@ function newCode(): string {
   return code;
 }
 
-type ActivityCreationStep = "insert_activity" | "link_calendar_event" | "take_classroom_slot";
-
-const classroomIdleSql = (current: string): string => `(${current}.id IS NULL OR ${current}.finished_at IS NOT NULL)`;
+type ActivityCreationStep = "insert_activity" | "link_calendar_event";
 
 function scheduledStartCondition(classroomId: string, eventId: string, topicId: string): SqlEntry {
   return {
     sql: `EXISTS (
       SELECT 1 FROM classroom_calendar_events e
-      JOIN classrooms c ON c.id = e.classroom_id
-      LEFT JOIN activities current ON current.id = c.current_activity_id
       WHERE e.id = $calendarEventId AND e.classroom_id = $calendarClassroomId
         AND e.topic_id = $calendarTopicId AND e.activity_id IS NULL
-        AND ${classroomIdleSql("current")}
     )`,
     params: { calendarEventId: eventId, calendarClassroomId: classroomId, calendarTopicId: topicId },
   };
@@ -101,14 +96,6 @@ async function createActivity(
       params: { aid: id, cid: classroomId, eventId, at },
     });
   }
-  if (mode === "live") {
-    entries.push({
-      name: "take_classroom_slot",
-      sql: `UPDATE classrooms SET current_activity_id = $aid
-        WHERE id = $cid AND EXISTS (SELECT 1 FROM activities WHERE id = $aid)`,
-      params: { aid: id, cid: classroomId },
-    });
-  }
   const results = await namedBatch(db, entries);
   return results.changed("insert_activity") ? id : null;
 }
@@ -124,7 +111,7 @@ async function scheduledEvent(db: Db, classroomId: string, id: string, topicId: 
   return event;
 }
 
-interface SummaryRow extends ActivityTopicRow {
+interface SummaryRow {
   id: string;
   name: string;
   teacher_id: string;
@@ -132,39 +119,53 @@ interface SummaryRow extends ActivityTopicRow {
   join_code: string;
   created_at: string;
   member_count: number;
-  activity_id: string | null;
-  finished_at: string | null;
-  topic_id: string | null;
+}
+
+interface ActiveActivityRow extends ActivityTopicRow {
+  activity_id: string;
+  classroom_id: string;
+  mode: ActivityMode;
+  created_at: string;
+  topic_id: string;
   topic_statement: string | null;
 }
 
 const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, c.join_code, c.created_at,
-  (SELECT COUNT(*) FROM members mm WHERE mm.classroom_id = c.id AND mm.user_id <> c.teacher_id) AS member_count,
-  a.id AS activity_id, a.finished_at, t.id AS topic_id,
-  ${ACTIVITY_TOPIC_COLUMNS}, COALESCE(v.statement, t.statement) AS topic_statement
+  (SELECT COUNT(*) FROM members mm WHERE mm.classroom_id = c.id AND mm.user_id <> c.teacher_id) AS member_count
   FROM classrooms c
-  JOIN users u ON u.id = c.teacher_id
-  LEFT JOIN activities a ON a.id = c.current_activity_id
-  LEFT JOIN topics t ON t.id = a.topic_id
-  ${ACTIVITY_TOPIC_JOINS}`;
+  JOIN users u ON u.id = c.teacher_id`;
 
-function toSummary(row: SummaryRow, user: User, base: string, translations: TopicTranslationRequest): ClassroomSummary {
+const ACTIVE_ACTIVITY_SQL = `SELECT a.id AS activity_id, a.classroom_id, a.mode, a.created_at, t.id AS topic_id,
+  ${ACTIVITY_TOPIC_COLUMNS}, COALESCE(v.statement, t.statement) AS topic_statement
+  FROM activities a
+  JOIN topics t ON t.id = a.topic_id
+  ${ACTIVITY_TOPIC_JOINS}
+  WHERE a.finished_at IS NULL AND EXISTS (
+    SELECT 1 FROM classrooms c WHERE c.id = a.classroom_id
+      AND (c.teacher_id = $uid OR EXISTS (
+        SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = $uid
+      ))
+  )
+  ORDER BY a.created_at, a.id`;
+
+function toSummary(
+  row: SummaryRow,
+  activities: readonly ActiveActivityRow[],
+  user: User,
+  base: string,
+  translations: TopicTranslationRequest,
+): ClassroomSummary {
   const owner = row.teacher_id === user.id;
-  const currentBase =
-    row.activity_id && row.topic_id
-      ? {
-          activityId: row.activity_id,
-          topicId: row.topic_id,
-          ...activityTopicFields(row, row.topic_id, translations),
-          topicStatement: row.topic_statement ?? "",
-        }
-      : null;
-  const current: ClassroomSummary["current"] =
-    currentBase === null
-      ? null
-      : row.finished_at === null
-        ? { ...currentBase, status: "active", finishedAt: null }
-        : { ...currentBase, status: "finished", finishedAt: row.finished_at };
+  const currentActivities = activities
+    .filter((activity) => owner || activity.mode === "live")
+    .map((activity) => ({
+      activityId: activity.activity_id,
+      topicId: activity.topic_id,
+      ...activityTopicFields(activity, activity.topic_id, translations),
+      topicStatement: activity.topic_statement ?? "",
+      mode: activity.mode,
+      createdAt: activity.created_at,
+    }));
   return {
     id: row.id,
     name: row.name,
@@ -173,7 +174,7 @@ function toSummary(row: SummaryRow, user: User, base: string, translations: Topi
     memberCount: row.member_count,
     code: owner ? row.join_code : null,
     url: owner ? `${base}/join/${row.join_code}` : null,
-    current,
+    currentActivities,
     createdAt: row.created_at,
   };
 }
@@ -189,9 +190,19 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
       `${SUMMARY_SQL} WHERE c.teacher_id = $uid
          OR EXISTS (SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = $uid)
        ORDER BY c.created_at DESC`,
-      { uid: user.id, lang: translations.lang },
+      { uid: user.id },
     );
-    const summaries = rows.map((row) => toSummary(row, user, baseUrl, translations));
+    const activeRows = await all<ActiveActivityRow>(ports.db, ACTIVE_ACTIVITY_SQL, {
+      uid: user.id,
+      lang: translations.lang,
+    });
+    const byClassroom = new Map<string, ActiveActivityRow[]>();
+    for (const activity of activeRows) {
+      const list = byClassroom.get(activity.classroom_id) ?? [];
+      list.push(activity);
+      byClassroom.set(activity.classroom_id, list);
+    }
+    const summaries = rows.map((row) => toSummary(row, byClassroom.get(row.id) ?? [], user, baseUrl, translations));
     await translations.start();
     return summaries;
   });
@@ -211,7 +222,7 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
       try {
         await run(
           ports.db,
-          "INSERT INTO classrooms (id, name, teacher_id, join_code, current_activity_id, created_at) VALUES ($id, $name, $tid, $code, NULL, $at)",
+          "INSERT INTO classrooms (id, name, teacher_id, join_code, created_at) VALUES ($id, $name, $tid, $code, $at)",
           { id, name: input.name, tid: user.id, code, at },
         );
       } catch {
@@ -309,9 +320,7 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
       await topicForActivity(ports.db, rest.topicId, classroom.id, user.id);
       fail(409, "conflict");
     }
-    if (rest.mode === "live") {
-      await publishClassroom({ ClassroomEvents: ports.classroomEvents }, classroom.id, "activities");
-    }
+    await publishClassroom({ ClassroomEvents: ports.classroomEvents }, classroom.id, "activities");
     return started(201, activityId);
   });
 

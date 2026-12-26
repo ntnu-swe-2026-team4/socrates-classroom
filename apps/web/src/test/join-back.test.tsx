@@ -127,7 +127,11 @@ test("a signed-in user with an invalid join code goes Back to /classrooms where 
 test("a valid join code keeps the classroom name as the page title", async () => {
   mount(["/join/abcdef"], {
     "/api/me": json(null),
-    "/api/join/abcdef": json({ code: "abcdef", classroomName: "Ethics 101", topic }),
+    "/api/join/abcdef": json({
+      code: "abcdef",
+      classroomName: "Ethics 101",
+      activities: [{ activityId: "act-1", topic }],
+    }),
   });
 
   expect(await screen.findByRole("heading", { level: 1, name: "Ethics 101" })).toBeTruthy();

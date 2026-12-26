@@ -63,7 +63,7 @@ beforeAll(async () => {
   ] as const) {
     await run(
       env.DB,
-      "INSERT INTO classrooms (id, name, teacher_id, join_code, current_activity_id, created_at) VALUES ($id, $name, $tid, $code, NULL, $at)",
+      "INSERT INTO classrooms (id, name, teacher_id, join_code, created_at) VALUES ($id, $name, $tid, $code, $at)",
       { id, name: id, tid: teacher, code, at: new Date().toISOString() },
     );
   }

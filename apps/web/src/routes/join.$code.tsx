@@ -34,6 +34,7 @@ function JoinPage() {
   const [failed, setFailed] = useState<string | null>(null);
   const [teacherNotice, setTeacherNotice] = useState<string | null>(null);
   const [asGuest, setAsGuest] = useState(false);
+  const [pickedActivityId, setPickedActivityId] = useState<string | null>(null);
   const info = useQuery(joinOptions(code, apiLangOf(locale)));
   const me = useQuery(meQueryOptions);
   const account = me.data ?? null;
@@ -49,16 +50,21 @@ function JoinPage() {
     }
   }
 
-  const topic = info.data?.topic;
-  const ready = (signedIn || name.trim().length > 0) && tos && !submitting;
+  const activities = info.data?.activities ?? [];
+  const selected =
+    activities.find((activity) => activity.activityId === pickedActivityId) ??
+    (activities.length === 1 ? activities[0] : undefined);
+  const topic = selected?.topic;
+  const ready = Boolean(selected) && (signedIn || name.trim().length > 0) && tos && !submitting;
 
   async function start() {
-    if (!topic) return;
+    if (!selected) return;
     setSubmitting(true);
     setFailed(null);
     try {
       const joined = await client.join.join({
         code,
+        activityId: selected.activityId,
         name: signedIn ? undefined : name.trim(),
         tosAccepted: tos,
       });
@@ -104,13 +110,17 @@ function JoinPage() {
       <PageHeader
         width="max-w-xl"
         eyebrow={t("hero_chip_join")}
-        title={info.isPending || topic ? (info.data?.classroomName ?? t("join_title")) : t("join_unavailable_title")}
+        title={
+          info.isPending || activities.length
+            ? (info.data?.classroomName ?? t("join_title"))
+            : t("join_unavailable_title")
+        }
       />
       <div className="mx-auto w-full max-w-xl px-4 py-4 md:px-6">
         <Card className="p-4">
           {info.isPending ? (
             <Pending label={t("common_loading")} />
-          ) : info.isError || !topic ? (
+          ) : info.isError || !activities.length ? (
             <div className="flex flex-col items-start gap-4">
               <p className="text-[15px] text-ink-soft">
                 {info.error instanceof ApiError && info.error.code === "rate_limited"
@@ -121,14 +131,35 @@ function JoinPage() {
             </div>
           ) : (
             <div className="flex flex-col gap-4">
-              <div>
-                <p className="text-xs tracking-wider text-ink-faint">{t("join_title")}</p>
-                <h2 className="mt-1 font-serif text-2xl leading-snug">{topic.title}</h2>
-                <p className="mt-4 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
-                  {topic.summary ?? topic.statement}
-                </p>
-                <TopicTranslationNotice status={topic.translationStatus} />
-              </div>
+              {activities.length > 1 && (
+                <Field label={t("join_pick_activity")}>
+                  <select
+                    className="h-10 w-full rounded-lg border border-line-strong bg-paper px-3 text-sm text-ink outline-none focus:border-ink"
+                    value={pickedActivityId ?? ""}
+                    disabled={submitting}
+                    onChange={(event) => setPickedActivityId(event.target.value || null)}
+                  >
+                    <option value="">{t("join_pick_activity")}</option>
+                    {activities.map((activity) => (
+                      <option key={activity.activityId} value={activity.activityId}>
+                        {activity.topic.title}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              {topic ? (
+                <div>
+                  <p className="text-xs tracking-wider text-ink-faint">{t("join_title")}</p>
+                  <h2 className="mt-1 font-serif text-2xl leading-snug">{topic.title}</h2>
+                  <p className="mt-4 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
+                    {topic.summary ?? topic.statement}
+                  </p>
+                  <TopicTranslationNotice status={topic.translationStatus} />
+                </div>
+              ) : (
+                <p className="text-[14px] leading-relaxed text-ink-soft">{t("join_pick_activity_hint")}</p>
+              )}
               {failed && (
                 <p role="alert" className="text-[13px] text-flag">
                   {failed}

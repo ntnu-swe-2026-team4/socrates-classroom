@@ -1,4 +1,5 @@
 import {
+  all,
   classroomByJoinCode,
   fail,
   memberOfClassroom,
@@ -13,17 +14,59 @@ import { publishClassroom } from "../classroom-events";
 import { createGuestParticipant, ensureParticipant, localizedTopicOf, participantOf } from "../services/members";
 import { heldParticipantOf, translationContextOf, userOf, type ClassroomImplementer } from "./ports";
 
+interface JoinActivityRow {
+  id: string;
+  topic_id: string;
+  finished_at: string | null;
+}
+
+const ACTIVE_LIVE_SQL = `SELECT id, topic_id, finished_at FROM activities
+  WHERE classroom_id = $cid AND mode = 'live' AND finished_at IS NULL
+  ORDER BY created_at, id`;
+
+const LATEST_LIVE_SQL = `SELECT id, topic_id, finished_at FROM activities
+  WHERE classroom_id = $cid AND mode = 'live'
+  ORDER BY created_at DESC, id DESC LIMIT 1`;
+
+async function selectJoinActivity(
+  db: Parameters<typeof all>[0],
+  classroomId: string,
+  activityId: string | undefined,
+  allowAmbiguous = false,
+): Promise<JoinActivityRow> {
+  if (activityId !== undefined) {
+    const explicit = await one<JoinActivityRow>(
+      db,
+      "SELECT id, topic_id, finished_at FROM activities WHERE classroom_id = $cid AND id = $id AND mode = 'live'",
+      { cid: classroomId, id: activityId },
+    );
+    if (!explicit) fail(404, "not_found");
+    return explicit;
+  }
+  const active = await all<JoinActivityRow>(db, ACTIVE_LIVE_SQL, { cid: classroomId });
+  if (active.length > 1 && !allowAmbiguous) fail(422, "validation");
+  if (active[0] !== undefined) return active[0];
+  const latest = await one<JoinActivityRow>(db, LATEST_LIVE_SQL, { cid: classroomId });
+  if (!latest) fail(404, "join_code_invalid");
+  return latest;
+}
+
 export function registerJoin(implementer: ClassroomImplementer) {
   const info = implementer.join.info.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const classroom = await classroomByJoinCode(ports.db, input.code);
-    if (!classroom?.current_activity_id) fail(404, "join_code_invalid");
-    const activity = await one<{ topic_id: string }>(ports.db, "SELECT topic_id FROM activities WHERE id = $id", {
-      id: classroom.current_activity_id,
-    });
-    if (!activity) fail(404, "join_code_invalid");
-    const topic = await localizedTopicOf(translationContextOf(context), activity.topic_id);
-    return { code: classroom.join_code, classroomName: classroom.name, topic };
+    if (!classroom) fail(404, "join_code_invalid");
+    const active = await all<JoinActivityRow>(ports.db, ACTIVE_LIVE_SQL, { cid: classroom.id });
+    const chosen =
+      active.length > 0 ? active : await all<JoinActivityRow>(ports.db, LATEST_LIVE_SQL, { cid: classroom.id });
+    if (chosen.length === 0) fail(404, "join_code_invalid");
+    const activities = await Promise.all(
+      chosen.map(async (row) => ({
+        activityId: row.id,
+        topic: await localizedTopicOf(translationContextOf(context), row.topic_id),
+      })),
+    );
+    return { code: classroom.join_code, classroomName: classroom.name, activities };
   });
 
   const join = implementer.join.join.handler(async ({ input, context }) => {
@@ -31,15 +74,16 @@ export function registerJoin(implementer: ClassroomImplementer) {
     const sink = headersCookieSink(context.resHeaders);
     if (input.tosAccepted !== true) fail(422, "tos_required");
     const classroom = await classroomByJoinCode(ports.db, input.code);
-    if (!classroom?.current_activity_id) fail(404, "join_code_invalid");
-    const activityId = classroom.current_activity_id;
-    const activity = await one<{ finished_at: string | null }>(
-      ports.db,
-      "SELECT finished_at FROM activities WHERE id = $id",
-      { id: activityId },
-    );
-    const finished = Boolean(activity?.finished_at);
+    if (!classroom) fail(404, "join_code_invalid");
     const user = userOf(context);
+    const activity = await selectJoinActivity(
+      ports.db,
+      classroom.id,
+      input.activityId,
+      user?.id === classroom.teacher_id,
+    );
+    const activityId = activity.id;
+    const finished = Boolean(activity.finished_at);
 
     if (user) {
       if (classroom.teacher_id === user.id) {

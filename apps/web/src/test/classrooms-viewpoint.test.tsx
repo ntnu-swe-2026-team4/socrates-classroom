@@ -99,7 +99,7 @@ test("a user who only teaches lands on Manage classrooms without a stored choice
       memberCount: 3,
       code: null,
       url: null,
-      current: null,
+      currentActivities: [],
       createdAt: "2026-01-01T00:00:00.000Z",
     },
   ];
