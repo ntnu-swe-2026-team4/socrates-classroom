@@ -1,14 +1,32 @@
+import { LANGUAGES } from "@socrates/contract";
 import { describe, expect, it } from "vitest";
 import {
   bindBtw,
   parseBinding,
   parseSocketAttachment,
   parseSocketIdentity,
+  parseSocketLang,
   serializeAttachment,
   sessionOf,
   UNBOUND,
 } from "../src/ws/connection-state";
 import { ROOT_SESSION } from "agents/harness/pi";
+
+describe("parseSocketLang", () => {
+  it.each(LANGUAGES)("accepts $locale from the application language list", ({ locale, lang }) => {
+    expect(parseSocketLang(locale)).toBe(lang);
+    expect(parseSocketLang(lang)).toBe(lang);
+  });
+
+  it("resolves regional tags without falling back on unknown or malformed values", () => {
+    expect(parseSocketLang("JA-Jpan-JP")).toBe("ja");
+    expect(parseSocketLang("zh-Hant")).toBe("zh");
+    expect(parseSocketLang("es-AR")).toBe("es");
+    for (const value of [null, "", "fr", "english", "ja-", "en_US", "es;q=0", "ja,en"]) {
+      expect(parseSocketLang(value)).toBeUndefined();
+    }
+  });
+});
 
 describe("parseSocketIdentity", () => {
   it("parses the tagged union", () => {

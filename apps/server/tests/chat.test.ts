@@ -323,6 +323,23 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     expect(withReplyLanguageOnLastStudentMessage([], "zh")).toEqual([]);
   });
 
+  it.each(["ja", "ja-JP"])("remembers Japanese for ?lang=%s across invalid reconnects", async (locale) => {
+    const student = await joinStudent(`日本語-${locale}`);
+    const thread = `${activityId}:${student.participantId}`;
+    const stub = env.Chat.get(env.Chat.idFromName(thread));
+
+    for (const lang of [locale, "fr", "english", undefined]) {
+      const socket = await connect(thread, student.cookie, lang);
+      try {
+        await frames(socket).until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+        const saved = await runInDurableObject(stub, (_instance, state) => state.storage.get<string>("studentLang"));
+        expect(saved, `lang=${lang}`).toBe("ja");
+      } finally {
+        socket.close();
+      }
+    }
+  });
+
   it("the student's connection sets the language; a watching teacher's does not", async () => {
     const student = await joinStudent("語言生");
     const thread = `${activityId}:${student.participantId}`;

@@ -42,8 +42,12 @@ function syncDocument(locale: Locale) {
 }
 
 function localeOfTag(tag: string): Locale | undefined {
-  const normalized = tag.trim().toLowerCase();
-  if (normalized.length === 0) return undefined;
+  let normalized: string;
+  try {
+    normalized = new Intl.Locale(tag.trim()).baseName.toLowerCase();
+  } catch {
+    return undefined;
+  }
   const byLocale = [...LANGUAGES].sort((a, b) => b.locale.length - a.locale.length);
   for (const { locale } of byLocale) {
     const prefix = locale.toLowerCase();

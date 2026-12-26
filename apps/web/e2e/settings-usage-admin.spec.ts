@@ -85,6 +85,32 @@ test("locale choice is stored on the account and adopted on a fresh sign-in (#71
   await fresh.close();
 });
 
+test("a Japanese fixture saves ja on the account and restores it after a fresh sign-in (#786)", async ({
+  browser,
+  request,
+  page,
+}) => {
+  const email = "student-d@socrates.tw";
+  const student = await openSessionAsEmail(browser, request, email, "/home", { locale: "ja" });
+  try {
+    const profile = await student.context.request.get("/api/me/profile");
+    expect(profile.status()).toBe(200);
+    expect(await profile.json()).toMatchObject({ lang: "ja" });
+    await expect(student.page.locator("html")).toHaveAttribute("lang", "ja");
+  } finally {
+    await closeSession(student);
+  }
+
+  await goto(page, "/login");
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
+  await page.getByLabel(uiText("login_email")).fill(email);
+  await page.getByLabel(uiText("login_password")).fill(await fixturePassword(request));
+  await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+  await expect(page.getByRole("heading", { name: uiTextIn("ja", "nav_home") })).toBeVisible();
+});
+
 test("classrooms viewpoint preference is applied on the next visit (#649)", async ({ browser, request }) => {
   const teacher = await openSessionAs(browser, request, "teacher", "/settings?section=general");
   const tabs = teacher.page.getByRole("tablist", { name: uiText("settings_viewpoint") });
