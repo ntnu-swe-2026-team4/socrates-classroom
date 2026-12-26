@@ -295,7 +295,16 @@ describe("ledger shard deadline discipline", () => {
   it("scans nested directories and every JS/TS module extension in the gateway source tree", () => {
     const root = mkdtempSync(path.join(tmpdir(), "gateway-source-scan-"));
     try {
-      const names = ["nested/a.mts", "nested/b.tsx", "c.cts", "d.js", "e.jsx", "f.mjs", "g.cjs", "h.ts"];
+      const names = [
+        path.join("nested", "a.mts"),
+        path.join("nested", "b.tsx"),
+        "c.cts",
+        "d.js",
+        "e.jsx",
+        "f.mjs",
+        "g.cjs",
+        "h.ts",
+      ];
       for (const name of names) {
         const file = path.join(root, name);
         mkdirSync(path.dirname(file), { recursive: true });
