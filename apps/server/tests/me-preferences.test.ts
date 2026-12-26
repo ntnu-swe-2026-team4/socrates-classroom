@@ -56,6 +56,16 @@ describe("GET /api/me/preferences (#678)", () => {
     expect(await jsonOf(res)).toEqual({});
   });
 
+  test("remembers the selected guidance and allows explicit changes", async () => {
+    const student = await signup(`prefs-guidance-${crypto.randomUUID()}@socrates.tw`);
+    for (const dialogueGuidance of ["absolutist", "multiplist", "evaluativist"]) {
+      expect((await patch(student.session, { dialogueGuidance })).status).toBe(200);
+      expect(await jsonOf(await get(student.session))).toEqual({ dialogueGuidance });
+    }
+    expect((await patch(student.session, { dialogueGuidance: "automatic" })).status).toBe(422);
+    expect(await storedPreferences(student.id)).toEqual({ dialogueGuidance: "evaluativist" });
+  });
+
   test("requires a session on both methods", async () => {
     expect((await get("")).status).toBe(401);
     const noSession = await call("/api/me/preferences", {

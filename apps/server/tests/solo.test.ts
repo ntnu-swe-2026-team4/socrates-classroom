@@ -34,9 +34,12 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
   return createApp()(new Request(url, init), env);
 }
 
-async function connectSolo(thread: string, cookie?: string, lang?: string): Promise<WebSocket> {
+async function connectSolo(thread: string, cookie?: string, lang?: string, guidance?: string): Promise<WebSocket> {
+  const search = new URLSearchParams();
+  if (lang) search.set("lang", lang);
+  if (guidance) search.set("guidance", guidance);
   const response = await routeAgentRequest(
-    new Request(`https://example.com/agents/solo-chat/${thread}${lang ? `?lang=${lang}` : ""}`, {
+    new Request(`https://example.com/agents/solo-chat/${thread}?${search}`, {
       headers: {
         Upgrade: "websocket",
         "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
@@ -179,6 +182,34 @@ describe("Solo chat REST API", () => {
 });
 
 describe("Solo chat WebSocket communication", () => {
+  it("keeps the initial guidance in the solo thread across reconnects", async () => {
+    const created = await call("/api/solo/threads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: userCookie },
+      body: JSON.stringify({ title: "Guidance" }),
+    });
+    const { id } = SoloThreadSchema.parse(await created.json());
+    const thread = `${userId}:${id}`;
+    for (const guidance of ["multiplist", "evaluativist"]) {
+      expect(
+        (
+          await call("/api/me/preferences", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Cookie: userCookie },
+            body: JSON.stringify({ dialogueGuidance: guidance }),
+          })
+        ).status,
+      ).toBe(200);
+      const socket = await connectSolo(thread, userCookie, "es", "absolutist");
+      await waitMessage(socket, isHelloEvent);
+      socket.close();
+    }
+    const stub = env.SoloChat.get(env.SoloChat.idFromName(thread));
+    expect(await runInDurableObject(stub, (_instance, state) => state.storage.get("dialogueGuidance"))).toBe(
+      "multiplist",
+    );
+  });
+
   it("refuses to open a thread that has no record owned by the signed-in user", async () => {
     const socket = await connectSolo(`${userId}:solo_missing`, userCookie);
     try {

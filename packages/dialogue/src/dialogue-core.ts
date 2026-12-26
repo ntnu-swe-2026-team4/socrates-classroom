@@ -21,6 +21,7 @@ import { PiHarness, type PiReceipt, type PiSession, type PiSubmitOptions } from 
 import type { Lifecycle, LifecycleJob } from "agents/lifecycle";
 import type { DialogueEnv } from "./env";
 import { createAvatarExtension } from "./extensions/avatar";
+import { guidanceExtension, type GuidanceSource } from "./extensions/guidance";
 import { conclusionExtension } from "./extensions/conclusion";
 import { createJudgmentExtension } from "./extensions/judgment";
 import type { Extension } from "@earendil-works/pi-durable";
@@ -109,6 +110,7 @@ export interface DialogueHarnessConfig {
   credentialScope: () => Promise<DialogueCredentialScope>;
   getLang?: () => Promise<Lang>;
   getTopic?: TopicSource;
+  getGuidance?: GuidanceSource;
   onConclusionProposed: () => void;
   promptMode?: DialoguePromptMode;
 }
@@ -161,6 +163,7 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
       const langOf = config.getLang ?? (async () => "zh" as const);
       const topicOf = config.getTopic ?? (async () => null);
       registry.install(socratesExtensionFor(config.promptMode ?? env.SOCRATES_PROMPT_MODE, langOf, topicOf));
+      if (config.getGuidance) registry.install(guidanceExtension(langOf, config.getGuidance));
       registry.install(createAvatarExtension(classifierFor(oneShot, "emotion")));
       registry.install(
         createJudgmentExtension(

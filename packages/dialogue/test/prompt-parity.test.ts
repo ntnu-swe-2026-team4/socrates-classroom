@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { byCodeUnit } from "@socrates/contract";
+import { GUIDANCE_PROMPTS } from "../src/extensions/guidance";
+import { byCodeUnit, DialogueGuidanceSchema } from "@socrates/contract";
 import { describe, expect, it } from "vitest";
 
 const PROMPT_TREES = [
@@ -67,6 +68,35 @@ describe("prompt trilingual parity", () => {
     it(`${treeName}: prompt files all resolve to a known locale suffix`, () => {
       const odd = walkRel(tree).filter((rel) => rel.endsWith(".md") && groupKeyOf(rel) === null);
       expect(odd).toEqual([]);
+    });
+  }
+});
+
+describe("self-selected dialogue guidance", () => {
+  const expected = {
+    absolutist: [
+      ["沒有標準答案", "日常", "confirming"],
+      ["no single right answer", "everyday", "confirming"],
+      ["respuesta correcta", "cotidiano", "confirming"],
+    ],
+    multiplist: [
+      ["標準", "反例"],
+      ["criterion", "counterexample"],
+      ["criterio", "contraejemplo"],
+    ],
+    evaluativist: [
+      ["前提", "邊界", "最強"],
+      ["premises", "boundary", "strongest"],
+      ["premisas", "límite", "más sólido"],
+    ],
+  };
+  for (const [level, terms] of Object.entries(expected)) {
+    it(`${level} gives distinct instructions in all three languages`, () => {
+      const prompts = GUIDANCE_PROMPTS[DialogueGuidanceSchema.parse(level)];
+      for (const [index, lang] of (["zh", "en", "es"] as const).entries()) {
+        for (const term of terms[index] ?? []) expect(prompts[lang]).toContain(term);
+        expect(prompts[lang]).not.toContain("set_mode");
+      }
     });
   }
 });

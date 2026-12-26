@@ -334,16 +334,25 @@ describe("report pipeline (transcript from Chat DO → ReportWorkflow → §7 sh
     const activityId = str(await started.json(), "activityId");
     const account = await registerStudent(classroom.code, "小軸");
     const participantId = await participantIdOf(activityId, account.cookie);
+    const chooseGuidance = (dialogueGuidance: string) =>
+      call("/api/me/preferences", {
+        method: "PATCH",
+        headers: { Cookie: account.cookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ dialogueGuidance }),
+      });
+    expect((await chooseGuidance("multiplist")).status).toBe(200);
     await speak(`${activityId}:${participantId}`, account.cookie, "我認為共同責任優先");
+    expect((await chooseGuidance("evaluativist")).status).toBe(200);
     const finish = await call(`/api/activities/${activityId}/finish`, {
       method: "POST",
       headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.21" },
     });
     expect(finish.status).toBe(202);
 
-    const body = TeacherReportSchema.pick({ classReport: true }).parse(
+    const body = TeacherReportSchema.pick({ classReport: true, students: true }).parse(
       await waitForReport(activityId, teacherCookie, 90_000),
     );
+    expect(body.students).toMatchObject([{ participantId, dialogueGuidance: "multiplist" }]);
     const classReport = must(body.classReport, "class report");
     expect(classReport.axes).toHaveLength(1);
     expect(classReport.axes[0]).toMatchObject({ name: "價值取捨", low: "個人自由", high: "共同責任" });

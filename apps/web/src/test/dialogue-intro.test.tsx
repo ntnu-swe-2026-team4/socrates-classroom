@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -107,6 +107,7 @@ function mount(path: string, handler: (pathname: string) => Response) {
 
 function dialogueHandler(pathname: string): Response {
   if (pathname === "/api/me") return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true });
+  if (pathname === "/api/me/preferences") return Response.json({ dialogueGuidance: "multiplist" });
   if (pathname === "/api/notifications") return Response.json({ items: [] });
   if (pathname === "/api/activities/act-1") {
     return Response.json({
@@ -215,6 +216,8 @@ test("#804: the guest trial keeps its own Socrates greeting and all three starte
   timeout: 15000,
 }, async () => {
   mount("/try", tryHandler);
+  fireEvent.click(await screen.findByRole("radio", { name: /我常想知道/ }));
+  fireEvent.click(screen.getByRole("button", { name: dictionaries["zh-TW"].guidance_start }));
 
   await waitFor(() => expect(dialogueTurns()[0]?.includes("你好，我是蘇格拉底。")).toBe(true), { timeout: 5000 });
   for (const key of ["chat_suggest_1", "chat_suggest_2", "chat_suggest_3"] as const) {

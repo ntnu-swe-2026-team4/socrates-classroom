@@ -293,7 +293,11 @@ export const EngagementDisclosureSchema = z.discriminatedUnion("visibility", [
 ]);
 export type EngagementDisclosure = z.infer<typeof EngagementDisclosureSchema>;
 
+export const DialogueGuidanceSchema = z.enum(["absolutist", "multiplist", "evaluativist"]);
+export type DialogueGuidance = z.infer<typeof DialogueGuidanceSchema>;
+
 export const TeacherStudentEntrySchema = z.object({
+  dialogueGuidance: DialogueGuidanceSchema.optional(),
   participantId: z.string(),
   participantName: z.string(),
   participantKind: ParticipantKindSchema,
@@ -544,6 +548,7 @@ const preferenceFields = {
   companionPanelY: z.number().min(0).max(1),
   termHistory: z.array(TermQuerySchema).max(TERM_HISTORY_LIMIT),
   changelogSeen: z.string().min(1).max(32),
+  dialogueGuidance: DialogueGuidanceSchema,
   tourSeen: z.boolean(),
 };
 const PreferenceValuesSchema = z.object(preferenceFields);

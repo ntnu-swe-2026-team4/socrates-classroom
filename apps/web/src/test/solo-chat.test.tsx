@@ -96,6 +96,7 @@ function mountChat(
     fetchMockOf(async (url, init) => {
       const { pathname } = url;
       if (pathname === "/api/me") return Response.json(user);
+      if (pathname === "/api/me/preferences") return Response.json({ dialogueGuidance: "multiplist" });
       if (pathname === "/api/auth/providers") return Response.json([]);
       if (pathname === "/api/notifications") return Response.json({ items: [] });
       if (pathname === "/api/solo/threads") {
