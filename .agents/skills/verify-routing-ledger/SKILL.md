@@ -13,12 +13,11 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 protocol chart when the check passes.
 
-## What is covered (sync commit `3c33a4b76`)
+## What is covered (sync commit `115ecbc3bc`)
 
 Last confirmed that the verification describes the code at commit
-`3c33a4b76` (PR #879 code commit on PR #846 branch
-`feat/476-quota-windows-and-key-limits`). Diff these files against the sync
-commit before trusting a result; see "When the code changes" below.
+`115ecbc3bc` (verified platform usage and key discovery). Diff these files against the
+sync commit before trusting a result; see "When the code changes" below.
 
 The #879 observability layer (`RoutingLedger.snapshot()`,
 `GatewayLedger.knownKeys()`, `Router.ledgerHealth()`) adds no new protocol
@@ -103,6 +102,10 @@ now releases immediately (also `fae86f3e1`).
 Key discovery can fall back to platform candidates before a reservation.
 The selected candidate still follows the same reserve, settle and expiry
 rules. The model starts at reservation and omits candidate discovery.
+
+Usage recording is bounded independently of lease settlement. The
+observation of a provider's token count leaves the lease owner, settlement
+category, cooldown and expiry rules unchanged. The model omits accounting.
 
 - One `LedgerKey` (provider|model|credential) on one shard; shard fan-out and
   cross-key aggregation are out of scope.
