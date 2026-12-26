@@ -19,14 +19,23 @@ rejects projection and storage failures before publishing a report.
 
 | Modeled behavior | Code |
 | --- | --- |
-| `finish` re-enters `startReport` on any non-ready row. The teacher can retry a missing or failed report after an activity ends. | `packages/classroom/src/orpc/activity.ts` (`finish`, `report`, `retry`) |
+| `finish` re-enters `startReport` on any non-ready row. The teacher can retry a missing, failed or unreadable report after an activity ends. The report handler and retry use the same saved-data codecs. | `packages/classroom/src/orpc/activity.ts` (`finish`, `report`, `retry`) |
 | `beginReportRun` atomic upsert: `status='pending'`, `run_episode+1`, guarded by `WHERE reports.status <> 'ready'`; `already_ready` no-op | `packages/classroom/src/report-store.ts` (`beginReportRun`) |
-| A D1 batch resets a failed episode or reserves a missing report for a finished activity. Only the writer starts the workflow. | `packages/classroom/src/report-store.ts` (`beginReportRetry`) |
+| `beginReportRetry` decodes a saved `ready` or `partial` row before retry. A D1 `batch()` resets a failed row or the exact unreadable snapshot, inserts a missing row for a finished activity and reads the resulting episode. Only the writer launches a workflow. | `packages/classroom/src/report-store.ts` (`storedReportsOf`, `beginReportRetry`) |
 | CAS writes: `WHERE run_episode = $episode AND status IN ('pending','generating')`; `LEGAL_REPORT_TRANSITIONS` (`ready` has no outgoing transitions; `failed → pending` via the retry CAS) | `packages/classroom/src/report-store.ts` (`markReportGenerating`, `completeReport`, `failPendingReport`, `failReportLaunch`) |
 | An authorized report read may reclaim an expired reservation if its episode, timestamp and pending state still match. The update clears progress and records a generation failure. | `packages/classroom/src/orpc/activity.ts` (`report`) and `packages/classroom/src/report-store.ts` (`reclaimExpiredLaunch`) |
 | During generation a progress write requires the current episode and a larger value. Terminal writes and new episodes clear it. | `packages/classroom/src/report-store.ts` (`advanceReportProgress`) |
 | Both launch paths await the previous termination attempt. A rejected create conditionally marks the pending episode failed. A zero-row result leaves the new state intact. The thrown error retains the original cause even if the compensation fails. | `packages/classroom/src/report-launch.ts` (`launchEpisode`) |
 | Workflow steps: `verify-current` (`assertCurrentRun` throws `report_run_superseded`; work steps also exit on a terminal row, finalize steps replay idempotently), `mark-generating`, `persist` (`completeReport` ready/partial), `mark-failed` (`failPendingReport`); a 0-row write ends the run via `assertCurrentRun` | `packages/classroom/src/report-workflow.ts` (`ReportWorkflow.run`) |
+
+The model labels a saved row `unreadable` when the teacher or student
+payload fails to decode. This is a logical state only. A valid
+`classReport: null` still decodes. `ObserveUnreadable` records the episode
+before the write. `RepairUnreadable` models a competing repair that preserves
+the episode. `RetryUnreadable` requires the same episode and an unchanged
+unreadable row. D1 checks the status, episode, timestamp and both nullable
+payloads in the same update. The Worker tests exercise these comparisons
+against concurrent retries and a repair within the same timestamp.
 
 `TeacherFinish` covers normal starts and missing or failed retries.
 `BeginEpisode` models the winning D1 write and launch outcome together.
@@ -50,7 +59,8 @@ An unsuccessful CAS leaves the current report unchanged.
   terminal status. Harm: partial results clobber a finished report, or `failed`
   flips back and forth while students poll.
 - **EventuallyTerminal** (liveness): a started episode eventually reaches
-  `ready`, `partial`, or `failed`.
+  `ready`, `partial`, or `failed`. A pre-existing unreadable row is already
+  terminal until a teacher requests recovery or a competing repair wins.
   Harm: the teacher polls a 202 + `Retry-After` report that never arrives.
 
 ## Fixed on record (was a finding at `4a3a2e20a`)
@@ -68,7 +78,12 @@ An abandoned reservation also needs a later authorized read to recover.
 
 ## Bounds and assumptions
 
-- One activity has at most three episodes. Retries can supersede a running episode.
+- One activity's single `reports` row and at most 3 episodes (`MaxEpisodes = 3`
+  in `model/ReportLifecycle.cfg`). The initial state is either an empty row
+  slot or a pre-existing unreadable report at logical episode 1. Legacy
+  rows stored at episode 0 have no live run and map to the same initial
+  unreadable state. The bound allows overlapping runs and excludes new
+  storage corruption during a run.
 - A created workflow eventually runs its steps to a CAS outcome (Cloudflare
   Workflows retries are assumed to make progress); steps are atomic, i.e. the
   model does not interleave *inside* a step's D1 statement.
@@ -111,6 +126,9 @@ An abandoned reservation also needs a later authorized read to recover.
 Copy the model to scratch folders and break it; TLC must catch each break with
 a short path. Restore the untouched model afterwards.
 
+- *Ignore a competing repair*: remove the `status = "unreadable"` guard from
+  `RetryUnreadable`. Expect `ReadyTerminal` to fail after observation, repair
+  and a stale retry.
 - *Remove the progress guard*. Drop `progress < value` from `WfProgress`.
   A smaller value violates `ProgressMonotonic`.
 - *Remove compensation after rejection*. Make `BeginEpisode` always assign
