@@ -1,3 +1,4 @@
+import type { LedgerHealthEntry } from "@socrates/contract";
 import { DurableObject } from "cloudflare:workers";
 import type { LlmEnv } from "./env";
 import {
@@ -15,7 +16,7 @@ import type { LlmLedgerCooldown } from "./endpoint/contract";
 import { coolingSnapshotsOf } from "./gateway/health";
 import type { LedgerKey } from "./gateway/gateway-schema";
 
-type ActiveLease = { kind: "active"; key: LedgerKey; expiresAt: number };
+type ActiveLease = { kind: "active"; key: LedgerKey; expiresAt: number; reserved: number };
 type SweptTombstone = { kind: "swept"; key: LedgerKey; endedAt: number };
 type LeaseState = ActiveLease | SweptTombstone;
 
@@ -50,11 +51,19 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     const candidate = index < 0 ? undefined : candidates[index];
     if (!candidate) return null;
     const lease = crypto.randomUUID();
+    const reserved = candidate.estimatedCostUsd ?? 0;
     this.#ledger.record(candidate.key);
     this.#ledger.begin(candidate.key);
-    this.#leases.set(lease, { kind: "active", key: candidate.key, expiresAt: Date.now() + ttlMs });
+    this.#ledger.reserveCost(candidate.key, reserved);
+    this.#leases.set(lease, { kind: "active", key: candidate.key, expiresAt: Date.now() + ttlMs, reserved });
     await this.#schedule();
     return { index, lease };
+  }
+
+  async reservesOf(credential: string): Promise<Record<string, number>> {
+    await this.#hydrate();
+    this.#sweep(Date.now());
+    return this.#ledger.reserveReport(credential);
   }
 
   async admit(candidates: LedgerCandidate[]): Promise<boolean[]> {
@@ -88,12 +97,43 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     };
   }
 
+  async snapshot(): Promise<LedgerHealthEntry[]> {
+    await this.#hydrate();
+    this.#sweep(Date.now());
+    const leaseCounts = new Map<string, { leases: number; tombstones: number }>();
+    for (const entry of this.#leases.values()) {
+      const counts = leaseCounts.get(ledgerKeyOf(entry.key)) ?? { leases: 0, tombstones: 0 };
+      if (entry.kind === "active") counts.leases += 1;
+      else counts.tombstones += 1;
+      leaseCounts.set(ledgerKeyOf(entry.key), counts);
+    }
+    const entries: LedgerHealthEntry[] = [];
+    for (const key of this.#ledger.knownKeys()) {
+      const counts = leaseCounts.get(ledgerKeyOf(key)) ?? { leases: 0, tombstones: 0 };
+      const state = this.#ledger.status(key);
+      entries.push({
+        provider: key.provider,
+        model: key.model,
+        credential: key.credential,
+        inFlight: this.#ledger.inFlight(key),
+        inFlightProvider: this.#ledger.inFlightProvider(key),
+        cooldown: state.cooldown,
+        failureClass: state.failureClass,
+        failures: state.failures,
+        leases: counts.leases,
+        tombstones: counts.tombstones,
+      });
+    }
+    return entries;
+  }
+
   async release(lease: string): Promise<void> {
     await this.#hydrate();
     const entry = this.#leases.get(lease);
     if (entry === undefined || entry.kind !== "active") return;
     this.#leases.delete(lease);
     this.#ledger.end(entry.key);
+    this.#ledger.releaseCost(entry.key, entry.reserved);
     await this.#schedule();
   }
 
@@ -109,6 +149,7 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
     }
     this.#leases.delete(lease);
     this.#ledger.settle(entry.key, kind, retryAfterMs);
+    this.#ledger.releaseCost(entry.key, entry.reserved);
     await this.#persistCooldown(entry.key);
     await this.#schedule();
   }
@@ -140,6 +181,7 @@ export class RoutingLedger extends DurableObject<LlmEnv> {
         if (entry.expiresAt <= now) {
           this.#tombstone(lease, entry.key, now);
           this.#ledger.end(entry.key);
+          this.#ledger.releaseCost(entry.key, entry.reserved);
         }
         continue;
       }

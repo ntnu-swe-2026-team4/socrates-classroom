@@ -100,6 +100,8 @@ describe("groupStream settlement on caller abort", () => {
               {
                 provider: "test-keyed",
                 model: "m-1",
+                rpmLimit: null,
+                estimatedCostUsd: 0,
                 credential: CREDENTIAL,
                 maxConcurrency: 4,
                 providerMaxConcurrency: null,
@@ -116,7 +118,7 @@ describe("groupStream settlement on caller abort", () => {
     const shard = env.RoutingLedger.get(env.RoutingLedger.idFromName(CREDENTIAL));
     for (let i = 0; i < 4; i += 1) {
       const reservation = await shard.reserve(
-        [{ key: LEDGER_KEY, maxConcurrency: 4, providerMaxConcurrency: null }],
+        [{ key: LEDGER_KEY, maxConcurrency: 4, providerMaxConcurrency: null, rpmLimit: null, estimatedCostUsd: 0 }],
         60_000,
       );
       if (reservation === null) throw new Error("seed reservation failed");
@@ -144,7 +146,10 @@ describe("groupStream settlement on caller abort", () => {
     const status = await stub.status(LEDGER_KEY);
     expect(status.cooldown, "a caller abort must settle ok and never cool the shared credential down").toBe(false);
     expect(status.leases).toBe(0);
-    const reopened = await stub.reserve([{ key: LEDGER_KEY, maxConcurrency: 4, providerMaxConcurrency: null }], 60_000);
+    const reopened = await stub.reserve(
+      [{ key: LEDGER_KEY, maxConcurrency: 4, providerMaxConcurrency: null, rpmLimit: null, estimatedCostUsd: 0 }],
+      60_000,
+    );
     expect(reopened).not.toBeNull();
   });
 });

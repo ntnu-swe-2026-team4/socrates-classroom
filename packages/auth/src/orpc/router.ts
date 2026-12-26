@@ -6,6 +6,7 @@ import { registerAdminKeys } from "./admin-keys";
 import { registerAuthHandlers } from "./handlers";
 import { registerNotifications } from "./notifications";
 import type { AuthContext } from "./ports";
+import { registerRouting } from "./routing";
 import { registerTeacherKeys } from "./teacher-keys";
 import { registerUsage } from "./usage";
 
@@ -19,6 +20,7 @@ export function createAuthRouter(dev: AuthDevHandlers) {
   const h = registerAuthHandlers(implementer);
   const notifications = registerNotifications(implementer);
   const teacherKeys = registerTeacherKeys(implementer);
+  const routing = registerRouting(implementer);
   const usage = registerUsage(implementer);
   const admin = registerAdmin(implementer);
   const adminKeys = registerAdminKeys(implementer);
@@ -33,8 +35,10 @@ export function createAuthRouter(dev: AuthDevHandlers) {
     avatars: h.avatars,
     notifications,
     teacherKeys,
+    routing,
     platform: {
       overview: admin.overview,
+      systemHealth: admin.systemHealth,
       actions: admin.actions,
       users: admin.users,
       settings: admin.settings,

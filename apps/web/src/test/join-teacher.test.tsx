@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/rea
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setLocale } from "@/i18n";
 import { routeTree } from "@/routeTree.gen";
+import { contractFetch } from "./helpers";
 
 const topic = {
   id: "topic-1",
@@ -11,6 +12,8 @@ const topic = {
   statement: "Can AI-generated imagery count as art?",
   summary: "AI and authorship",
   prompts: [],
+  axes: [],
+  classroomId: "cls-own",
 };
 
 const me = { id: "u_teacher", name: "林老師", isAdmin: false, emailVerified: true };
@@ -43,12 +46,14 @@ function stubBrowserApis() {
 function mount(path: string, handler: (pathname: string, init?: RequestInit) => Response) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = input instanceof Request ? input.url : String(input);
-      const { pathname } = new URL(url, "http://localhost");
-      const method = input instanceof Request ? input.method : (init?.method ?? "GET");
-      return handler(pathname, { method, body: init?.body });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = input instanceof Request ? input.url : String(input);
+        const { pathname } = new URL(url, "http://localhost");
+        const method = input instanceof Request ? input.method : (init?.method ?? "GET");
+        return handler(pathname, { method, body: init?.body });
+      }),
+    ),
   );
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
@@ -86,7 +91,7 @@ test("the join code page tells the teacher they own the classroom and routes the
     if (pathname === "/api/join" && init?.method === "POST") {
       return Response.json({ kind: "teacher", user: me, activityId: "act-1", classroomId: "cls-own" });
     }
-    return Response.json({ code: "not_found" }, { status: 404 });
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
 
   fireEvent.click(await screen.findByRole("checkbox"));
@@ -115,7 +120,7 @@ test("the activity invite page sends the teacher to the classroom instead of the
     if (pathname === "/api/invites/invtoken123/join" && init?.method === "POST") {
       return Response.json({ kind: "teacher", activityId: "act-1", classroomId: "cls-own" });
     }
-    return Response.json({ code: "not_found" }, { status: 404 });
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
 
   fireEvent.click(await screen.findByRole("checkbox"));
@@ -151,7 +156,7 @@ test("the classroom invite page shows the teacher notice for a combined invitati
         kind: "teacher",
       });
     }
-    return Response.json({ code: "not_found" }, { status: 404 });
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
 
   fireEvent.click(await screen.findByRole("checkbox"));

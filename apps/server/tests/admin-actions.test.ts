@@ -6,7 +6,7 @@ import { inject } from "vitest";
 import { z } from "zod";
 import { all, run } from "@socrates/lib/d1";
 import { FIXTURE_PASSWORD, seedFixture } from "../src/seed";
-import { call, cookieOf, field, str } from "./helpers";
+import { call, cookieOf, field, must, str } from "./helpers";
 
 const migrations = inject("d1Migrations");
 
@@ -80,6 +80,7 @@ describe("admin action audit log (#359)", () => {
       last4: "est1",
       maxConcurrency: null,
       monthlyQuotaUsd: null,
+      quotaWindow: "monthly",
     });
     expect(JSON.stringify(createdRow)).not.toContain("sk-or-");
 
@@ -89,8 +90,20 @@ describe("admin action audit log (#359)", () => {
     expect(rows[0]).toMatchObject({ action: "admin_key.update", target: `admin_key:${key.id}` });
     const before = payload(rows[0]?.before_json);
     const after = payload(rows[0]?.after_json);
-    expect(before).toEqual({ provider: "openrouter", last4: "est1", maxConcurrency: null, monthlyQuotaUsd: null });
-    expect(after).toEqual({ provider: "openrouter", last4: "est1", maxConcurrency: 3, monthlyQuotaUsd: 5 });
+    expect(before).toEqual({
+      provider: "openrouter",
+      last4: "est1",
+      maxConcurrency: null,
+      monthlyQuotaUsd: null,
+      quotaWindow: "monthly",
+    });
+    expect(after).toEqual({
+      provider: "openrouter",
+      last4: "est1",
+      maxConcurrency: 3,
+      monthlyQuotaUsd: 5,
+      quotaWindow: "monthly",
+    });
     expect(JSON.stringify(rows[0])).not.toContain("sk-or-");
 
     const memberRow = await call(
@@ -112,6 +125,67 @@ describe("admin action audit log (#359)", () => {
     expect(removed.status).toBe(204);
     rows = await actions();
     expect(rows[0]).toMatchObject({ action: "admin_key.delete", target: `admin_key:${key.id}` });
+  });
+
+  test("quota window and per-leg caps are recorded in audit payloads (#476)", async () => {
+    const created = await call(
+      "/api/admin/keys",
+      jsonInit({ provider: "openrouter", key: "sk-or-v1-auditquota476", quotaWindow: "weekly" }, admin),
+    );
+    expect(created.status).toBe(201);
+    const id = str(await created.json(), "id");
+    try {
+      let rows = await actions();
+      expect(rows[0]).toMatchObject({ action: "admin_key.create", target: `admin_key:${id}` });
+      expect(payload(rows[0]?.after_json)).toMatchObject({ quotaWindow: "weekly" });
+
+      const updated = await call(`/api/admin/keys/${id}`, putInit({ quotaWindow: "rolling7d" }, admin));
+      expect(updated.status).toBe(200);
+      rows = await actions();
+      expect(rows[0]).toMatchObject({ action: "admin_key.update", target: `admin_key:${id}` });
+      expect(payload(rows[0]?.before_json)).toMatchObject({ quotaWindow: "weekly" });
+      expect(payload(rows[0]?.after_json)).toMatchObject({ quotaWindow: "rolling7d" });
+
+      const firstLeg = await call(
+        `/api/admin/keys/${id}/models`,
+        putInit({ model: "z-ai/glm-5.3-flash", rpmLimit: 120, spendCapMonthly: 4.5 }, admin),
+      );
+      expect(firstLeg.status).toBe(200);
+      rows = await actions();
+      expect(rows[0]).toMatchObject({ action: "admin_key_model.upsert", target: `admin_key:${id}` });
+      expect(rows[0]?.before_json).toBeNull();
+      expect(payload(rows[0]?.after_json)).toMatchObject({ rpmLimit: 120, spendCapMonthly: 4.5 });
+
+      const capped = await call(
+        `/api/admin/keys/${id}/models`,
+        putInit({ model: "z-ai/glm-5.3-flash", rpmLimit: 60, spendCapMonthly: 2.5 }, admin),
+      );
+      expect(capped.status).toBe(200);
+      rows = await actions();
+      expect(payload(rows[0]?.before_json)).toMatchObject({ rpmLimit: 120, spendCapMonthly: 4.5 });
+      expect(payload(rows[0]?.after_json)).toMatchObject({ rpmLimit: 60, spendCapMonthly: 2.5 });
+
+      const droppedLeg = await call(`/api/admin/keys/${id}/models/${encodeURIComponent("z-ai/glm-5.3-flash")}`, {
+        method: "DELETE",
+        headers: { Cookie: admin },
+      });
+      expect(droppedLeg.status).toBe(204);
+      rows = await actions();
+      expect(rows[0]).toMatchObject({ action: "admin_key_model.delete", target: `admin_key:${id}` });
+      expect(payload(rows[0]?.before_json)).toMatchObject({
+        model: "z-ai/glm-5.3-flash",
+        rpmLimit: 60,
+        spendCapMonthly: 2.5,
+      });
+
+      const removed = await call(`/api/admin/keys/${id}`, { method: "DELETE", headers: { Cookie: admin } });
+      expect(removed.status).toBe(204);
+      rows = await actions();
+      expect(rows[0]).toMatchObject({ action: "admin_key.delete", target: `admin_key:${id}` });
+      expect(payload(rows[0]?.before_json)).toMatchObject({ quotaWindow: "rolling7d" });
+    } finally {
+      await call(`/api/admin/keys/${id}`, { method: "DELETE", headers: { Cookie: admin } });
+    }
   });
 
   test("a failed write leaves no audit row behind (same-batch rollback)", async () => {
@@ -185,8 +259,9 @@ describe("admin action audit log (#359)", () => {
     expect(byKeyPrefix.items.every((item) => item.target.startsWith("admin_key"))).toBe(true);
     expect(byKeyPrefix.items.some((item) => item.target.startsWith("user:"))).toBe(false);
 
-    const since = new Date(Date.now() - 60_000).toISOString();
-    const until = new Date(Date.now() + 60_000).toISOString();
+    const anchor = Date.parse(must(byKeyPrefix.items[0], "latest audit row").createdAt);
+    const since = new Date(anchor - 60_000).toISOString();
+    const until = new Date(anchor + 60_000).toISOString();
     const windowed = AdminActionFeedSchema.parse(
       await (
         await call(`/api/admin/actions?since=${encodeURIComponent(since)}&until=${encodeURIComponent(until)}`, {

@@ -212,6 +212,11 @@ export const teacherKeysOptions = queryOptions({
   queryFn: () => client.teacherKeys.list(),
 });
 
+export const routingOptions = queryOptions({
+  queryKey: ["routing"],
+  queryFn: () => client.routing.settings(),
+});
+
 export const keyProvidersOptions = queryOptions({
   queryKey: ["keyProviders"],
   queryFn: () => client.teacherKeys.providers(),
@@ -257,6 +262,12 @@ export const adminUsersOptions = queryOptions({
 export const adminOverviewOptions = queryOptions({
   queryKey: ["admin-overview"],
   queryFn: () => client.platform.overview(),
+});
+
+export const adminHealthOptions = queryOptions({
+  queryKey: ["admin-health"],
+  queryFn: () => client.platform.systemHealth(),
+  refetchInterval: 30_000,
 });
 
 export const adminSystemTopicsOptions = queryOptions({

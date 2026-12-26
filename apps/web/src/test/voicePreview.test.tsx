@@ -6,6 +6,7 @@ import { routeTree } from "@/routeTree.gen";
 import { setLocale } from "@/i18n";
 import { companion, getCompanion } from "@/lib/companion";
 import { stopSpeech } from "@/lib/speech";
+import { contractFetch } from "./helpers";
 
 vi.mock("@/components/AppShell", () => ({ AppShell: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/components/ProviderKeys", () => ({
@@ -129,34 +130,36 @@ beforeEach(() => {
     new Response(new ArrayBuffer(64), { status: 200, headers: { "Content-Type": "application/octet-stream" } });
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = input instanceof Request ? input.url : String(input);
-      const path = new URL(url, "http://localhost").pathname;
-      if (path === "/api/tts") {
-        const bodyText = input instanceof Request ? await input.clone().text() : String(init?.body);
-        const signal = input instanceof Request ? input.signal : init?.signal;
-        captured.push({
-          path,
-          body: JSON.parse(bodyText),
-          signal: signal instanceof AbortSignal ? signal : new AbortController().signal,
-        });
-        if (ttsGate) await ttsGate;
-        return ttsResponse();
-      }
-      if (path === "/api/me") {
-        return new Response(
-          JSON.stringify({
-            id: "teacher-1",
-            name: "Teacher",
-            canManageClasses: true,
-            isAdmin: false,
-            emailVerified: true,
-          }),
-          { headers: { "Content-Type": "application/json" } },
-        );
-      }
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = input instanceof Request ? input.url : String(input);
+        const path = new URL(url, "http://localhost").pathname;
+        if (path === "/api/tts") {
+          const bodyText = input instanceof Request ? await input.clone().text() : String(init?.body);
+          const signal = input instanceof Request ? input.signal : init?.signal;
+          captured.push({
+            path,
+            body: JSON.parse(bodyText),
+            signal: signal instanceof AbortSignal ? signal : new AbortController().signal,
+          });
+          if (ttsGate) await ttsGate;
+          return ttsResponse();
+        }
+        if (path === "/api/me") {
+          return new Response(
+            JSON.stringify({
+              id: "teacher-1",
+              name: "Teacher",
+              canManageClasses: true,
+              isAdmin: false,
+              emailVerified: true,
+            }),
+            { headers: { "Content-Type": "application/json" } },
+          );
+        }
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
 });
 
@@ -298,7 +301,11 @@ test("unmounting the settings page aborts a running preview", async () => {
 
 test("a failed preview request reports the failure and recovers on the next click", async () => {
   await mountDialogueSettings();
-  ttsResponse = () => new Response(JSON.stringify({ code: "llm_unavailable", message: "upstream" }), { status: 502 });
+  ttsResponse = () =>
+    new Response(JSON.stringify({ code: "llm_unavailable", message: "upstream" }), {
+      status: 502,
+      headers: { "Content-Type": "application/json" },
+    });
   fireEvent.click(previewButton());
   await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Preview failed. Please try again later."));
   expect(previewButton()).toBeTruthy();

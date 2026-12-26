@@ -238,6 +238,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
                   maxConcurrency: 4,
                   providerMaxConcurrency: null,
                   priority: 0,
+                  rpmLimit: null,
+                  estimatedCostUsd: 0,
                 },
               ]
             : [],
@@ -357,6 +359,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
                 maxConcurrency: 4,
                 providerMaxConcurrency: null,
                 priority: 0,
+                rpmLimit: null,
+                estimatedCostUsd: 0,
               }
             : {
                 provider: "pool-gw",
@@ -365,6 +369,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
                 maxConcurrency: 4,
                 providerMaxConcurrency: null,
                 priority: 0,
+                rpmLimit: null,
+                estimatedCostUsd: 0,
               },
         ],
         keyOf: async (ref) => {
@@ -462,6 +468,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             maxConcurrency: 4,
             providerMaxConcurrency: null,
             priority: 0,
+            rpmLimit: null,
+            estimatedCostUsd: 0,
           },
         ],
         keyOf: async () => null,
@@ -615,9 +623,11 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
           getByName: () => ({
             reserve: async () => ({ index: 0, lease: "lease-1" }),
             admit: async () => [true],
+            reservesOf: async () => ({}),
             release: async () => {},
             health: async () => [],
             settle,
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -628,6 +638,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             maxConcurrency: 4,
             providerMaxConcurrency: null,
             priority: 0,
+            rpmLimit: null,
+            estimatedCostUsd: 0,
           },
         ],
         keyOf: async () => "sk-settle",
@@ -702,12 +714,14 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
           getByName: () => ({
             reserve: async () => ({ index: 0, lease: "lease-err" }),
             admit: async () => [true],
+            reservesOf: async () => ({}),
             release: async () => {},
             health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleOrder.push("settle");
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -718,6 +732,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             maxConcurrency: 4,
             providerMaxConcurrency: null,
             priority: 0,
+            rpmLimit: null,
+            estimatedCostUsd: 0,
           },
         ],
         keyOf: async () => "sk-errusage",
@@ -794,11 +810,13 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
           getByName: () => ({
             reserve: async () => ({ index: 0, lease: "lease-abort" }),
             admit: async () => [true],
+            reservesOf: async () => ({}),
             release: async () => {},
             health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -809,6 +827,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             maxConcurrency: 4,
             providerMaxConcurrency: null,
             priority: 0,
+            rpmLimit: null,
+            estimatedCostUsd: 0,
           },
         ],
         keyOf: async () => "sk-abort",
@@ -877,11 +897,13 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
           getByName: () => ({
             reserve: async () => ({ index: 0, lease: "lease-blank" }),
             admit: async () => [true],
+            reservesOf: async () => ({}),
             release: async () => {},
             health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push(`${lease}:${verdict}`);
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -892,6 +914,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             maxConcurrency: 4,
             providerMaxConcurrency: null,
             priority: 0,
+            rpmLimit: null,
+            estimatedCostUsd: 0,
           },
         ],
         keyOf: async () => "   ",
@@ -991,11 +1015,13 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
           getByName: () => ({
             reserve: async () => ({ index: 0, lease: "lease-abandon" }),
             admit: async () => [true],
+            reservesOf: async () => ({}),
             release: async () => {},
             health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -1006,6 +1032,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             maxConcurrency: 4,
             providerMaxConcurrency: null,
             priority: 0,
+            rpmLimit: null,
+            estimatedCostUsd: 0,
           },
         ],
         keyOf: async () => "sk-abandon",
@@ -1121,11 +1149,13 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
           getByName: () => ({
             reserve: async () => ({ index: 0, lease: "lease-listener" }),
             admit: async () => [true],
+            reservesOf: async () => ({}),
             release: async () => {},
             health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -1136,6 +1166,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             maxConcurrency: 4,
             providerMaxConcurrency: null,
             priority: 0,
+            rpmLimit: null,
+            estimatedCostUsd: 0,
           },
         ],
         keyOf: async () => "sk-listener",
@@ -1226,11 +1258,13 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
           getByName: () => ({
             reserve: async () => ({ index: 0, lease: "lease-stall" }),
             admit: async () => [true],
+            reservesOf: async () => ({}),
             release: async () => {},
             health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -1241,6 +1275,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             maxConcurrency: 4,
             providerMaxConcurrency: null,
             priority: 0,
+            rpmLimit: null,
+            estimatedCostUsd: 0,
           },
         ],
         keyOf: async () => "sk-stall",
@@ -1328,11 +1364,13 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
           getByName: () => ({
             reserve: async () => ({ index: 0, lease: "lease-gaps" }),
             admit: async () => [true],
+            reservesOf: async () => ({}),
             release: async () => {},
             health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -1343,6 +1381,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             maxConcurrency: 4,
             providerMaxConcurrency: null,
             priority: 0,
+            rpmLimit: null,
+            estimatedCostUsd: 0,
           },
         ],
         keyOf: async () => "sk-gaps",
@@ -1419,11 +1459,13 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
           getByName: () => ({
             reserve: async () => ({ index: 0, lease: "lease-ttft" }),
             admit: async () => [true],
+            reservesOf: async () => ({}),
             release: async () => {},
             health: async () => [],
             settle: async (lease: string, verdict: string) => {
               settleCalls.push({ lease, verdict });
             },
+            snapshot: async () => [],
           }),
         },
         keyedMembersOf: async () => [
@@ -1434,6 +1476,8 @@ describe("createEndpoint per-call credential & scope isolation (zero shared muta
             maxConcurrency: 4,
             providerMaxConcurrency: null,
             priority: 0,
+            rpmLimit: null,
+            estimatedCostUsd: 0,
           },
         ],
         keyOf: async () => "sk-ttft",
