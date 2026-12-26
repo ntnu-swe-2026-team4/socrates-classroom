@@ -173,10 +173,9 @@ function ClassroomJoinCode({
         <p className="text-sm text-ink-soft">{t("classroom_code_hint")}</p>
       </div>
       {!hasCurrentActivity && (
-        <div role="note" className="space-y-1 rounded-xl border border-line-strong bg-paper-deep p-3 text-sm text-ink">
-          <p>{t("classroom_invite_needs_topic")}</p>
-          <p className="text-xs text-ink-soft">{t("classroom_code_use_link_hint")}</p>
-        </div>
+        <p role="note" className="rounded-xl border border-line-strong bg-paper-deep p-3 text-sm text-ink">
+          {t("classroom_code_before_activity")}
+        </p>
       )}
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-paper p-3">
         <div className="shrink-0">

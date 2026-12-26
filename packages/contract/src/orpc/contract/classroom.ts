@@ -59,7 +59,7 @@ export const classroomContract = {
         path: "/join/{code}",
         summary: "Join preview for a classroom code",
         tags: ["join"],
-        successDescription: "Classroom and current topic",
+        successDescription: "Classroom and its current topic, or null before the first live activity",
       })
       .input(z.object({ code: z.string() }))
       .output(JoinInfoSchema),
@@ -67,7 +67,7 @@ export const classroomContract = {
       .route({
         method: "POST",
         path: "/join",
-        summary: "Join the current activity (member, guest, or classroom-only)",
+        summary: "Join a classroom by code or enter its live activity as a guest",
         tags: ["join"],
         successDescription: "Joined now or idempotently re-joined",
       })
