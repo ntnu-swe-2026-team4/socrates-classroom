@@ -13,10 +13,10 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 protocol chart when the check passes.
 
-## What is covered (sync commit `70333d04e`)
+## What is covered (sync commit `697ce6e7b`)
 
 Last confirmed that the verification describes the code at commit
-`70333d04e` (PR #846, branch `feat/476-quota-windows-and-key-limits`).
+`697ce6e7b` (PR #846, branch `feat/476-quota-windows-and-key-limits`).
 Diff these files against the sync commit before trusting a result; see "When
 the code changes" below.
 
