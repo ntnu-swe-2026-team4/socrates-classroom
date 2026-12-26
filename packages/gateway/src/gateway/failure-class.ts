@@ -4,6 +4,7 @@ export const FAILURE_CLASSES = LLM_FAILURE_CLASSES;
 export type FailureClass = LlmFailureClass;
 
 export interface FailureSignal {
+  readonly status: number | null;
   readonly errorMessage?: string;
 }
 
@@ -12,11 +13,8 @@ export interface FailureClassification {
   readonly retryAfterMs: number | null;
 }
 
-const STATUS_SHAPES = [/\((\d{3})\):\s/, /(?:^|\s)(\d{3}):\s/, /(?:^|\s)(\d{3}) status code(?: \(no body\))?/];
-
 const CREDIT_SHAPES = [/\binsufficient\s+(?:credits?|balance)\b/i, /\bcredit balance\b/i];
 const QUOTA_SHAPES = [/\bquota\b/i, /\bbilling\b/i];
-const RATE_LIMIT_SHAPES = [/\brate[- ]?limit\b/i, /\btoo many requests\b/i];
 
 const RETRY_AFTER_SHAPES = [
   /server requested\s+(\d+(?:\.\d+)?)\s*(ms|s|sec|secs|m|min|mins|seconds?|minutes?|hours?)\b/i,
@@ -51,24 +49,18 @@ function retryAfterMsOf(message: string): number | null {
   return null;
 }
 
-export function classifyFailure(signal: FailureSignal): FailureClassification {
-  const message = signal.errorMessage ?? "";
-  let status: number | null = null;
-  for (const shape of STATUS_SHAPES) {
-    const match = shape.exec(message);
-    if (!match) continue;
-    status = Number.parseInt(match[1] ?? "", 10);
-    break;
+export function classifyFailure({ status, errorMessage = "" }: FailureSignal): FailureClassification {
+  switch (status) {
+    case 402:
+      return { failureClass: "credit", retryAfterMs: null };
+    case 429:
+      if (CREDIT_SHAPES.some((shape) => shape.test(errorMessage)))
+        return { failureClass: "credit", retryAfterMs: null };
+      if (QUOTA_SHAPES.some((shape) => shape.test(errorMessage))) return { failureClass: "quota", retryAfterMs: null };
+      return { failureClass: "rate_limit", retryAfterMs: retryAfterMsOf(errorMessage) };
+    case 503:
+      return { failureClass: "general", retryAfterMs: retryAfterMsOf(errorMessage) };
+    default:
+      return { failureClass: "general", retryAfterMs: null };
   }
-  if (status === 402 || CREDIT_SHAPES.some((shape) => shape.test(message))) {
-    return { failureClass: "credit", retryAfterMs: null };
-  }
-  if (QUOTA_SHAPES.some((shape) => shape.test(message))) {
-    return { failureClass: "quota", retryAfterMs: null };
-  }
-  const retryAfterMs = retryAfterMsOf(message);
-  if (status === 429 || RATE_LIMIT_SHAPES.some((shape) => shape.test(message))) {
-    return { failureClass: "rate_limit", retryAfterMs };
-  }
-  return { failureClass: "general", retryAfterMs };
 }
