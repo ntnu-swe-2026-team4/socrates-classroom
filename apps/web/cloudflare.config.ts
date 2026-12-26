@@ -38,6 +38,7 @@ export const buildWorkerConfig = ({ mode, localEnv, processEnv }: WorkerConfigIn
   const target = mode === "dev" ? TARGETS.dev : TARGETS.production;
   const text = (key: string, fallback: string) => bindings.text(localEnv[key] ?? fallback);
   const optionalText = (key: string) => bindings.text(localEnv[key] ?? processEnv[key] ?? "");
+  const promptMode = localEnv.SOCRATES_PROMPT_MODE ?? processEnv.SOCRATES_PROMPT_MODE;
   const googleClientId = localEnv.GOOGLE_CLIENT_ID ?? processEnv.GOOGLE_CLIENT_ID ?? "";
   const facebookAppId = localEnv.FACEBOOK_APP_ID ?? processEnv.FACEBOOK_APP_ID ?? "";
   const remoteAi = localEnv.CF_REMOTE_AI === "true" || processEnv.CF_REMOTE_AI === "true";
@@ -68,6 +69,7 @@ export const buildWorkerConfig = ({ mode, localEnv, processEnv }: WorkerConfigIn
       PUBLIC_BASE_URL: text("PUBLIC_BASE_URL", `https://${target.domain}`),
       ENVIRONMENT: bindings.text(localEnv.ENVIRONMENT || (isLocalDev ? "dev" : target.environment)),
       LLM_PROVIDER: bindings.text(localEnv.LLM_PROVIDER ?? (isLocalDev ? "mock" : "")),
+      SOCRATES_PROMPT_MODE: bindings.text(promptMode === "legacy" ? "legacy" : "modes"),
       FAUX_TOKENS_PER_SECOND: text("FAUX_TOKENS_PER_SECOND", ""),
       SEED_TOKEN: bindings.secret(),
       TTS_MODEL: text("TTS_MODEL", "xai/grok-tts"),

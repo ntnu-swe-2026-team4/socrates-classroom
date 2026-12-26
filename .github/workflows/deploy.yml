@@ -97,6 +97,7 @@ jobs:
       RELEASE_MESSAGE: ${{ inputs.release_message }}
       APP_VERSION: >-
         ${{ inputs.release_tag || (startsWith(inputs.ref, 'v') && inputs.ref || '') || (startsWith(github.ref, 'refs/tags/v') && github.ref_name || '') }}
+      SOCRATES_PROMPT_MODE: ${{ vars.SOCRATES_PROMPT_MODE }}
       GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID }}
     steps:

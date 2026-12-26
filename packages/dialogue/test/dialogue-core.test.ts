@@ -14,8 +14,12 @@ describe("socratesExtensionFor (#717)", () => {
   const langOf = async () => "zh" as const;
   const topicOf = async () => null;
 
-  it("defaults to the legacy socrates extension", () => {
+  it("keeps an explicit rollback to the legacy socrates extension", () => {
     expect(socratesExtensionFor("legacy", langOf, topicOf).name).toBe("socrates");
+  });
+
+  it("defaults to a fresh posture declaration for each reply", () => {
+    expect(socratesExtensionFor(undefined, langOf, topicOf).name).toBe("socrates-mode");
   });
 
   it("selects the mode extension when promptMode is modes", () => {

@@ -132,6 +132,14 @@ describe("cloudflare config shape", () => {
     expect(dev.env.LLM_PROVIDER).toMatchObject({ type: "text", value: "" });
   });
 
+  it.each(["dev", "production"] as const)("uses modes in %s with an explicit legacy rollback", (mode) => {
+    expect(config(mode).env.SOCRATES_PROMPT_MODE).toMatchObject({ type: "text", value: "modes" });
+    expect(config(mode, {}, { SOCRATES_PROMPT_MODE: "legacy" }).env.SOCRATES_PROMPT_MODE).toMatchObject({
+      type: "text",
+      value: "legacy",
+    });
+  });
+
   it("keeps local development mode bound to local D1 id and mock LLM defaults", () => {
     const local = config("development");
     expect(local.name).toBe("socrates-classroom");

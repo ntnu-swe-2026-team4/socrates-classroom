@@ -12,6 +12,7 @@
     "./extensions/avatar/index": "./src/extensions/avatar/index.ts",
     "./extensions/judgment/classify": "./src/extensions/judgment/classify.ts",
     "./extensions/socrates": "./src/extensions/socrates.ts",
+    "./extensions/socrates-mode": "./src/extensions/socrates-mode/index.ts",
     "./read-model": "./src/read-model.ts",
     "./orpc/ports": "./src/orpc/ports.ts",
     "./orpc/router": "./src/orpc/router.ts",

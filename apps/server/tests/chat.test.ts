@@ -3,7 +3,13 @@ import { applyD1Migrations } from "cloudflare:test";
 import { evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { ROOT_SESSION } from "agents/harness/pi";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { fauxAssistantMessage, fauxProvider, type Message, type TranscriptContext } from "@earendil-works/pi-ai";
+import {
+  fauxAssistantMessage,
+  fauxProvider,
+  fauxToolCall,
+  type Message,
+  type TranscriptContext,
+} from "@earendil-works/pi-ai";
 import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import { readTranscript } from "@socrates/dialogue/chat";
 import { ROOT_CONVERSATION_ID, type ConversationId } from "@earendil-works/pi-durable";
@@ -260,6 +266,41 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
       return view !== undefined && assistantText(view).includes("You said");
     });
     socket.close();
+  });
+
+  it("hydrates the declared posture for the next model request without persisting instructions (#951)", async () => {
+    const student = await joinStudent("姿態生");
+    const thread = `${activityId}:${student.participantId}`;
+    const stub = env.Chat.get(env.Chat.idFromName(thread));
+    const requests: Message[][] = [];
+    await runInDurableObject(stub, (instance) => {
+      must(instance.core.endpoint.faux, "faux model").setResponses([
+        fauxAssistantMessage(fauxToolCall("set_mode", { mode: "probing" }), { stopReason: "toolUse" }),
+        ({ messages }) => {
+          requests.push(messages);
+          return fauxAssistantMessage("What makes it fair?");
+        },
+      ]);
+    });
+    const socket = await connect(thread, student.cookie, "en");
+    try {
+      const rx = frames(socket);
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+      socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "I support it." } }));
+      await rx.until((f) => {
+        const view = latestView(f);
+        return view !== undefined && assistantText(view).includes("What makes it fair?");
+      });
+      const tool = requests[0]?.find((message) => message.role === "toolResult" && message.toolName === "set_mode");
+      expect(tool).toMatchObject({ isError: false, content: [{ text: expect.stringContaining("# Mode: probing") }] });
+      const transcript = await sessionContext(thread, ROOT_SESSION);
+      expect(transcript).toContain("set_mode");
+      expect(transcript).not.toContain("# Mode: probing");
+    } finally {
+      socket.close();
+    }
   });
 
   it("the reply language rides on the request's last student message only, never the transcript (#429)", async () => {
