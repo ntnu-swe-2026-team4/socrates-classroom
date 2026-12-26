@@ -7,6 +7,7 @@ import { meQueryOptions } from "@/api/me";
 import { EFFECTIVE_DATE, OPERATOR_EMAIL } from "@/lib/legal";
 import { setLocale } from "@/i18n";
 import type { JoinInfo } from "@socrates/contract";
+import { contractFetch } from "./helpers";
 
 vi.mock("@/lib/socrates/scene", () => ({
   createSocratesScene: () => ({
@@ -53,10 +54,12 @@ beforeEach(() => {
   vi.stubGlobal("cancelAnimationFrame", () => {});
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const url = input instanceof Request ? input.url : String(input);
-      return apiReply(new URL(url, "http://localhost").pathname);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const url = input instanceof Request ? input.url : String(input);
+        return apiReply(new URL(url, "http://localhost").pathname);
+      }),
+    ),
   );
 });
 

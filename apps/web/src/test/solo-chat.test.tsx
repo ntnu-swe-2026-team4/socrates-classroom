@@ -96,8 +96,8 @@ function mountChat(
     fetchMockOf(async (url, init) => {
       const { pathname } = url;
       if (pathname === "/api/me") return Response.json(user);
-      if (pathname === "/api/auth/providers") return Response.json([]);
-      if (pathname === "/api/notifications") return Response.json({ items: [] });
+      if (pathname === "/api/auth/providers") return Response.json({ providers: [] });
+      if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
       if (pathname === "/api/solo/threads") {
         if (init.method === "POST") {
           const created: SoloThread = { ...thread, ...(typeof init.body === "string" ? JSON.parse(init.body) : {}) };
@@ -110,7 +110,7 @@ function mountChat(
       if (match) {
         const id = must(match[1], "solo thread id");
         const target = saved.find((item) => item.id === id);
-        if (!target) return Response.json({ code: "not_found" }, { status: 404 });
+        if (!target) return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
         if (init.method === "DELETE") {
           const onRequest = onDeleteRequest;
           if (onRequest) await onRequest(id);
@@ -128,7 +128,7 @@ function mountChat(
         }
         return Response.json(target);
       }
-      return Response.json({ code: "not_found" }, { status: 404 });
+      return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
     }),
   );
   vi.stubGlobal("fetch", fetch);

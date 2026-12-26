@@ -1,4 +1,4 @@
-import { fetchInit, fetchPath } from "./helpers";
+import { contractFetch, fetchInit, fetchPath } from "./helpers";
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -24,24 +24,26 @@ beforeEach(() => {
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      if (path === "/api/me") {
-        return new Response(
-          JSON.stringify({
-            id: "teacher-1",
-            name: "Teacher",
-            canManageClasses: true,
-            isAdmin: false,
-            emailVerified: true,
-          }),
-          {
-            headers: { "Content-Type": "application/json" },
-          },
-        );
-      }
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        if (path === "/api/me") {
+          return new Response(
+            JSON.stringify({
+              id: "teacher-1",
+              name: "Teacher",
+              canManageClasses: true,
+              isAdmin: false,
+              emailVerified: true,
+            }),
+            {
+              headers: { "Content-Type": "application/json" },
+            },
+          );
+        }
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
 });
 
@@ -95,12 +97,14 @@ function json(body: unknown): Response {
 function stubRoutes(routes: Record<string, () => Response>): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const route = routes[path];
-      if (route) return route();
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const route = routes[path];
+        if (route) return route();
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
 }
 
@@ -264,6 +268,7 @@ test("account section lists sign-in methods and gates changes behind re-auth", a
     "/api/me/identities": () =>
       json({
         email: { email: "teacher@example.com", verified: false },
+        pendingEmail: null,
         oauth: { google: { email: "teacher@gmail.com", linkedAt: "2026-11-20T00:00:00.000Z" } },
         methods: ["email", "google"],
         reauthExpiresAt: null,
@@ -292,6 +297,7 @@ test("an unverified email offers a resend and protects the last verified method"
     "/api/me/identities": () =>
       json({
         email: { email: "teacher@example.com", verified: false },
+        pendingEmail: null,
         oauth: { google: { email: "teacher@gmail.com", linkedAt: "2026-11-20T00:00:00.000Z" } },
         methods: ["email", "google"],
         reauthExpiresAt: "2026-11-25T12:00:00.000Z",
@@ -320,6 +326,7 @@ test("a verified email leaves every provider removable", async () => {
     "/api/me/identities": () =>
       json({
         email: { email: "teacher@example.com", verified: true },
+        pendingEmail: null,
         oauth: { google: { email: "teacher@gmail.com", linkedAt: "2026-11-20T00:00:00.000Z" } },
         methods: ["email", "google"],
         reauthExpiresAt: "2026-11-25T12:00:00.000Z",
@@ -344,6 +351,7 @@ test("account section disables the one unconfigured provider and notes the last 
     "/api/me/identities": () =>
       json({
         email: { email: "teacher@example.com", verified: true },
+        pendingEmail: null,
         oauth: {},
         methods: ["email"],
         reauthExpiresAt: null,
@@ -369,6 +377,7 @@ test("password card explains guessable and breached rejections separately (#617)
     "/api/me/identities": () =>
       json({
         email: { email: "teacher@example.com", verified: true },
+        pendingEmail: null,
         oauth: {},
         methods: ["email"],
         reauthExpiresAt: null,
@@ -409,6 +418,7 @@ test("a reauth redirect notice is announced once and dropped from the URL", asyn
     "/api/me/identities": () =>
       json({
         email: { email: "teacher@example.com", verified: true },
+        pendingEmail: null,
         oauth: {},
         methods: ["email"],
         reauthExpiresAt: null,
@@ -437,6 +447,7 @@ test("an OAuth error notice routes the visitor to the account section", async ()
     "/api/me/identities": () =>
       json({
         email: { email: "teacher@example.com", verified: true },
+        pendingEmail: null,
         oauth: {},
         methods: ["email"],
         reauthExpiresAt: null,
@@ -456,21 +467,23 @@ test("#677: choosing a language in settings saves it to the account", async () =
   const patches: unknown[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const resolved = await fetchInit(input, init);
-      if (path === "/api/me" && resolved.method === "PATCH") {
-        const body: { lang: string } = { lang: "" };
-        if (typeof resolved.json === "object" && resolved.json !== null && "lang" in resolved.json) {
-          body.lang = String(Reflect.get(resolved.json, "lang"));
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const resolved = await fetchInit(input, init);
+        if (path === "/api/me" && resolved.method === "PATCH") {
+          const body: { lang: string } = { lang: "" };
+          if (typeof resolved.json === "object" && resolved.json !== null && "lang" in resolved.json) {
+            body.lang = String(Reflect.get(resolved.json, "lang"));
+          }
+          patches.push(body);
+          return json({ name: "Teacher", email: "teacher@example.com", lang: body.lang, avatar: null });
         }
-        patches.push(body);
-        return json({ name: "Teacher", email: "teacher@example.com", lang: body.lang, avatar: null });
-      }
-      if (path === "/api/me") return teacher();
-      if (path === "/api/me/profile") return teacherProfile();
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+        if (path === "/api/me") return teacher();
+        if (path === "/api/me/profile") return teacherProfile();
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
   const dispose = await mountRoute("/settings");
   try {

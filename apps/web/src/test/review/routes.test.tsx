@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { fetchInit, fetchMockOf, fetchPath, helloFrame, must } from "../helpers";
+import { contractFetch, fetchInit, fetchMockOf, fetchPath, helloFrame, must } from "../helpers";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { focusManager, onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -52,6 +52,8 @@ const topic = {
   statement: "Discuss justice",
   summary: "A dilemma",
   prompts: [],
+  axes: [],
+  classroomId: "class-1",
 };
 const history = [
   {
@@ -76,27 +78,30 @@ beforeEach(() => {
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "student-1", name: "Student", isAdmin: false },
-        "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
-        "/api/activities/activity-1": {
-          id: "activity-1",
-          classroomId: "class-1",
-          classroomName: "Class",
-          participantId: "p_1",
-          participantKind: "member",
-          mode: "live",
-          topic,
-          finishedAt: null,
-        },
-        "/api/topics": [topic],
-      };
-      if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: false },
+          "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
+          "/api/activities/activity-1": {
+            id: "activity-1",
+            classroomId: "class-1",
+            classroomName: "Class",
+            participantId: "p_1",
+            participantKind: "member",
+            mode: "live",
+            topic,
+            status: "active",
+            finishedAt: null,
+          },
+          "/api/topics": [topic],
+        };
+        if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
 });
 afterEach(() => {
@@ -113,6 +118,7 @@ const liveActivity = {
   participantKind: "member",
   mode: "live",
   topic,
+  status: "active",
   finishedAt: null,
 };
 
@@ -133,14 +139,16 @@ function roomSummary(role: "teacher" | "student") {
 async function loadLocation(url: string, responses: Record<string, unknown>, statuses: Record<string, number> = {}) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), {
-        status: statuses[path] ?? 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), {
+          status: statuses[path] ?? 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    ),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
@@ -179,15 +187,17 @@ async function mountRoute(url: string, client = new QueryClient({ defaultOptions
 test("F01: a signed-out visitor picks guest and gets the name field and required consent", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": null,
-        "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": null,
+          "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/join/abcdef");
   try {
@@ -281,7 +291,7 @@ test("#185: a signed-in teacher creates a classroom inline from the index and la
           createdAt: "2026-01-01T00:00:00.000Z",
         };
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
           "/api/classrooms": createdRoom ? [room] : [],
           "/api/classrooms/class-9/activities": { items: [], nextCursor: null },
           "/api/classrooms/class-9/topics": [],
@@ -335,7 +345,7 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
         }
         const topicAdded = calls.some((call) => call.path === "/api/classrooms/class-9/topics");
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
           "/api/config": { reportAxes: "ai" },
           "/api/topics": [],
           "/api/topics/generate": [generatedTopic],
@@ -357,6 +367,12 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
         };
         if (init.method === "POST" && path === "/api/classrooms/class-9/activities") {
           return new Response(JSON.stringify(activity), {
+            status: 201,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (init.method === "POST" && path === "/api/classrooms/class-9/topics") {
+          return new Response(JSON.stringify(persisted), {
             status: 201,
             headers: { "Content-Type": "application/json" },
           });
@@ -423,7 +439,7 @@ test("#123: picking a generated candidate adds the resolved default topic withou
         const path = url.pathname;
         if (init.method === "POST") calls.push({ path, body: JSON.parse(String(init.body)) });
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
           "/api/config": { reportAxes: "teacher" },
           "/api/topics": [],
           "/api/topics/generate": [matched],
@@ -445,6 +461,12 @@ test("#123: picking a generated candidate adds the resolved default topic withou
             ? [{ ...matched, id: "topic-persisted", classroomId: "class-9" }]
             : [],
         };
+        if (path === "/api/classrooms/class-9/topics" && init.method === "POST") {
+          return new Response(JSON.stringify({ ...matched, id: "topic-persisted", classroomId: "class-9" }), {
+            status: 201,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
         if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
         return new Response(JSON.stringify(responses[path]), {
           status: init.method === "POST" && path !== "/api/topics/generate" ? 201 : 200,
@@ -485,7 +507,8 @@ test("classroom cards replace the current topic title when the interface languag
     vi.fn(
       fetchMockOf(async (url, init) => {
         const path = url.pathname;
-        if (path === "/api/me") return Response.json({ id: "teacher-1", name: "Teacher", isAdmin: false });
+        if (path === "/api/me")
+          return Response.json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false });
         if (path !== "/api/classrooms") throw new Error(`Unexpected request: ${path}`);
         const lang = new Headers(init.headers).get("Accept-Language");
         return Response.json([
@@ -496,7 +519,8 @@ test("classroom cards replace the current topic title when the interface languag
               topicId: "topic-1",
               topicTitle: lang === "es" ? "Bibliotecas de herramientas" : "Tool libraries",
               topicStatement: "",
-              finished: false,
+              status: "active",
+              finishedAt: null,
             },
           },
         ]);
@@ -521,15 +545,17 @@ test("the classroom list keeps joined courses and managed classrooms on separate
   ];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "user-1", name: "User", isAdmin: false },
-        "/api/classrooms": rooms,
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "user-1", name: "User", isAdmin: false, emailVerified: false },
+          "/api/classrooms": rooms,
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   let dispose = await mountRoute("/classrooms");
   try {
@@ -551,7 +577,7 @@ test("the classroom list keeps joined courses and managed classrooms on separate
 
 test("t.live: a classroom member who is not the owner is redirected to the classroom", async () => {
   const path = await loadPath("/t/live/activity-1", {
-    "/api/me": { id: "student-1", name: "Student", isAdmin: false },
+    "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: false },
     "/api/activities/activity-1": liveActivity,
     "/api/classrooms": [roomSummary("student")],
   });
@@ -560,7 +586,7 @@ test("t.live: a classroom member who is not the owner is redirected to the class
 
 test("t.live: the classroom owner stays on the live page", async () => {
   const path = await loadPath("/t/live/activity-1", {
-    "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+    "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
     "/api/activities/activity-1": liveActivity,
     "/api/classrooms": [roomSummary("teacher")],
   });
@@ -570,16 +596,22 @@ test("t.live: the classroom owner stays on the live page", async () => {
 test("#571: the live page offers a way back to its classroom", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
-        "/api/activities/activity-1": liveActivity,
-        "/api/classrooms": [roomSummary("teacher")],
-      };
-      if (!(path in responses)) return new Response(JSON.stringify({ code: "conflict" }), { status: 409 });
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/activities/activity-1": liveActivity,
+          "/api/classrooms": [roomSummary("teacher")],
+        };
+        if (!(path in responses))
+          return new Response(JSON.stringify({ message: "Conflict", code: "conflict" }), {
+            status: 409,
+            headers: { "Content-Type": "application/json" },
+          });
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/t/live/activity-1");
   const link = await screen.findByRole("link", { name: "Back to classroom" });
@@ -591,8 +623,8 @@ test("t.live: a non-member is redirected to the classroom list", async () => {
   const path = await loadPath(
     "/t/live/activity-1",
     {
-      "/api/me": { id: "student-1", name: "Student", isAdmin: false },
-      "/api/activities/activity-1": { code: "forbidden" },
+      "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: false },
+      "/api/activities/activity-1": { message: "Forbidden", code: "forbidden" },
     },
     { "/api/activities/activity-1": 403 },
   );
@@ -602,25 +634,27 @@ test("t.live: a non-member is redirected to the classroom list", async () => {
 test("join error surfaces the code-specific message (ApiError from @/api, not shared)", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      if (path === "/api/me") {
-        return new Response("null", { headers: { "Content-Type": "application/json" } });
-      }
-      if (path === "/api/join/abcdef") {
-        return new Response(JSON.stringify({ code: "abcdef", classroomName: "Class", topic }), {
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      if (path === "/api/join" && req.method === "POST") {
-        return new Response(JSON.stringify({ message: "name_taken", code: "name_taken" }), {
-          status: 409,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        if (path === "/api/me") {
+          return new Response("null", { headers: { "Content-Type": "application/json" } });
+        }
+        if (path === "/api/join/abcdef") {
+          return new Response(JSON.stringify({ code: "abcdef", classroomName: "Class", topic }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (path === "/api/join" && req.method === "POST") {
+          return new Response(JSON.stringify({ message: "name_taken", code: "name_taken" }), {
+            status: 409,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
   const dispose = await mountRoute("/join/abcdef");
   try {
@@ -645,7 +679,7 @@ test("#181: a failing identity check on /home redirects to login instead of erro
 
 test("the home page lists the signed-in user's own chats next to their classrooms", async () => {
   const responses: Record<string, unknown> = {
-    "/api/me": { id: "user-1", name: "Rui", isAdmin: false },
+    "/api/me": { id: "user-1", name: "Rui", isAdmin: false, emailVerified: false },
     "/api/classrooms": [],
     "/api/solo/threads": [
       {
@@ -664,11 +698,13 @@ test("the home page lists the signed-in user's own chats next to their classroom
   };
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/home");
   try {
@@ -702,19 +738,21 @@ test("#178: the colonnade login page renders provider buttons from the probe and
   stubStoaObservers();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": null,
-        "/api/auth/providers": { providers: ["google", "facebook"] },
-        "/api/notifications": {
-          items: [{ id: "n1", title: "Maintenance window", body: "", createdAt: "2026-01-01T00:00:00.000Z" }],
-          unread: null,
-        },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": null,
+          "/api/auth/providers": { providers: ["google", "facebook"] },
+          "/api/notifications": {
+            items: [{ id: "n1", title: "Maintenance window", body: "", createdAt: "2026-01-01T00:00:00.000Z" }],
+            unread: null,
+          },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/login");
   try {
@@ -742,22 +780,24 @@ test("the login megaphone opens a notice center listing every announcement and c
   stubStoaObservers();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": null,
-        "/api/auth/providers": { providers: [] },
-        "/api/notifications": {
-          items: [
-            { id: "n2", title: "Newest notice", body: "Details", createdAt: "2026-02-01T00:00:00.000Z" },
-            { id: "n1", title: "Older notice", body: "", createdAt: "2026-01-01T00:00:00.000Z" },
-          ],
-          unread: null,
-        },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": null,
+          "/api/auth/providers": { providers: [] },
+          "/api/notifications": {
+            items: [
+              { id: "n2", title: "Newest notice", body: "Details", createdAt: "2026-02-01T00:00:00.000Z" },
+              { id: "n1", title: "Older notice", body: "", createdAt: "2026-01-01T00:00:00.000Z" },
+            ],
+            unread: null,
+          },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/login");
   try {
@@ -791,20 +831,22 @@ test("#178: an unconfigured probe disables the buttons and a failed feed hides t
   stubStoaObservers();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const status = path === "/api/notifications" ? 401 : 200;
-      const responses: Record<string, unknown> = {
-        "/api/me": null,
-        "/api/auth/providers": { providers: [] },
-        "/api/notifications": { message: "unauthorized", code: "unauthorized" },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), {
-        status,
-        headers: { "Content-Type": "application/json" },
-      });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const status = path === "/api/notifications" ? 401 : 200;
+        const responses: Record<string, unknown> = {
+          "/api/me": null,
+          "/api/auth/providers": { providers: [] },
+          "/api/notifications": { message: "unauthorized", code: "unauthorized" },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), {
+          status,
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    ),
   );
   const dispose = await mountRoute("/login");
   try {
@@ -821,22 +863,24 @@ function stubLoginPage(login?: { status: number; code: string }) {
   stubStoaObservers();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      if (path === "/api/auth/login" && login) {
-        return new Response(JSON.stringify({ message: login.code, code: login.code }), {
-          status: login.status,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      const responses: Record<string, unknown> = {
-        "/api/me": null,
-        "/api/auth/providers": { providers: [] },
-        "/api/notifications": { items: [], unread: null },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        if (path === "/api/auth/login" && login) {
+          return new Response(JSON.stringify({ message: login.code, code: login.code }), {
+            status: login.status,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        const responses: Record<string, unknown> = {
+          "/api/me": null,
+          "/api/auth/providers": { providers: [] },
+          "/api/notifications": { items: [], unread: null },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
 }
 
@@ -901,7 +945,9 @@ test.each([
 });
 
 test("#178: a signed-in admin landing on /login is redirected to the admin console", async () => {
-  const path = await loadPath("/login", { "/api/me": { id: "admin-1", name: "Admin", isAdmin: true } });
+  const path = await loadPath("/login", {
+    "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+  });
   expect(path).toBe("/admin");
 });
 
@@ -910,22 +956,30 @@ test("#178: register mode gates the account form on name, email, password, and c
   const calls: Array<{ path: string; body: unknown }> = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      if (req.method === "POST") calls.push({ path, body: req.json ?? {} });
-      const responses: Record<string, unknown> = {
-        "/api/me": null,
-        "/api/auth/providers": { providers: [] },
-        "/api/notifications": { items: [], unread: null },
-        "/api/auth/signup": { id: "user-9", name: "New User", isAdmin: false, emailVerified: false, classroomId: null },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), {
-        status: req.method === "POST" ? 201 : 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        if (req.method === "POST") calls.push({ path, body: req.json ?? {} });
+        const responses: Record<string, unknown> = {
+          "/api/me": null,
+          "/api/auth/providers": { providers: [] },
+          "/api/notifications": { items: [], unread: null },
+          "/api/auth/signup": {
+            id: "user-9",
+            name: "New User",
+            isAdmin: false,
+            emailVerified: false,
+            classroomId: null,
+          },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    ),
   );
   const dispose = await mountRoute("/login?mode=register");
   try {
@@ -956,19 +1010,21 @@ test("#617: register validation copy states the 15–128 setting rule", async ()
   stubStoaObservers();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      if (path === "/api/auth/signup") {
-        return Response.json({ code: "validation", message: "invalid" }, { status: 422 });
-      }
-      const responses: Record<string, unknown> = {
-        "/api/me": null,
-        "/api/auth/providers": { providers: [] },
-        "/api/notifications": { items: [], unread: null },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        if (path === "/api/auth/signup") {
+          return Response.json({ code: "validation", message: "invalid" }, { status: 422 });
+        }
+        const responses: Record<string, unknown> = {
+          "/api/me": null,
+          "/api/auth/providers": { providers: [] },
+          "/api/notifications": { items: [], unread: null },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/login?mode=register");
   try {
@@ -992,34 +1048,38 @@ test("#797: signup lands the new account inside the default classroom", async ()
   let me: unknown = null;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      if (path === "/api/me") return Response.json(me);
-      if (path === "/api/auth/providers") return Response.json({ providers: [] });
-      if (path === "/api/auth/signup" && req.method === "POST") {
-        me = signedUp;
-        return Response.json(signedUp);
-      }
-      if (path === "/api/classrooms") {
-        return Response.json([
-          {
-            id: "c-default",
-            name: "Demo",
-            role: "student",
-            teacherName: "Demo",
-            memberCount: 1,
-            current: null,
-            createdAt: "2026-01-01T00:00:00.000Z",
-          },
-        ]);
-      }
-      if (path === "/api/classrooms/c-default/topics") return Response.json([]);
-      if (path === "/api/classrooms/c-default/activities") return Response.json({ items: [], nextCursor: null });
-      if (path === "/api/config") return Response.json({ reportAxes: "ai" });
-      if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        if (path === "/api/me") return Response.json(me);
+        if (path === "/api/auth/providers") return Response.json({ providers: [] });
+        if (path === "/api/auth/signup" && req.method === "POST") {
+          me = signedUp;
+          return Response.json(signedUp);
+        }
+        if (path === "/api/classrooms") {
+          return Response.json([
+            {
+              id: "c-default",
+              name: "Demo",
+              role: "student",
+              teacherName: "Demo",
+              memberCount: 1,
+              code: null,
+              url: null,
+              current: null,
+              createdAt: "2026-01-01T00:00:00.000Z",
+            },
+          ]);
+        }
+        if (path === "/api/classrooms/c-default/topics") return Response.json([]);
+        if (path === "/api/classrooms/c-default/activities") return Response.json({ items: [], nextCursor: null });
+        if (path === "/api/config") return Response.json({ reportAxes: "ai" });
+        if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
@@ -1054,25 +1114,27 @@ test("#797: an explicit next beats the default-classroom landing for invite reco
   const signedUp = { id: "user-9", name: "New User", isAdmin: false, emailVerified: false, classroomId: "c-default" };
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      if (path === "/api/me") return Response.json(null);
-      if (path === "/api/auth/providers") return Response.json({ providers: [] });
-      if (path === "/api/auth/signup" && req.method === "POST") return Response.json(signedUp);
-      if (path === `/api/classroom-invites/${token}`) {
-        return Response.json({
-          classroomId: "c-invite",
-          classroomName: "Invited",
-          activityId: null,
-          scope: "classroom",
-          expiresAt: null,
-          finishedAt: null,
-          topic,
-        });
-      }
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        if (path === "/api/me") return Response.json(null);
+        if (path === "/api/auth/providers") return Response.json({ providers: [] });
+        if (path === "/api/auth/signup" && req.method === "POST") return Response.json(signedUp);
+        if (path === `/api/classroom-invites/${token}`) {
+          return Response.json({
+            classroomId: "c-invite",
+            classroomName: "Invited",
+            activityId: null,
+            scope: "classroom",
+            expiresAt: null,
+            finishedAt: null,
+            topic,
+          });
+        }
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
@@ -1105,16 +1167,18 @@ test("#302: the login hint refers to guests instead of students across all local
   stubStoaObservers();
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": null,
-        "/api/auth/providers": { providers: [] },
-        "/api/notifications": { items: [], unread: null },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": null,
+          "/api/auth/providers": { providers: [] },
+          "/api/notifications": { items: [], unread: null },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/login");
   try {
@@ -1137,26 +1201,28 @@ test("#243 review: a signed-out /dialogue without an activity redirects straight
 test("#243 review: a signed-in join hitting name_taken shows account guidance, not the pick-another-name hint", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      const me = { id: "student-1", name: "Student", isAdmin: false };
-      if (path === "/api/me") {
-        return new Response(JSON.stringify(me), { headers: { "Content-Type": "application/json" } });
-      }
-      if (path === "/api/join/abcdef") {
-        return new Response(JSON.stringify({ code: "abcdef", classroomName: "Class", topic }), {
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      if (path === "/api/join" && req.method === "POST") {
-        return new Response(JSON.stringify({ message: "name_taken", code: "name_taken" }), {
-          status: 409,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        const me = { id: "student-1", name: "Student", isAdmin: false, emailVerified: false };
+        if (path === "/api/me") {
+          return new Response(JSON.stringify(me), { headers: { "Content-Type": "application/json" } });
+        }
+        if (path === "/api/join/abcdef") {
+          return new Response(JSON.stringify({ code: "abcdef", classroomName: "Class", topic }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (path === "/api/join" && req.method === "POST") {
+          return new Response(JSON.stringify({ message: "name_taken", code: "name_taken" }), {
+            status: 409,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
   const dispose = await mountRoute("/join/abcdef");
   try {
@@ -1172,38 +1238,40 @@ test("#243 review: a signed-in join hitting name_taken shows account guidance, n
 });
 
 test("#243 review: a signed-in join still reaches home when fetching the activity fails", async () => {
-  const me = { id: "student-1", name: "Student", isAdmin: false };
+  const me = { id: "student-1", name: "Student", isAdmin: false, emailVerified: false };
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      if (path === "/api/me") {
-        return new Response(JSON.stringify(me), { headers: { "Content-Type": "application/json" } });
-      }
-      if (path === "/api/join/abcdef") {
-        return new Response(JSON.stringify({ code: "abcdef", classroomName: "Class", topic }), {
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      if (path === "/api/join" && req.method === "POST") {
-        return new Response(
-          JSON.stringify({ user: me, activityId: "activity-1", participantId: "p_2", kind: "member" }),
-          { headers: { "Content-Type": "application/json" } },
-        );
-      }
-      if (path === "/api/activities/activity-1") {
-        return new Response(JSON.stringify({ message: "壞了", code: "internal_error" }), {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      if (path === "/api/classrooms") {
-        return new Response(JSON.stringify([]), { headers: { "Content-Type": "application/json" } });
-      }
-      if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        if (path === "/api/me") {
+          return new Response(JSON.stringify(me), { headers: { "Content-Type": "application/json" } });
+        }
+        if (path === "/api/join/abcdef") {
+          return new Response(JSON.stringify({ code: "abcdef", classroomName: "Class", topic }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (path === "/api/join" && req.method === "POST") {
+          return new Response(
+            JSON.stringify({ user: me, activityId: "activity-1", participantId: "p_2", kind: "member" }),
+            { headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (path === "/api/activities/activity-1") {
+          return new Response(JSON.stringify({ message: "壞了", code: "internal_error" }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (path === "/api/classrooms") {
+          return new Response(JSON.stringify([]), { headers: { "Content-Type": "application/json" } });
+        }
+        if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
@@ -1234,42 +1302,45 @@ test("F01c: a signed-in join posts without a name", async () => {
   let joinBody: Record<string, unknown> | null = null;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      const me = { id: "student-1", name: "Student", isAdmin: false };
-      const responses: Record<string, unknown> = {
-        "/api/me": me,
-        "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
-        "/api/activities/activity-1": {
-          id: "activity-1",
-          classroomId: "class-1",
-          classroomName: "Class",
-          participantId: "p_2",
-          participantKind: "member",
-          mode: "live",
-          topic,
-          finishedAt: null,
-        },
-      };
-      if (path === "/api/join" && req.method === "POST") {
-        const parsed: unknown = req.json;
-        if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
-          joinBody = Object.fromEntries(Object.entries(parsed).map(([key, value]) => [key, value]));
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        const me = { id: "student-1", name: "Student", isAdmin: false, emailVerified: false };
+        const responses: Record<string, unknown> = {
+          "/api/me": me,
+          "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
+          "/api/activities/activity-1": {
+            id: "activity-1",
+            classroomId: "class-1",
+            classroomName: "Class",
+            participantId: "p_2",
+            participantKind: "member",
+            mode: "live",
+            topic,
+            status: "active",
+            finishedAt: null,
+          },
+        };
+        if (path === "/api/join" && req.method === "POST") {
+          const parsed: unknown = req.json;
+          if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+            joinBody = Object.fromEntries(Object.entries(parsed).map(([key, value]) => [key, value]));
+          }
+          return new Response(
+            JSON.stringify({ user: me, activityId: "activity-1", participantId: "p_2", kind: "member" }),
+            { headers: { "Content-Type": "application/json" } },
+          );
         }
-        return new Response(
-          JSON.stringify({ user: me, activityId: "activity-1", participantId: "p_2", kind: "member" }),
-          { headers: { "Content-Type": "application/json" } },
-        );
-      }
-      if (path === "/api/classrooms")
-        return new Response(JSON.stringify([]), { headers: { "Content-Type": "application/json" } });
-      if (path === "/api/classrooms/class-1/topics")
-        return new Response(JSON.stringify([]), { headers: { "Content-Type": "application/json" } });
-      if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+        if (path === "/api/classrooms")
+          return new Response(JSON.stringify([]), { headers: { "Content-Type": "application/json" } });
+        if (path === "/api/classrooms/class-1/topics")
+          return new Response(JSON.stringify([]), { headers: { "Content-Type": "application/json" } });
+        if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/join/abcdef");
   try {
@@ -1330,7 +1401,7 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
         const path = url.pathname;
         const json = (body: unknown, status = 200) =>
           new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-        if (path === "/api/me") return json({ id: "teacher-1", name: "Teacher", isAdmin: false });
+        if (path === "/api/me") return json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false });
         if (path === "/api/classrooms") return json([{ ...roomSummary("teacher"), current }]);
         if (path === "/api/classrooms/class-1/topics") return json([topicA, topicB]);
         if (path === "/api/topics") return json([]);
@@ -1357,7 +1428,7 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
             finishedAt: null,
           });
         }
-        if (path === "/api/activities/activity-b/live") return json({ code: "conflict" }, 409);
+        if (path === "/api/activities/activity-b/live") return json({ message: "Conflict", code: "conflict" }, 409);
         if (path === "/api/classrooms/class-1/activities" && init.method === "POST") {
           current = {
             activityId: "activity-b",
@@ -1529,25 +1600,27 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
   }));
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
-        "/api/activities/activity-1": liveActivity,
-        "/api/classrooms": [roomSummary("teacher")],
-        "/api/activities/activity-1/live": {
-          activityId: "activity-1",
-          status: "active",
-          finishedAt: null,
-          asOf,
-          systemHealth: { kind: "healthy" },
-          byokQuota: { kind: "unused" },
-          students,
-        },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return Response.json(responses[path]);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/activities/activity-1": liveActivity,
+          "/api/classrooms": [roomSummary("teacher")],
+          "/api/activities/activity-1/live": {
+            activityId: "activity-1",
+            status: "active",
+            finishedAt: null,
+            asOf,
+            systemHealth: { kind: "healthy" },
+            byokQuota: { kind: "unused" },
+            students,
+          },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return Response.json(responses[path]);
+      }),
+    ),
   );
   const dispose = await mountRoute("/t/live/activity-1");
   try {
@@ -1598,25 +1671,27 @@ function liveStudent(
 async function mountLiveRoster(students: unknown[]) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
-        "/api/activities/activity-1": liveActivity,
-        "/api/classrooms": [roomSummary("teacher")],
-        "/api/activities/activity-1/live": {
-          activityId: "activity-1",
-          asOf: LIVE_ASOF,
-          status: "active",
-          finishedAt: null,
-          systemHealth: { kind: "healthy" },
-          byokQuota: { kind: "unused" },
-          students,
-        },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return Response.json(responses[path]);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/activities/activity-1": liveActivity,
+          "/api/classrooms": [roomSummary("teacher")],
+          "/api/activities/activity-1/live": {
+            activityId: "activity-1",
+            asOf: LIVE_ASOF,
+            status: "active",
+            finishedAt: null,
+            systemHealth: { kind: "healthy" },
+            byokQuota: { kind: "unused" },
+            students,
+          },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return Response.json(responses[path]);
+      }),
+    ),
   );
   const dispose = await mountRoute("/t/live/activity-1");
   const table = await screen.findByRole("table", { name: "Live student roster" });
@@ -1744,32 +1819,34 @@ function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished"
   liveByokQuota = { kind: "unused" };
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = new URL(input instanceof Request ? input.url : String(input), "http://localhost").pathname;
-      if (path === "/api/activities/activity-1/live") {
-        liveCalls.count++;
-        if (state.status !== 200) {
-          const code = state.status === 403 ? "forbidden" : "internal_error";
-          return Response.json({ code }, { status: state.status });
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = new URL(input instanceof Request ? input.url : String(input), "http://localhost").pathname;
+        if (path === "/api/activities/activity-1/live") {
+          liveCalls.count++;
+          if (state.status !== 200) {
+            const code = state.status === 403 ? "forbidden" : "internal_error";
+            return Response.json({ message: code, code }, { status: state.status });
+          }
+          return Response.json({
+            activityId: "activity-1",
+            asOf: LIVE_ASOF,
+            status: state.lifecycle,
+            finishedAt: state.lifecycle === "finished" ? LIVE_ASOF : null,
+            systemHealth: liveSystemHealth,
+            byokQuota: liveByokQuota,
+            students: [liveStudent("a", "Active Al", "active", LIVE_ASOF, null)],
+          });
         }
-        return Response.json({
-          activityId: "activity-1",
-          asOf: LIVE_ASOF,
-          status: state.lifecycle,
-          finishedAt: state.lifecycle === "finished" ? LIVE_ASOF : null,
-          systemHealth: liveSystemHealth,
-          byokQuota: liveByokQuota,
-          students: [liveStudent("a", "Active Al", "active", LIVE_ASOF, null)],
-        });
-      }
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
-        "/api/activities/activity-1": liveActivity,
-        "/api/classrooms": [roomSummary("teacher")],
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return Response.json(responses[path]);
-    }),
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/activities/activity-1": liveActivity,
+          "/api/classrooms": [roomSummary("teacher")],
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return Response.json(responses[path]);
+      }),
+    ),
   );
   return liveCalls;
 }
@@ -1922,42 +1999,45 @@ test("#182: announces only new flags and hides the roster after permission is re
   let responseStatus = 200;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      if (path === "/api/activities/activity-1/live" && responseStatus !== 200) {
-        const code = responseStatus === 401 ? "unauthorized" : responseStatus === 403 ? "forbidden" : "internal_error";
-        return Response.json({ code }, { status: responseStatus });
-      }
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
-        "/api/activities/activity-1": liveActivity,
-        "/api/classrooms": [roomSummary("teacher")],
-        "/api/activities/activity-1/live": {
-          activityId: "activity-1",
-          asOf,
-          status: "active",
-          finishedAt: null,
-          systemHealth: { kind: "healthy" },
-          byokQuota: { kind: "unused" },
-          students: [
-            {
-              id: "student",
-              name: "Student",
-              kind: "member",
-              status: "active",
-              rounds: 1,
-              lastActiveAt: asOf,
-              concludedAt: null,
-              conclusionProposed: false,
-              flags: [{ id: flag, type: "coding" }],
-              tone: null,
-            },
-          ],
-        },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return Response.json(responses[path]);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        if (path === "/api/activities/activity-1/live" && responseStatus !== 200) {
+          const code =
+            responseStatus === 401 ? "unauthorized" : responseStatus === 403 ? "forbidden" : "internal_error";
+          return Response.json({ message: code, code }, { status: responseStatus });
+        }
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/activities/activity-1": liveActivity,
+          "/api/classrooms": [roomSummary("teacher")],
+          "/api/activities/activity-1/live": {
+            activityId: "activity-1",
+            asOf,
+            status: "active",
+            finishedAt: null,
+            systemHealth: { kind: "healthy" },
+            byokQuota: { kind: "unused" },
+            students: [
+              {
+                id: "student",
+                name: "Student",
+                kind: "member",
+                status: "active",
+                rounds: 1,
+                lastActiveAt: asOf,
+                concludedAt: null,
+                conclusionProposed: false,
+                flags: [{ id: flag, type: "coding" }],
+                tone: null,
+              },
+            ],
+          },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return Response.json(responses[path]);
+      }),
+    ),
   );
   const dispose = await mountRoute("/t/live/activity-1", client);
   try {
@@ -1995,7 +2075,13 @@ test("#182: announces only new flags and hides the roster after permission is re
 });
 
 function stubTestActivitySlots(
-  initialSlots: Array<{ id: string; name: string; rounds: number; lastUtterance: string | null }>,
+  initialSlots: Array<{
+    id: string;
+    name: string;
+    rounds: number;
+    lastUtterance: string | null;
+    concludedAt: string | null;
+  }>,
 ) {
   let slots = [...initialSlots];
   const createCounts: number[] = [];
@@ -2012,7 +2098,10 @@ function stubTestActivitySlots(
           createCounts.push(count);
           for (let i = 0; i < count; i += 1) {
             const index = slots.length + 1;
-            slots = [...slots, { id: `slot-${index}`, name: `Test ${index}`, rounds: 0, lastUtterance: null }];
+            slots = [
+              ...slots,
+              { id: `slot-${index}`, name: `Test ${index}`, rounds: 0, lastUtterance: "", concludedAt: null },
+            ];
           }
           return new Response(JSON.stringify({ activityId: "activity-1", mode: "test", maxSlots: 6, slots }), {
             status: 201,
@@ -2020,7 +2109,7 @@ function stubTestActivitySlots(
           });
         }
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
           "/api/activities/activity-1": { ...liveActivity, mode: "test" },
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/slots": { activityId: "activity-1", mode: "test", maxSlots: 6, slots },
@@ -2068,8 +2157,8 @@ test("#303: t.live test-slot count input can be cleared with Backspace and retyp
 test("#303: t.live test-slot count input rejects out-of-range and non-integer values with inline guidance", async () => {
   const user = userEvent.setup();
   const createCounts = stubTestActivitySlots([
-    { id: "slot-1", name: "Test 1", rounds: 0, lastUtterance: null },
-    { id: "slot-2", name: "Test 2", rounds: 0, lastUtterance: null },
+    { id: "slot-1", name: "Test 1", rounds: 0, lastUtterance: "", concludedAt: null },
+    { id: "slot-2", name: "Test 2", rounds: 0, lastUtterance: "", concludedAt: null },
   ]);
   const dispose = await mountRoute("/t/live/activity-1");
   try {
@@ -2110,24 +2199,26 @@ test("#303: t.live test-slot count input rejects out-of-range and non-integer va
 function stubFailedReport(options: { rooms: Array<ReturnType<typeof roomSummary>> | null; activityError?: boolean }) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const json = (body: unknown, status = 200) =>
-        new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-      if (path === "/api/me") return json({ id: "user-1", name: "User", isAdmin: false });
-      if (path === "/api/activities/activity-1/report") {
-        return json({ status: "failed", error: { code: "generation_failed" } });
-      }
-      if (path === "/api/activities/activity-1") {
-        if (options.activityError) return json({ code: "internal_error", message: "boom" }, 500);
-        return json({ ...liveActivity, finishedAt: "2026-01-01T00:00:00.000Z" });
-      }
-      if (path === "/api/classrooms") {
-        if (options.rooms === null) return json({ code: "internal_error", message: "boom" }, 500);
-        return json(options.rooms);
-      }
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const json = (body: unknown, status = 200) =>
+          new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+        if (path === "/api/me") return json({ id: "user-1", name: "User", isAdmin: false, emailVerified: false });
+        if (path === "/api/activities/activity-1/report") {
+          return json({ status: "failed", error: { code: "generation_failed" } });
+        }
+        if (path === "/api/activities/activity-1") {
+          if (options.activityError) return json({ code: "internal_error", message: "boom" }, 500);
+          return json({ ...liveActivity, status: "finished", finishedAt: "2026-01-01T00:00:00.000Z" });
+        }
+        if (path === "/api/classrooms") {
+          if (options.rooms === null) return json({ code: "internal_error", message: "boom" }, 500);
+          return json(options.rooms);
+        }
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
 }
 
@@ -2175,29 +2266,31 @@ test("#638: report failed falls back to student guidance when role lookup fails"
 test("#316: a loaded report does not fetch activity or classroom lists for the failed-report role check", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const json = (body: unknown) =>
-        new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
-      if (path === "/api/me") return json({ id: "student-1", name: "Student", isAdmin: false });
-      if (path === "/api/activities/activity-1/report") {
-        return json({
-          status: "ready",
-          report: {
-            role: "student",
-            topicTitle: topic.title,
-            participantName: "Student",
-            pseudonym: "Student",
-            analysis: null,
-            indicators: null,
-            engagement: { visibility: "hidden" },
-            violations: [],
-            positions: [],
-          },
-        });
-      }
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const json = (body: unknown) =>
+          new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+        if (path === "/api/me") return json({ id: "student-1", name: "Student", isAdmin: false, emailVerified: false });
+        if (path === "/api/activities/activity-1/report") {
+          return json({
+            status: "ready",
+            report: {
+              role: "student",
+              topicTitle: topic.title,
+              participantName: "Student",
+              pseudonym: "Student",
+              analysis: null,
+              indicators: null,
+              engagement: { visibility: "hidden" },
+              violations: [],
+              positions: [],
+            },
+          });
+        }
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
   const dispose = await mountRoute("/report/activity-1");
   try {
@@ -2226,12 +2319,15 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
         const path = url.pathname;
         const json = (body: unknown) =>
           new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
-        if (path === "/api/me") return json({ id: "teacher-1", name: "Teacher", isAdmin: false });
+        if (path === "/api/me") return json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false });
         if (path === "/api/activities/activity-1/engagement-visibility" && init.method === "PUT") {
           const body = JSON.parse(typeof init.body === "string" ? init.body : "{}");
           puts.push(body);
           if (saveFails) {
-            return new Response(JSON.stringify({ error: { code: "internal", message: "boom" } }), { status: 500 });
+            return new Response(JSON.stringify({ message: "boom", code: "internal_error" }), {
+              status: 500,
+              headers: { "Content-Type": "application/json" },
+            });
           }
           return json(body);
         }
@@ -2355,29 +2451,31 @@ test.each([
 ])("#267: a student's own report shows engagement only when the server sends it", async (engagement, shown) => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const json = (body: unknown) =>
-        new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
-      if (path === "/api/me") return json({ id: "student-1", name: "Student", isAdmin: false });
-      if (path === "/api/activities/activity-1/report") {
-        return json({
-          status: "ready",
-          report: {
-            role: "student",
-            topicTitle: topic.title,
-            participantName: "Student",
-            pseudonym: "S1",
-            analysis: null,
-            indicators: null,
-            engagement,
-            violations: [],
-            positions: [],
-          },
-        });
-      }
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const json = (body: unknown) =>
+          new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+        if (path === "/api/me") return json({ id: "student-1", name: "Student", isAdmin: false, emailVerified: false });
+        if (path === "/api/activities/activity-1/report") {
+          return json({
+            status: "ready",
+            report: {
+              role: "student",
+              topicTitle: topic.title,
+              participantName: "Student",
+              pseudonym: "S1",
+              analysis: null,
+              indicators: null,
+              engagement,
+              violations: [],
+              positions: [],
+            },
+          });
+        }
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
   const dispose = await mountRoute("/report/activity-1");
   try {
@@ -2405,7 +2503,9 @@ test.each([
 });
 
 test("#185: the console redirects non-admins away from /admin", async () => {
-  const path = await loadPath("/admin", { "/api/me": { id: "student-1", name: "Student", isAdmin: false } });
+  const path = await loadPath("/admin", {
+    "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: false },
+  });
   expect(path).toBe("/classrooms");
 });
 
@@ -2433,7 +2533,8 @@ function mockSystemTopics(
     vi.fn(
       fetchMockOf(async (url, init) => {
         const path = url.pathname;
-        if (path === "/api/me") return Response.json({ id: "u-admin", name: "Admin", isAdmin: true });
+        if (path === "/api/me")
+          return Response.json({ id: "u-admin", name: "Admin", isAdmin: true, emailVerified: false });
         if (path === "/api/admin/topics" && init.method === "GET") return Response.json(read());
         if (path.startsWith("/api/admin/topics")) return write(path, init);
         throw new Error(`Unexpected request: ${path}`);
@@ -2601,15 +2702,17 @@ test("#632: deleting a system topic requires confirmation and removes it from th
 test("#185: the overview tab shows account-level counts", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
-        "/api/admin/overview": { users: 12, classrooms: 3, runningActivities: 2 },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/admin/overview": { users: 12, classrooms: 3, runningActivities: 2 },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/admin");
   try {
@@ -2642,30 +2745,32 @@ test("#185: the users tab creates an account and disables one behind a confirmat
   const calls: Array<{ path: string; body: unknown }> = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      if (req.method === "POST" || req.method === "PATCH") {
-        calls.push({ path, body: req.json ?? {} });
-      }
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
-        "/api/admin/users": [adminUserFixture],
-      };
-      if (req.method === "POST" && path === "/api/admin/users") {
-        return new Response(
-          JSON.stringify({ ...adminUserFixture, id: "u-new", name: "New User", email: "new@socrates.tw" }),
-          { status: 201, headers: { "Content-Type": "application/json" } },
-        );
-      }
-      if (req.method === "PATCH" && path === "/api/admin/users/u-a") {
-        return new Response(JSON.stringify({ ...adminUserFixture, disabled: true }), {
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        if (req.method === "POST" || req.method === "PATCH") {
+          calls.push({ path, body: req.json ?? {} });
+        }
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/admin/users": [adminUserFixture],
+        };
+        if (req.method === "POST" && path === "/api/admin/users") {
+          return new Response(
+            JSON.stringify({ ...adminUserFixture, id: "u-new", name: "New User", email: "new@socrates.tw" }),
+            { status: 201, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (req.method === "PATCH" && path === "/api/admin/users/u-a") {
+          return new Response(JSON.stringify({ ...adminUserFixture, disabled: true }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/admin?tab=users");
   try {
@@ -2698,115 +2803,158 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
   const calls: Array<{ path: string; body: unknown }> = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      if (req.method === "POST" && path === "/api/admin/keys/ak_1/zdr") {
-        zdrApproved = true;
-        return new Response(
-          JSON.stringify({
-            id: "ak_1",
-            provider: "cloudflare-workers-ai",
-            last4: "tok3",
-            maxConcurrency: null,
-            monthlyQuotaUsd: null,
-            monthCostUsd: 0,
-            monthTokens: 0,
-            sortOrder: 0,
-            updatedAt: "2026-11-23T00:00:00.000Z",
-            zdr: {
-              status: "approved",
-              retentionSource: "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
-              verifiedAt: "2026-11-23",
-              stale: false,
-            },
-            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
-          }),
-          { headers: { "Content-Type": "application/json" } },
-        );
-      }
-      if (req.method === "PUT" && (path === "/api/admin/keys/order" || path === "/api/admin/keys/ak_1/models")) {
-        calls.push({ path, body: req.json ?? {} });
-        return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
-      }
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
-        "/api/admin/keys": [
-          {
-            id: "ak_1",
-            provider: "cloudflare-workers-ai",
-            last4: "tok3",
-            maxConcurrency: null,
-            monthlyQuotaUsd: 20,
-            monthCostUsd: 3.5,
-            monthTokens: 12000,
-            sortOrder: 0,
-            updatedAt: "2026-11-23T00:00:00.000Z",
-            zdr: zdrApproved
-              ? {
-                  status: "approved",
-                  retentionSource: "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
-                  verifiedAt: "2026-11-23",
-                  stale: false,
-                }
-              : { status: "unverified" },
-            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
-          },
-          {
-            id: "ak_2",
-            provider: "openrouter",
-            last4: "rou2",
-            maxConcurrency: null,
-            monthlyQuotaUsd: null,
-            monthCostUsd: 0,
-            monthTokens: 0,
-            sortOrder: 1,
-            updatedAt: "2026-11-23T00:00:00.000Z",
-            zdr: {
-              status: "approved",
-              retentionSource: "https://openrouter.ai/docs/guides/features/zdr",
-              verifiedAt: "2026-10-01",
-              stale: true,
-            },
-            models: [],
-          },
-        ],
-        "/api/admin/keys/providers": [{ id: "cloudflare-workers-ai", name: "Cloudflare Workers AI" }],
-        "/api/admin/keys/providers/cloudflare-workers-ai/models": [
-          { id: "@cf/zai-org/glm-4.7-flash", name: "GLM 4.7 Flash" },
-        ],
-        "/api/admin/teacher-keys": [
-          {
-            userId: "u_fx_lin",
-            userName: "林老師",
-            userEmail: "lin@socrates.tw",
-            provider: "openrouter",
-            last4: "teac",
-            disabled: false,
-            disabledAt: null,
-            monthlyQuotaUsd: 10,
-            monthCostUsd: 7.9,
-            monthTokens: 40000,
-            updatedAt: "2026-11-22T00:00:00.000Z",
-            models: [{ model: "z-ai/glm-5.3-flash", sortOrder: 0 }],
-          },
-        ],
-        "/api/admin/platform-chain": {
-          mode: "static",
-          members: [
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        if (req.method === "POST" && path === "/api/admin/keys/ak_1/zdr") {
+          zdrApproved = true;
+          return new Response(
+            JSON.stringify({
+              id: "ak_1",
+              provider: "cloudflare-workers-ai",
+              last4: "tok3",
+              maxConcurrency: null,
+              monthlyQuotaUsd: null,
+              quotaWindow: "monthly",
+              monthCostUsd: 0,
+              monthTokens: 0,
+              sortOrder: 0,
+              updatedAt: "2026-11-23T00:00:00.000Z",
+              zdr: {
+                status: "approved",
+                retentionSource: "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+                verifiedAt: "2026-11-23",
+                stale: false,
+              },
+              models: [
+                {
+                  model: "@cf/zai-org/glm-5.3",
+                  maxConcurrency: null,
+                  rpmLimit: null,
+                  spendCapMonthly: null,
+                  sortOrder: 0,
+                },
+              ],
+            }),
+            { headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (req.method === "PUT" && path === "/api/admin/keys/order") {
+          calls.push({ path, body: req.json ?? {} });
+          return new Response(JSON.stringify({ keys: ["ak_2", "ak_1"] }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (req.method === "PUT" && path === "/api/admin/keys/ak_1/models") {
+          calls.push({ path, body: req.json ?? {} });
+          const parsed: unknown = req.json;
+          const fieldOf = (key: string): unknown =>
+            typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, key) : undefined;
+          const model = fieldOf("model");
+          const maxConcurrency = fieldOf("maxConcurrency");
+          return new Response(
+            JSON.stringify({
+              id: "ak_1",
+              provider: "cloudflare-workers-ai",
+              model: typeof model === "string" ? model : "@cf/zai-org/glm-5.3",
+              maxConcurrency: typeof maxConcurrency === "number" ? maxConcurrency : null,
+              rpmLimit: null,
+              spendCapMonthly: null,
+            }),
+            { headers: { "Content-Type": "application/json" } },
+          );
+        }
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/admin/keys": [
             {
-              provider: "workers-ai",
-              model: "@cf/zai-org/glm-5.3",
-              credential: "platform",
-              maxConcurrency: 20,
-              priority: 1,
+              id: "ak_1",
+              provider: "cloudflare-workers-ai",
+              last4: "tok3",
+              maxConcurrency: null,
+              monthlyQuotaUsd: 20,
+              quotaWindow: "monthly",
+              monthCostUsd: 3.5,
+              monthTokens: 12000,
+              sortOrder: 0,
+              updatedAt: "2026-11-23T00:00:00.000Z",
+              zdr: zdrApproved
+                ? {
+                    status: "approved",
+                    retentionSource: "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
+                    verifiedAt: "2026-11-23",
+                    stale: false,
+                  }
+                : { status: "unverified" },
+              models: [
+                {
+                  model: "@cf/zai-org/glm-5.3",
+                  maxConcurrency: null,
+                  rpmLimit: null,
+                  spendCapMonthly: null,
+                  sortOrder: 0,
+                },
+              ],
+            },
+            {
+              id: "ak_2",
+              provider: "openrouter",
+              last4: "rou2",
+              maxConcurrency: null,
+              monthlyQuotaUsd: null,
+              quotaWindow: "monthly",
+              monthCostUsd: 0,
+              monthTokens: 0,
+              sortOrder: 1,
+              updatedAt: "2026-11-23T00:00:00.000Z",
+              zdr: {
+                status: "approved",
+                retentionSource: "https://openrouter.ai/docs/guides/features/zdr",
+                verifiedAt: "2026-10-01",
+                stale: true,
+              },
+              models: [],
             },
           ],
-        },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+          "/api/admin/keys/providers": [{ id: "cloudflare-workers-ai", name: "Cloudflare Workers AI" }],
+          "/api/admin/keys/providers/cloudflare-workers-ai/models": [
+            { id: "@cf/zai-org/glm-4.7-flash", name: "GLM 4.7 Flash" },
+          ],
+          "/api/admin/teacher-keys": [
+            {
+              userId: "u_fx_lin",
+              userName: "林老師",
+              userEmail: "lin@socrates.tw",
+              provider: "openrouter",
+              last4: "teac",
+              disabled: false,
+              disabledAt: null,
+              monthlyQuotaUsd: 10,
+              quotaWindow: "monthly",
+              monthCostUsd: 7.9,
+              monthTokens: 40000,
+              updatedAt: "2026-11-22T00:00:00.000Z",
+              models: [{ model: "z-ai/glm-5.3-flash", sortOrder: 0 }],
+            },
+          ],
+          "/api/admin/platform-chain": {
+            mode: "static",
+            members: [
+              {
+                provider: "workers-ai",
+                model: "@cf/zai-org/glm-5.3",
+                credential: "platform",
+                maxConcurrency: 20,
+                priority: 1,
+              },
+            ],
+          },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/admin?tab=providers");
   try {
@@ -2866,39 +3014,69 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
   const calls: Array<{ method: string; path: string; body: unknown }> = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      const method = req.method;
-      if (req.method === "PUT" && (path === "/api/admin/keys/order" || path === "/api/admin/keys/ak_1/models")) {
-        calls.push({ method: req.method, path, body: req.json ?? {} });
-        return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
-      }
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
-        "/api/admin/keys": [
-          {
-            id: "ak_1",
-            provider: "cloudflare-workers-ai",
-            last4: "tok3",
-            maxConcurrency: null,
-            monthlyQuotaUsd: 20,
-            monthCostUsd: 3.5,
-            monthTokens: 12000,
-            sortOrder: 0,
-            updatedAt: "2026-11-23T00:00:00.000Z",
-            zdr: { status: "unverified" },
-            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
-          },
-        ],
-        "/api/admin/keys/providers": [],
-        "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
-        "/api/admin/teacher-keys": [],
-        "/api/admin/platform-chain": { mode: "static", members: [] },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        const method = req.method;
+        if (req.method === "PUT" && path === "/api/admin/keys/order") {
+          calls.push({ method: req.method, path, body: req.json ?? {} });
+          return new Response(JSON.stringify({ keys: ["ak_1"] }), { headers: { "Content-Type": "application/json" } });
+        }
+        if (req.method === "PUT" && path === "/api/admin/keys/ak_1/models") {
+          calls.push({ method: req.method, path, body: req.json ?? {} });
+          const parsed: unknown = req.json;
+          const fieldOf = (key: string): unknown =>
+            typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, key) : undefined;
+          const model = fieldOf("model");
+          const maxConcurrency = fieldOf("maxConcurrency");
+          return new Response(
+            JSON.stringify({
+              id: "ak_1",
+              provider: "cloudflare-workers-ai",
+              model: typeof model === "string" ? model : "@cf/zai-org/glm-5.3",
+              maxConcurrency: typeof maxConcurrency === "number" ? maxConcurrency : null,
+              rpmLimit: null,
+              spendCapMonthly: null,
+            }),
+            { headers: { "Content-Type": "application/json" } },
+          );
+        }
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/admin/keys": [
+            {
+              id: "ak_1",
+              provider: "cloudflare-workers-ai",
+              last4: "tok3",
+              maxConcurrency: null,
+              monthlyQuotaUsd: 20,
+              quotaWindow: "monthly",
+              monthCostUsd: 3.5,
+              monthTokens: 12000,
+              sortOrder: 0,
+              updatedAt: "2026-11-23T00:00:00.000Z",
+              zdr: { status: "unverified" },
+              models: [
+                {
+                  model: "@cf/zai-org/glm-5.3",
+                  maxConcurrency: null,
+                  rpmLimit: null,
+                  spendCapMonthly: null,
+                  sortOrder: 0,
+                },
+              ],
+            },
+          ],
+          "/api/admin/keys/providers": [],
+          "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
+          "/api/admin/teacher-keys": [],
+          "/api/admin/platform-chain": { mode: "static", members: [] },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/admin?tab=providers");
   try {
@@ -2933,39 +3111,77 @@ test("#360: the quota editor clears its inline error once the draft is valid aga
   const calls: Array<{ method: string; path: string; body: unknown }> = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      const method = req.method;
-      if (req.method === "PUT" && path === "/api/admin/keys/ak_1") {
-        calls.push({ method: req.method, path, body: req.json ?? {} });
-        return new Response(JSON.stringify({ id: "ak_1" }), { headers: { "Content-Type": "application/json" } });
-      }
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
-        "/api/admin/keys": [
-          {
-            id: "ak_1",
-            provider: "cloudflare-workers-ai",
-            last4: "tok3",
-            maxConcurrency: null,
-            monthlyQuotaUsd: 20,
-            monthCostUsd: 3.5,
-            monthTokens: 12000,
-            sortOrder: 0,
-            updatedAt: "2026-11-23T00:00:00.000Z",
-            zdr: { status: "unverified" },
-            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
-          },
-        ],
-        "/api/admin/keys/providers": [],
-        "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
-        "/api/admin/teacher-keys": [],
-        "/api/admin/platform-chain": { mode: "static", members: [] },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        const method = req.method;
+        if (req.method === "PUT" && path === "/api/admin/keys/ak_1") {
+          calls.push({ method: req.method, path, body: req.json ?? {} });
+          const parsed: unknown = req.json;
+          const quota =
+            typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "monthlyQuotaUsd") : undefined;
+          return new Response(
+            JSON.stringify({
+              id: "ak_1",
+              provider: "cloudflare-workers-ai",
+              last4: "tok3",
+              maxConcurrency: null,
+              monthlyQuotaUsd: typeof quota === "number" ? quota : 20,
+              quotaWindow: "monthly",
+              monthCostUsd: 3.5,
+              monthTokens: 12000,
+              sortOrder: 0,
+              updatedAt: "2026-11-23T00:00:00.000Z",
+              zdr: { status: "unverified" },
+              models: [
+                {
+                  model: "@cf/zai-org/glm-5.3",
+                  maxConcurrency: null,
+                  rpmLimit: null,
+                  spendCapMonthly: null,
+                  sortOrder: 0,
+                },
+              ],
+            }),
+            { headers: { "Content-Type": "application/json" } },
+          );
+        }
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/admin/keys": [
+            {
+              id: "ak_1",
+              provider: "cloudflare-workers-ai",
+              last4: "tok3",
+              maxConcurrency: null,
+              monthlyQuotaUsd: 20,
+              quotaWindow: "monthly",
+              monthCostUsd: 3.5,
+              monthTokens: 12000,
+              sortOrder: 0,
+              updatedAt: "2026-11-23T00:00:00.000Z",
+              zdr: { status: "unverified" },
+              models: [
+                {
+                  model: "@cf/zai-org/glm-5.3",
+                  maxConcurrency: null,
+                  rpmLimit: null,
+                  spendCapMonthly: null,
+                  sortOrder: 0,
+                },
+              ],
+            },
+          ],
+          "/api/admin/keys/providers": [],
+          "/api/admin/keys/providers/cloudflare-workers-ai/models": [],
+          "/api/admin/teacher-keys": [],
+          "/api/admin/platform-chain": { mode: "static", members: [] },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/admin?tab=providers");
   try {
@@ -2993,53 +3209,65 @@ test("#360: the add-key sheet blocks an invalid quota before any create attempt"
   const calls: Array<{ method: string; path: string; body: unknown }> = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      const method = req.method;
-      if (req.method === "POST" && path === "/api/admin/keys") {
-        calls.push({ method: req.method, path, body: req.json ?? {} });
-        return new Response(
-          JSON.stringify({
-            id: "ak_2",
-            provider: "openai",
-            last4: "tok9",
-            maxConcurrency: null,
-            monthlyQuotaUsd: 25,
-            monthCostUsd: 0,
-            monthTokens: 0,
-            sortOrder: 1,
-            updatedAt: "2026-12-04T00:00:00.000Z",
-            zdr: { status: "unverified" },
-            models: [],
-          }),
-          { headers: { "Content-Type": "application/json" } },
-        );
-      }
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
-        "/api/admin/keys": [
-          {
-            id: "ak_1",
-            provider: "cloudflare-workers-ai",
-            last4: "tok3",
-            maxConcurrency: null,
-            monthlyQuotaUsd: 20,
-            monthCostUsd: 3.5,
-            monthTokens: 12000,
-            sortOrder: 0,
-            updatedAt: "2026-11-23T00:00:00.000Z",
-            zdr: { status: "unverified" },
-            models: [{ model: "@cf/zai-org/glm-5.3", maxConcurrency: null, sortOrder: 0 }],
-          },
-        ],
-        "/api/settings/keys/providers": [{ id: "openai", name: "OpenAI" }],
-        "/api/admin/teacher-keys": [],
-        "/api/admin/platform-chain": { mode: "static", members: [] },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        const method = req.method;
+        if (req.method === "POST" && path === "/api/admin/keys") {
+          calls.push({ method: req.method, path, body: req.json ?? {} });
+          return new Response(
+            JSON.stringify({
+              id: "ak_2",
+              provider: "openai",
+              last4: "tok9",
+              maxConcurrency: null,
+              monthlyQuotaUsd: 25,
+              quotaWindow: "monthly",
+              monthCostUsd: 0,
+              monthTokens: 0,
+              sortOrder: 1,
+              updatedAt: "2026-12-04T00:00:00.000Z",
+              zdr: { status: "unverified" },
+              models: [],
+            }),
+            { status: 201, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/admin/keys": [
+            {
+              id: "ak_1",
+              provider: "cloudflare-workers-ai",
+              last4: "tok3",
+              maxConcurrency: null,
+              monthlyQuotaUsd: 20,
+              quotaWindow: "monthly",
+              monthCostUsd: 3.5,
+              monthTokens: 12000,
+              sortOrder: 0,
+              updatedAt: "2026-11-23T00:00:00.000Z",
+              zdr: { status: "unverified" },
+              models: [
+                {
+                  model: "@cf/zai-org/glm-5.3",
+                  maxConcurrency: null,
+                  rpmLimit: null,
+                  spendCapMonthly: null,
+                  sortOrder: 0,
+                },
+              ],
+            },
+          ],
+          "/api/settings/keys/providers": [{ id: "openai", name: "OpenAI" }],
+          "/api/admin/teacher-keys": [],
+          "/api/admin/platform-chain": { mode: "static", members: [] },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${method} ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/admin?tab=providers");
   const user = userEvent.setup();
@@ -3075,23 +3303,25 @@ test("#360: the notify tab posts an announcement to the feed", async () => {
   const calls: Array<{ path: string; body: unknown }> = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      if (req.method === "POST") calls.push({ path, body: req.json ?? {} });
-      const responses: Record<string, unknown> = {
-        "/api/me": { id: "admin-1", name: "Admin", isAdmin: true },
-        "/api/notifications": { items: [], unread: 0 },
-      };
-      if (req.method === "POST" && path === "/api/admin/notifications") {
-        return new Response(
-          JSON.stringify({ id: "n_1", title: "Maintenance", body: "Tonight", createdAt: "2026-01-01T00:00:00.000Z" }),
-          { status: 201, headers: { "Content-Type": "application/json" } },
-        );
-      }
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        if (req.method === "POST") calls.push({ path, body: req.json ?? {} });
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/notifications": { items: [], unread: 0 },
+        };
+        if (req.method === "POST" && path === "/api/admin/notifications") {
+          return new Response(
+            JSON.stringify({ id: "n_1", title: "Maintenance", body: "Tonight", createdAt: "2026-01-01T00:00:00.000Z" }),
+            { status: 201, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/admin?tab=notify");
   try {
@@ -3119,21 +3349,23 @@ test("#318: signing in with a return address lands back on that page", async () 
   let signedIn = false;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = fetchPath(input);
-      const req = await fetchInit(input, init);
-      const user = { id: "u1", name: "Teacher", isAdmin: false };
-      if (path === "/api/auth/login" && req.method === "POST") signedIn = true;
-      const responses: Record<string, unknown> = {
-        "/api/me": signedIn ? user : null,
-        "/api/auth/login": user,
-        "/api/auth/providers": { providers: [] },
-        "/api/notifications": { items: [], unread: null },
-        "/api/classrooms": [],
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        const user = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: false };
+        if (path === "/api/auth/login" && req.method === "POST") signedIn = true;
+        const responses: Record<string, unknown> = {
+          "/api/me": signedIn ? user : null,
+          "/api/auth/login": user,
+          "/api/auth/providers": { providers: [] },
+          "/api/notifications": { items: [], unread: null },
+          "/api/classrooms": [],
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
@@ -3167,15 +3399,17 @@ test("#318: signing in with a return address lands back on that page", async () 
 test("#318: the join page sends account holders to login with the invite address to return to", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      const responses: Record<string, unknown> = {
-        "/api/me": null,
-        "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
-      };
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": null,
+          "/api/join/abcdef": { code: "abcdef", classroomName: "Class", topic },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const dispose = await mountRoute("/join/abcdef?draft=why%20so");
   try {
@@ -3206,13 +3440,16 @@ function finishedActivity(participantId: string | null) {
 function stubActivity(activity: unknown) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      if (path === "/api/me") return Response.json({ id: "student-1", name: "Student", isAdmin: false });
-      if (path === "/api/activities/activity-1") return Response.json(activity);
-      if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
-      throw new Error(`Unexpected request: ${path}`);
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        if (path === "/api/me")
+          return Response.json({ id: "student-1", name: "Student", isAdmin: false, emailVerified: false });
+        if (path === "/api/activities/activity-1") return Response.json(activity);
+        if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
+        throw new Error(`Unexpected request: ${path}`);
+      }),
+    ),
   );
 }
 

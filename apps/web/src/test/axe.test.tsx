@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { failingRules } from "../../e2e/utils/axe";
-import { fetchPath } from "./helpers";
+import { contractFetch, fetchPath } from "./helpers";
 import { routeTree } from "@/routeTree.gen";
 import { setLocale } from "@/i18n";
 
@@ -27,6 +27,8 @@ const topic = {
   statement: "Discuss justice",
   summary: "A dilemma",
   prompts: [],
+  axes: [],
+  classroomId: "class-1",
 };
 
 const responses: Record<string, unknown> = {
@@ -59,12 +61,14 @@ async function failingRulesFor(url: string): Promise<string[]> {
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const path = fetchPath(input);
-      if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
-      if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-      return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-    }),
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
