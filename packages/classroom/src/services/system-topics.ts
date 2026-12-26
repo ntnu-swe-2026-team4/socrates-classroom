@@ -1,5 +1,6 @@
 import { type AdminSystemTopic, type AdminSystemTopicInput, type Lang, LangSchema } from "@socrates/contract";
-import { adminActionEntry, all, batch, type Db, fail, newId, nowIso, one, type SqlEntry } from "@socrates/lib";
+import { adminActionEntry, all, batch, type Db, fail, newId, nowIso, type SqlEntry } from "@socrates/lib";
+import { topicById } from "@socrates/lib";
 import { parsePrompts, serializeAxes, type TopicRow, topicTranslationStatus } from "./members";
 import { snapshotReferencedSystemTopic } from "./system-topic-history";
 import { enqueueTopicTranslations, invalidateTopicTranslations, retryTopicTranslations } from "./topic-translation-sql";
@@ -181,7 +182,7 @@ export async function updateSystemTopic(
 }
 
 export async function deleteSystemTopic(db: Db, actorId: string, id: string): Promise<void> {
-  const existing = await one<TopicRow>(db, "SELECT * FROM topics WHERE id = $id", { id });
+  const existing = await topicById(db, id);
   if (!existing || topicScope(existing) !== "system") fail(404, "not_found");
   const at = nowIso();
   const content = topicAuditContent(existing);

@@ -9,13 +9,13 @@ export const AUTH_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-
 export const AUTH_PRIMARY = cn(
   AUTH_BOX,
   AUTH_FOCUS,
-  "comic-sink cursor-pointer bg-comic-ink px-[18px] py-2.5 text-center text-[14px] font-bold text-comic-paper disabled:cursor-not-allowed disabled:opacity-55",
+  "comic-sink cursor-pointer bg-comic-ink px-4.5 py-2.5 text-center text-[14px] font-bold text-comic-paper disabled:cursor-not-allowed disabled:opacity-55",
 );
 
 export const AUTH_SECONDARY = cn(
   AUTH_BOX,
   AUTH_FOCUS,
-  "comic-sink cursor-pointer bg-comic-paper px-[18px] py-2.5 text-center text-[14px] font-bold hover:bg-comic-ground disabled:cursor-not-allowed disabled:opacity-55",
+  "comic-sink cursor-pointer bg-comic-paper px-4.5 py-2.5 text-center text-[14px] font-bold hover:bg-comic-ground disabled:cursor-not-allowed disabled:opacity-55",
 );
 
 export const AUTH_INPUT = cn(

@@ -1,22 +1,22 @@
-import { fail, nowIso, one, run, startParticipantSession, uniqueViolationColumns } from "@socrates/lib";
+import {
+  classroomByJoinCode,
+  fail,
+  memberOfClassroom,
+  nowIso,
+  one,
+  run,
+  startParticipantSession,
+  uniqueViolationColumns,
+} from "@socrates/lib";
 import { headersCookieSink } from "@socrates/lib/session";
 import { publishClassroom } from "../classroom-events";
-import {
-  createGuestParticipant,
-  ensureParticipant,
-  localizedTopicOf,
-  participantOf,
-  type ClassroomRow,
-  type MemberRow,
-} from "../services/members";
+import { createGuestParticipant, ensureParticipant, localizedTopicOf, participantOf } from "../services/members";
 import { heldParticipantOf, translationContextOf, userOf, type ClassroomImplementer } from "./ports";
 
 export function registerJoin(implementer: ClassroomImplementer) {
   const info = implementer.join.info.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
-    const classroom = await one<ClassroomRow>(ports.db, "SELECT * FROM classrooms WHERE join_code = $code", {
-      code: input.code,
-    });
+    const classroom = await classroomByJoinCode(ports.db, input.code);
     if (!classroom?.current_activity_id) fail(404, "join_code_invalid");
     const activity = await one<{ topic_id: string }>(ports.db, "SELECT topic_id FROM activities WHERE id = $id", {
       id: classroom.current_activity_id,
@@ -30,9 +30,7 @@ export function registerJoin(implementer: ClassroomImplementer) {
     const ports = context.classroomPorts;
     const sink = headersCookieSink(context.resHeaders);
     if (input.tosAccepted !== true) fail(422, "tos_required");
-    const classroom = await one<ClassroomRow>(ports.db, "SELECT * FROM classrooms WHERE join_code = $code", {
-      code: input.code,
-    });
+    const classroom = await classroomByJoinCode(ports.db, input.code);
     if (!classroom?.current_activity_id) fail(404, "join_code_invalid");
     const activityId = classroom.current_activity_id;
     const activity = await one<{ finished_at: string | null }>(
@@ -47,11 +45,7 @@ export function registerJoin(implementer: ClassroomImplementer) {
       if (classroom.teacher_id === user.id) {
         return { kind: "teacher" as const, user, activityId, classroomId: classroom.id };
       }
-      const existing = await one<MemberRow>(
-        ports.db,
-        "SELECT * FROM members WHERE classroom_id = $cid AND user_id = $uid",
-        { cid: classroom.id, uid: user.id },
-      );
+      const existing = await memberOfClassroom(ports.db, classroom.id, user.id);
       if (!existing) {
         if (finished) fail(409, "activity_finished");
         const clash = await one<{ user_id: string }>(

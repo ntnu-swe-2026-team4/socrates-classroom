@@ -4,6 +4,7 @@ import { one, run } from "@socrates/lib/d1";
 import type { LlmEnv } from "../env";
 import type { DecidedCredential } from "../credentials";
 import { sendAdminQuotaAlertEmail, sendQuotaAlertEmail } from "@socrates/lib/mail";
+import { userProfileOf } from "@socrates/lib/rows";
 import { ADMIN_CREDENTIAL_PREFIX, TEACHER_CREDENTIAL_PREFIX, isAdminCredential, isTeacherCredential } from "./router";
 import { claimQuotaThresholds, monthWindow, type QuotaAnnounceOutcome } from "./quota-alerts";
 
@@ -44,11 +45,7 @@ async function announce(
   quota: number,
 ): Promise<QuotaAnnounceOutcome> {
   return guardedAnnounce(env, [provider, label, threshold], async () => {
-    const teacher = await one<{ name: string; email: string | null; lang: Lang }>(
-      env.DB,
-      "SELECT name, email, lang FROM users WHERE id = $id",
-      { id: teacherId },
-    );
+    const teacher = await userProfileOf(env.DB, teacherId);
     const recipients: Array<{ to: string; lang: Lang; teacherName: string }> = [];
     if (teacher?.email) {
       recipients.push({ to: teacher.email, lang: teacher.lang, teacherName: teacher.name });

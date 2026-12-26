@@ -816,8 +816,8 @@ function DesertStage({ children }: { children?: ReactNode }) {
   }, []);
 
   return (
-    <figure className="relative left-1/2 -mt-px w-[min(100vw,1400px)] -translate-x-1/2">
-      <div className="bg-comic-ink px-[3px] pb-[3px] [clip-path:polygon(calc(50%_-_var(--joint)/2)_0,calc(50%_+_var(--joint)/2)_0,100%_100%,0_100%)]">
+    <figure className="relative left-1/2 -mt-0.25 w-[min(100vw,1400px)] -translate-x-1/2">
+      <div className="bg-comic-ink px-0.75 pb-0.75 [clip-path:polygon(calc(50%_-_var(--joint)/2)_0,calc(50%_+_var(--joint)/2)_0,100%_100%,0_100%)]">
         <div
           className="relative overflow-hidden bg-comic-paper [clip-path:polygon(calc(50%_-_var(--joint)/2_+_3px)_0,calc(50%_+_var(--joint)/2_-_3px)_0,calc(100%_-_1px)_100%,1px_100%)]"
           style={{ aspectRatio: "8 / 5" }}
@@ -900,7 +900,7 @@ function CrowdVoice({ lines, tilt }: { lines: MessageKey[]; tilt: string }) {
         )}
       >
         <span aria-live="polite">{t(lines[index] ?? lines[0] ?? "comic_next_line")}</span>
-        <svg aria-hidden viewBox="0 0 16 12" className="absolute top-full left-1/2 -mt-[2px] h-3 w-4 -translate-x-1/2">
+        <svg aria-hidden viewBox="0 0 16 12" className="absolute top-full left-1/2 -mt-0.5 h-3 w-4 -translate-x-1/2">
           <path
             d="M1 0L7 11 15 0"
             strokeWidth={2}
@@ -1986,7 +1986,7 @@ function ComicLanding() {
       </section>
 
       <main className="relative z-10 mx-auto w-full max-w-[1180px] px-4 md:px-8">
-        <section className="relative pt-[clamp(120px,22vh,260px)]">
+        <section className="relative pt-scene-walk">
           <figure data-panel className="relative">
             <div className={cn("relative overflow-hidden bg-comic-paper", FRAME)} style={{ aspectRatio: "5 / 3" }}>
               <div data-scene className="absolute inset-0">
@@ -2007,7 +2007,7 @@ function ComicLanding() {
           </figure>
         </section>
 
-        <section className="relative pt-[clamp(190px,30vh,340px)]">
+        <section className="relative pt-scene-feet">
           <figure data-panel data-feet className="relative w-[78%] md:ml-[5%] md:w-[46%]">
             <div className={cn("overflow-hidden bg-comic-paper", FRAME)} style={{ aspectRatio: "480 / 197" }}>
               <div data-scene className="size-full">
@@ -2017,7 +2017,7 @@ function ComicLanding() {
           </figure>
         </section>
 
-        <section className="relative pt-[clamp(170px,28vh,340px)]">
+        <section className="relative pt-scene-agora">
           <div
             data-panel
             className="relative [--joint:min(1080px,calc(100vw_-_2rem))] md:[--joint:min(1080px,calc(100vw_-_4rem))]"
@@ -2067,7 +2067,7 @@ function ComicLanding() {
         </section>
       </main>
 
-      <section className="relative -mt-[clamp(84px,19vw,230px)] mb-[clamp(170px,30vw,420px)] bg-comic-ink pt-[clamp(44px,12vw,150px)]">
+      <section className="relative -mt-scene-ink-overlap mb-scene-ink-after bg-comic-ink pt-scene-ink">
         <InkFlames />
         <figure className="relative mx-auto w-full max-w-[1180px] px-0 md:px-8">
           <Tornado label={t("comic_spin")} ariaLabel={t("comic_spin_label")} onAwake={() => setAwake(true)} />
@@ -2086,8 +2086,8 @@ function ComicLanding() {
         <InkFlames flip />
       </section>
 
-      <main className="relative mx-auto w-full max-w-[1180px] px-4 pb-[clamp(140px,24vh,280px)] md:px-8">
-        <section className="relative pt-[clamp(110px,18vh,220px)]">
+      <main className="relative mx-auto w-full max-w-[1180px] px-4 pb-scene-end md:px-8">
+        <section className="relative pt-scene-crowd">
           <CrowdStage>
             <Caption sound="comic5" className="-top-5 left-3 md:-left-8">
               {t("comic_5")}
@@ -2095,7 +2095,7 @@ function ComicLanding() {
           </CrowdStage>
         </section>
 
-        <section className="relative pt-[clamp(220px,40vh,460px)]">
+        <section className="relative pt-scene-hold">
           <HoldTurn
             label={t("comic_hold")}
             ariaLabel={t("comic_hold_label")}
