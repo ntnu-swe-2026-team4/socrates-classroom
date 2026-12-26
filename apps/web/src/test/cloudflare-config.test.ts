@@ -60,11 +60,60 @@ const config = (
   mode: "production" | "dev" | "development",
   localEnv: Record<string, string> = {},
   processEnv: Record<string, string> = {},
+  isPreview = false,
 ) => {
-  const worker = buildWorkerConfig({ mode, localEnv, processEnv });
+  const worker = buildWorkerConfig({ mode, localEnv, processEnv, isPreview });
   if (worker.env === undefined) throw new Error("Expected worker env bindings to be declared");
   return { ...worker, env: worker.env };
 };
+
+describe("local Workers tracing", () => {
+  const optIn = { SOCRATES_LOCAL_TRACES: "true" };
+
+  const expectOff = (worker: ReturnType<typeof config>) => {
+    expect(worker.observability).toMatchObject({
+      enabled: true,
+      traces: { enabled: false, headSamplingRate: 0, persist: false, destinations: [] },
+    });
+    expect(worker.env.SOCRATES_LOCAL_TRACES).toBeUndefined();
+  };
+
+  it("leaves traces off by default and ignores local opt-in for shared deployments", () => {
+    expectOff(config("development"));
+    expectOff(config("development", optIn));
+    expectOff(config("dev", {}, optIn));
+    expectOff(config("production", {}, optIn));
+  });
+
+  it("allows an explicit local mock run with no persisted traces or destinations", () => {
+    const worker = config("development", {}, optIn);
+    expect(worker.observability).toMatchObject({
+      enabled: true,
+      redactQueryString: true,
+      traces: { enabled: true, headSamplingRate: 1, persist: false, destinations: [] },
+    });
+    expect(worker.env.SOCRATES_LOCAL_TRACES).toMatchObject({ type: "text", value: "true" });
+    expect(worker.env.AI).toBeUndefined();
+    expectOff(config("development", {}, optIn, true));
+  });
+
+  it("blocks capture when remote AI is enabled by either source", () => {
+    expectOff(config("development", { CF_REMOTE_AI: "true" }, optIn));
+    expectOff(config("development", {}, { ...optIn, CF_REMOTE_AI: "true" }));
+  });
+
+  it("blocks capture on a real provider", () => {
+    expectOff(config("development", { LLM_PROVIDER: "workers-ai" }, optIn));
+  });
+
+  it("blocks capture outside the dev environment", () => {
+    expectOff(config("development", { ENVIRONMENT: "production" }, optIn));
+  });
+
+  it("requires a literal true flag", () => {
+    expectOff(config("development", {}, { SOCRATES_LOCAL_TRACES: "yes" }));
+  });
+});
 
 describe("cloudflare config shape", () => {
   it("routes every path through the worker except hashed assets and Vite dev protocol paths, in production and dev (#720, #733)", () => {

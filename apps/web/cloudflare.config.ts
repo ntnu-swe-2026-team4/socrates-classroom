@@ -6,6 +6,7 @@ type Env = Record<string, string | undefined>;
 type WorkerConfigInput = {
   mode: string | undefined;
   localEnv: Env;
+  isPreview?: boolean;
   processEnv: Env;
 };
 
@@ -33,7 +34,12 @@ export function aiBindingFor(isLocalDev: boolean, remoteAi: boolean) {
   return remoteAi ? bindings.ai({ dev: { remote: true } }) : bindings.ai({});
 }
 
-export const buildWorkerConfig = ({ mode, localEnv, processEnv }: WorkerConfigInput): WorkerConfig => {
+export const buildWorkerConfig = ({
+  mode,
+  localEnv,
+  processEnv,
+  isPreview = false,
+}: WorkerConfigInput): WorkerConfig => {
   const isLocalDev = mode === "development";
   const target = mode === "dev" ? TARGETS.dev : TARGETS.production;
   const text = (key: string, fallback: string) => bindings.text(localEnv[key] ?? fallback);
@@ -42,6 +48,15 @@ export const buildWorkerConfig = ({ mode, localEnv, processEnv }: WorkerConfigIn
   const googleClientId = localEnv.GOOGLE_CLIENT_ID ?? processEnv.GOOGLE_CLIENT_ID ?? "";
   const facebookAppId = localEnv.FACEBOOK_APP_ID ?? processEnv.FACEBOOK_APP_ID ?? "";
   const remoteAi = localEnv.CF_REMOTE_AI === "true" || processEnv.CF_REMOTE_AI === "true";
+  const environment = localEnv.ENVIRONMENT || (isLocalDev ? "dev" : target.environment);
+  const provider = localEnv.LLM_PROVIDER ?? (isLocalDev ? "mock" : "");
+  const traceLocal =
+    isLocalDev &&
+    !isPreview &&
+    processEnv.SOCRATES_LOCAL_TRACES === "true" &&
+    environment === "dev" &&
+    provider === "mock" &&
+    !remoteAi;
   const ai = aiBindingFor(isLocalDev, remoteAi);
 
   return {
@@ -49,7 +64,11 @@ export const buildWorkerConfig = ({ mode, localEnv, processEnv }: WorkerConfigIn
     entrypoint: "../server/src/index.ts",
     compatibilityDate: "2026-11-01",
     compatibilityFlags: ["nodejs_compat"],
-    observability: { enabled: true },
+    observability: {
+      enabled: true,
+      ...(traceLocal ? { redactQueryString: true } : {}),
+      traces: { enabled: traceLocal, headSamplingRate: traceLocal ? 1 : 0, persist: false, destinations: [] },
+    },
     triggers: [triggers.scheduled({ schedule: "* * * * *" })],
     env: {
       ASSETS: bindings.assets(),
@@ -67,8 +86,9 @@ export const buildWorkerConfig = ({ mode, localEnv, processEnv }: WorkerConfigIn
       RateLimiter: bindings.durableObject({ worker: target.workerName, exportName: "RateLimiter" }),
       RoutingLedger: bindings.durableObject({ worker: target.workerName, exportName: "RoutingLedger" }),
       PUBLIC_BASE_URL: text("PUBLIC_BASE_URL", `https://${target.domain}`),
-      ENVIRONMENT: bindings.text(localEnv.ENVIRONMENT || (isLocalDev ? "dev" : target.environment)),
-      LLM_PROVIDER: bindings.text(localEnv.LLM_PROVIDER ?? (isLocalDev ? "mock" : "")),
+      ENVIRONMENT: bindings.text(environment),
+      LLM_PROVIDER: bindings.text(provider),
+      ...(traceLocal ? { SOCRATES_LOCAL_TRACES: bindings.text("true") } : {}),
       SOCRATES_PROMPT_MODE: bindings.text(promptMode === "legacy" ? "legacy" : "modes"),
       FAUX_TOKENS_PER_SECOND: text("FAUX_TOKENS_PER_SECOND", ""),
       SEED_TOKEN: bindings.secret(),
@@ -120,9 +140,10 @@ export const buildWorkerConfig = ({ mode, localEnv, processEnv }: WorkerConfigIn
   };
 };
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, isPreview }) => ({
   worker: buildWorkerConfig({
     mode,
+    isPreview,
     localEnv: mode === "development" ? loadEnv(mode, import.meta.dirname, "") : {},
     processEnv: process.env,
   }),
