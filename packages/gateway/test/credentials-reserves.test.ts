@@ -11,6 +11,7 @@ const envWithReserves = (report: () => Promise<Record<string, number>>): Pick<Ll
       release: async () => {},
       settle: async () => {},
       health: async () => [],
+      snapshot: async () => [],
     }),
   },
 });

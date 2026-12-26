@@ -8,6 +8,7 @@ import type {
   TranscriptContext,
   Usage,
 } from "@earendil-works/pi-ai";
+import type { LedgerHealthEntry } from "@socrates/contract";
 import type { FailureClass } from "../gateway/failure-class";
 
 export type { FailureClass };
@@ -102,6 +103,7 @@ export interface LlmLedgerShard {
   release(lease: string): Promise<void>;
   settle(lease: string, verdict: LlmVerdict, retryAfterMs?: number | null): Promise<void>;
   health(teacherId: string | null): Promise<LlmLedgerCooldown[]>;
+  snapshot(): Promise<LedgerHealthEntry[]>;
 }
 
 export interface LlmLedgerNamespace {

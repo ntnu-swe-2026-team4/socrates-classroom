@@ -36,6 +36,7 @@ const namespaceOf = (
       release: async () => {},
       settle: async () => {},
       health: stub.health,
+      snapshot: async () => [],
     };
   },
 });
