@@ -48,6 +48,11 @@ was re-run unchanged and passes.
 | `pick`: one `reserve` per shard group (candidates carry `rpmLimit`, `estimatedCostUsd` and optional key/leg headroom); `#call` failure or 5s deadline → `routed-untracked` while the shard may already hold the lease; missing-index path releases the reserved lease before returning `null` | `packages/gateway/src/gateway/router.ts` (`pick`, `#call`, `ledgerCandidate`) |
 | `groupStream`: `settleOnce` exactly once; done / `error(reason="aborted")` settle `ok`; a `callerAborted` flag routes the `finally` block to `callerAborted ? "ok" : "general"`; stall timeout settles `general` only without a caller abort | `packages/gateway/src/endpoint/adapter.ts` (`groupStream`, `settleOnce`, `fireStall`) |
 
+Platform usage recording runs alongside settlement. Keyed usage recording
+still precedes settlement to keep the lease's cost reserve during the write.
+The model omits accounting. Neither path changes the lease owner, settlement
+category, cooldown or expiry rules.
+
 One atomic model step is one indivisible ledger effect: one reserve, one
 release, one settle (with its verdict), one sweep, one tombstone expiry, one
 cooldown tick, or one rpm-window slide (60s passing).

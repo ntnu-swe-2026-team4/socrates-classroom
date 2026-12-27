@@ -15,7 +15,7 @@ import {
   isTeacherCredential,
   TEACHER_CREDENTIAL_PREFIX,
 } from "./gateway/router";
-import { recordKeyedUsage } from "./gateway/usage";
+import { recordKeyedUsage, recordPlatformUsage } from "./gateway/usage";
 import { decryptKey } from "./secret-box";
 
 interface KeyRow {
@@ -24,7 +24,7 @@ interface KeyRow {
 
 const sharedByEnv = new WeakMap<LlmEnv, LlmEndpoint>();
 
-export function portsOf(env: LlmEnv): LlmEndpointPorts {
+export function portsOf(env: LlmEnv, classifierOwner?: () => Promise<string | null>): LlmEndpointPorts {
   const common = {
     ledger: env.RoutingLedger ?? null,
     keyedMembersOf: (teacherId: string | null, trafficClass: LlmTrafficClass) =>
@@ -64,7 +64,13 @@ export function portsOf(env: LlmEnv): LlmEndpointPorts {
     };
   }
   if (!env.AI) throw new Error("AI binding is not configured; set LLM_PROVIDER=mock for offline dev");
-  return { ...common, mode: "live", ai: env.AI };
+  return {
+    ...common,
+    mode: "live",
+    ai: env.AI,
+    classifierOwner,
+    recordPlatformUsage: (teacherId, trafficClass, sample) => recordPlatformUsage(env, teacherId, trafficClass, sample),
+  };
 }
 
 export function sharedEndpoint(env: LlmEnv): LlmEndpoint {

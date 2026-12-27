@@ -1,7 +1,7 @@
 import { type JudgmentKind, JudgmentTaskSchema } from "@socrates/contract";
-import { aiRunOf } from "./ai-run";
+import { sharedEndpoint } from "./endpoint";
+import type { LlmOneShot } from "./endpoint/contract";
 import type { LlmEnv } from "./env";
-import { gatewayConfig } from "./gateway/config.gen";
 import { classifyFailure } from "./gateway/failure-class";
 import { getRouter, type Router } from "./gateway/router";
 
@@ -49,18 +49,14 @@ export function createJudgmentGateway(ports: JudgmentGatewayPorts): JudgmentGate
   };
 }
 
-const sharedByEnv = new WeakMap<LlmEnv, JudgmentGateway | null>();
-
-export function judgmentGatewayOf(env: LlmEnv): JudgmentGateway | null {
-  const existing = sharedByEnv.get(env);
-  if (existing !== undefined) return existing;
-  const gateway = env.AI
-    ? createJudgmentGateway({
-        run: aiRunOf(env.AI),
-        router: getRouter(env),
-        models: gatewayConfig.classifiers,
-      })
-    : null;
-  sharedByEnv.set(env, gateway);
-  return gateway;
+export function judgmentGatewayOf(
+  env: LlmEnv,
+  oneShot: LlmOneShot | null = env.AI ? sharedEndpoint(env).oneShot : null,
+): JudgmentGateway | null {
+  if (!oneShot) return null;
+  return createJudgmentGateway({
+    run: (model, inputs) => oneShot.run(model, inputs),
+    router: getRouter(env),
+    models: oneShot.models.classifiers,
+  });
 }
