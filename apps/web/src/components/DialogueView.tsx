@@ -635,6 +635,17 @@ export function HoldToTalkButton({
 }) {
   const t = useT();
   const listening = voice.state === "listening";
+
+  const beginHold = () => {
+    playSound("transitionUp", 0.5);
+    void voice.start();
+  };
+
+  const endHold = () => {
+    playSound("transitionDown", 0.5);
+    voice.stop();
+  };
+
   return (
     <button
       ref={ref}
@@ -644,19 +655,19 @@ export function HoldToTalkButton({
       disabled={disabled}
       onPointerDown={(event) => {
         event.preventDefault();
-        void voice.start();
+        beginHold();
       }}
-      onPointerUp={() => void voice.stop()}
-      onPointerCancel={() => void voice.stop()}
-      onPointerLeave={() => listening && void voice.stop()}
+      onPointerUp={endHold}
+      onPointerCancel={endHold}
+      onPointerLeave={() => listening && endHold()}
       onKeyDown={(event) => {
         if (event.key === " " || event.key === "Enter") {
           event.preventDefault();
-          void voice.start();
+          beginHold();
         }
       }}
-      onKeyUp={() => listening && void voice.stop()}
-      onBlur={() => listening && void voice.stop()}
+      onKeyUp={() => listening && endHold()}
+      onBlur={() => listening && endHold()}
       style={{ touchAction: "none" }}
       className={cn(
         "flex size-14 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors disabled:opacity-50",

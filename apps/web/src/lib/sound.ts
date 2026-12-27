@@ -12,6 +12,8 @@ export const SOUND_EFFECTS = {
   swipe: "/sounds/swipe_01.mp3",
   toggleOn: "/sounds/toggle_on.mp3",
   toggleOff: "/sounds/toggle_off.mp3",
+  transitionUp: "/sounds/transition_up.mp3",
+  transitionDown: "/sounds/transition_down.mp3",
   send: "/sounds/send.mp3",
   reply: "/sounds/reply.mp3",
   success: "/sounds/success.mp3",

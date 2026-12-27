@@ -21,6 +21,8 @@ License and source attribution for every audio asset shipped under `apps/web/pub
 | `error.mp3` | Error feedback | generated in-repo with ffmpeg (low dissonant sine pair) | project-generated, no third-party rights |
 | `toggle_off.mp3` | Sound toggle, off | pending | pending |
 | `toggle_on.mp3` | Sound toggle, on | pending | pending |
+| `transition_up.mp3` | Hold-to-talk button press feedback (voice input start) | snd.dev (Dentsu free UX sound library) | snd.dev terms of use (free for commercial and non-commercial use) |
+| `transition_down.mp3` | Hold-to-talk button release feedback (voice input stop) | snd.dev (Dentsu free UX sound library) | snd.dev terms of use (free for commercial and non-commercial use) |
 | `turn_page.mp3` | Page turn | pending | pending |
 | `walk_in_sand.mp3` | Desert ambience, wired to the band/desert scene (#128) | pending | pending |
 | `walk.mp3` | Footstep ambience loop | pending | pending |
