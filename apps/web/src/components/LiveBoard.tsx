@@ -356,7 +356,7 @@ export function LiveBoard({
                         {t(toneLabel[student.tone])}
                       </span>
                     ) : (
-                      <span className="block text-ink-faint">
+                      <span className="block">
                         <span className="sr-only">{t("live_col_tone")}</span>
                         {t("live_tone_none")}
                       </span>

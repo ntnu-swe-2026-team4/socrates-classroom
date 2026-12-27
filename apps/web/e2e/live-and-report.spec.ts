@@ -204,6 +204,16 @@ test("live board replaces the empty tone state with the tone label once a signal
           },
           {
             ...shared,
+            id: "pending",
+            name: "Pending Pat",
+            status: "active",
+            rounds: 1,
+            lastActiveAt: asOf,
+            flags: [{ id: "1", type: "coding" }],
+            tone: null,
+          },
+          {
+            ...shared,
             id: "silent",
             name: "Silent Sam",
             status: "not_started",
@@ -218,10 +228,17 @@ test("live board replaces the empty tone state with the tone label once a signal
   await reload(teacher.page);
 
   const classified = teacher.page.getByRole("row", { name: /Classified Cal/ });
+  const pending = teacher.page.getByRole("row", { name: /Pending Pat/ });
   const silent = teacher.page.getByRole("row", { name: /Silent Sam/ });
   await expect(classified).toContainText(uiText("live_tone_confused"));
   await expect(classified).not.toContainText(uiText("live_tone_none"));
-  await expect(silent.getByText(uiText("live_tone_none"))).toHaveCount(1);
+  await expect(pending).toContainText(uiText("live_flag_coding"));
+  for (const row of [pending, silent]) {
+    const emptyTone = row.getByText(uiText("live_tone_none"));
+    const statusCell = row.getByRole("cell").filter({ hasText: uiText("live_tone_none") });
+    await expect(emptyTone).toBeVisible();
+    await expect(emptyTone).toHaveCSS("color", await statusCell.evaluate((cell) => getComputedStyle(cell).color));
+  }
   await closeSessions([teacher]);
 });
 
