@@ -93,7 +93,6 @@ function DialoguePage() {
         title={topic?.title ?? t("dlg_title")}
         subtitle={isGuest ? t("guest_mode_classroom_badge") : topic?.title ? t("dlg_topic_eyebrow") : t("dlg_title")}
         intro={topic ? { kind: "topic", statement: topic.statement } : undefined}
-        prompts={topic?.prompts}
         closedNotice={
           activityQuery.isError
             ? t("common_error")

@@ -14,7 +14,7 @@ test("guest trial streams a Socratic reply over WebSocket with at least 4 frames
   await expect(banner).toBeVisible();
   await expect(banner.getByRole("link", { name: uiText("guest_trial_login") })).toBeVisible();
   for (const key of ["chat_suggest_1", "chat_suggest_2", "chat_suggest_3"] as const) {
-    await expect(page.getByRole("button", { name: uiText(key) })).toBeVisible();
+    await expect(page.getByRole("button", { name: uiText(key) })).toHaveCount(0);
   }
 
   const counter = await frames;

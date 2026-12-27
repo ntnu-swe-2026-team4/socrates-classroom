@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { DialogueView, type DialogueIntro } from "@/components/DialogueView";
@@ -6,7 +6,7 @@ import { setLocale } from "@/i18n";
 import type { EntryRecord } from "@earendil-works/pi-durable";
 import type { ServerMessage } from "@socrates/contract";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
-import { clientFrames, conversationIdOf, entryIdOf, helloFrame, must, viewFrame } from "./helpers";
+import { conversationIdOf, entryIdOf, helloFrame, must, viewFrame } from "./helpers";
 
 type AgentOptions = {
   enabled?: boolean;
@@ -72,7 +72,6 @@ vi.mock("@/components/SocratesCompanion", () => ({ SocratesWindow: () => null })
 
 const STATEMENT = "What makes a punishment just?";
 const TOPIC: DialogueIntro = { kind: "topic", statement: STATEMENT };
-const PROMPTS = ["Should punishment ever be cruel?", "Who decides what is just?", "Is revenge justice?"] as const;
 
 let greeted = false;
 
@@ -118,19 +117,13 @@ function assistantEntry(id: number, text: string): EntryRecord {
   return { id: entryIdOf(id), conversationId: conversationIdOf("1"), kind: "pi.assistant", model: [message] };
 }
 
-function mountView(props: { intro?: DialogueIntro; prompts?: string[] }) {
+function mountView(props: { intro?: DialogueIntro }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <DialogueView threadId="activity-1" userId="u_1" title="Justice" {...props} />
     </QueryClientProvider>,
   );
-}
-
-function submittedInputs(): string[] {
-  return clientFrames(agent.sent)
-    .filter((frame) => frame.method === "submit")
-    .map((frame) => frame.params.input);
 }
 
 function transcriptOf(container: HTMLElement): string {
@@ -152,7 +145,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 test("#771: the topic statement stays in the transcript after the conversation starts", () => {
-  const { container } = mountView({ intro: TOPIC, prompts: [...PROMPTS] });
+  const { container } = mountView({ intro: TOPIC });
   emit(viewFrame([userEntry(1, "Is retribution ever fair?"), assistantEntry(2, "Probe the purpose first.")]));
 
   const transcript = transcriptOf(container);
@@ -160,23 +153,14 @@ test("#771: the topic statement stays in the transcript after the conversation s
   expect(must(document.querySelector("[data-intro-statement]"), "quoted statement").textContent).toBe(STATEMENT);
   expect(transcript).toContain("Is retribution ever fair?");
   expect(transcript).toContain("Probe the purpose first.");
-  expect(screen.queryByText(PROMPTS[0])).toBeNull();
-  expect(screen.queryByText(PROMPTS[1])).toBeNull();
-  expect(screen.queryByText(PROMPTS[2])).toBeNull();
 });
 
-test("the empty state still opens with the statement and the prompt suggestions", () => {
-  const { container } = mountView({ intro: TOPIC, prompts: [...PROMPTS] });
+test("#922: the empty state opens with the statement and no prompt suggestion buttons", () => {
+  const { container } = mountView({ intro: TOPIC });
   emit(viewFrame([]));
 
-  const statementNode = must(screen.getByText(STATEMENT), "statement bubble");
-  for (const prompt of PROMPTS) expect(screen.getByRole("button", { name: prompt })).toBeTruthy();
-  const firstPrompt = screen.getByRole("button", { name: PROMPTS[0] });
-  expect(precedes(statementNode, firstPrompt)).toBe(true);
+  expect(must(screen.getByText(STATEMENT), "statement bubble")).toBeTruthy();
   expect(transcriptOf(container)).toContain(STATEMENT);
-
-  fireEvent.click(screen.getByRole("button", { name: PROMPTS[1] }));
-  expect(submittedInputs()).toEqual([PROMPTS[1]]);
 });
 
 test("the statement precedes the load-earlier control and the windowed entries", () => {
@@ -197,18 +181,4 @@ test("a dialogue without a statement renders no opening bubble", () => {
 
   expect(transcriptOf(container)).toBe("");
   expect(screen.queryByRole("button", { name: "Load earlier messages" })).toBeNull();
-});
-
-test("submitting the first prompt keeps the statement and collapses the rest", async () => {
-  const { container } = mountView({ intro: TOPIC, prompts: [...PROMPTS] });
-  emit(viewFrame([]));
-  fireEvent.click(screen.getByRole("button", { name: PROMPTS[0] }));
-
-  await waitFor(() => expect(submittedInputs()).toEqual([PROMPTS[0]]));
-  emit(viewFrame([userEntry(1, PROMPTS[0]), assistantEntry(2, "Consider desert first.")]));
-  const transcript = transcriptOf(container);
-  expect(transcript).toContain(STATEMENT);
-  expect(transcript).toContain(PROMPTS[0]);
-  expect(submittedInputs()).toEqual([PROMPTS[0]]);
-  expect(screen.queryByText(PROMPTS[1])).toBeNull();
 });

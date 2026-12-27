@@ -82,7 +82,6 @@ function GuestTrialPage() {
         title={t("guest_trial_title")}
         subtitle={t("guest_mode_badge")}
         intro={{ kind: "socrates", text: t("guest_trial_statement") }}
-        prompts={[t("chat_suggest_1"), t("chat_suggest_2"), t("chat_suggest_3")]}
         headerActions={
           <button
             type="button"

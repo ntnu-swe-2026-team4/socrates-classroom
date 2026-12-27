@@ -251,14 +251,11 @@ test("dialogue keeps the topic statement visible after the first turn (#771)", a
   const statement = student.page.getByText("懲罰的正義取決於什麼？");
   await expect(statement).toBeVisible();
   for (const prompt of prompts) {
-    await expect(student.page.getByRole("button", { name: prompt })).toBeVisible();
+    await expect(student.page.getByRole("button", { name: prompt })).toHaveCount(0);
   }
 
   await sendAndAwaitReply(student.page, "我認為懲罰必須與過錯對等。");
   await expect(statement).toBeVisible();
-  for (const prompt of prompts) {
-    await expect(student.page.getByRole("button", { name: prompt })).toBeHidden();
-  }
 
   await closeSessions([student]);
 });
@@ -336,7 +333,7 @@ test("classroom dialogue opens with student-facing guidance and quoted topic mat
   await expect(quote).toHaveCount(1);
   await expect(quote).toHaveText(statement);
   await expect(student.page.getByText(uiText("dlg_intro_statement_label"), { exact: true })).toBeVisible();
-  await expect(student.page.getByRole("button", { name: topic.prompts[0] })).toBeVisible();
+  await expect(student.page.getByRole("button", { name: topic.prompts[0] })).toHaveCount(0);
 
   await sendAndAwaitReply(student.page, "我會拉桿，因為五條命多於一條命。");
   await expect(quote).toHaveCount(1);

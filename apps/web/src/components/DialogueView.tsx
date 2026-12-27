@@ -44,7 +44,6 @@ export interface DialogueViewProps {
   title: string;
   subtitle?: string;
   intro?: DialogueIntro;
-  prompts?: string[];
   autoSend?: string;
   autoSendOperationId?: string;
   onAutoSent?: (receipt?: { accepted: boolean }) => void;
@@ -69,7 +68,6 @@ export function DialogueView({
   title,
   subtitle,
   intro,
-  prompts = [],
   autoSend,
   autoSendOperationId,
   onAutoSent,
@@ -266,7 +264,6 @@ export function DialogueView({
     if (submit(text)) setText("");
   }
 
-  const showPrompts = !hasEntries && !draft;
   const showIntro = !hasEntries && !draft;
   const topicStatement = intro?.kind === "topic" ? intro.statement : undefined;
 
@@ -353,21 +350,6 @@ export function DialogueView({
                   >
                     {topicStatement}
                   </p>
-                </div>
-              )}
-              {showPrompts && prompts.length > 0 && (
-                <div className="flex flex-wrap gap-2 pl-11">
-                  {prompts.map((prompt) => (
-                    <button
-                      type="button"
-                      key={prompt}
-                      disabled={awaitingReply || !viewReady || Boolean(closed)}
-                      onClick={() => void submit(prompt)}
-                      className="cursor-pointer rounded-full border border-line-strong px-4 py-1.5 text-[13px] text-ink-soft transition-colors hover:border-ember hover:text-ink disabled:opacity-50"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
                 </div>
               )}
               {canLoadEarlier && (
