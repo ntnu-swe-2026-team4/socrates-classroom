@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SECURITY_HEADERS } from "@socrates/contract";
+import { DialoguePromptModeSchema } from "@socrates/contract/prompt-mode";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { aiBindingFor, buildWorkerConfig, default as cfConfig } from "../../cloudflare.config";
 
@@ -135,15 +136,16 @@ describe("cloudflare config shape", () => {
   it.each(["development", "dev", "production"] as const)(
     "uses modes in %s with an explicit legacy rollback",
     (mode) => {
-      expect(config(mode).env.SOCRATES_PROMPT_MODE).toMatchObject({ type: "text", value: "modes" });
-      expect(config(mode, {}, { SOCRATES_PROMPT_MODE: "modes" }).env.SOCRATES_PROMPT_MODE).toMatchObject({
+      expect(config(mode).env.SOCRATES_PROMPT_MODE).toMatchObject({
         type: "text",
-        value: "modes",
+        value: DialoguePromptModeSchema.parse(undefined),
       });
-      expect(config(mode, {}, { SOCRATES_PROMPT_MODE: "legacy" }).env.SOCRATES_PROMPT_MODE).toMatchObject({
-        type: "text",
-        value: "legacy",
-      });
+      for (const value of DialoguePromptModeSchema.unwrap().options) {
+        expect(config(mode, {}, { SOCRATES_PROMPT_MODE: value }).env.SOCRATES_PROMPT_MODE).toMatchObject({
+          type: "text",
+          value,
+        });
+      }
     },
   );
 
