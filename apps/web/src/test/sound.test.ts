@@ -616,6 +616,7 @@ describe("UX sound engine", () => {
     expect(sound.SOUND_EFFECTS.error).toBe("/sounds/error.mp3");
     expect(sound.SOUND_EFFECTS.transitionUp).toBe("/sounds/transition_up.mp3");
     expect(sound.SOUND_EFFECTS.transitionDown).toBe("/sounds/transition_down.mp3");
+    expect(sound.SOUND_EFFECTS.select).toBe("/sounds/select.mp3");
   });
 
   it("scales one-shot and hold volumes by the ux-sound-volume preference", async () => {

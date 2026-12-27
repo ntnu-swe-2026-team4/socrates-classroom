@@ -10,6 +10,7 @@ export const SOUND_EFFECTS = {
   click: "/sounds/tap_01.mp3",
   tap2: "/sounds/tap_02.mp3",
   swipe: "/sounds/swipe_01.mp3",
+  select: "/sounds/select.mp3",
   toggleOn: "/sounds/toggle_on.mp3",
   toggleOff: "/sounds/toggle_off.mp3",
   transitionUp: "/sounds/transition_up.mp3",

@@ -652,6 +652,7 @@ export function HoldToTalkButton({
       type="button"
       aria-label={t("dlg_hold_to_talk")}
       title={t("dlg_hold_to_talk")}
+      data-no-click-sound
       disabled={disabled}
       onPointerDown={(event) => {
         event.preventDefault();

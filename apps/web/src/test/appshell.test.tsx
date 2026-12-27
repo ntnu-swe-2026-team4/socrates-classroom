@@ -276,6 +276,48 @@ test("the classrooms button expands and collapses its two destinations in place"
   }
 });
 
+test("rail clicks play the shared click sound and the classrooms button plays select", () => {
+  const client = mountShell(teacher, "/home");
+  try {
+    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+    expect(soundCalls.playSound).toHaveBeenCalledWith("click");
+
+    soundCalls.playSound.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Classrooms" }));
+    expect(soundCalls.playSound).toHaveBeenCalledWith("select");
+    expect(soundCalls.playSound).not.toHaveBeenCalledWith("click");
+  } finally {
+    client.clear();
+  }
+});
+
+test("click sounds survive stopPropagation and respect data-no-click-sound", () => {
+  const client = mountShell(
+    teacher,
+    "/home",
+    <>
+      <button type="button" onClick={(event) => event.stopPropagation()}>
+        blocked
+      </button>
+      <button type="button" data-no-click-sound="true">
+        quiet
+      </button>
+    </>,
+  );
+  try {
+    // Dialog containers (ProviderKeys, AdminProviderKeys) stop propagation; the
+    // capture-phase handler must still hear the click.
+    fireEvent.click(screen.getByRole("button", { name: "blocked" }));
+    expect(soundCalls.playSound).toHaveBeenCalledWith("click");
+
+    soundCalls.playSound.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "quiet" }));
+    expect(soundCalls.playSound).not.toHaveBeenCalled();
+  } finally {
+    client.clear();
+  }
+});
+
 test("navigating into a classroom page expands the classrooms menu", () => {
   calls.pathname = "/home";
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

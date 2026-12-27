@@ -12,6 +12,7 @@ License and source attribution for every audio asset shipped under `apps/web/pub
 | `comic_6.mp3` | Story narration, scene 6 | pending | pending |
 | `comic_band.mp3` | Story narration, band scene | pending | pending |
 | `rock_move.mp3` | Statue hold-turn loop | pending | pending |
+| `select.mp3` | Classrooms menu button click | snd.dev (Dentsu free UX sound library) | snd.dev terms of use (free for commercial and non-commercial use) |
 | `swipe_01.mp3` | Skip-to-end swipe | pending | pending |
 | `tap_01.mp3` | Default button click | pending | pending |
 | `tap_02.mp3` | Primary-action click | pending | pending |
