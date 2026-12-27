@@ -102,7 +102,7 @@ it("#572 keeps bans scoped to one classroom with one active decision and a priva
 it("#572 limits ban creation and revocation separately per manager without blocking reads or other managers", async () => {
   const signup = await request("/auth/signup", "", "POST", {
     email: `${crypto.randomUUID()}@socrates.tw`,
-    password: "teacher-pass-1",
+    password: "Pw7qx9Kz2Vt!mQe",
     name: "Manager",
     tosAccepted: true,
   });
@@ -197,7 +197,7 @@ it("mutes a signed-in guest in the selected classroom and clears the restriction
   const otherRoom = await classroomWithActivity(owner, "Different classroom", topicId);
   const guestSignup = await request("/auth/signup", "", "POST", {
     email: `${crypto.randomUUID()}@socrates.tw`,
-    password: "student-pass-1",
+    password: "Pw7qx9Kz2Vt!mQe",
     name: "Guest speaker",
     tosAccepted: true,
   });

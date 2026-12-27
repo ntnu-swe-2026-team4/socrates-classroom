@@ -65,7 +65,8 @@ beforeEach(() => {
       }
       if (pathname === "/api/activities/activity-1/self-mute") return Response.json(status);
       if (pathname === "/api/activities/activity-1") {
-        if (noParticipant) return Response.json({ code: "classroom_banned" }, { status: 403 });
+        if (noParticipant)
+          return Response.json({ code: "classroom_banned", message: "Classroom ban" }, { status: 403 });
         return Response.json({
           id: "activity-1",
           classroomId: "room-1",

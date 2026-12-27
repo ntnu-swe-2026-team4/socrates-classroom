@@ -50,7 +50,7 @@ export function isClassroomRestriction(code: string | undefined) {
 
 export function notifyRestriction(error: unknown, handler?: RestrictionHandler) {
   if (!(error instanceof WsCallError) || !isClassroomRestriction(error.code)) return false;
-  handler?.(error.code === "ClassroomBanned" ? { banned: true, expiresAt: null } : { expiresAt: error.message });
+  handler?.(error.code === "ClassroomBanned" ? { banned: true, expiresAt: null } : { expiresAt: error.muteExpiresAt });
   return true;
 }
 

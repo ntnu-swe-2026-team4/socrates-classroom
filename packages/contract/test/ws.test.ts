@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { parseServerMessage } from "../src/ws";
+import { parseServerMessage, WsCallError } from "../src/ws";
 
 const base = { type: "event" } as const;
+
+it("exposes only a validated classroom mute deadline to the dialogue", () => {
+  const deadline = "2026-12-27T12:00:00.000Z";
+  expect(new WsCallError("ClassroomMuted", deadline).muteExpiresAt).toBe(deadline);
+  expect(new WsCallError("ClassroomMuted", "not a date").muteExpiresAt).toBeNull();
+  expect(new WsCallError("ClassroomBanned", deadline).muteExpiresAt).toBeNull();
+});
 
 describe("ws server message schema (seq sync)", () => {
   it("a view event carries seq and cursor", () => {

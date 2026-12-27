@@ -274,12 +274,15 @@ export function requestedProtocols(request: Request): Set<string> {
 }
 
 export class WsCallError extends Error {
+  readonly muteExpiresAt: string | null;
+
   constructor(
     readonly code: WsErrorCode,
     message: string,
   ) {
     super(message);
     this.name = "WsCallError";
+    this.muteExpiresAt = code === "ClassroomMuted" ? (z.iso.datetime().safeParse(message).data ?? null) : null;
   }
 }
 

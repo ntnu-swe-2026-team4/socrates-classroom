@@ -233,7 +233,7 @@ describe("admin action audit log (#359)", () => {
   test("#572: legacy account changes record a default disable reason without tagging reactivation", async () => {
     const user = await call(
       "/api/admin/users",
-      jsonInit({ name: "Legacy", email: "legacy-admin@example.test", password: "demo-demo-demo" }, admin),
+      jsonInit({ name: "Legacy", email: "legacy-admin@example.test", password: "Pw7qx9Kz2Vt!mQe" }, admin),
     );
     expect(user.status).toBe(201);
     const userId = str(await user.json(), "id");

@@ -433,7 +433,13 @@ describe("email verification hard gate (#437)", () => {
     async (membership) => {
       const m = mailbox();
       const { classroomId, code, cookie } = await classroomCode(m);
-      const input = { code, email: freshEmail(), name: "First student", password: "student-pass-1", tosAccepted: true };
+      const input = {
+        code,
+        email: freshEmail(),
+        name: "First student",
+        password: "Pw7qx9Kz2Vt!mQe",
+        tosAccepted: true,
+      };
       const original = await m.post("/api/auth/register", input);
       expect(original.status).toBe(200);
       const uid = str(await original.json(), "id");

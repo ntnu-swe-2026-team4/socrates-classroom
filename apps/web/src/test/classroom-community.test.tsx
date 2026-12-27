@@ -699,7 +699,7 @@ test("#572: a confirmed ban survives a failed refresh and lifting it preserves t
     }
     if (url.pathname.endsWith("/invites") || url.pathname.endsWith("/mutes")) return Response.json(page([]));
     if (url.pathname.endsWith("/mute-targets")) {
-      if (record) return Response.json({ code: "internal_error" }, { status: 503 });
+      if (record) return Response.json({ code: "internal_error", message: "Internal error" }, { status: 503 });
       return Response.json({
         items: [
           {
@@ -992,7 +992,9 @@ test("#572: a failed history lookup can be retried and is distinct from an empty
   let retry = false;
   mountMuteReport("teacher", (url) => {
     if (url.pathname.endsWith("/mutes")) {
-      return retry ? Response.json(page([])) : Response.json({ code: "not_found" }, { status: 404 });
+      return retry
+        ? Response.json(page([]))
+        : Response.json({ code: "not_found", message: "Not found" }, { status: 404 });
     }
   });
   fireEvent.click(await screen.findByRole("tab", { name: "Individual" }));
