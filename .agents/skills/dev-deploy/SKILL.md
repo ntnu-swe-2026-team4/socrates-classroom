@@ -122,3 +122,9 @@ cf rulesets create --zone g36maid.dev --body '{"name":"Redirects","kind":"zone",
 - Workers Custom Domains (verified 2026-12-01): https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
 - Zero Trust Access GitHub IdP (verified 2026-12-01): https://developers.cloudflare.com/cloudflare-one/identity/idp-integration/github/
 - Send Email bindings (domain onboarding + Workers Paid required before arbitrary recipients): https://developers.cloudflare.com/email-service/configuration/send-bindings/ , pricing: https://developers.cloudflare.com/email-service/platform/pricing/ (verified 2026-11-21)
+
+## Local tracing (#754)
+
+Set `SOCRATES_LOCAL_TRACES=true` in the launching shell for this run only. The opt-in deliberately ignores `.env.local` so later sessions cannot silently capture data. Launch the local dev server with `ENVIRONMENT=dev`, `LLM_PROVIDER=mock` and remote AI disabled. Use synthetic data only. The option is ignored in preview, shared dev and production builds. Local mock traces redact query strings, sample every request and have no persistent export destination. Paths, Durable Object IDs, system instructions, input and output messages, tool arguments and tool results can appear in spans. Disable the opt-in before using any real accounts, keys or classroom content.
+
+Run `pnpm --filter @socrates/server exec vitest run tests/tracing.test.ts` to check registration in workerd. Inspect [the span attributes](https://developers.cloudflare.com/workers/observability/traces/spans-and-attributes/) before using any wider environment.

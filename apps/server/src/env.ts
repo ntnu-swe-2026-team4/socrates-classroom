@@ -16,5 +16,6 @@ export interface Env extends IdentityEnv, ClassroomEnv, DialogueEnv, RateLimiter
   ClassroomEvents: DurableObjectNamespace<import("@socrates/classroom/classroom-events").ClassroomEvents>;
   RoutingLedger?: DurableObjectNamespace<import("@socrates/gateway/routing-ledger").RoutingLedger>;
   ENVIRONMENT?: string;
+  SOCRATES_LOCAL_TRACES?: string;
   SEED_TOKEN?: string;
 }

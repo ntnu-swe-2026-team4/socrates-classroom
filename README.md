@@ -50,6 +50,8 @@ pnpm dev
 
 啟動後開啟 `http://localhost:5173`（自動套用本地 D1 migrations，預設使用離線 `mock` LLM，不需要 Cloudflare 帳號或設定檔即可瀏覽 landing 與 UI）。若要測試登入、註冊或帳號切換，需先建立 `apps/web/.env.local` 並設定 `AUTH_SECRET`（未設定時所有發 session 的端點會回 500）。
 
+要測試本機追蹤，請只用合成資料和預設的 `mock` 模型。在啟動 `pnpm dev` 的 shell 暫設 `SOCRATES_LOCAL_TRACES=true`，測完後移除並重新啟動。此開關不讀取 `.env.local`。即使已遮蔽網址參數，span 仍可能含提示文字、對話內容和工具輸入輸出。
+
 完整的本地開發設定（`.env.local` secrets、示範資料 seed、真實 LLM／語音、pre-commit hooks）見 [`dev-deploy` skill](.agents/skills/dev-deploy/SKILL.md)。
 
 ## 部署

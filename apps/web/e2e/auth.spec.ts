@@ -31,7 +31,7 @@ test("fixture teacher signs in through the real form and lands on home", async (
   await page.getByLabel(uiText("login_password")).fill(password);
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { name: uiText("nav_home") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: uiText("nav_home"), level: 1, exact: true })).toBeVisible();
 });
 
 test("wrong password shows the credentials error and stays on the form", async ({ page, request }) => {

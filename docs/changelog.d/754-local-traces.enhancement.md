@@ -1,0 +1,1 @@
+- 本機使用 mock 模型時，可手動啟用 Agents SDK 的 OpenTelemetry bridge，驗證 Workers Tracing 的啟動流程。
