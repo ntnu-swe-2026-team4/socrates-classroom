@@ -37,6 +37,37 @@ test("guest trial language anchors the faux reply per request locale (#578)", as
   await context.close();
 });
 
+for (const { tag, locale, question, reply } of [
+  {
+    tag: "ja-JP",
+    locale: "ja",
+    question: "正義とは何ですか？",
+    reply: "直感ではどう判断しますか？その理由は何ですか？",
+  },
+  { tag: "es-AR", locale: "es", question: "¿Qué es la justicia?", reply: "¿Cuál es tu primera impresión y por qué?" },
+] as const) {
+  test(`guest dialogue answers in ${locale} after connecting (#786)`, async ({ browser }) => {
+    const context = await browser.newContext({ locale: tag });
+    try {
+      const page = await context.newPage();
+      const connected = page.waitForEvent("websocket", (socket) =>
+        new URL(socket.url()).pathname.includes("/agents/solo-chat/"),
+      );
+      await goto(page, "/try");
+      const socket = await connected;
+      expect(new URL(socket.url()).searchParams.get("lang")).toBe(locale);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      const composer = page.getByRole("textbox", { name: uiTextIn(locale, "dlg_input_placeholder") });
+      await expect(composer).toBeEnabled();
+      await composer.fill(question);
+      await composer.press("Enter");
+      await expect(page.getByText(reply)).toBeVisible({ timeout: 30_000 });
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 test("guest trial renders an svg diagram attached to the faux reply (#434)", async ({ page }) => {
   await goto(page, "/try");
   const composer = page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });

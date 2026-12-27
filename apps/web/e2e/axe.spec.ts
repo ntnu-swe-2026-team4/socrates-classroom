@@ -5,7 +5,9 @@ import { failingViolations, violationReport } from "./utils/axe";
 import { locales, uiTextIn } from "./utils/i18n";
 import { fixtureAccount, loginAsFixture } from "./utils/server";
 
-function reportFor(page: Page): Promise<string[]> {
+async function reportFor(page: Page): Promise<string[]> {
+  const route = page.locator("[data-route-content]");
+  if (await route.count()) await expect(route).toHaveCSS("opacity", "1");
   return new AxeBuilder({ page }).analyze().then((results) => violationReport(failingViolations(results)));
 }
 
@@ -15,6 +17,7 @@ test("landing page has no serious or critical axe violations in every locale", a
     const page = await context.newPage();
     await goto(page, "/");
     await expect(page.getByRole("link", { name: uiTextIn(locale, "guest_try_cta") }).first()).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
     const violations = await reportFor(page);
     expect(violations, `locale ${locale}`).toEqual([]);
     await context.close();
@@ -41,6 +44,7 @@ test("guest trial dialogue has no serious or critical axe violations in every lo
     const page = await context.newPage();
     await goto(page, "/try");
     await expect(page.getByRole("textbox")).toBeEnabled();
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
     const violations = await reportFor(page);
     expect(violations, `locale ${locale}`).toEqual([]);
     await context.close();
@@ -53,6 +57,7 @@ test("login page has no serious or critical axe violations in every locale", asy
     const page = await context.newPage();
     await goto(page, "/login");
     await expect(page.getByRole("textbox").first()).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
     const violations = await reportFor(page);
     expect(violations, `locale ${locale}`).toEqual([]);
     await context.close();

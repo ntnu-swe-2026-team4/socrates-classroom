@@ -258,6 +258,29 @@ describe("Solo chat WebSocket communication", () => {
     expect(closeCode).toBe(1008);
   });
 
+  it.each(["ja", "ja-JP"])("remembers Japanese for ?lang=%s across invalid reconnects", async (locale) => {
+    const created = await call("/api/solo/threads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: userCookie },
+      body: JSON.stringify({}),
+    });
+    expect(created.status).toBe(201);
+    const { id } = SoloThreadSchema.parse(await created.json());
+    const thread = `${userId}:${id}`;
+    const stub = env.SoloChat.get(env.SoloChat.idFromName(thread));
+
+    for (const lang of [locale, "fr", "english", undefined]) {
+      const socket = await connectSolo(thread, userCookie, lang);
+      try {
+        await waitMessage(socket, isHelloEvent);
+        const saved = await runInDurableObject(stub, (_instance, state) => state.storage.get<string>("studentLang"));
+        expect(saved, `lang=${lang}`).toBe("ja");
+      } finally {
+        socket.close();
+      }
+    }
+  });
+
   it("establishes connection and handles Socratic dialogue roundtrip", async () => {
     const createRes = await call("/api/solo/threads", {
       method: "POST",

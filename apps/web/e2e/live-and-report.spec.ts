@@ -9,10 +9,14 @@ import {
   waitForReportReady,
 } from "./utils/api";
 import { sendAndAwaitReply } from "./utils/dialogue";
-import { uiText, uiTextPattern } from "./utils/i18n";
+import { clockPattern, DEFAULT_LOCALE, uiText, uiTextPattern } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
 import { goto, reload } from "./utils/navigate";
 import { closeSessions, openSessionAs, openStudentJoinedSession } from "./utils/server";
+
+const time = clockPattern(DEFAULT_LOCALE);
+const offlineBanner = uiTextPattern("live_offline", { time });
+const staleBanner = uiTextPattern("live_stale", { time });
 
 test("live board shows the offline banner and recovers automatically (#777)", async ({
   browser,
@@ -31,7 +35,7 @@ test("live board shows the offline banner and recovers automatically (#777)", as
 
   const syncAlert = teacher.page
     .getByRole("alert")
-    .filter({ hasText: new RegExp(`${uiTextPattern("live_offline").source}|${uiTextPattern("live_stale").source}`) });
+    .filter({ hasText: new RegExp(`${offlineBanner.source}|${staleBanner.source}`) });
   await teacher.context.setOffline(true);
   await expect(syncAlert).toBeVisible({ timeout: 45_000 });
   await expect(teacher.page.getByRole("button", { name: uiText("live_retry") })).toBeVisible();
@@ -56,7 +60,7 @@ test("live board surfaces a sync-failure banner with retry and recovers (#777)",
   const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
   await expect(teacher.page.getByRole("heading", { name: uiText("live_roster_title") })).toBeVisible();
 
-  const staleAlert = teacher.page.getByRole("alert").filter({ hasText: uiTextPattern("live_stale") });
+  const staleAlert = teacher.page.getByRole("alert").filter({ hasText: staleBanner });
   await teacher.page.route("**/api/activities/*/live", (route) => route.abort());
   await expect(staleAlert).toBeVisible({ timeout: 30_000 });
   await expect(teacher.page.getByRole("button", { name: uiText("live_retry") })).toBeVisible();

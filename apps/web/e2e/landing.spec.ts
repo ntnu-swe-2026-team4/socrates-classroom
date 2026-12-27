@@ -75,6 +75,15 @@ test("header join entry hands over to the trial and login links once the hero sc
   await expect(headerInput).toBeVisible();
 });
 
+test("browser language order respects Traditional Chinese before Japanese (#786)", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "languages", { configurable: true, value: ["zh-Hant", "ja-JP"] });
+  });
+  await goto(page, "/login");
+  await expect(page.getByLabel(uiText("login_email"))).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
+});
+
 test("language switch updates html lang, document title, and story copy in every locale", async ({ page }) => {
   await goto(page, "/");
   for (const lang of LANGS) {
@@ -82,6 +91,10 @@ test("language switch updates html lang, document title, and story copy in every
     await expect(page.locator("html")).toHaveAttribute("lang", lang.code);
     await expect(page).toHaveTitle(`${uiTextIn(lang.code, "brand_name")} · ${uiTextIn(lang.code, "app_sub")}`);
     await expect(page.getByText(uiTextIn(lang.code, "comic_1"))).toBeAttached();
+    for (const action of ["comic_hold", "comic_spin"] as const) {
+      const name = uiTextIn(lang.code, `${action}_label`);
+      await expect(page.getByRole("button", { name, exact: true })).toHaveText(uiTextIn(lang.code, action));
+    }
   }
 });
 
@@ -112,6 +125,22 @@ test("legal pages switch between all three locales in place", async ({ page }) =
       page.getByRole("heading", { level: 1, name: uiTextIn(lang.code, "legal_privacy_link") }),
     ).toBeVisible();
   }
+});
+
+test("switching locale on login preserves unsent input and persists the selected language (#786)", async ({ page }) => {
+  await goto(page, "/login");
+  const draft = "unsent@example.com";
+  await page.getByLabel(uiText("login_email")).fill(draft);
+  for (const lang of LANGS) {
+    await page.getByRole("button", { name: `${lang.label} · ${lang.short}`, exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang.code);
+    await expect(page.getByLabel(uiTextIn(lang.code, "login_email"))).toHaveValue(draft);
+  }
+  const last = LANGS.at(-1);
+  if (!last) throw new Error("missing configured locale");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", last.code);
+  await expect(page.getByLabel(uiTextIn(last.code, "login_email"))).toBeVisible();
 });
 
 test("landing has zero horizontal overflow at 390px (#809)", async ({ page }) => {

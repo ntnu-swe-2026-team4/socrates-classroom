@@ -4,7 +4,7 @@ import { DurableObject } from "cloudflare:workers";
 import { Lifecycle, type LifecycleJobContext, type LifecycleJobOutcome } from "agents/lifecycle";
 import { WebSockets } from "agents/websockets";
 import type { DialogueEnv } from "./env";
-import { one, PRINCIPAL_HEADER, parsePrincipal, normalizeLang, type Principal } from "@socrates/lib";
+import { one, PRINCIPAL_HEADER, parsePrincipal, type Principal } from "@socrates/lib";
 import { LIVE_PROGRESS_JOB, TurnProjection } from "./turn-projection";
 import { forkBtw } from "./extensions/btw";
 import { DialogueConclusion } from "./conclusion";
@@ -13,6 +13,7 @@ import type { Topic } from "./prompts/assemble";
 import { parseChatThreadName } from "./thread-name";
 import { TOPIC_RETRY_MS, emptyTopicCache, topicCached, type TopicCache } from "./topic-cache";
 import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";
+import { parseSocketLang } from "./ws/connection-state";
 import {
   createDialogueCore,
   type DialogueCredentialScope,
@@ -179,9 +180,9 @@ export class Chat extends DurableObject<DialogueEnv> {
   }
 
   private async rememberStudentLang(request: Request, identity: SocketIdentity): Promise<void> {
-    const lang = new URL(request.url).searchParams.get("lang");
-    if (!lang || !/^(zh|en|es)\b/i.test(lang) || !this.canSubmit(identity)) return;
-    await this.ctx.storage.put(STUDENT_LANG_KEY, normalizeLang(lang));
+    if (!this.canSubmit(identity)) return;
+    const lang = parseSocketLang(new URL(request.url).searchParams.get("lang"));
+    if (lang !== undefined) await this.ctx.storage.put(STUDENT_LANG_KEY, lang);
   }
 
   private async routeSubmit(handle: PiSession, input: UserInput, options: PiSubmitOptions): Promise<PiReceipt> {
