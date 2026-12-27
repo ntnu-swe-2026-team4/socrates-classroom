@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Routing_Binding_FallbackInputs */
+
+/**
+* | output |
+* | --- |
+* | "Default key order" |
+**/
+const settings_routing_binding_fallback = /** @type {__ParaglideOptionalMessage<Settings_Routing_Binding_FallbackInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_binding_fallback", () => /** @type {LocalizedString} */ (`預設 key 順序`), () => /** @type {LocalizedString} */ (`Default key order`), () => /** @type {LocalizedString} */ (`Orden de claves predeterminado`), () => /** @type {LocalizedString} */ (`デフォルトのキー順`)));
+export { settings_routing_binding_fallback as "settings_routing_binding_fallback" };
+
+/** @typedef {{}} Settings_Routing_BindingsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Traffic class bindings" |
+**/
+const settings_routing_bindings = /** @type {__ParaglideOptionalMessage<Settings_Routing_BindingsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_bindings", () => /** @type {LocalizedString} */ (`Traffic class 綁定`), () => /** @type {LocalizedString} */ (`Traffic class bindings`), () => /** @type {LocalizedString} */ (`Vínculos de clase de tráfico`), () => /** @type {LocalizedString} */ (`トラフィッククラスの割り当て`)));
+export { settings_routing_bindings as "settings_routing_bindings" };
+
+/** @typedef {{}} Settings_Routing_Bindings_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "Which group serves each traffic class; choose the default key order to leave a class unbound." |
+**/
+const settings_routing_bindings_desc = /** @type {__ParaglideOptionalMessage<Settings_Routing_Bindings_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_bindings_desc", () => /** @type {LocalizedString} */ (`各流量類別要使用哪個群組；選「預設 key 順序」表示不綁定。`), () => /** @type {LocalizedString} */ (`Which group serves each traffic class; choose the default key order to leave a class unbound.`), () => /** @type {LocalizedString} */ (`Qué grupo atiende cada clase de tráfico; elige el orden de claves predeterminado para no vincular.`), () => /** @type {LocalizedString} */ (`各トラフィッククラスが使うグループを選びます。「デフォルトのキー順」を選ぶと割り当てなしになります。`)));
+export { settings_routing_bindings_desc as "settings_routing_bindings_desc" };
+
+/** @typedef {{}} Settings_Routing_Class_BatchInputs */
+
+/**
+* | output |
+* | --- |
+* | "Batch" |
+**/
+const settings_routing_class_batch = /** @type {__ParaglideOptionalMessage<Settings_Routing_Class_BatchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_class_batch", () => /** @type {LocalizedString} */ (`批次（batch）`), () => /** @type {LocalizedString} */ (`Batch`), () => /** @type {LocalizedString} */ (`Lote`), () => /** @type {LocalizedString} */ (`バッチ（batch）`)));
+export { settings_routing_class_batch as "settings_routing_class_batch" };
+
+/** @typedef {{}} Settings_Routing_Class_InteractiveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Interactive" |
+**/
+const settings_routing_class_interactive = /** @type {__ParaglideOptionalMessage<Settings_Routing_Class_InteractiveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_class_interactive", () => /** @type {LocalizedString} */ (`互動（interactive）`), () => /** @type {LocalizedString} */ (`Interactive`), () => /** @type {LocalizedString} */ (`Interactiva`), () => /** @type {LocalizedString} */ (`インタラクティブ（interactive）`)));
+export { settings_routing_class_interactive as "settings_routing_class_interactive" };
+
+/** @typedef {{}} Settings_Routing_Class_JudgmentInputs */
+
+/**
+* | output |
+* | --- |
+* | "Judgment" |
+**/
+const settings_routing_class_judgment = /** @type {__ParaglideOptionalMessage<Settings_Routing_Class_JudgmentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_class_judgment", () => /** @type {LocalizedString} */ (`判斷（judgment）`), () => /** @type {LocalizedString} */ (`Judgment`), () => /** @type {LocalizedString} */ (`Juicio`), () => /** @type {LocalizedString} */ (`判定（judgment）`)));
+export { settings_routing_class_judgment as "settings_routing_class_judgment" };
+
 /** @typedef {{}} Settings_Routing_Confirm_Delete_MessageInputs */
 
 /**
@@ -467,63 +527,3 @@ export { settings_voice_toggle as "settings_voice_toggle" };
 **/
 const settings_voice_volume = /** @type {__ParaglideOptionalMessage<Settings_Voice_VolumeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_volume", () => /** @type {LocalizedString} */ (`音量`), () => /** @type {LocalizedString} */ (`Volume`), () => /** @type {LocalizedString} */ (`Volumen`), () => /** @type {LocalizedString} */ (`音量`)));
 export { settings_voice_volume as "settings_voice_volume" };
-
-/** @typedef {{}} Setup_Activity_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Pick a topic to start this classroom's dialogue." |
-**/
-const setup_activity_hint = /** @type {__ParaglideOptionalMessage<Setup_Activity_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_activity_hint", () => /** @type {LocalizedString} */ (`選一個議題，開始這個班級的對話。`), () => /** @type {LocalizedString} */ (`Pick a topic to start this classroom's dialogue.`), () => /** @type {LocalizedString} */ (`Elige un tema para iniciar el diálogo de esta aula.`), () => /** @type {LocalizedString} */ (`題材を選んで、この教室の対話を始めましょう。`)));
-export { setup_activity_hint as "setup_activity_hint" };
-
-/** @typedef {{}} Setup_Activity_StartInputs */
-
-/**
-* | output |
-* | --- |
-* | "Start activity" |
-**/
-const setup_activity_start = /** @type {__ParaglideOptionalMessage<Setup_Activity_StartInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_activity_start", () => /** @type {LocalizedString} */ (`開始活動`), () => /** @type {LocalizedString} */ (`Start activity`), () => /** @type {LocalizedString} */ (`Iniciar actividad`), () => /** @type {LocalizedString} */ (`アクティビティを開始`)));
-export { setup_activity_start as "setup_activity_start" };
-
-/** @typedef {{}} Setup_Axes_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "The report places every student on these axes. Write what each one asks, and the position at each end." |
-**/
-const setup_axes_hint = /** @type {__ParaglideOptionalMessage<Setup_Axes_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_hint", () => /** @type {LocalizedString} */ (`報告會把每位學生放到這些軸上。每條寫它在問什麼，以及左右兩端各是什麼立場。`), () => /** @type {LocalizedString} */ (`The report places every student on these axes. Write what each one asks, and the position at each end.`), () => /** @type {LocalizedString} */ (`El informe sitúa a cada estudiante en estos ejes. Escribe qué pregunta cada uno y la postura de cada extremo.`), () => /** @type {LocalizedString} */ (`レポートはすべての学生をこれらの軸の上に置きます。各軸が何を問うか、両端にどんな立場があるかを書いてください。`)));
-export { setup_axes_hint as "setup_axes_hint" };
-
-/** @typedef {{}} Setup_Axes_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Value axes (1–3)" |
-**/
-const setup_axes_label = /** @type {__ParaglideOptionalMessage<Setup_Axes_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_label", () => /** @type {LocalizedString} */ (`價值軸（1–3 條）`), () => /** @type {LocalizedString} */ (`Value axes (1–3)`), () => /** @type {LocalizedString} */ (`Ejes de valor (1–3)`), () => /** @type {LocalizedString} */ (`価値軸（1〜3）`)));
-export { setup_axes_label as "setup_axes_label" };
-
-/** @typedef {{}} Setup_Axes_LanguageInputs */
-
-/**
-* | output |
-* | --- |
-* | "Value axes language" |
-**/
-const setup_axes_language = /** @type {__ParaglideOptionalMessage<Setup_Axes_LanguageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_language", () => /** @type {LocalizedString} */ (`價值軸語言`), () => /** @type {LocalizedString} */ (`Value axes language`), () => /** @type {LocalizedString} */ (`Idioma de los ejes de valores`), () => /** @type {LocalizedString} */ (`価値軸の言語`)));
-export { setup_axes_language as "setup_axes_language" };
-
-/** @typedef {{}} Setup_Axes_ModeInputs */
-
-/**
-* | output |
-* | --- |
-* | "Who sets the value axes" |
-**/
-const setup_axes_mode = /** @type {__ParaglideOptionalMessage<Setup_Axes_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode", () => /** @type {LocalizedString} */ (`價值軸由誰設定`), () => /** @type {LocalizedString} */ (`Who sets the value axes`), () => /** @type {LocalizedString} */ (`Quién define los ejes de valor`), () => /** @type {LocalizedString} */ (`価値軸を誰が設定するか`)));
-export { setup_axes_mode as "setup_axes_mode" };

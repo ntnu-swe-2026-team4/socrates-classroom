@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Usage_Chart_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned." |
+**/
+const usage_chart_hint = /** @type {__ParaglideOptionalMessage<Usage_Chart_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_chart_hint", () => /** @type {LocalizedString} */ (`點長條可檢視該時間格的單筆請求；時間一律以 UTC 分格。`), () => /** @type {LocalizedString} */ (`Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned.`), () => /** @type {LocalizedString} */ (`Haz clic en una barra para ver las solicitudes de esa franja; las franjas están alineadas a UTC.`), () => /** @type {LocalizedString} */ (`バーをクリックすると、その時間枠内のリクエストを確認できます。時間枠は常に UTC 揃えです。`)));
+export { usage_chart_hint as "usage_chart_hint" };
+
+/** @typedef {{}} Usage_Chart_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Usage time series" |
+**/
+const usage_chart_label = /** @type {__ParaglideOptionalMessage<Usage_Chart_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_chart_label", () => /** @type {LocalizedString} */ (`用量時間序列`), () => /** @type {LocalizedString} */ (`Usage time series`), () => /** @type {LocalizedString} */ (`Serie temporal de uso`), () => /** @type {LocalizedString} */ (`使用量の時系列`)));
+export { usage_chart_label as "usage_chart_label" };
+
+/** @typedef {{}} Usage_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC)." |
+**/
+const usage_desc = /** @type {__ParaglideOptionalMessage<Usage_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_desc", () => /** @type {LocalizedString} */ (`計算你的自備金鑰在對話中用掉的 tokens，每月 1 日（UTC）重新計算。`), () => /** @type {LocalizedString} */ (`Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC).`), () => /** @type {LocalizedString} */ (`Tokens que gastan tus claves propias en los diálogos. La cuenta se reinicia el día 1 de cada mes (UTC).`), () => /** @type {LocalizedString} */ (`自前キーが対話で消費したトークン数。毎月1日（UTC）にリセットされます。`)));
+export { usage_desc as "usage_desc" };
+
+/** @typedef {{}} Usage_Detail_ClearInputs */
+
+/**
+* | output |
+* | --- |
+* | "Clear selection" |
+**/
+const usage_detail_clear = /** @type {__ParaglideOptionalMessage<Usage_Detail_ClearInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_detail_clear", () => /** @type {LocalizedString} */ (`清除選取`), () => /** @type {LocalizedString} */ (`Clear selection`), () => /** @type {LocalizedString} */ (`Quitar selección`), () => /** @type {LocalizedString} */ (`選択を解除`)));
+export { usage_detail_clear as "usage_detail_clear" };
+
+/** @typedef {{}} Usage_Detail_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No requests in this bucket." |
+**/
+const usage_detail_empty = /** @type {__ParaglideOptionalMessage<Usage_Detail_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_detail_empty", () => /** @type {LocalizedString} */ (`此時間格沒有請求。`), () => /** @type {LocalizedString} */ (`No requests in this bucket.`), () => /** @type {LocalizedString} */ (`No hay solicitudes en esta franja.`), () => /** @type {LocalizedString} */ (`この時間枠にリクエストはありません。`)));
+export { usage_detail_empty as "usage_detail_empty" };
+
+/** @typedef {{}} Usage_Detail_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Request detail" |
+**/
+const usage_detail_title = /** @type {__ParaglideOptionalMessage<Usage_Detail_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_detail_title", () => /** @type {LocalizedString} */ (`單筆請求`), () => /** @type {LocalizedString} */ (`Request detail`), () => /** @type {LocalizedString} */ (`Detalle de solicitudes`), () => /** @type {LocalizedString} */ (`リクエスト詳細`)));
+export { usage_detail_title as "usage_detail_title" };
+
 /** @typedef {{ input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> }} Usage_Detail_TokensInputs */
 
 /**
@@ -467,63 +527,3 @@ export { usage_threshold_emailed as "usage_threshold_emailed" };
 **/
 const usage_threshold_pending = /** @type {__ParaglideOptionalMessage<Usage_Threshold_PendingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_threshold_pending", () => /** @type {LocalizedString} */ (`已到達，待寄送`), () => /** @type {LocalizedString} */ (`Reached, email pending`), () => /** @type {LocalizedString} */ (`Alcanzado, correo pendiente`), () => /** @type {LocalizedString} */ (`到達済み、送信待ち`)));
 export { usage_threshold_pending as "usage_threshold_pending" };
-
-/** @typedef {{}} Usage_Threshold_WaitingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Not reached" |
-**/
-const usage_threshold_waiting = /** @type {__ParaglideOptionalMessage<Usage_Threshold_WaitingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_threshold_waiting", () => /** @type {LocalizedString} */ (`未到達`), () => /** @type {LocalizedString} */ (`Not reached`), () => /** @type {LocalizedString} */ (`No alcanzado`), () => /** @type {LocalizedString} */ (`未到達`)));
-export { usage_threshold_waiting as "usage_threshold_waiting" };
-
-/** @typedef {{}} Usage_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Usage" |
-**/
-const usage_title = /** @type {__ParaglideOptionalMessage<Usage_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_title", () => /** @type {LocalizedString} */ (`用量`), () => /** @type {LocalizedString} */ (`Usage`), () => /** @type {LocalizedString} */ (`Uso`), () => /** @type {LocalizedString} */ (`使用量`)));
-export { usage_title as "usage_title" };
-
-/** @typedef {{ tokens: NonNullable<unknown>, requests: NonNullable<unknown> }} Usage_TokensInputs */
-
-/**
-* | output |
-* | --- |
-* | "{tokens} tokens · {requests} turns" |
-**/
-const usage_tokens = /** @type {__ParaglideMessage<Usage_TokensInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_tokens", i => /** @type {LocalizedString} */ (`${i?.tokens} tokens · ${i?.requests} 輪對話`), i => /** @type {LocalizedString} */ (`${i?.tokens} tokens · ${i?.requests} turns`), i => /** @type {LocalizedString} */ (`${i?.tokens} tokens · ${i?.requests} turnos`), i => /** @type {LocalizedString} */ (`${i?.tokens} トークン · ${i?.requests} ラウンド`)));
-export { usage_tokens as "usage_tokens" };
-
-/** @typedef {{}} Verify_Account_CaptionInputs */
-
-/**
-* | output |
-* | --- |
-* | "This link belongs to the account:" |
-**/
-const verify_account_caption = /** @type {__ParaglideOptionalMessage<Verify_Account_CaptionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_account_caption", () => /** @type {LocalizedString} */ (`這個連結屬於以下帳號：`), () => /** @type {LocalizedString} */ (`This link belongs to the account:`), () => /** @type {LocalizedString} */ (`Este enlace pertenece a la cuenta:`), () => /** @type {LocalizedString} */ (`このリンクは次のアカウントのものです：`)));
-export { verify_account_caption as "verify_account_caption" };
-
-/** @typedef {{}} Verify_Account_WarningInputs */
-
-/**
-* | output |
-* | --- |
-* | "If you did not register this account, do not verify it." |
-**/
-const verify_account_warning = /** @type {__ParaglideOptionalMessage<Verify_Account_WarningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_account_warning", () => /** @type {LocalizedString} */ (`如果這個帳號不是你註冊的，請不要按驗證。`), () => /** @type {LocalizedString} */ (`If you did not register this account, do not verify it.`), () => /** @type {LocalizedString} */ (`Si no registraste esta cuenta, no la verifiques.`), () => /** @type {LocalizedString} */ (`このアカウントを登録した覚えがない場合は、認証しないでください。`)));
-export { verify_account_warning as "verify_account_warning" };
-
-/** @typedef {{}} Verify_BusyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Verifying this link…" |
-**/
-const verify_busy = /** @type {__ParaglideOptionalMessage<Verify_BusyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_busy", () => /** @type {LocalizedString} */ (`正在驗證這個連結…`), () => /** @type {LocalizedString} */ (`Verifying this link…`), () => /** @type {LocalizedString} */ (`Verificando este enlace…`), () => /** @type {LocalizedString} */ (`このリンクを確認中…`)));
-export { verify_busy as "verify_busy" };

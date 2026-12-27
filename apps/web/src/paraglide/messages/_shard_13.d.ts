@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "{n} flagged" |
+*
+*/
+export const live_flag_count: __ParaglideMessage<Live_Flag_CountInputs>;
+/**
+* | output |
+* | --- |
+* | "Prompt injection" |
+*
+*/
+export const live_flag_injection: __ParaglideOptionalMessage<Live_Flag_InjectionInputs>;
+/**
+* | output |
+* | --- |
+* | "Math homework" |
+*
+*/
+export const live_flag_math: __ParaglideOptionalMessage<Live_Flag_MathInputs>;
+/**
+* | output |
+* | --- |
+* | "Other off-topic" |
+*
+*/
+export const live_flag_other: __ParaglideOptionalMessage<Live_Flag_OtherInputs>;
+/**
+* | output |
+* | --- |
+* | "Your AI key ({providers}) has used up its monthly quota; top it up or adjust your settings." |
+*
+*/
+export const live_health_byok_exhausted: __ParaglideMessage<Live_Health_Byok_ExhaustedInputs>;
+/**
+* | output |
+* | --- |
+* | "Your AI key ({providers}) is close to its monthly quota; top it up or adjust your settings." |
+*
+*/
+export const live_health_byok_warning: __ParaglideMessage<Live_Health_Byok_WarningInputs>;
+/**
+* | output |
+* | --- |
 * | "The platform AI service is responding unreliably ({providers}); student replies may be delayed or fail." |
 *
 */
@@ -293,49 +335,13 @@ export const live_slots_finished: __ParaglideOptionalMessage<Live_Slots_Finished
 *
 */
 export const live_slots_more: __ParaglideOptionalMessage<Live_Slots_MoreInputs>;
-/**
-* | output |
-* | --- |
-* | "Test dialogues" |
-*
-*/
-export const live_slots_title: __ParaglideOptionalMessage<Live_Slots_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Updates unavailable. Showing the roster from {time}." |
-*
-*/
-export const live_stale: __ParaglideMessage<Live_StaleInputs>;
-/**
-* | output |
-* | --- |
-* | "Recently active" |
-*
-*/
-export const live_stat_active: __ParaglideOptionalMessage<Live_Stat_ActiveInputs>;
-/**
-* | output |
-* | --- |
-* | "Flagged" |
-*
-*/
-export const live_stat_flagged: __ParaglideOptionalMessage<Live_Stat_FlaggedInputs>;
-/**
-* | output |
-* | --- |
-* | "Idle" |
-*
-*/
-export const live_stat_idle: __ParaglideOptionalMessage<Live_Stat_IdleInputs>;
-/**
-* | output |
-* | --- |
-* | "Not started" |
-*
-*/
-export const live_stat_silent: __ParaglideOptionalMessage<Live_Stat_SilentInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Flag_CountInputs = { n: NonNullable<unknown> };
+export type Live_Flag_InjectionInputs = {};
+export type Live_Flag_MathInputs = {};
+export type Live_Flag_OtherInputs = {};
+export type Live_Health_Byok_ExhaustedInputs = { providers: NonNullable<unknown> };
+export type Live_Health_Byok_WarningInputs = { providers: NonNullable<unknown> };
 export type Live_Health_PlatformInputs = { providers: NonNullable<unknown> };
 export type Live_Health_RetryInputs = { time: NonNullable<unknown> };
 export type Live_Health_Teacher_KeyInputs = { providers: NonNullable<unknown> };
@@ -378,9 +384,3 @@ export type Live_Slots_EmptyInputs = {};
 export type Live_Slots_FewerInputs = {};
 export type Live_Slots_FinishedInputs = {};
 export type Live_Slots_MoreInputs = {};
-export type Live_Slots_TitleInputs = {};
-export type Live_StaleInputs = { time: NonNullable<unknown> };
-export type Live_Stat_ActiveInputs = {};
-export type Live_Stat_FlaggedInputs = {};
-export type Live_Stat_IdleInputs = {};
-export type Live_Stat_SilentInputs = {};

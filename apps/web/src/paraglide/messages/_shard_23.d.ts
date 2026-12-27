@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Pick a topic to start this classroom's dialogue." |
+*
+*/
+export const setup_activity_hint: __ParaglideOptionalMessage<Setup_Activity_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Start activity" |
+*
+*/
+export const setup_activity_start: __ParaglideOptionalMessage<Setup_Activity_StartInputs>;
+/**
+* | output |
+* | --- |
+* | "The report places every student on these axes. Write what each one asks, and the position at each end." |
+*
+*/
+export const setup_axes_hint: __ParaglideOptionalMessage<Setup_Axes_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Value axes (1–3)" |
+*
+*/
+export const setup_axes_label: __ParaglideOptionalMessage<Setup_Axes_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Value axes language" |
+*
+*/
+export const setup_axes_language: __ParaglideOptionalMessage<Setup_Axes_LanguageInputs>;
+/**
+* | output |
+* | --- |
+* | "Who sets the value axes" |
+*
+*/
+export const setup_axes_mode: __ParaglideOptionalMessage<Setup_Axes_ModeInputs>;
+/**
+* | output |
+* | --- |
 * | "AI, from the class's dialogues" |
 *
 */
@@ -293,49 +335,13 @@ export const stance_clusters: __ParaglideOptionalMessage<Stance_ClustersInputs>;
 *
 */
 export const stance_empty: __ParaglideOptionalMessage<Stance_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Each dot is one student. Pick up to {max} axes and the map unfolds from a line to a plane to a cube." |
-*
-*/
-export const stance_hint: __ParaglideMessage<Stance_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "did not talk about this axis" |
-*
-*/
-export const stance_not_on_axis: __ParaglideOptionalMessage<Stance_Not_On_AxisInputs>;
-/**
-* | output |
-* | --- |
-* | "Hollow dots: the student did not talk about one of these axes. They sit in the middle of that axis and are left out of the groups." |
-*
-*/
-export const stance_partial_note: __ParaglideOptionalMessage<Stance_Partial_NoteInputs>;
-/**
-* | output |
-* | --- |
-* | "Axes to unfold" |
-*
-*/
-export const stance_pick_axes: __ParaglideOptionalMessage<Stance_Pick_AxesInputs>;
-/**
-* | output |
-* | --- |
-* | "Reset view" |
-*
-*/
-export const stance_reset_view: __ParaglideOptionalMessage<Stance_Reset_ViewInputs>;
-/**
-* | output |
-* | --- |
-* | "Drag or use the arrow keys to turn" |
-*
-*/
-export const stance_rotate_hint: __ParaglideOptionalMessage<Stance_Rotate_HintInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Setup_Activity_HintInputs = {};
+export type Setup_Activity_StartInputs = {};
+export type Setup_Axes_HintInputs = {};
+export type Setup_Axes_LabelInputs = {};
+export type Setup_Axes_LanguageInputs = {};
+export type Setup_Axes_ModeInputs = {};
 export type Setup_Axes_Mode_AiInputs = {};
 export type Setup_Axes_Mode_TeacherInputs = {};
 export type Setup_Axes_NeededInputs = {};
@@ -378,9 +384,3 @@ export type Stance_Cluster_OffInputs = {};
 export type Stance_Cluster_ShortInputs = { n: NonNullable<unknown> };
 export type Stance_ClustersInputs = {};
 export type Stance_EmptyInputs = {};
-export type Stance_HintInputs = { max: NonNullable<unknown> };
-export type Stance_Not_On_AxisInputs = {};
-export type Stance_Partial_NoteInputs = {};
-export type Stance_Pick_AxesInputs = {};
-export type Stance_Reset_ViewInputs = {};
-export type Stance_Rotate_HintInputs = {};

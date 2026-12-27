@@ -17,6 +17,7 @@ const TAB_LABELS = () => [
 test("six classroom channels render for the teacher", async ({ browser, request, teacherApi }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("tabs"));
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  await teacher.page.getByRole("button", { name: uiText("first_topic_skip") }).click();
   const tabs = teacher.page.getByRole("navigation", { name: uiText("room_tabs") });
   await expect(tabs).toBeVisible();
   for (const label of TAB_LABELS()) await expect(tabs.getByText(label)).toBeVisible();
@@ -100,6 +101,7 @@ test("trilingual AI-homework system topic seeded by migration appears in the top
 }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("system-topic"));
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  await teacher.page.getByRole("button", { name: uiText("first_topic_skip") }).click();
   const systemTopic = teacher.page.getByRole("button", { name: "作業與考試的 AI 使用" });
   await expect(systemTopic).toBeVisible({ timeout: 15_000 });
   await expect(systemTopic).toContainText("當今業界已逐漸整合 AI 共同協作");
@@ -392,6 +394,36 @@ test("teacher visiting their own join link is not enrolled as a student (#772)",
   await tabs.getByText(uiText("room_tab_members")).click();
   await expect(teacher.page.getByText(uiText("room_members_empty"))).toBeVisible();
   await closeSession(teacher);
+});
+
+test("an empty classroom can go back from copying a topic without losing keyboard focus (#781)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const name = uniqueName("onboard");
+  const classroom = await createClassroom(teacherApi, name);
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  try {
+    const copy = teacher.page.getByRole("button", { name: uiText("classroom_copy_from") });
+    const choose = teacher.page.getByRole("heading", { name: uiText("first_topic_title") });
+    await expect(choose).toBeVisible();
+    await expect(choose).toHaveAccessibleDescription(uiText("first_topic_step", { n: 1 }));
+    await copy.press("Enter");
+    const edit = teacher.page.getByRole("heading", { name: uiText("classroom_copy_from") });
+    await expect(edit).toBeFocused();
+    await expect(edit).toHaveAccessibleDescription(uiText("first_topic_step", { n: 2 }));
+    await teacher.page.getByRole("button", { name: uiText("common_back") }).press("Enter");
+    await expect(copy).toBeFocused();
+    await expect(copy).toHaveAccessibleDescription(uiText("first_topic_step", { n: 1 }));
+    await teacher.page.getByRole("button", { name: uiText("first_topic_skip") }).press("Enter");
+    await expect(teacher.page.getByRole("heading", { level: 1, name })).toBeFocused();
+    await expect(teacher.page.getByRole("navigation", { name: uiText("room_tabs") })).toBeVisible();
+    await reload(teacher.page);
+    await expect(choose).toBeVisible();
+  } finally {
+    await closeSession(teacher);
+  }
 });
 
 test("activity history skips the active current activity and lists it with a report link once finished (#928)", async ({

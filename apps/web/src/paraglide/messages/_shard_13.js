@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{ n: NonNullable<unknown> }} Live_Flag_CountInputs */
+
+/**
+* | output |
+* | --- |
+* | "{n} flagged" |
+**/
+const live_flag_count = /** @type {__ParaglideMessage<Live_Flag_CountInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_flag_count", i => /** @type {LocalizedString} */ (`${i?.n} 則違規`), i => /** @type {LocalizedString} */ (`${i?.n} flagged`), i => /** @type {LocalizedString} */ (`${i?.n} marcas`), i => /** @type {LocalizedString} */ (`${i?.n} 件のフラグ`)));
+export { live_flag_count as "live_flag_count" };
+
+/** @typedef {{}} Live_Flag_InjectionInputs */
+
+/**
+* | output |
+* | --- |
+* | "Prompt injection" |
+**/
+const live_flag_injection = /** @type {__ParaglideOptionalMessage<Live_Flag_InjectionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_flag_injection", () => /** @type {LocalizedString} */ (`指令干擾`), () => /** @type {LocalizedString} */ (`Prompt injection`), () => /** @type {LocalizedString} */ (`Inyección de instrucciones`), () => /** @type {LocalizedString} */ (`指示の妨害`)));
+export { live_flag_injection as "live_flag_injection" };
+
+/** @typedef {{}} Live_Flag_MathInputs */
+
+/**
+* | output |
+* | --- |
+* | "Math homework" |
+**/
+const live_flag_math = /** @type {__ParaglideOptionalMessage<Live_Flag_MathInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_flag_math", () => /** @type {LocalizedString} */ (`數學作業`), () => /** @type {LocalizedString} */ (`Math homework`), () => /** @type {LocalizedString} */ (`Tarea de matemáticas`), () => /** @type {LocalizedString} */ (`数学の課題`)));
+export { live_flag_math as "live_flag_math" };
+
+/** @typedef {{}} Live_Flag_OtherInputs */
+
+/**
+* | output |
+* | --- |
+* | "Other off-topic" |
+**/
+const live_flag_other = /** @type {__ParaglideOptionalMessage<Live_Flag_OtherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_flag_other", () => /** @type {LocalizedString} */ (`其他偏題`), () => /** @type {LocalizedString} */ (`Other off-topic`), () => /** @type {LocalizedString} */ (`Otro tema ajeno`), () => /** @type {LocalizedString} */ (`その他の脱線`)));
+export { live_flag_other as "live_flag_other" };
+
+/** @typedef {{ providers: NonNullable<unknown> }} Live_Health_Byok_ExhaustedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Your AI key ({providers}) has used up its monthly quota; top it up or adjust your settings." |
+**/
+const live_health_byok_exhausted = /** @type {__ParaglideMessage<Live_Health_Byok_ExhaustedInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_health_byok_exhausted", i => /** @type {LocalizedString} */ (`你設定的 AI 金鑰（${i?.providers}）本月額度已用盡，請補充額度或調整設定。`), i => /** @type {LocalizedString} */ (`Your AI key (${i?.providers}) has used up its monthly quota; top it up or adjust your settings.`), i => /** @type {LocalizedString} */ (`Tu clave de IA (${i?.providers}) agotó su cuota mensual; recárgala o ajusta tu configuración.`), i => /** @type {LocalizedString} */ (`設定した AI キー（${i?.providers}）の今月のクォータを使い切りました。クォータを追加するか設定を見直してください。`)));
+export { live_health_byok_exhausted as "live_health_byok_exhausted" };
+
+/** @typedef {{ providers: NonNullable<unknown> }} Live_Health_Byok_WarningInputs */
+
+/**
+* | output |
+* | --- |
+* | "Your AI key ({providers}) is close to its monthly quota; top it up or adjust your settings." |
+**/
+const live_health_byok_warning = /** @type {__ParaglideMessage<Live_Health_Byok_WarningInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_health_byok_warning", i => /** @type {LocalizedString} */ (`你設定的 AI 金鑰（${i?.providers}）本月額度即將耗盡，請補充額度或調整設定。`), i => /** @type {LocalizedString} */ (`Your AI key (${i?.providers}) is close to its monthly quota; top it up or adjust your settings.`), i => /** @type {LocalizedString} */ (`Tu clave de IA (${i?.providers}) está cerca de su cuota mensual; recárgala o ajusta tu configuración.`), i => /** @type {LocalizedString} */ (`設定した AI キー（${i?.providers}）の今月のクォータがまもなく尽きます。クォータを追加するか設定を見直してください。`)));
+export { live_health_byok_warning as "live_health_byok_warning" };
+
 /** @typedef {{ providers: NonNullable<unknown> }} Live_Health_PlatformInputs */
 
 /**
@@ -467,63 +527,3 @@ export { live_slots_finished as "live_slots_finished" };
 **/
 const live_slots_more = /** @type {__ParaglideOptionalMessage<Live_Slots_MoreInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_slots_more", () => /** @type {LocalizedString} */ (`多一條`), () => /** @type {LocalizedString} */ (`One more`), () => /** @type {LocalizedString} */ (`Uno más`), () => /** @type {LocalizedString} */ (`1 つ増やす`)));
 export { live_slots_more as "live_slots_more" };
-
-/** @typedef {{}} Live_Slots_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Test dialogues" |
-**/
-const live_slots_title = /** @type {__ParaglideOptionalMessage<Live_Slots_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_slots_title", () => /** @type {LocalizedString} */ (`測試對話`), () => /** @type {LocalizedString} */ (`Test dialogues`), () => /** @type {LocalizedString} */ (`Diálogos de prueba`), () => /** @type {LocalizedString} */ (`テスト対話`)));
-export { live_slots_title as "live_slots_title" };
-
-/** @typedef {{ time: NonNullable<unknown> }} Live_StaleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Updates unavailable. Showing the roster from {time}." |
-**/
-const live_stale = /** @type {__ParaglideMessage<Live_StaleInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_stale", i => /** @type {LocalizedString} */ (`目前無法更新。顯示 ${i?.time} 的名單。`), i => /** @type {LocalizedString} */ (`Updates unavailable. Showing the roster from ${i?.time}.`), i => /** @type {LocalizedString} */ (`Actualización no disponible. Se muestra la lista de las ${i?.time}.`), i => /** @type {LocalizedString} */ (`更新できません。${i?.time} 時点の名簿を表示しています。`)));
-export { live_stale as "live_stale" };
-
-/** @typedef {{}} Live_Stat_ActiveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Recently active" |
-**/
-const live_stat_active = /** @type {__ParaglideOptionalMessage<Live_Stat_ActiveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_stat_active", () => /** @type {LocalizedString} */ (`近期有發言`), () => /** @type {LocalizedString} */ (`Recently active`), () => /** @type {LocalizedString} */ (`Actividad reciente`), () => /** @type {LocalizedString} */ (`直近に発言`)));
-export { live_stat_active as "live_stat_active" };
-
-/** @typedef {{}} Live_Stat_FlaggedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Flagged" |
-**/
-const live_stat_flagged = /** @type {__ParaglideOptionalMessage<Live_Stat_FlaggedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_stat_flagged", () => /** @type {LocalizedString} */ (`有標記`), () => /** @type {LocalizedString} */ (`Flagged`), () => /** @type {LocalizedString} */ (`Marcados`), () => /** @type {LocalizedString} */ (`フラグ付き`)));
-export { live_stat_flagged as "live_stat_flagged" };
-
-/** @typedef {{}} Live_Stat_IdleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Idle" |
-**/
-const live_stat_idle = /** @type {__ParaglideOptionalMessage<Live_Stat_IdleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_stat_idle", () => /** @type {LocalizedString} */ (`閒置`), () => /** @type {LocalizedString} */ (`Idle`), () => /** @type {LocalizedString} */ (`Inactivos`), () => /** @type {LocalizedString} */ (`停滞`)));
-export { live_stat_idle as "live_stat_idle" };
-
-/** @typedef {{}} Live_Stat_SilentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Not started" |
-**/
-const live_stat_silent = /** @type {__ParaglideOptionalMessage<Live_Stat_SilentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_stat_silent", () => /** @type {LocalizedString} */ (`還沒開口`), () => /** @type {LocalizedString} */ (`Not started`), () => /** @type {LocalizedString} */ (`Sin empezar`), () => /** @type {LocalizedString} */ (`未発言`)));
-export { live_stat_silent as "live_stat_silent" };

@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Emerging" |
+*
+*/
+export const thinking_level_1: __ParaglideOptionalMessage<Thinking_Level_1Inputs>;
+/**
+* | output |
+* | --- |
+* | "Partly" |
+*
+*/
+export const thinking_level_2: __ParaglideOptionalMessage<Thinking_Level_2Inputs>;
+/**
+* | output |
+* | --- |
+* | "Met" |
+*
+*/
+export const thinking_level_3: __ParaglideOptionalMessage<Thinking_Level_3Inputs>;
+/**
+* | output |
+* | --- |
+* | "States a rule that applies beyond this case and names the value it rests on." |
+*
+*/
+export const thinking_s1_criterion: __ParaglideOptionalMessage<Thinking_S1_CriterionInputs>;
+/**
+* | output |
+* | --- |
+* | "General principle" |
+*
+*/
+export const thinking_s1_name: __ParaglideOptionalMessage<Thinking_S1_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Gives reasons for the judgement that point to the consequences, duties or rights involved." |
+*
+*/
+export const thinking_s2_criterion: __ParaglideOptionalMessage<Thinking_S2_CriterionInputs>;
+/**
+* | output |
+* | --- |
 * | "Reasons" |
 *
 */
@@ -293,49 +335,13 @@ export const usage_bucket_label: __ParaglideOptionalMessage<Usage_Bucket_LabelIn
 *
 */
 export const usage_bucket_week: __ParaglideOptionalMessage<Usage_Bucket_WeekInputs>;
-/**
-* | output |
-* | --- |
-* | "Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned." |
-*
-*/
-export const usage_chart_hint: __ParaglideOptionalMessage<Usage_Chart_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Usage time series" |
-*
-*/
-export const usage_chart_label: __ParaglideOptionalMessage<Usage_Chart_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC)." |
-*
-*/
-export const usage_desc: __ParaglideOptionalMessage<Usage_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Clear selection" |
-*
-*/
-export const usage_detail_clear: __ParaglideOptionalMessage<Usage_Detail_ClearInputs>;
-/**
-* | output |
-* | --- |
-* | "No requests in this bucket." |
-*
-*/
-export const usage_detail_empty: __ParaglideOptionalMessage<Usage_Detail_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Request detail" |
-*
-*/
-export const usage_detail_title: __ParaglideOptionalMessage<Usage_Detail_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Thinking_Level_1Inputs = {};
+export type Thinking_Level_2Inputs = {};
+export type Thinking_Level_3Inputs = {};
+export type Thinking_S1_CriterionInputs = {};
+export type Thinking_S1_NameInputs = {};
+export type Thinking_S2_CriterionInputs = {};
 export type Thinking_S2_NameInputs = {};
 export type Thinking_TitleInputs = {};
 export type Topic_Edit_ActionInputs = {};
@@ -378,9 +384,3 @@ export type Usage_Bucket_EmptyInputs = { time: NonNullable<unknown> };
 export type Usage_Bucket_HourInputs = {};
 export type Usage_Bucket_LabelInputs = {};
 export type Usage_Bucket_WeekInputs = {};
-export type Usage_Chart_HintInputs = {};
-export type Usage_Chart_LabelInputs = {};
-export type Usage_DescInputs = {};
-export type Usage_Detail_ClearInputs = {};
-export type Usage_Detail_EmptyInputs = {};
-export type Usage_Detail_TitleInputs = {};

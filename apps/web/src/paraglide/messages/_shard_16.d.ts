@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Show" |
+*
+*/
+export const password_show: __ParaglideOptionalMessage<Password_ShowInputs>;
+/**
+* | output |
+* | --- |
+* | "Password" |
+*
+*/
+export const password_title: __ParaglideOptionalMessage<Password_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Administrators: when needed for operation, security and abuse prevention." |
+*
+*/
+export const privacy_access_admin: __ParaglideOptionalMessage<Privacy_Access_AdminInputs>;
+/**
+* | output |
+* | --- |
+* | "Who can see your data:" |
+*
+*/
+export const privacy_access_intro: __ParaglideOptionalMessage<Privacy_Access_IntroInputs>;
+/**
+* | output |
+* | --- |
+* | "Other students: only display names within the classroom and the de-identified (pseudonymous) class report." |
+*
+*/
+export const privacy_access_students: __ParaglideOptionalMessage<Privacy_Access_StudentsInputs>;
+/**
+* | output |
+* | --- |
+* | "Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-stud..." |
+*
+*/
+export const privacy_access_teacher: __ParaglideOptionalMessage<Privacy_Access_TeacherInputs>;
+/**
+* | output |
+* | --- |
 * | "When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Pleas..." |
 *
 */
@@ -293,49 +335,13 @@ export const privacy_tp_voice: __ParaglideOptionalMessage<Privacy_Tp_VoiceInputs
 *
 */
 export const profile_avatar: __ParaglideOptionalMessage<Profile_AvatarInputs>;
-/**
-* | output |
-* | --- |
-* | "Apply crop" |
-*
-*/
-export const profile_avatar_apply: __ParaglideOptionalMessage<Profile_Avatar_ApplyInputs>;
-/**
-* | output |
-* | --- |
-* | "Discard image" |
-*
-*/
-export const profile_avatar_discard: __ParaglideOptionalMessage<Profile_Avatar_DiscardInputs>;
-/**
-* | output |
-* | --- |
-* | "This image could not be read. Try another one." |
-*
-*/
-export const profile_avatar_error: __ParaglideOptionalMessage<Profile_Avatar_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Graphite" |
-*
-*/
-export const profile_avatar_graphite: __ParaglideOptionalMessage<Profile_Avatar_GraphiteInputs>;
-/**
-* | output |
-* | --- |
-* | "Ink black" |
-*
-*/
-export const profile_avatar_ink: __ParaglideOptionalMessage<Profile_Avatar_InkInputs>;
-/**
-* | output |
-* | --- |
-* | "Moss green" |
-*
-*/
-export const profile_avatar_moss: __ParaglideOptionalMessage<Profile_Avatar_MossInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Password_ShowInputs = {};
+export type Password_TitleInputs = {};
+export type Privacy_Access_AdminInputs = {};
+export type Privacy_Access_IntroInputs = {};
+export type Privacy_Access_StudentsInputs = {};
+export type Privacy_Access_TeacherInputs = {};
 export type Privacy_Changes_BodyInputs = {};
 export type Privacy_Changes_TitleInputs = {};
 export type Privacy_Collect_AccountInputs = {};
@@ -378,9 +384,3 @@ export type Privacy_Tp_SsoInputs = {};
 export type Privacy_Tp_Teacher_KeysInputs = {};
 export type Privacy_Tp_VoiceInputs = {};
 export type Profile_AvatarInputs = {};
-export type Profile_Avatar_ApplyInputs = {};
-export type Profile_Avatar_DiscardInputs = {};
-export type Profile_Avatar_ErrorInputs = {};
-export type Profile_Avatar_GraphiteInputs = {};
-export type Profile_Avatar_InkInputs = {};
-export type Profile_Avatar_MossInputs = {};

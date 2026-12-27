@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Invite code" |
+*
+*/
+export const join_code_placeholder: __ParaglideOptionalMessage<Join_Code_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "This classroom’s activity has ended and can no longer be joined." |
+*
+*/
+export const join_err_finished: __ParaglideOptionalMessage<Join_Err_FinishedInputs>;
+/**
+* | output |
+* | --- |
+* | "That name is already taken — pick another and join again." |
+*
+*/
+export const join_err_name_taken: __ParaglideOptionalMessage<Join_Err_Name_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "Your account name is already taken in this classroom — switch accounts or contact your teacher." |
+*
+*/
+export const join_err_name_taken_account: __ParaglideOptionalMessage<Join_Err_Name_Taken_AccountInputs>;
+/**
+* | output |
+* | --- |
+* | "Failed to join. Please try again later." |
+*
+*/
+export const join_failed: __ParaglideOptionalMessage<Join_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Invalid or expired join code" |
+*
+*/
+export const join_invalid: __ParaglideOptionalMessage<Join_InvalidInputs>;
+/**
+* | output |
+* | --- |
 * | "Your name" |
 *
 */
@@ -293,49 +335,13 @@ export const live_finish_title: __ParaglideOptionalMessage<Live_Finish_TitleInpu
 *
 */
 export const live_flag_coding: __ParaglideOptionalMessage<Live_Flag_CodingInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} flagged" |
-*
-*/
-export const live_flag_count: __ParaglideMessage<Live_Flag_CountInputs>;
-/**
-* | output |
-* | --- |
-* | "Prompt injection" |
-*
-*/
-export const live_flag_injection: __ParaglideOptionalMessage<Live_Flag_InjectionInputs>;
-/**
-* | output |
-* | --- |
-* | "Math homework" |
-*
-*/
-export const live_flag_math: __ParaglideOptionalMessage<Live_Flag_MathInputs>;
-/**
-* | output |
-* | --- |
-* | "Other off-topic" |
-*
-*/
-export const live_flag_other: __ParaglideOptionalMessage<Live_Flag_OtherInputs>;
-/**
-* | output |
-* | --- |
-* | "Your AI key ({providers}) has used up its monthly quota; top it up or adjust your settings." |
-*
-*/
-export const live_health_byok_exhausted: __ParaglideMessage<Live_Health_Byok_ExhaustedInputs>;
-/**
-* | output |
-* | --- |
-* | "Your AI key ({providers}) is close to its monthly quota; top it up or adjust your settings." |
-*
-*/
-export const live_health_byok_warning: __ParaglideMessage<Live_Health_Byok_WarningInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Join_Code_PlaceholderInputs = {};
+export type Join_Err_FinishedInputs = {};
+export type Join_Err_Name_TakenInputs = {};
+export type Join_Err_Name_Taken_AccountInputs = {};
+export type Join_FailedInputs = {};
+export type Join_InvalidInputs = {};
 export type Join_Name_LabelInputs = {};
 export type Join_Name_PlaceholderInputs = {};
 export type Join_Option_AccountInputs = {};
@@ -378,9 +384,3 @@ export type Live_FinishInputs = {};
 export type Live_Finish_BodyInputs = {};
 export type Live_Finish_TitleInputs = {};
 export type Live_Flag_CodingInputs = {};
-export type Live_Flag_CountInputs = { n: NonNullable<unknown> };
-export type Live_Flag_InjectionInputs = {};
-export type Live_Flag_MathInputs = {};
-export type Live_Flag_OtherInputs = {};
-export type Live_Health_Byok_ExhaustedInputs = { providers: NonNullable<unknown> };
-export type Live_Health_Byok_WarningInputs = { providers: NonNullable<unknown> };

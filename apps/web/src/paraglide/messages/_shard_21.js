@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Keys_Provider_Limit_EditInputs */
+
+/**
+* | output |
+* | --- |
+* | "Edit the provider's total concurrency cap" |
+**/
+const settings_keys_provider_limit_edit = /** @type {__ParaglideOptionalMessage<Settings_Keys_Provider_Limit_EditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_provider_limit_edit", () => /** @type {LocalizedString} */ (`編輯 provider 總併發上限`), () => /** @type {LocalizedString} */ (`Edit the provider's total concurrency cap`), () => /** @type {LocalizedString} */ (`Editar el tope total de simultaneidad del proveedor`), () => /** @type {LocalizedString} */ (`プロバイダーの合計同時実行上限を編集`)));
+export { settings_keys_provider_limit_edit as "settings_keys_provider_limit_edit" };
+
+/** @typedef {{}} Settings_Keys_Provider_Limit_NoneInputs */
+
+/**
+* | output |
+* | --- |
+* | "No total limit" |
+**/
+const settings_keys_provider_limit_none = /** @type {__ParaglideOptionalMessage<Settings_Keys_Provider_Limit_NoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_provider_limit_none", () => /** @type {LocalizedString} */ (`無總上限`), () => /** @type {LocalizedString} */ (`No total limit`), () => /** @type {LocalizedString} */ (`Sin límite total`), () => /** @type {LocalizedString} */ (`合計上限なし`)));
+export { settings_keys_provider_limit_none as "settings_keys_provider_limit_none" };
+
+/** @typedef {{}} Settings_Keys_Provider_Limit_SaveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Save the total concurrency cap" |
+**/
+const settings_keys_provider_limit_save = /** @type {__ParaglideOptionalMessage<Settings_Keys_Provider_Limit_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_provider_limit_save", () => /** @type {LocalizedString} */ (`儲存總併發上限`), () => /** @type {LocalizedString} */ (`Save the total concurrency cap`), () => /** @type {LocalizedString} */ (`Guardar el tope total de simultaneidad`), () => /** @type {LocalizedString} */ (`合計同時実行上限を保存`)));
+export { settings_keys_provider_limit_save as "settings_keys_provider_limit_save" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Settings_Keys_QuotaInputs */
+
+/**
+* | output |
+* | --- |
+* | "Quota {n} USD" |
+**/
+const settings_keys_quota = /** @type {__ParaglideMessage<Settings_Keys_QuotaInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_quota", i => /** @type {LocalizedString} */ (`額度 ${i?.n} USD`), i => /** @type {LocalizedString} */ (`Quota ${i?.n} USD`), i => /** @type {LocalizedString} */ (`Cuota ${i?.n} USD`), i => /** @type {LocalizedString} */ (`クォータ ${i?.n} USD`)));
+export { settings_keys_quota as "settings_keys_quota" };
+
+/** @typedef {{}} Settings_Keys_Quota_EditInputs */
+
+/**
+* | output |
+* | --- |
+* | "Edit the quota (USD)" |
+**/
+const settings_keys_quota_edit = /** @type {__ParaglideOptionalMessage<Settings_Keys_Quota_EditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_quota_edit", () => /** @type {LocalizedString} */ (`編輯額度（USD）`), () => /** @type {LocalizedString} */ (`Edit the quota (USD)`), () => /** @type {LocalizedString} */ (`Editar la cuota (USD)`), () => /** @type {LocalizedString} */ (`クォータ（USD）を編集`)));
+export { settings_keys_quota_edit as "settings_keys_quota_edit" };
+
+/** @typedef {{}} Settings_Keys_Quota_InvalidInputs */
+
+/**
+* | output |
+* | --- |
+* | "Enter a positive amount in USD, or leave it empty" |
+**/
+const settings_keys_quota_invalid = /** @type {__ParaglideOptionalMessage<Settings_Keys_Quota_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_quota_invalid", () => /** @type {LocalizedString} */ (`需為正數金額（USD），或留空`), () => /** @type {LocalizedString} */ (`Enter a positive amount in USD, or leave it empty`), () => /** @type {LocalizedString} */ (`Introduce un importe positivo en USD, o déjalo vacío`), () => /** @type {LocalizedString} */ (`正の金額（USD）を入力するか、空欄にしてください`)));
+export { settings_keys_quota_invalid as "settings_keys_quota_invalid" };
+
 /** @typedef {{}} Settings_Keys_Quota_NoneInputs */
 
 /**
@@ -467,63 +527,3 @@ export { settings_routing_add_group as "settings_routing_add_group" };
 **/
 const settings_routing_add_member = /** @type {__ParaglideOptionalMessage<Settings_Routing_Add_MemberInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_add_member", () => /** @type {LocalizedString} */ (`加入成員`), () => /** @type {LocalizedString} */ (`Add member`), () => /** @type {LocalizedString} */ (`Añadir miembro`), () => /** @type {LocalizedString} */ (`メンバーを追加`)));
 export { settings_routing_add_member as "settings_routing_add_member" };
-
-/** @typedef {{}} Settings_Routing_Binding_FallbackInputs */
-
-/**
-* | output |
-* | --- |
-* | "Default key order" |
-**/
-const settings_routing_binding_fallback = /** @type {__ParaglideOptionalMessage<Settings_Routing_Binding_FallbackInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_binding_fallback", () => /** @type {LocalizedString} */ (`預設 key 順序`), () => /** @type {LocalizedString} */ (`Default key order`), () => /** @type {LocalizedString} */ (`Orden de claves predeterminado`), () => /** @type {LocalizedString} */ (`デフォルトのキー順`)));
-export { settings_routing_binding_fallback as "settings_routing_binding_fallback" };
-
-/** @typedef {{}} Settings_Routing_BindingsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Traffic class bindings" |
-**/
-const settings_routing_bindings = /** @type {__ParaglideOptionalMessage<Settings_Routing_BindingsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_bindings", () => /** @type {LocalizedString} */ (`Traffic class 綁定`), () => /** @type {LocalizedString} */ (`Traffic class bindings`), () => /** @type {LocalizedString} */ (`Vínculos de clase de tráfico`), () => /** @type {LocalizedString} */ (`トラフィッククラスの割り当て`)));
-export { settings_routing_bindings as "settings_routing_bindings" };
-
-/** @typedef {{}} Settings_Routing_Bindings_DescInputs */
-
-/**
-* | output |
-* | --- |
-* | "Which group serves each traffic class; choose the default key order to leave a class unbound." |
-**/
-const settings_routing_bindings_desc = /** @type {__ParaglideOptionalMessage<Settings_Routing_Bindings_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_bindings_desc", () => /** @type {LocalizedString} */ (`各流量類別要使用哪個群組；選「預設 key 順序」表示不綁定。`), () => /** @type {LocalizedString} */ (`Which group serves each traffic class; choose the default key order to leave a class unbound.`), () => /** @type {LocalizedString} */ (`Qué grupo atiende cada clase de tráfico; elige el orden de claves predeterminado para no vincular.`), () => /** @type {LocalizedString} */ (`各トラフィッククラスが使うグループを選びます。「デフォルトのキー順」を選ぶと割り当てなしになります。`)));
-export { settings_routing_bindings_desc as "settings_routing_bindings_desc" };
-
-/** @typedef {{}} Settings_Routing_Class_BatchInputs */
-
-/**
-* | output |
-* | --- |
-* | "Batch" |
-**/
-const settings_routing_class_batch = /** @type {__ParaglideOptionalMessage<Settings_Routing_Class_BatchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_class_batch", () => /** @type {LocalizedString} */ (`批次（batch）`), () => /** @type {LocalizedString} */ (`Batch`), () => /** @type {LocalizedString} */ (`Lote`), () => /** @type {LocalizedString} */ (`バッチ（batch）`)));
-export { settings_routing_class_batch as "settings_routing_class_batch" };
-
-/** @typedef {{}} Settings_Routing_Class_InteractiveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Interactive" |
-**/
-const settings_routing_class_interactive = /** @type {__ParaglideOptionalMessage<Settings_Routing_Class_InteractiveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_class_interactive", () => /** @type {LocalizedString} */ (`互動（interactive）`), () => /** @type {LocalizedString} */ (`Interactive`), () => /** @type {LocalizedString} */ (`Interactiva`), () => /** @type {LocalizedString} */ (`インタラクティブ（interactive）`)));
-export { settings_routing_class_interactive as "settings_routing_class_interactive" };
-
-/** @typedef {{}} Settings_Routing_Class_JudgmentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Judgment" |
-**/
-const settings_routing_class_judgment = /** @type {__ParaglideOptionalMessage<Settings_Routing_Class_JudgmentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_class_judgment", () => /** @type {LocalizedString} */ (`判斷（judgment）`), () => /** @type {LocalizedString} */ (`Judgment`), () => /** @type {LocalizedString} */ (`Juicio`), () => /** @type {LocalizedString} */ (`判定（judgment）`)));
-export { settings_routing_class_judgment as "settings_routing_class_judgment" };

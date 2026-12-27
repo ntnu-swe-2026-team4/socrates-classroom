@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned." |
+*
+*/
+export const usage_chart_hint: __ParaglideOptionalMessage<Usage_Chart_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Usage time series" |
+*
+*/
+export const usage_chart_label: __ParaglideOptionalMessage<Usage_Chart_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC)." |
+*
+*/
+export const usage_desc: __ParaglideOptionalMessage<Usage_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Clear selection" |
+*
+*/
+export const usage_detail_clear: __ParaglideOptionalMessage<Usage_Detail_ClearInputs>;
+/**
+* | output |
+* | --- |
+* | "No requests in this bucket." |
+*
+*/
+export const usage_detail_empty: __ParaglideOptionalMessage<Usage_Detail_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Request detail" |
+*
+*/
+export const usage_detail_title: __ParaglideOptionalMessage<Usage_Detail_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "{input} in · {output} out · {total} tokens" |
 *
 */
@@ -293,49 +335,13 @@ export const usage_threshold_emailed: __ParaglideOptionalMessage<Usage_Threshold
 *
 */
 export const usage_threshold_pending: __ParaglideOptionalMessage<Usage_Threshold_PendingInputs>;
-/**
-* | output |
-* | --- |
-* | "Not reached" |
-*
-*/
-export const usage_threshold_waiting: __ParaglideOptionalMessage<Usage_Threshold_WaitingInputs>;
-/**
-* | output |
-* | --- |
-* | "Usage" |
-*
-*/
-export const usage_title: __ParaglideOptionalMessage<Usage_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "{tokens} tokens · {requests} turns" |
-*
-*/
-export const usage_tokens: __ParaglideMessage<Usage_TokensInputs>;
-/**
-* | output |
-* | --- |
-* | "This link belongs to the account:" |
-*
-*/
-export const verify_account_caption: __ParaglideOptionalMessage<Verify_Account_CaptionInputs>;
-/**
-* | output |
-* | --- |
-* | "If you did not register this account, do not verify it." |
-*
-*/
-export const verify_account_warning: __ParaglideOptionalMessage<Verify_Account_WarningInputs>;
-/**
-* | output |
-* | --- |
-* | "Verifying this link…" |
-*
-*/
-export const verify_busy: __ParaglideOptionalMessage<Verify_BusyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Chart_HintInputs = {};
+export type Usage_Chart_LabelInputs = {};
+export type Usage_DescInputs = {};
+export type Usage_Detail_ClearInputs = {};
+export type Usage_Detail_EmptyInputs = {};
+export type Usage_Detail_TitleInputs = {};
 export type Usage_Detail_TokensInputs = { input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> };
 export type Usage_Dimension_CredentialInputs = {};
 export type Usage_Dimension_LabelInputs = {};
@@ -378,9 +384,3 @@ export type Usage_Source_TeacherInputs = {};
 export type Usage_SplitInputs = { platform: NonNullable<unknown>, platformPct: NonNullable<unknown>, teacher: NonNullable<unknown>, teacherPct: NonNullable<unknown> };
 export type Usage_Threshold_EmailedInputs = {};
 export type Usage_Threshold_PendingInputs = {};
-export type Usage_Threshold_WaitingInputs = {};
-export type Usage_TitleInputs = {};
-export type Usage_TokensInputs = { tokens: NonNullable<unknown>, requests: NonNullable<unknown> };
-export type Verify_Account_CaptionInputs = {};
-export type Verify_Account_WarningInputs = {};
-export type Verify_BusyInputs = {};

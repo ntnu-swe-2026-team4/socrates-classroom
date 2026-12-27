@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Setup_Activity_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Pick a topic to start this classroom's dialogue." |
+**/
+const setup_activity_hint = /** @type {__ParaglideOptionalMessage<Setup_Activity_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_activity_hint", () => /** @type {LocalizedString} */ (`選一個議題，開始這個班級的對話。`), () => /** @type {LocalizedString} */ (`Pick a topic to start this classroom's dialogue.`), () => /** @type {LocalizedString} */ (`Elige un tema para iniciar el diálogo de esta aula.`), () => /** @type {LocalizedString} */ (`題材を選んで、この教室の対話を始めましょう。`)));
+export { setup_activity_hint as "setup_activity_hint" };
+
+/** @typedef {{}} Setup_Activity_StartInputs */
+
+/**
+* | output |
+* | --- |
+* | "Start activity" |
+**/
+const setup_activity_start = /** @type {__ParaglideOptionalMessage<Setup_Activity_StartInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_activity_start", () => /** @type {LocalizedString} */ (`開始活動`), () => /** @type {LocalizedString} */ (`Start activity`), () => /** @type {LocalizedString} */ (`Iniciar actividad`), () => /** @type {LocalizedString} */ (`アクティビティを開始`)));
+export { setup_activity_start as "setup_activity_start" };
+
+/** @typedef {{}} Setup_Axes_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "The report places every student on these axes. Write what each one asks, and the position at each end." |
+**/
+const setup_axes_hint = /** @type {__ParaglideOptionalMessage<Setup_Axes_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_hint", () => /** @type {LocalizedString} */ (`報告會把每位學生放到這些軸上。每條寫它在問什麼，以及左右兩端各是什麼立場。`), () => /** @type {LocalizedString} */ (`The report places every student on these axes. Write what each one asks, and the position at each end.`), () => /** @type {LocalizedString} */ (`El informe sitúa a cada estudiante en estos ejes. Escribe qué pregunta cada uno y la postura de cada extremo.`), () => /** @type {LocalizedString} */ (`レポートはすべての学生をこれらの軸の上に置きます。各軸が何を問うか、両端にどんな立場があるかを書いてください。`)));
+export { setup_axes_hint as "setup_axes_hint" };
+
+/** @typedef {{}} Setup_Axes_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Value axes (1–3)" |
+**/
+const setup_axes_label = /** @type {__ParaglideOptionalMessage<Setup_Axes_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_label", () => /** @type {LocalizedString} */ (`價值軸（1–3 條）`), () => /** @type {LocalizedString} */ (`Value axes (1–3)`), () => /** @type {LocalizedString} */ (`Ejes de valor (1–3)`), () => /** @type {LocalizedString} */ (`価値軸（1〜3）`)));
+export { setup_axes_label as "setup_axes_label" };
+
+/** @typedef {{}} Setup_Axes_LanguageInputs */
+
+/**
+* | output |
+* | --- |
+* | "Value axes language" |
+**/
+const setup_axes_language = /** @type {__ParaglideOptionalMessage<Setup_Axes_LanguageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_language", () => /** @type {LocalizedString} */ (`價值軸語言`), () => /** @type {LocalizedString} */ (`Value axes language`), () => /** @type {LocalizedString} */ (`Idioma de los ejes de valores`), () => /** @type {LocalizedString} */ (`価値軸の言語`)));
+export { setup_axes_language as "setup_axes_language" };
+
+/** @typedef {{}} Setup_Axes_ModeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Who sets the value axes" |
+**/
+const setup_axes_mode = /** @type {__ParaglideOptionalMessage<Setup_Axes_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode", () => /** @type {LocalizedString} */ (`價值軸由誰設定`), () => /** @type {LocalizedString} */ (`Who sets the value axes`), () => /** @type {LocalizedString} */ (`Quién define los ejes de valor`), () => /** @type {LocalizedString} */ (`価値軸を誰が設定するか`)));
+export { setup_axes_mode as "setup_axes_mode" };
+
 /** @typedef {{}} Setup_Axes_Mode_AiInputs */
 
 /**
@@ -467,63 +527,3 @@ export { stance_clusters as "stance_clusters" };
 **/
 const stance_empty = /** @type {__ParaglideOptionalMessage<Stance_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_empty", () => /** @type {LocalizedString} */ (`還沒選軸，所有人都在中間。勾一條軸讓他們散開。`), () => /** @type {LocalizedString} */ (`No axis picked, so everyone sits in the middle. Pick an axis to spread them out.`), () => /** @type {LocalizedString} */ (`Sin ejes elegidos, todos quedan en el centro. Elige un eje para separarlos.`), () => /** @type {LocalizedString} */ (`軸が未選択のため、全員が中央にいます。軸を選ぶと散らばります。`)));
 export { stance_empty as "stance_empty" };
-
-/** @typedef {{ max: NonNullable<unknown> }} Stance_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Each dot is one student. Pick up to {max} axes and the map unfolds from a line to a plane to a cube." |
-**/
-const stance_hint = /** @type {__ParaglideMessage<Stance_HintInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_hint", i => /** @type {LocalizedString} */ (`每個點是一位學生。勾選最多 ${i?.max} 條軸，星圖會從一條線展開成平面，再展開成立體。`), i => /** @type {LocalizedString} */ (`Each dot is one student. Pick up to ${i?.max} axes and the map unfolds from a line to a plane to a cube.`), i => /** @type {LocalizedString} */ (`Cada punto es un estudiante. Elige hasta ${i?.max} ejes y el mapa se despliega de una línea a un plano y a un cubo.`), i => /** @type {LocalizedString} */ (`各ドットは1人の学生です。最大 ${i?.max} 本の軸を選ぶと、マップは線から面、そして立体へと展開します。`)));
-export { stance_hint as "stance_hint" };
-
-/** @typedef {{}} Stance_Not_On_AxisInputs */
-
-/**
-* | output |
-* | --- |
-* | "did not talk about this axis" |
-**/
-const stance_not_on_axis = /** @type {__ParaglideOptionalMessage<Stance_Not_On_AxisInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_not_on_axis", () => /** @type {LocalizedString} */ (`沒談到這條軸`), () => /** @type {LocalizedString} */ (`did not talk about this axis`), () => /** @type {LocalizedString} */ (`no habló de este eje`), () => /** @type {LocalizedString} */ (`この軸については話していません`)));
-export { stance_not_on_axis as "stance_not_on_axis" };
-
-/** @typedef {{}} Stance_Partial_NoteInputs */
-
-/**
-* | output |
-* | --- |
-* | "Hollow dots: the student did not talk about one of these axes. They sit in the middle of that axis and are left out of the groups." |
-**/
-const stance_partial_note = /** @type {__ParaglideOptionalMessage<Stance_Partial_NoteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_partial_note", () => /** @type {LocalizedString} */ (`空心點：這位學生沒談到其中某條軸，該軸暫時放在中間，也不納入分群。`), () => /** @type {LocalizedString} */ (`Hollow dots: the student did not talk about one of these axes. They sit in the middle of that axis and are left out of the groups.`), () => /** @type {LocalizedString} */ (`Puntos huecos: el estudiante no habló de uno de estos ejes. Queda en el centro de ese eje y fuera de los grupos.`), () => /** @type {LocalizedString} */ (`白抜きのドット：この学生はいずれかの軸について話していないため、その軸では中央に置かれ、群分けにも含まれません。`)));
-export { stance_partial_note as "stance_partial_note" };
-
-/** @typedef {{}} Stance_Pick_AxesInputs */
-
-/**
-* | output |
-* | --- |
-* | "Axes to unfold" |
-**/
-const stance_pick_axes = /** @type {__ParaglideOptionalMessage<Stance_Pick_AxesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_pick_axes", () => /** @type {LocalizedString} */ (`要展開的軸`), () => /** @type {LocalizedString} */ (`Axes to unfold`), () => /** @type {LocalizedString} */ (`Ejes a desplegar`), () => /** @type {LocalizedString} */ (`展開する軸`)));
-export { stance_pick_axes as "stance_pick_axes" };
-
-/** @typedef {{}} Stance_Reset_ViewInputs */
-
-/**
-* | output |
-* | --- |
-* | "Reset view" |
-**/
-const stance_reset_view = /** @type {__ParaglideOptionalMessage<Stance_Reset_ViewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_reset_view", () => /** @type {LocalizedString} */ (`重設視角`), () => /** @type {LocalizedString} */ (`Reset view`), () => /** @type {LocalizedString} */ (`Restablecer vista`), () => /** @type {LocalizedString} */ (`視点をリセット`)));
-export { stance_reset_view as "stance_reset_view" };
-
-/** @typedef {{}} Stance_Rotate_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Drag or use the arrow keys to turn" |
-**/
-const stance_rotate_hint = /** @type {__ParaglideOptionalMessage<Stance_Rotate_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_rotate_hint", () => /** @type {LocalizedString} */ (`拖曳或用方向鍵旋轉`), () => /** @type {LocalizedString} */ (`Drag or use the arrow keys to turn`), () => /** @type {LocalizedString} */ (`Arrastra o usa las flechas para girar`), () => /** @type {LocalizedString} */ (`ドラッグまたは矢印キーで回転`)));
-export { stance_rotate_hint as "stance_rotate_hint" };

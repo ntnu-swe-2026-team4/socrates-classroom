@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Platform providers" |
+*
+*/
+export const health_credential_platform: __ParaglideOptionalMessage<Health_Credential_PlatformInputs>;
+/**
+* | output |
+* | --- |
+* | "No provider status yet." |
+*
+*/
+export const health_empty: __ParaglideOptionalMessage<Health_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Health status is temporarily unreadable." |
+*
+*/
+export const health_error: __ParaglideOptionalMessage<Health_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Provider credits exhausted" |
+*
+*/
+export const health_failure_credit: __ParaglideOptionalMessage<Health_Failure_CreditInputs>;
+/**
+* | output |
+* | --- |
+* | "Provider reported an error" |
+*
+*/
+export const health_failure_general: __ParaglideOptionalMessage<Health_Failure_GeneralInputs>;
+/**
+* | output |
+* | --- |
+* | "Provider quota exhausted" |
+*
+*/
+export const health_failure_quota: __ParaglideOptionalMessage<Health_Failure_QuotaInputs>;
+/**
+* | output |
+* | --- |
 * | "Provider is rate limiting requests" |
 *
 */
@@ -293,49 +335,13 @@ export const identity_bind_email_submit: __ParaglideOptionalMessage<Identity_Bin
 *
 */
 export const identity_bind_email_title: __ParaglideOptionalMessage<Identity_Bind_Email_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel" |
-*
-*/
-export const identity_cancel: __ParaglideOptionalMessage<Identity_CancelInputs>;
-/**
-* | output |
-* | --- |
-* | "Change" |
-*
-*/
-export const identity_change: __ParaglideOptionalMessage<Identity_ChangeInputs>;
-/**
-* | output |
-* | --- |
-* | "The new address receives a verification email; until it is confirmed, sign-in and password recovery on the current address keep working." |
-*
-*/
-export const identity_change_hint: __ParaglideOptionalMessage<Identity_Change_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Verification email sent. The change takes effect once the link in the new inbox is opened." |
-*
-*/
-export const identity_change_sent: __ParaglideOptionalMessage<Identity_Change_SentInputs>;
-/**
-* | output |
-* | --- |
-* | "Send verification email" |
-*
-*/
-export const identity_change_submit: __ParaglideOptionalMessage<Identity_Change_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Change sign-in email" |
-*
-*/
-export const identity_change_title: __ParaglideOptionalMessage<Identity_Change_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Health_Credential_PlatformInputs = {};
+export type Health_EmptyInputs = {};
+export type Health_ErrorInputs = {};
+export type Health_Failure_CreditInputs = {};
+export type Health_Failure_GeneralInputs = {};
+export type Health_Failure_QuotaInputs = {};
 export type Health_Failure_Rate_LimitInputs = {};
 export type Health_FailuresInputs = { n: NonNullable<unknown> };
 export type Health_In_FlightInputs = { n: NonNullable<unknown> };
@@ -378,9 +384,3 @@ export type Identity_BindInputs = {};
 export type Identity_Bind_Email_HintInputs = {};
 export type Identity_Bind_Email_SubmitInputs = {};
 export type Identity_Bind_Email_TitleInputs = {};
-export type Identity_CancelInputs = {};
-export type Identity_ChangeInputs = {};
-export type Identity_Change_HintInputs = {};
-export type Identity_Change_SentInputs = {};
-export type Identity_Change_SubmitInputs = {};
-export type Identity_Change_TitleInputs = {};

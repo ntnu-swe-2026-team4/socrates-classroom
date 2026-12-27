@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Login_Identifier_PlaceholderInputs */
+
+/**
+* | output |
+* | --- |
+* | "you@example.com or abc123-01" |
+**/
+const login_identifier_placeholder = /** @type {__ParaglideOptionalMessage<Login_Identifier_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_identifier_placeholder", () => /** @type {LocalizedString} */ (`you@example.com 或 abc123-01`), () => /** @type {LocalizedString} */ (`you@example.com or abc123-01`), () => /** @type {LocalizedString} */ (`tu@ejemplo.com o abc123-01`), () => /** @type {LocalizedString} */ (`you@example.com または abc123-01`)));
+export { login_identifier_placeholder as "login_identifier_placeholder" };
+
+/** @typedef {{}} Login_Notice_AllInputs */
+
+/**
+* | output |
+* | --- |
+* | "All" |
+**/
+const login_notice_all = /** @type {__ParaglideOptionalMessage<Login_Notice_AllInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_notice_all", () => /** @type {LocalizedString} */ (`全部`), () => /** @type {LocalizedString} */ (`All`), () => /** @type {LocalizedString} */ (`Todos`), () => /** @type {LocalizedString} */ (`すべて`)));
+export { login_notice_all as "login_notice_all" };
+
+/** @typedef {{}} Login_Notice_CloseInputs */
+
+/**
+* | output |
+* | --- |
+* | "Close announcements" |
+**/
+const login_notice_close = /** @type {__ParaglideOptionalMessage<Login_Notice_CloseInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_notice_close", () => /** @type {LocalizedString} */ (`關閉公告`), () => /** @type {LocalizedString} */ (`Close announcements`), () => /** @type {LocalizedString} */ (`Cerrar avisos`), () => /** @type {LocalizedString} */ (`お知らせを閉じる`)));
+export { login_notice_close as "login_notice_close" };
+
+/** @typedef {{}} Login_Notice_LessInputs */
+
+/**
+* | output |
+* | --- |
+* | "Less" |
+**/
+const login_notice_less = /** @type {__ParaglideOptionalMessage<Login_Notice_LessInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_notice_less", () => /** @type {LocalizedString} */ (`收合`), () => /** @type {LocalizedString} */ (`Less`), () => /** @type {LocalizedString} */ (`Menos`), () => /** @type {LocalizedString} */ (`折りたたむ`)));
+export { login_notice_less as "login_notice_less" };
+
+/** @typedef {{}} Login_Notice_MegaphoneInputs */
+
+/**
+* | output |
+* | --- |
+* | "System announcements" |
+**/
+const login_notice_megaphone = /** @type {__ParaglideOptionalMessage<Login_Notice_MegaphoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_notice_megaphone", () => /** @type {LocalizedString} */ (`系統公告`), () => /** @type {LocalizedString} */ (`System announcements`), () => /** @type {LocalizedString} */ (`Avisos del sistema`), () => /** @type {LocalizedString} */ (`システムからのお知らせ`)));
+export { login_notice_megaphone as "login_notice_megaphone" };
+
+/** @typedef {{}} Login_OrInputs */
+
+/**
+* | output |
+* | --- |
+* | "or" |
+**/
+const login_or = /** @type {__ParaglideOptionalMessage<Login_OrInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_or", () => /** @type {LocalizedString} */ (`或`), () => /** @type {LocalizedString} */ (`or`), () => /** @type {LocalizedString} */ (`o`), () => /** @type {LocalizedString} */ (`または`)));
+export { login_or as "login_or" };
+
 /** @typedef {{}} Login_PasswordInputs */
 
 /**
@@ -467,63 +527,3 @@ export { password_length_hint as "password_length_hint" };
 **/
 const password_new = /** @type {__ParaglideOptionalMessage<Password_NewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("password_new", () => /** @type {LocalizedString} */ (`新密碼`), () => /** @type {LocalizedString} */ (`New password`), () => /** @type {LocalizedString} */ (`Nueva contraseña`), () => /** @type {LocalizedString} */ (`新しいパスワード`)));
 export { password_new as "password_new" };
-
-/** @typedef {{}} Password_ShowInputs */
-
-/**
-* | output |
-* | --- |
-* | "Show" |
-**/
-const password_show = /** @type {__ParaglideOptionalMessage<Password_ShowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("password_show", () => /** @type {LocalizedString} */ (`顯示`), () => /** @type {LocalizedString} */ (`Show`), () => /** @type {LocalizedString} */ (`Mostrar`), () => /** @type {LocalizedString} */ (`表示`)));
-export { password_show as "password_show" };
-
-/** @typedef {{}} Password_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Password" |
-**/
-const password_title = /** @type {__ParaglideOptionalMessage<Password_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("password_title", () => /** @type {LocalizedString} */ (`密碼`), () => /** @type {LocalizedString} */ (`Password`), () => /** @type {LocalizedString} */ (`Contraseña`), () => /** @type {LocalizedString} */ (`パスワード`)));
-export { password_title as "password_title" };
-
-/** @typedef {{}} Privacy_Access_AdminInputs */
-
-/**
-* | output |
-* | --- |
-* | "Administrators: when needed for operation, security and abuse prevention." |
-**/
-const privacy_access_admin = /** @type {__ParaglideOptionalMessage<Privacy_Access_AdminInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_access_admin", () => /** @type {LocalizedString} */ (`管理員：為營運、安全與濫用防護所需時。`), () => /** @type {LocalizedString} */ (`Administrators: when needed for operation, security and abuse prevention.`), () => /** @type {LocalizedString} */ (`Los administradores: cuando sea necesario para operar, la seguridad y la prevención de abusos.`), () => /** @type {LocalizedString} */ (`管理者：運営、セキュリティ、不正利用防止のために必要な場合。`)));
-export { privacy_access_admin as "privacy_access_admin" };
-
-/** @typedef {{}} Privacy_Access_IntroInputs */
-
-/**
-* | output |
-* | --- |
-* | "Who can see your data:" |
-**/
-const privacy_access_intro = /** @type {__ParaglideOptionalMessage<Privacy_Access_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_access_intro", () => /** @type {LocalizedString} */ (`誰看得到你的資料：`), () => /** @type {LocalizedString} */ (`Who can see your data:`), () => /** @type {LocalizedString} */ (`Quién puede ver tus datos:`), () => /** @type {LocalizedString} */ (`あなたのデータを閲覧できるのは：`)));
-export { privacy_access_intro as "privacy_access_intro" };
-
-/** @typedef {{}} Privacy_Access_StudentsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Other students: only display names within the classroom and the de-identified (pseudonymous) class report." |
-**/
-const privacy_access_students = /** @type {__ParaglideOptionalMessage<Privacy_Access_StudentsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_access_students", () => /** @type {LocalizedString} */ (`其他同學：僅看得到教室內的顯示名稱與去識別化（假名）的群體報告。`), () => /** @type {LocalizedString} */ (`Other students: only display names within the classroom and the de-identified (pseudonymous) class report.`), () => /** @type {LocalizedString} */ (`El resto del alumnado: solo los nombres visibles dentro del aula y el informe de grupo seudonimizado.`), () => /** @type {LocalizedString} */ (`他の学生：教室内の表示名と、匿名化（仮名）されたクラスレポートのみ閲覧できます。`)));
-export { privacy_access_students as "privacy_access_students" };
-
-/** @typedef {{}} Privacy_Access_TeacherInputs */
-
-/**
-* | output |
-* | --- |
-* | "Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-stud..." |
-**/
-const privacy_access_teacher = /** @type {__ParaglideOptionalMessage<Privacy_Access_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_access_teacher", () => /** @type {LocalizedString} */ (`授課老師：其教室的成員名單、對話紀錄與報告；群體報告以假名呈現，老師的個人報告保留本名與假名對照。`), () => /** @type {LocalizedString} */ (`Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-student report keeps the real-name mapping.`), () => /** @type {LocalizedString} */ (`El docente de tu aula: la lista de miembros, los registros de conversación y los informes de su aula; los informes de grupo usan seudónimos y el informe individual del docente conserva la correspondencia con el nombre real.`), () => /** @type {LocalizedString} */ (`担当教師：その教室のメンバー名簿、会話記録、レポート。クラスレポートは仮名で表示され、教師用の個人レポートには本名と仮名の対応表が含まれます。`)));
-export { privacy_access_teacher as "privacy_access_teacher" };

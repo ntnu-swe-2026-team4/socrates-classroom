@@ -368,6 +368,16 @@ export { classroom_code_title as "classroom_code_title" };
 const classroom_code_use_link_hint = /** @type {__ParaglideOptionalMessage<Classroom_Code_Use_Link_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_use_link_hint", () => /** @type {LocalizedString} */ (`若要先讓學生加入班級，請改用下方的「邀請連結」。`), () => /** @type {LocalizedString} */ (`To invite students into the classroom before starting a topic, use an invitation link below.`), () => /** @type {LocalizedString} */ (`Para invitar estudiantes al aula antes de iniciar un tema, usa un enlace de invitación abajo.`), () => /** @type {LocalizedString} */ (`題材を開始する前に学生をクラスルームに招待したい場合は、下の「招待リンク」を使ってください。`)));
 export { classroom_code_use_link_hint as "classroom_code_use_link_hint" };
 
+/** @typedef {{}} Classroom_Copy_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "This classroom has no topics to copy yet." |
+**/
+const classroom_copy_empty = /** @type {__ParaglideOptionalMessage<Classroom_Copy_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_copy_empty", () => /** @type {LocalizedString} */ (`這間教室還沒有可複製的議題。`), () => /** @type {LocalizedString} */ (`This classroom has no topics to copy yet.`), () => /** @type {LocalizedString} */ (`Esta clase aún no tiene temas para copiar.`), () => /** @type {LocalizedString} */ (`このクラスルームには、まだコピーできる題材がありません。`)));
+export { classroom_copy_empty as "classroom_copy_empty" };
+
 /** @typedef {{}} Classroom_Copy_FromInputs */
 
 /**
@@ -517,13 +527,3 @@ export { classroom_members_label as "classroom_members_label" };
 **/
 const classroom_missing = /** @type {__ParaglideOptionalMessage<Classroom_MissingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_missing", () => /** @type {LocalizedString} */ (`找不到這個教室，或你不是成員。`), () => /** @type {LocalizedString} */ (`This classroom doesn't exist or you're not a member.`), () => /** @type {LocalizedString} */ (`Esta aula no existe o no eres miembro.`), () => /** @type {LocalizedString} */ (`この教室は存在しないか、あなたはメンバーではありません。`)));
 export { classroom_missing as "classroom_missing" };
-
-/** @typedef {{}} Classroom_Mode_TestInputs */
-
-/**
-* | output |
-* | --- |
-* | "Test mode (only you can see this activity)" |
-**/
-const classroom_mode_test = /** @type {__ParaglideOptionalMessage<Classroom_Mode_TestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_mode_test", () => /** @type {LocalizedString} */ (`測試模式（只有你看得到這個活動）`), () => /** @type {LocalizedString} */ (`Test mode (only you can see this activity)`), () => /** @type {LocalizedString} */ (`Modo de prueba (solo tú ves esta actividad)`), () => /** @type {LocalizedString} */ (`テストモード（このアクティビティはあなたにしか見えません）`)));
-export { classroom_mode_test as "classroom_mode_test" };

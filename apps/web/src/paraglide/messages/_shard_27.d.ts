@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Not reached" |
+*
+*/
+export const usage_threshold_waiting: __ParaglideOptionalMessage<Usage_Threshold_WaitingInputs>;
+/**
+* | output |
+* | --- |
+* | "Usage" |
+*
+*/
+export const usage_title: __ParaglideOptionalMessage<Usage_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "{tokens} tokens · {requests} turns" |
+*
+*/
+export const usage_tokens: __ParaglideMessage<Usage_TokensInputs>;
+/**
+* | output |
+* | --- |
+* | "This link belongs to the account:" |
+*
+*/
+export const verify_account_caption: __ParaglideOptionalMessage<Verify_Account_CaptionInputs>;
+/**
+* | output |
+* | --- |
+* | "If you did not register this account, do not verify it." |
+*
+*/
+export const verify_account_warning: __ParaglideOptionalMessage<Verify_Account_WarningInputs>;
+/**
+* | output |
+* | --- |
+* | "Verifying this link…" |
+*
+*/
+export const verify_busy: __ParaglideOptionalMessage<Verify_BusyInputs>;
+/**
+* | output |
+* | --- |
 * | "The email change has been cancelled." |
 *
 */
@@ -203,8 +245,8 @@ export { $$4e0b$$4e00$$5e55$ as "下一幕" };
 * | "He never gives the answer outright." |
 *
 */
-declare const $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$: __ParaglideOptionalMessage<Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs>;
-export { $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$ as "他從不直接給答案。" };
+declare const _________: __ParaglideOptionalMessage<_________Inputs>;
+export { _________ as "他從不直接給答案。" };
 /**
 * | output |
 * | --- |
@@ -267,8 +309,8 @@ export { $$6545$$4e8b$$64ad$$653e$$63a7$$5236$ as "故事播放控制" };
 * | "Pause" |
 *
 */
-declare const $$66ab$$505c$: __ParaglideOptionalMessage<Message$$66ab$$505c$Inputs>;
-export { $$66ab$$505c$ as "暫停" };
+declare const __: __ParaglideOptionalMessage<__Inputs>;
+export { __ as "暫停" };
 /**
 * | output |
 * | --- |
@@ -309,55 +351,13 @@ export { ___n______4___ as "第 {n} 幕，共 4 幕。" };
 */
 declare const $$7e7c$$7e8c$$64ad$$653e$: __ParaglideOptionalMessage<Message$$7e7c$$7e8c$$64ad$$653e$Inputs>;
 export { $$7e7c$$7e8c$$64ad$$653e$ as "繼續播放" };
-/**
-* | output |
-* | --- |
-* | "Resume the story" |
-*
-*/
-declare const $$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$: __ParaglideOptionalMessage<Message$$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$Inputs>;
-export { $$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$ as "繼續播放故事" };
-/**
-* | output |
-* | --- |
-* | "Socrates took every question —" |
-*
-*/
-declare const ______________: __ParaglideOptionalMessage<______________Inputs>;
-export { ______________ as "蘇格拉底接受了每一個問題——" };
-/**
-* | output |
-* | --- |
-* | "Let the question be heard" |
-*
-*/
-declare const $$8b93$$554f$$984c$$88ab$$807d$$898b$: __ParaglideOptionalMessage<Message$$8b93$$554f$$984c$$88ab$$807d$$898b$Inputs>;
-export { $$8b93$$554f$$984c$$88ab$$807d$$898b$ as "讓問題被聽見" };
-/**
-* | output |
-* | --- |
-* | "Skip" |
-*
-*/
-declare const $$8df3$$904e$: __ParaglideOptionalMessage<Message$$8df3$$904e$Inputs>;
-export { $$8df3$$904e$ as "跳過" };
-/**
-* | output |
-* | --- |
-* | "Skip the story and go to sign-in" |
-*
-*/
-declare const $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$: __ParaglideOptionalMessage<Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs>;
-export { $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$ as "跳過故事，前往登入" };
-/**
-* | output |
-* | --- |
-* | "Loading story" |
-*
-*/
-declare const $$8f09$$5165$$6545$$4e8b$: __ParaglideOptionalMessage<Message$$8f09$$5165$$6545$$4e8b$Inputs>;
-export { $$8f09$$5165$$6545$$4e8b$ as "載入故事" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Threshold_WaitingInputs = {};
+export type Usage_TitleInputs = {};
+export type Usage_TokensInputs = { tokens: NonNullable<unknown>, requests: NonNullable<unknown> };
+export type Verify_Account_CaptionInputs = {};
+export type Verify_Account_WarningInputs = {};
+export type Verify_BusyInputs = {};
 export type Verify_Cancel_DoneInputs = {};
 export type Verify_Cancel_HintInputs = {};
 export type Verify_Cancel_SubmitInputs = {};
@@ -386,7 +386,7 @@ export type Voice_FailedInputs = {};
 export type Voice_UnsupportedInputs = {};
 export type __________________________________Inputs = {};
 export type Message$$4e0b$$4e00$$5e55$Inputs = {};
-export type Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs = {};
+export type _________Inputs = {};
 export type ______________________________Inputs = {};
 export type Message$$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$Inputs = {};
 export type Message$$5df2$$66ab$$505c$Inputs = {};
@@ -394,15 +394,9 @@ export type _______Inputs = {};
 export type Message$$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$Inputs = {};
 export type Message$$63d2$$756b$$8f09$$5165$$4e2d$$2026$Inputs = {};
 export type Message$$6545$$4e8b$$64ad$$653e$$63a7$$5236$Inputs = {};
-export type Message$$66ab$$505c$Inputs = {};
+export type __Inputs = {};
 export type Message$$66ab$$505c$$6545$$4e8b$Inputs = {};
 export type Message$$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$Inputs = {};
 export type ___________________________________Inputs = {};
 export type ___N______4___Inputs = { n: NonNullable<unknown> };
 export type Message$$7e7c$$7e8c$$64ad$$653e$Inputs = {};
-export type Message$$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$Inputs = {};
-export type ______________Inputs = {};
-export type Message$$8b93$$554f$$984c$$88ab$$807d$$898b$Inputs = {};
-export type Message$$8df3$$904e$Inputs = {};
-export type Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs = {};
-export type Message$$8f09$$5165$$6545$$4e8b$Inputs = {};

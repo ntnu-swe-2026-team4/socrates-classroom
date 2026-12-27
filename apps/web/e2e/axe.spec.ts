@@ -1,10 +1,12 @@
 import { chooseGuidance } from "./utils/dialogue";
+import { createClassroom } from "./utils/api";
+import { uniqueName } from "./utils/isolation";
 import { goto } from "./utils/navigate";
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./utils/fixtures";
 import { failingViolations, violationReport } from "./utils/axe";
 import { locales, uiTextIn } from "./utils/i18n";
-import { fixtureAccount, loginAsFixture } from "./utils/server";
+import { closeSession, fixtureAccount, loginAsFixture, openSessionAs } from "./utils/server";
 
 function reportFor(page: Page): Promise<string[]> {
   return new AxeBuilder({ page }).analyze().then((results) => violationReport(failingViolations(results)));
@@ -73,6 +75,25 @@ test("authenticated home has no serious or critical axe violations", async ({ br
   const violations = await reportFor(page);
   expect(violations, "home").toEqual([]);
   await context.close();
+});
+
+test("empty classroom first topic setup has no serious or critical axe violations (#781)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("axe-onboard"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const { page } = teacher;
+  try {
+    await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "first_topic_title") })).toBeVisible();
+    expect(await reportFor(page), "first topic choices").toEqual([]);
+    await page.getByRole("button", { name: uiTextIn("zh-TW", "classroom_add_topic") }).press("Enter");
+    await expect(page.getByLabel(uiTextIn("zh-TW", "setup_topic_title"))).toBeVisible();
+    expect(await reportFor(page), "first topic editor").toEqual([]);
+  } finally {
+    await closeSession(teacher);
+  }
 });
 
 test("classroom detail and live board have no serious or critical axe violations", async ({ browser, request }) => {

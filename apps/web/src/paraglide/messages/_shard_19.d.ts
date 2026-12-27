@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Couldn’t copy the link. Select it above to copy it manually." |
+*
+*/
+export const room_copy_failed: __ParaglideOptionalMessage<Room_Copy_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete" |
+*
+*/
+export const room_delete: __ParaglideOptionalMessage<Room_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "This can't be undone." |
+*
+*/
+export const room_delete_body: __ParaglideOptionalMessage<Room_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Join classroom" |
+*
+*/
+export const room_invite_accept_classroom: __ParaglideOptionalMessage<Room_Invite_Accept_ClassroomInputs>;
+/**
+* | output |
+* | --- |
+* | "Join classroom and activity" |
+*
+*/
+export const room_invite_accept_combined: __ParaglideOptionalMessage<Room_Invite_Accept_CombinedInputs>;
+/**
+* | output |
+* | --- |
+* | "Activity" |
+*
+*/
+export const room_invite_activity: __ParaglideOptionalMessage<Room_Invite_ActivityInputs>;
+/**
+* | output |
+* | --- |
 * | "Join the classroom" |
 *
 */
@@ -293,49 +335,13 @@ export const room_tab_topics: __ParaglideOptionalMessage<Room_Tab_TopicsInputs>;
 *
 */
 export const room_tabs: __ParaglideOptionalMessage<Room_TabsInputs>;
-/**
-* | output |
-* | --- |
-* | "Teacher" |
-*
-*/
-export const room_teacher_badge: __ParaglideOptionalMessage<Room_Teacher_BadgeInputs>;
-/**
-* | output |
-* | --- |
-* | "Review the current version and what changed across releases." |
-*
-*/
-export const settings_changelog_desc: __ParaglideOptionalMessage<Settings_Changelog_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "View release notes" |
-*
-*/
-export const settings_changelog_open: __ParaglideOptionalMessage<Settings_Changelog_OpenInputs>;
-/**
-* | output |
-* | --- |
-* | "Release notes" |
-*
-*/
-export const settings_changelog_title: __ParaglideOptionalMessage<Settings_Changelog_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Add a key or model" |
-*
-*/
-export const settings_keys_add: __ParaglideOptionalMessage<Settings_Keys_AddInputs>;
-/**
-* | output |
-* | --- |
-* | "Add model entry" |
-*
-*/
-export const settings_keys_add_model: __ParaglideOptionalMessage<Settings_Keys_Add_ModelInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Copy_FailedInputs = {};
+export type Room_DeleteInputs = {};
+export type Room_Delete_BodyInputs = {};
+export type Room_Invite_Accept_ClassroomInputs = {};
+export type Room_Invite_Accept_CombinedInputs = {};
+export type Room_Invite_ActivityInputs = {};
 export type Room_Invite_ClassroomInputs = {};
 export type Room_Invite_Classroom_ActivityInputs = {};
 export type Room_Invite_ExpiredInputs = {};
@@ -378,9 +384,3 @@ export type Room_Tab_CalendarInputs = {};
 export type Room_Tab_MembersInputs = {};
 export type Room_Tab_TopicsInputs = {};
 export type Room_TabsInputs = {};
-export type Room_Teacher_BadgeInputs = {};
-export type Settings_Changelog_DescInputs = {};
-export type Settings_Changelog_OpenInputs = {};
-export type Settings_Changelog_TitleInputs = {};
-export type Settings_Keys_AddInputs = {};
-export type Settings_Keys_Add_ModelInputs = {};

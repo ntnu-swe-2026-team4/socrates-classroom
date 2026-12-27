@@ -226,6 +226,13 @@ export const classroom_code_use_link_hint: __ParaglideOptionalMessage<Classroom_
 /**
 * | output |
 * | --- |
+* | "This classroom has no topics to copy yet." |
+*
+*/
+export const classroom_copy_empty: __ParaglideOptionalMessage<Classroom_Copy_EmptyInputs>;
+/**
+* | output |
+* | --- |
 * | "Copy an existing topic" |
 *
 */
@@ -328,13 +335,6 @@ export const classroom_members_label: __ParaglideOptionalMessage<Classroom_Membe
 *
 */
 export const classroom_missing: __ParaglideOptionalMessage<Classroom_MissingInputs>;
-/**
-* | output |
-* | --- |
-* | "Test mode (only you can see this activity)" |
-*
-*/
-export const classroom_mode_test: __ParaglideOptionalMessage<Classroom_Mode_TestInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Chat_Group_OlderInputs = {};
 export type Chat_Group_TodayInputs = {};
@@ -368,6 +368,7 @@ export type Classroom_Code_LabelInputs = {};
 export type Classroom_Code_QrInputs = {};
 export type Classroom_Code_TitleInputs = {};
 export type Classroom_Code_Use_Link_HintInputs = {};
+export type Classroom_Copy_EmptyInputs = {};
 export type Classroom_Copy_FromInputs = {};
 export type Classroom_Copy_Other_ClassInputs = {};
 export type Classroom_Created_LabelInputs = {};
@@ -383,4 +384,3 @@ export type Classroom_Invite_Needs_TopicInputs = {};
 export type Classroom_MembersInputs = { n: NonNullable<unknown> };
 export type Classroom_Members_LabelInputs = {};
 export type Classroom_MissingInputs = {};
-export type Classroom_Mode_TestInputs = {};

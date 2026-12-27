@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "you@example.com or abc123-01" |
+*
+*/
+export const login_identifier_placeholder: __ParaglideOptionalMessage<Login_Identifier_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "All" |
+*
+*/
+export const login_notice_all: __ParaglideOptionalMessage<Login_Notice_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "Close announcements" |
+*
+*/
+export const login_notice_close: __ParaglideOptionalMessage<Login_Notice_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "Less" |
+*
+*/
+export const login_notice_less: __ParaglideOptionalMessage<Login_Notice_LessInputs>;
+/**
+* | output |
+* | --- |
+* | "System announcements" |
+*
+*/
+export const login_notice_megaphone: __ParaglideOptionalMessage<Login_Notice_MegaphoneInputs>;
+/**
+* | output |
+* | --- |
+* | "or" |
+*
+*/
+export const login_or: __ParaglideOptionalMessage<Login_OrInputs>;
+/**
+* | output |
+* | --- |
 * | "Password" |
 *
 */
@@ -293,49 +335,13 @@ export const password_length_hint: __ParaglideMessage<Password_Length_HintInputs
 *
 */
 export const password_new: __ParaglideOptionalMessage<Password_NewInputs>;
-/**
-* | output |
-* | --- |
-* | "Show" |
-*
-*/
-export const password_show: __ParaglideOptionalMessage<Password_ShowInputs>;
-/**
-* | output |
-* | --- |
-* | "Password" |
-*
-*/
-export const password_title: __ParaglideOptionalMessage<Password_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Administrators: when needed for operation, security and abuse prevention." |
-*
-*/
-export const privacy_access_admin: __ParaglideOptionalMessage<Privacy_Access_AdminInputs>;
-/**
-* | output |
-* | --- |
-* | "Who can see your data:" |
-*
-*/
-export const privacy_access_intro: __ParaglideOptionalMessage<Privacy_Access_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "Other students: only display names within the classroom and the de-identified (pseudonymous) class report." |
-*
-*/
-export const privacy_access_students: __ParaglideOptionalMessage<Privacy_Access_StudentsInputs>;
-/**
-* | output |
-* | --- |
-* | "Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-stud..." |
-*
-*/
-export const privacy_access_teacher: __ParaglideOptionalMessage<Privacy_Access_TeacherInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Login_Identifier_PlaceholderInputs = {};
+export type Login_Notice_AllInputs = {};
+export type Login_Notice_CloseInputs = {};
+export type Login_Notice_LessInputs = {};
+export type Login_Notice_MegaphoneInputs = {};
+export type Login_OrInputs = {};
 export type Login_PasswordInputs = {};
 export type Login_Provider_OffInputs = {};
 export type Login_Switch_AccountInputs = {};
@@ -378,9 +384,3 @@ export type Password_Err_WeakInputs = {};
 export type Password_HideInputs = {};
 export type Password_Length_HintInputs = { min: NonNullable<unknown>, max: NonNullable<unknown> };
 export type Password_NewInputs = {};
-export type Password_ShowInputs = {};
-export type Password_TitleInputs = {};
-export type Privacy_Access_AdminInputs = {};
-export type Privacy_Access_IntroInputs = {};
-export type Privacy_Access_StudentsInputs = {};
-export type Privacy_Access_TeacherInputs = {};

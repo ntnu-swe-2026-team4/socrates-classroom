@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Audio playback failed." |
+*
+*/
+export const dlg_tts_failed: __ParaglideOptionalMessage<Dlg_Tts_FailedInputs>;
+/**
+* | output |
+* | --- |
 * | "Something else is being read aloud, so this reply wasn’t spoken." |
 *
 */
@@ -20,6 +27,41 @@ export const dlg_voice_mode: __ParaglideOptionalMessage<Dlg_Voice_ModeInputs>;
 *
 */
 export const eyebrow_teacher: __ParaglideOptionalMessage<Eyebrow_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "Write a discussion question or ask AI for suggestions." |
+*
+*/
+export const first_topic_add: __ParaglideOptionalMessage<First_Topic_AddInputs>;
+/**
+* | output |
+* | --- |
+* | "Copy a system topic or reuse one from another class you teach." |
+*
+*/
+export const first_topic_copy: __ParaglideOptionalMessage<First_Topic_CopyInputs>;
+/**
+* | output |
+* | --- |
+* | "Go to the classroom and set up later" |
+*
+*/
+export const first_topic_skip: __ParaglideOptionalMessage<First_Topic_SkipInputs>;
+/**
+* | output |
+* | --- |
+* | "First topic · Step {n} of 2" |
+*
+*/
+export const first_topic_step: __ParaglideMessage<First_Topic_StepInputs>;
+/**
+* | output |
+* | --- |
+* | "How would you like to start the first discussion?" |
+*
+*/
+export const first_topic_title: __ParaglideOptionalMessage<First_Topic_TitleInputs>;
 /**
 * | output |
 * | --- |
@@ -293,52 +335,16 @@ export const guidance_title: __ParaglideOptionalMessage<Guidance_TitleInputs>;
 *
 */
 export const health_credential_admin: __ParaglideOptionalMessage<Health_Credential_AdminInputs>;
-/**
-* | output |
-* | --- |
-* | "Platform providers" |
-*
-*/
-export const health_credential_platform: __ParaglideOptionalMessage<Health_Credential_PlatformInputs>;
-/**
-* | output |
-* | --- |
-* | "No provider status yet." |
-*
-*/
-export const health_empty: __ParaglideOptionalMessage<Health_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Health status is temporarily unreadable." |
-*
-*/
-export const health_error: __ParaglideOptionalMessage<Health_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider credits exhausted" |
-*
-*/
-export const health_failure_credit: __ParaglideOptionalMessage<Health_Failure_CreditInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider reported an error" |
-*
-*/
-export const health_failure_general: __ParaglideOptionalMessage<Health_Failure_GeneralInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider quota exhausted" |
-*
-*/
-export const health_failure_quota: __ParaglideOptionalMessage<Health_Failure_QuotaInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Dlg_Tts_FailedInputs = {};
 export type Dlg_Tts_SkippedInputs = {};
 export type Dlg_Voice_ModeInputs = {};
 export type Eyebrow_TeacherInputs = {};
+export type First_Topic_AddInputs = {};
+export type First_Topic_CopyInputs = {};
+export type First_Topic_SkipInputs = {};
+export type First_Topic_StepInputs = { n: NonNullable<unknown> };
+export type First_Topic_TitleInputs = {};
 export type Forgot_HintInputs = {};
 export type Forgot_SentInputs = { minutes: NonNullable<unknown> };
 export type Forgot_SubmitInputs = {};
@@ -378,9 +384,3 @@ export type Guidance_ReportInputs = { level: NonNullable<unknown> };
 export type Guidance_StartInputs = {};
 export type Guidance_TitleInputs = {};
 export type Health_Credential_AdminInputs = {};
-export type Health_Credential_PlatformInputs = {};
-export type Health_EmptyInputs = {};
-export type Health_ErrorInputs = {};
-export type Health_Failure_CreditInputs = {};
-export type Health_Failure_GeneralInputs = {};
-export type Health_Failure_QuotaInputs = {};

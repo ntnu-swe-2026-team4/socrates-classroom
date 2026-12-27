@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Dlg_Tts_FailedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Audio playback failed." |
+**/
+const dlg_tts_failed = /** @type {__ParaglideOptionalMessage<Dlg_Tts_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tts_failed", () => /** @type {LocalizedString} */ (`語音播放失敗。`), () => /** @type {LocalizedString} */ (`Audio playback failed.`), () => /** @type {LocalizedString} */ (`Error al reproducir el audio.`), () => /** @type {LocalizedString} */ (`音声の再生に失敗しました。`)));
+export { dlg_tts_failed as "dlg_tts_failed" };
+
 /** @typedef {{}} Dlg_Tts_SkippedInputs */
 
 /**
@@ -77,6 +87,56 @@ export { dlg_voice_mode as "dlg_voice_mode" };
 **/
 const eyebrow_teacher = /** @type {__ParaglideOptionalMessage<Eyebrow_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("eyebrow_teacher", () => /** @type {LocalizedString} */ (`教師工具`), () => /** @type {LocalizedString} */ (`Teacher tools`), () => /** @type {LocalizedString} */ (`Herramientas docentes`), () => /** @type {LocalizedString} */ (`教師用ツール`)));
 export { eyebrow_teacher as "eyebrow_teacher" };
+
+/** @typedef {{}} First_Topic_AddInputs */
+
+/**
+* | output |
+* | --- |
+* | "Write a discussion question or ask AI for suggestions." |
+**/
+const first_topic_add = /** @type {__ParaglideOptionalMessage<First_Topic_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("first_topic_add", () => /** @type {LocalizedString} */ (`自己寫下討論命題，或請 AI 提供幾個選擇。`), () => /** @type {LocalizedString} */ (`Write a discussion question or ask AI for suggestions.`), () => /** @type {LocalizedString} */ (`Escribe una pregunta para el debate o pide sugerencias a la IA.`), () => /** @type {LocalizedString} */ (`自分で議題を書くか、AI に候補を提案してもらいます。`)));
+export { first_topic_add as "first_topic_add" };
+
+/** @typedef {{}} First_Topic_CopyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Copy a system topic or reuse one from another class you teach." |
+**/
+const first_topic_copy = /** @type {__ParaglideOptionalMessage<First_Topic_CopyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("first_topic_copy", () => /** @type {LocalizedString} */ (`從系統題庫或你教的其他班級選一題，複製到這間教室。`), () => /** @type {LocalizedString} */ (`Copy a system topic or reuse one from another class you teach.`), () => /** @type {LocalizedString} */ (`Copia un tema del sistema o de otra clase que impartes.`), () => /** @type {LocalizedString} */ (`題材ライブラリや担当する他のクラスから題材を選び、このクラスルームにコピーします。`)));
+export { first_topic_copy as "first_topic_copy" };
+
+/** @typedef {{}} First_Topic_SkipInputs */
+
+/**
+* | output |
+* | --- |
+* | "Go to the classroom and set up later" |
+**/
+const first_topic_skip = /** @type {__ParaglideOptionalMessage<First_Topic_SkipInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("first_topic_skip", () => /** @type {LocalizedString} */ (`先進教室，稍後再設定`), () => /** @type {LocalizedString} */ (`Go to the classroom and set up later`), () => /** @type {LocalizedString} */ (`Entrar al aula y configurarla más tarde`), () => /** @type {LocalizedString} */ (`先にクラスルームに入り、あとで設定する`)));
+export { first_topic_skip as "first_topic_skip" };
+
+/** @typedef {{ n: NonNullable<unknown> }} First_Topic_StepInputs */
+
+/**
+* | output |
+* | --- |
+* | "First topic · Step {n} of 2" |
+**/
+const first_topic_step = /** @type {__ParaglideMessage<First_Topic_StepInputs>} */ (/* @__PURE__ */ __paraglideMessage("first_topic_step", i => /** @type {LocalizedString} */ (`準備第一個議題 · 第 ${i?.n} 步，共 2 步`), i => /** @type {LocalizedString} */ (`First topic · Step ${i?.n} of 2`), i => /** @type {LocalizedString} */ (`Primer tema · Paso ${i?.n} de 2`), i => /** @type {LocalizedString} */ (`最初の題材を準備 · ステップ ${i?.n} / 2`)));
+export { first_topic_step as "first_topic_step" };
+
+/** @typedef {{}} First_Topic_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "How would you like to start the first discussion?" |
+**/
+const first_topic_title = /** @type {__ParaglideOptionalMessage<First_Topic_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("first_topic_title", () => /** @type {LocalizedString} */ (`第一場討論要從哪裡開始？`), () => /** @type {LocalizedString} */ (`How would you like to start the first discussion?`), () => /** @type {LocalizedString} */ (`¿Cómo quieres empezar el primer debate?`), () => /** @type {LocalizedString} */ (`最初の議論をどう始めますか？`)));
+export { first_topic_title as "first_topic_title" };
 
 /** @typedef {{}} Forgot_HintInputs */
 
@@ -467,63 +527,3 @@ export { guidance_title as "guidance_title" };
 **/
 const health_credential_admin = /** @type {__ParaglideOptionalMessage<Health_Credential_AdminInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_credential_admin", () => /** @type {LocalizedString} */ (`平台 BYOK key`), () => /** @type {LocalizedString} */ (`Platform BYOK key`), () => /** @type {LocalizedString} */ (`Clave BYOK de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォーム BYOK キー`)));
 export { health_credential_admin as "health_credential_admin" };
-
-/** @typedef {{}} Health_Credential_PlatformInputs */
-
-/**
-* | output |
-* | --- |
-* | "Platform providers" |
-**/
-const health_credential_platform = /** @type {__ParaglideOptionalMessage<Health_Credential_PlatformInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_credential_platform", () => /** @type {LocalizedString} */ (`平台供應商`), () => /** @type {LocalizedString} */ (`Platform providers`), () => /** @type {LocalizedString} */ (`Proveedores de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォームプロバイダー`)));
-export { health_credential_platform as "health_credential_platform" };
-
-/** @typedef {{}} Health_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No provider status yet." |
-**/
-const health_empty = /** @type {__ParaglideOptionalMessage<Health_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_empty", () => /** @type {LocalizedString} */ (`目前沒有任何供應商狀態。`), () => /** @type {LocalizedString} */ (`No provider status yet.`), () => /** @type {LocalizedString} */ (`Todavía no hay estado de proveedores.`), () => /** @type {LocalizedString} */ (`プロバイダーの状態はまだありません。`)));
-export { health_empty as "health_empty" };
-
-/** @typedef {{}} Health_ErrorInputs */
-
-/**
-* | output |
-* | --- |
-* | "Health status is temporarily unreadable." |
-**/
-const health_error = /** @type {__ParaglideOptionalMessage<Health_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_error", () => /** @type {LocalizedString} */ (`健康狀態暫時讀不到。`), () => /** @type {LocalizedString} */ (`Health status is temporarily unreadable.`), () => /** @type {LocalizedString} */ (`El estado de salud no se puede leer ahora.`), () => /** @type {LocalizedString} */ (`ヘルス状態を一時的に取得できません。`)));
-export { health_error as "health_error" };
-
-/** @typedef {{}} Health_Failure_CreditInputs */
-
-/**
-* | output |
-* | --- |
-* | "Provider credits exhausted" |
-**/
-const health_failure_credit = /** @type {__ParaglideOptionalMessage<Health_Failure_CreditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_credit", () => /** @type {LocalizedString} */ (`供應商額度（credits）不足`), () => /** @type {LocalizedString} */ (`Provider credits exhausted`), () => /** @type {LocalizedString} */ (`Créditos del proveedor agotados`), () => /** @type {LocalizedString} */ (`プロバイダーのクレジットが不足しています`)));
-export { health_failure_credit as "health_failure_credit" };
-
-/** @typedef {{}} Health_Failure_GeneralInputs */
-
-/**
-* | output |
-* | --- |
-* | "Provider reported an error" |
-**/
-const health_failure_general = /** @type {__ParaglideOptionalMessage<Health_Failure_GeneralInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_general", () => /** @type {LocalizedString} */ (`供應商發生錯誤`), () => /** @type {LocalizedString} */ (`Provider reported an error`), () => /** @type {LocalizedString} */ (`El proveedor reportó un error`), () => /** @type {LocalizedString} */ (`プロバイダーでエラーが発生しました`)));
-export { health_failure_general as "health_failure_general" };
-
-/** @typedef {{}} Health_Failure_QuotaInputs */
-
-/**
-* | output |
-* | --- |
-* | "Provider quota exhausted" |
-**/
-const health_failure_quota = /** @type {__ParaglideOptionalMessage<Health_Failure_QuotaInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_quota", () => /** @type {LocalizedString} */ (`供應商配額用盡`), () => /** @type {LocalizedString} */ (`Provider quota exhausted`), () => /** @type {LocalizedString} */ (`Cuota del proveedor agotada`), () => /** @type {LocalizedString} */ (`プロバイダーのクォータを使い切りました`)));
-export { health_failure_quota as "health_failure_quota" };

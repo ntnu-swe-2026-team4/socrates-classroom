@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Test dialogues" |
+*
+*/
+export const live_slots_title: __ParaglideOptionalMessage<Live_Slots_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Updates unavailable. Showing the roster from {time}." |
+*
+*/
+export const live_stale: __ParaglideMessage<Live_StaleInputs>;
+/**
+* | output |
+* | --- |
+* | "Recently active" |
+*
+*/
+export const live_stat_active: __ParaglideOptionalMessage<Live_Stat_ActiveInputs>;
+/**
+* | output |
+* | --- |
+* | "Flagged" |
+*
+*/
+export const live_stat_flagged: __ParaglideOptionalMessage<Live_Stat_FlaggedInputs>;
+/**
+* | output |
+* | --- |
+* | "Idle" |
+*
+*/
+export const live_stat_idle: __ParaglideOptionalMessage<Live_Stat_IdleInputs>;
+/**
+* | output |
+* | --- |
+* | "Not started" |
+*
+*/
+export const live_stat_silent: __ParaglideOptionalMessage<Live_Stat_SilentInputs>;
+/**
+* | output |
+* | --- |
 * | "Students" |
 *
 */
@@ -293,49 +335,13 @@ export const login_hint: __ParaglideOptionalMessage<Login_HintInputs>;
 *
 */
 export const login_identifier: __ParaglideOptionalMessage<Login_IdentifierInputs>;
-/**
-* | output |
-* | --- |
-* | "you@example.com or abc123-01" |
-*
-*/
-export const login_identifier_placeholder: __ParaglideOptionalMessage<Login_Identifier_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "All" |
-*
-*/
-export const login_notice_all: __ParaglideOptionalMessage<Login_Notice_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "Close announcements" |
-*
-*/
-export const login_notice_close: __ParaglideOptionalMessage<Login_Notice_CloseInputs>;
-/**
-* | output |
-* | --- |
-* | "Less" |
-*
-*/
-export const login_notice_less: __ParaglideOptionalMessage<Login_Notice_LessInputs>;
-/**
-* | output |
-* | --- |
-* | "System announcements" |
-*
-*/
-export const login_notice_megaphone: __ParaglideOptionalMessage<Login_Notice_MegaphoneInputs>;
-/**
-* | output |
-* | --- |
-* | "or" |
-*
-*/
-export const login_or: __ParaglideOptionalMessage<Login_OrInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Slots_TitleInputs = {};
+export type Live_StaleInputs = { time: NonNullable<unknown> };
+export type Live_Stat_ActiveInputs = {};
+export type Live_Stat_FlaggedInputs = {};
+export type Live_Stat_IdleInputs = {};
+export type Live_Stat_SilentInputs = {};
 export type Live_Stat_TotalInputs = {};
 export type Live_Status_ActiveInputs = {};
 export type Live_Status_ConcludedInputs = {};
@@ -378,9 +384,3 @@ export type Login_Hero_TaglineInputs = {};
 export type Login_Hero_TitleInputs = {};
 export type Login_HintInputs = {};
 export type Login_IdentifierInputs = {};
-export type Login_Identifier_PlaceholderInputs = {};
-export type Login_Notice_AllInputs = {};
-export type Login_Notice_CloseInputs = {};
-export type Login_Notice_LessInputs = {};
-export type Login_Notice_MegaphoneInputs = {};
-export type Login_OrInputs = {};

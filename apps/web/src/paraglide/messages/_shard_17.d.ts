@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Apply crop" |
+*
+*/
+export const profile_avatar_apply: __ParaglideOptionalMessage<Profile_Avatar_ApplyInputs>;
+/**
+* | output |
+* | --- |
+* | "Discard image" |
+*
+*/
+export const profile_avatar_discard: __ParaglideOptionalMessage<Profile_Avatar_DiscardInputs>;
+/**
+* | output |
+* | --- |
+* | "This image could not be read. Try another one." |
+*
+*/
+export const profile_avatar_error: __ParaglideOptionalMessage<Profile_Avatar_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Graphite" |
+*
+*/
+export const profile_avatar_graphite: __ParaglideOptionalMessage<Profile_Avatar_GraphiteInputs>;
+/**
+* | output |
+* | --- |
+* | "Ink black" |
+*
+*/
+export const profile_avatar_ink: __ParaglideOptionalMessage<Profile_Avatar_InkInputs>;
+/**
+* | output |
+* | --- |
+* | "Moss green" |
+*
+*/
+export const profile_avatar_moss: __ParaglideOptionalMessage<Profile_Avatar_MossInputs>;
+/**
+* | output |
+* | --- |
 * | "Ochre" |
 *
 */
@@ -293,49 +335,13 @@ export const report_partial: __ParaglideOptionalMessage<Report_PartialInputs>;
 *
 */
 export const report_pdf_all: __ParaglideOptionalMessage<Report_Pdf_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "Could not download the PDF. Try again." |
-*
-*/
-export const report_pdf_error: __ParaglideOptionalMessage<Report_Pdf_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Preparing PDF…" |
-*
-*/
-export const report_pdf_generating: __ParaglideOptionalMessage<Report_Pdf_GeneratingInputs>;
-/**
-* | output |
-* | --- |
-* | "Download group report PDF" |
-*
-*/
-export const report_pdf_group: __ParaglideOptionalMessage<Report_Pdf_GroupInputs>;
-/**
-* | output |
-* | --- |
-* | "Page {page} of {pages}" |
-*
-*/
-export const report_pdf_page: __ParaglideMessage<Report_Pdf_PageInputs>;
-/**
-* | output |
-* | --- |
-* | "Download student report PDF" |
-*
-*/
-export const report_pdf_person: __ParaglideOptionalMessage<Report_Pdf_PersonInputs>;
-/**
-* | output |
-* | --- |
-* | "All student reports" |
-*
-*/
-export const report_pdf_title_all: __ParaglideOptionalMessage<Report_Pdf_Title_AllInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Profile_Avatar_ApplyInputs = {};
+export type Profile_Avatar_DiscardInputs = {};
+export type Profile_Avatar_ErrorInputs = {};
+export type Profile_Avatar_GraphiteInputs = {};
+export type Profile_Avatar_InkInputs = {};
+export type Profile_Avatar_MossInputs = {};
 export type Profile_Avatar_OchreInputs = {};
 export type Profile_Avatar_PreviewInputs = {};
 export type Profile_Avatar_RemoveInputs = {};
@@ -378,9 +384,3 @@ export type Report_Not_FinishedInputs = {};
 export type Report_OverviewInputs = {};
 export type Report_PartialInputs = {};
 export type Report_Pdf_AllInputs = {};
-export type Report_Pdf_ErrorInputs = {};
-export type Report_Pdf_GeneratingInputs = {};
-export type Report_Pdf_GroupInputs = {};
-export type Report_Pdf_PageInputs = { page: NonNullable<unknown>, pages: NonNullable<unknown> };
-export type Report_Pdf_PersonInputs = {};
-export type Report_Pdf_Title_AllInputs = {};
