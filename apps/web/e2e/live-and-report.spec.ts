@@ -152,6 +152,10 @@ test("live board follows a student from silent to active to flagged to concluded
   await composer.fill("我想用 python 寫個排序程式順便算人數。");
   await composer.press("Enter");
   await expect(row).toContainText(uiText("live_flag_coding"), { timeout: 30_000 });
+  const statusCell = row.getByRole("cell").filter({ has: teacher.page.locator("time") });
+  const timestamp = statusCell.locator("time");
+  await expect(timestamp).toBeVisible();
+  await expect(timestamp).toHaveCSS("color", await statusCell.evaluate((cell) => getComputedStyle(cell).color));
   await expect(teacher.page.getByRole("status").filter({ hasText: uiText("live_new_flags", { n: 1 }) })).toBeVisible({
     timeout: 15_000,
   });

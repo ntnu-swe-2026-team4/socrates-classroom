@@ -1868,7 +1868,10 @@ test("#620: the summary counts idle students and explains how each status is dec
 
 test("#620: each row shows when the student last spoke, measured against the snapshot time", async () => {
   const { table, dispose } = await mountLiveRoster([
-    liveStudent("a", "Active Al", "active", "2026-11-23T00:59:30.000Z", null),
+    {
+      ...liveStudent("a", "Active Al", "active", "2026-11-23T00:59:30.000Z", null),
+      flags: [{ id: "1", type: "coding" }],
+    },
     liveStudent("b", "Idle Ivy", "idle", "2026-11-23T00:55:00.000Z", null),
     liveStudent("c", "Idle Ike", "idle", "2026-11-22T23:30:00.000Z", null),
     { ...liveStudent("d", "Silent Sam", "not_started", null, null), rounds: 0 },
@@ -1877,6 +1880,10 @@ test("#620: each row shows when the student last spoke, measured against the sna
   try {
     const row = (name: string) => must(within(table).getByText(name).closest("tr"), name).textContent;
     expect(row("Active Al")).toContain("Spoke just now");
+    const timestamp = within(table).getByText("Spoke just now", { selector: "time" });
+    expect(timestamp.closest("tr")?.classList.contains("bg-flag-wash")).toBe(true);
+    expect(timestamp.closest("td")?.classList.contains("text-ink-soft")).toBe(true);
+    expect(timestamp.closest(".text-ink-faint")).toBeNull();
     expect(row("Idle Ivy")).toContain("Spoke 5 min ago");
     expect(row("Idle Ike")).toContain("Spoke at");
     expect(row("Silent Sam")).toContain("No messages yet");
