@@ -71,6 +71,19 @@ test("guest trial renders an svg diagram attached to the faux reply (#434)", asy
   await expect(svg.locator("use")).toHaveAttribute("href", `#${symbolId}`);
 });
 
+test("guest can start with a keyboard-selected discussion prompt (#805)", async ({ page }) => {
+  await goto(page, "/try");
+  const prompts = page.getByRole("group", { name: uiText("admin_topic_prompts") });
+  await expect(prompts.getByRole("button")).toHaveCount(3);
+  const question = uiText("chat_suggest_2");
+  const choice = prompts.getByRole("button", { name: question });
+  await expect(choice).toBeEnabled();
+  await choice.press("Enter");
+  await expect(page.getByText(fauxReplyOf(question))).toBeVisible({ timeout: 30_000 });
+  await expect(prompts).toHaveCount(0);
+  await expect(page.getByText(question, { exact: true })).toHaveCount(1);
+});
+
 test("guest restart mints a fresh trial thread", async ({ page }) => {
   await goto(page, "/try");
   await sendAndAwaitReply(page, GUEST_MESSAGE);

@@ -377,7 +377,8 @@ function ConnectedDialogue({
                 </div>
               )}
               {showPrompts && prompts.length > 0 && (
-                <div className="flex flex-wrap gap-2 pl-11">
+                <fieldset className="flex min-w-0 flex-wrap gap-2 pl-11">
+                  <legend className="sr-only">{t("admin_topic_prompts")}</legend>
                   {prompts.map((prompt) => (
                     <button
                       type="button"
@@ -389,7 +390,7 @@ function ConnectedDialogue({
                       {prompt}
                     </button>
                   ))}
-                </div>
+                </fieldset>
               )}
               {canLoadEarlier && (
                 <button

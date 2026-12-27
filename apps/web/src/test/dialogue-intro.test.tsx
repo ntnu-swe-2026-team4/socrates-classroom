@@ -1,8 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { contractFetch, entryFixture, fetchPath, helloFrame, viewFrame } from "./helpers";
+import { clientFrames, contractFetch, entryFixture, fetchPath, helloFrame, viewFrame } from "./helpers";
 import { LOCALES } from "@socrates/contract";
 import { setLocale, translate } from "@/i18n";
 import { routeTree } from "@/routeTree.gen";
@@ -140,6 +140,7 @@ function dialogueTurns(): string[] {
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   setLocale("zh-TW");
   socket.options = null;
   socket.send.mockClear();
@@ -151,6 +152,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 test("#804: the first classroom dialogue message is student-facing guidance followed by quoted topic material", async () => {
@@ -213,6 +215,63 @@ test("#804: the topic quote and label persist while the guidance and prompts giv
   expect(dialogueTurns().some((turn) => turn.endsWith(GUIDANCE["zh-TW"]))).toBe(false);
   expect(screen.getByText("為什麼？")).toBeTruthy();
 });
+
+test.each(LANGS)(
+  "#805: the %s guest trial offers three prompts and sends the selected one once",
+  {
+    timeout: 15000,
+  },
+  async (locale) => {
+    setLocale(locale);
+    const selected = translate(locale, "chat_suggest_2");
+    mount("/try", tryHandler);
+    fireEvent.click(
+      await screen.findByRole("radio", { name: (label) => label.includes(translate(locale, "guidance_multiplist")) }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: translate(locale, "guidance_start") }));
+    await screen.findByText(translate(locale, "guest_trial_statement"));
+    const prompts = [translate(locale, "chat_suggest_1"), selected, translate(locale, "chat_suggest_3")];
+    const group = screen.getByRole("group", { name: translate(locale, "admin_topic_prompts") });
+    expect(within(group).getAllByRole("button")).toHaveLength(3);
+    for (const name of prompts)
+      expect(within(group).getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
+    const submissions = () =>
+      clientFrames(socket.send.mock.calls.map(([raw]) => String(raw)))
+        .filter((frame) => frame.method === "submit")
+        .map((frame) => frame.params.input);
+    expect(submissions()).toEqual([]);
+    act(() => {
+      socket.options?.onOpen?.({ target: socket });
+      socket.options?.onMessage?.({ data: JSON.stringify(helloFrame()) });
+      socket.options?.onMessage?.({ data: JSON.stringify(viewFrame([])) });
+    });
+    const button = within(group).getByRole<HTMLButtonElement>("button", { name: selected });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    expect(submissions()).toEqual([]);
+    const input = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: translate(locale, "dlg_input_placeholder"),
+    });
+    fireEvent.change(input, { target: { value: "What is justice?" } });
+    expect(input.value).toBe("What is justice?");
+    expect(submissions()).toEqual([]);
+    fireEvent.change(input, { target: { value: "" } });
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await waitFor(() => expect(submissions()).toEqual([selected]));
+    act(() => {
+      socket.options?.onMessage?.({
+        data: JSON.stringify(viewFrame([entryFixture({ id: 1, kind: "pi.user", text: selected })], undefined, 1)),
+      });
+    });
+    await waitFor(() => expect(screen.queryByText(translate(locale, "guest_trial_statement"))).toBeNull());
+    for (const name of prompts) expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.queryByRole("group", { name: translate(locale, "admin_topic_prompts") })).toBeNull();
+    expect(screen.getByText(selected)).toBeTruthy();
+    expect(submissions()).toEqual([selected]);
+  },
+);
 
 test("#804: the guest trial keeps its own Socrates greeting and all three starter buttons", {
   timeout: 15000,
