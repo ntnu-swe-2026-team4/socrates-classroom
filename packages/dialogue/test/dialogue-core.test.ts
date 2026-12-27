@@ -24,6 +24,10 @@ describe("socratesExtensionFor (#717)", () => {
     expect(socratesExtensionFor("legacy", langOf, topicOf).name).toBe("socrates");
   });
 
+  it.each(["LEGACY", "legcy", "legacy ", "", "other"])("rejects an invalid prompt mode %j at runtime", (mode) => {
+    expect(() => socratesExtensionFor(mode, langOf, topicOf)).toThrow(/SOCRATES_PROMPT_MODE.*modes.*legacy/);
+  });
+
   it("rolls an existing Japanese dialogue back to legacy with its compact mode history intact", async () => {
     const faux = fauxProvider({ models: [{ id: "group", contextWindow: 1_048_576, maxTokens: 8192 }] });
     const models = createModels();

@@ -8,6 +8,7 @@ import {
   type UserInput,
 } from "@earendil-works/pi-durable";
 import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
+import { DialoguePromptModeSchema, type DialoguePromptMode } from "@socrates/contract/prompt-mode";
 import {
   fauxAssistantMessage,
   fauxText,
@@ -95,14 +96,15 @@ export type DialogueCredentialScope =
   | { readonly kind: "owner"; readonly ownerId: string | null }
   | { readonly kind: "platform_only" };
 
-export type DialoguePromptMode = "legacy" | "modes";
+export type { DialoguePromptMode };
 
 export function socratesExtensionFor(
   promptMode: DialogueEnv["SOCRATES_PROMPT_MODE"],
   langOf: LangSource,
   topicOf: TopicSource,
 ): Extension {
-  return promptMode === "legacy" ? socratesExtension(langOf, topicOf) : socratesModeExtension(langOf, topicOf);
+  const mode = DialoguePromptModeSchema.parse(promptMode);
+  return mode === "legacy" ? socratesExtension(langOf, topicOf) : socratesModeExtension(langOf, topicOf);
 }
 
 export interface DialogueHarnessConfig {

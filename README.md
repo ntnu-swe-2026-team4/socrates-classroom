@@ -60,6 +60,8 @@ pnpm dev
 
 要回退到單一 prompt，在對應的 GitHub Environment（`dev` 或 `production`）將 Actions variable `SOCRATES_PROMPT_MODE` 設成 `legacy`，再透過 Deploy workflow 重新建置及部署同一版。刪除該 variable 並重新部署即可恢復 `modes`。本機可在 `apps/web/.env.local` 設定同名變數，重啟開發伺服器後生效。
 
+只接受小寫的 `modes` 與 `legacy`。未設定時預設為 `modes`，Deploy workflow 會將 GitHub 回傳的空值轉為這個預設值。其他值（包含大小寫錯誤、前後空白或本機明確指定的空字串）會使建置失敗，避免回退設定拼錯時仍繼續部署。
+
 ## 文件地圖
 
 本 repo 不維護獨立的 `docs/` 樹——上下文收斂為三層：巢狀 [`AGENTS.md`](AGENTS.md)（always-on 慣例與邊界）、[`.agents/skills/`](.agents/skills/)（lazy-load 迴轉手冊與查證表格）、[`docs/changelog.md`](docs/changelog.md)（版本紀錄）。repo-local skills：

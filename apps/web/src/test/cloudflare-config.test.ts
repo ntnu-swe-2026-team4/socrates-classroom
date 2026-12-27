@@ -132,13 +132,31 @@ describe("cloudflare config shape", () => {
     expect(dev.env.LLM_PROVIDER).toMatchObject({ type: "text", value: "" });
   });
 
-  it.each(["dev", "production"] as const)("uses modes in %s with an explicit legacy rollback", (mode) => {
-    expect(config(mode).env.SOCRATES_PROMPT_MODE).toMatchObject({ type: "text", value: "modes" });
-    expect(config(mode, {}, { SOCRATES_PROMPT_MODE: "legacy" }).env.SOCRATES_PROMPT_MODE).toMatchObject({
-      type: "text",
-      value: "legacy",
-    });
-  });
+  it.each(["development", "dev", "production"] as const)(
+    "uses modes in %s with an explicit legacy rollback",
+    (mode) => {
+      expect(config(mode).env.SOCRATES_PROMPT_MODE).toMatchObject({ type: "text", value: "modes" });
+      expect(config(mode, {}, { SOCRATES_PROMPT_MODE: "modes" }).env.SOCRATES_PROMPT_MODE).toMatchObject({
+        type: "text",
+        value: "modes",
+      });
+      expect(config(mode, {}, { SOCRATES_PROMPT_MODE: "legacy" }).env.SOCRATES_PROMPT_MODE).toMatchObject({
+        type: "text",
+        value: "legacy",
+      });
+    },
+  );
+
+  it.each(["LEGACY", "legcy", "legacy ", "", "other"])(
+    "rejects invalid SOCRATES_PROMPT_MODE %j before deployment",
+    (value) => {
+      const env = { SOCRATES_PROMPT_MODE: value };
+      const message = /SOCRATES_PROMPT_MODE.*modes.*legacy/;
+      expect(() => config("development", env, { SOCRATES_PROMPT_MODE: "legacy" })).toThrow(message);
+      expect(() => config("dev", {}, env)).toThrow(message);
+      expect(() => config("production", {}, env)).toThrow(message);
+    },
+  );
 
   it("keeps local development mode bound to local D1 id and mock LLM defaults", () => {
     const local = config("development");
