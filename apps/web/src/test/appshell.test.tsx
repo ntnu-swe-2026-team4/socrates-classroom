@@ -305,8 +305,6 @@ test("click sounds survive stopPropagation and respect data-no-click-sound", () 
     </>,
   );
   try {
-    // Dialog containers (ProviderKeys, AdminProviderKeys) stop propagation; the
-    // capture-phase handler must still hear the click.
     fireEvent.click(screen.getByRole("button", { name: "blocked" }));
     expect(soundCalls.playSound).toHaveBeenCalledWith("click");
 

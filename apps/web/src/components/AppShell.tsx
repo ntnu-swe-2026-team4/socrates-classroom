@@ -33,7 +33,7 @@ import { HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopo
 import { useDomEvent } from "@/hooks/useSubscription";
 import { SoundToggleButton } from "@/components/SoundToggleButton";
 import { backgroundTaskBadge, type BackgroundTaskBadgeState, useSeenTaskKeys } from "@/lib/backgroundTasksSeen";
-import { SOUND_EFFECTS, type SoundName, playSound, resumeDesiredBgm, stopAllSounds } from "@/lib/sound";
+import { isSoundName, playSound, resumeDesiredBgm, stopAllSounds } from "@/lib/sound";
 import { useI18n } from "@/i18n";
 import {
   CURRENT_VERSION,
@@ -200,8 +200,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useSessionSync();
 
-  // Capture phase so stopPropagation inside dialogs (ProviderKeys, AdminProviderKeys)
-  // cannot silence UI clicks; Element (not just HTMLElement) so SVG-icon clicks count too.
   useDomEvent(
     document,
     "click",
@@ -212,8 +210,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (clickable.closest("[data-sound-toggle], [data-no-click-sound]")) return;
       const namedHost = clickable.closest("[data-click-sound]");
       const named = namedHost instanceof HTMLElement ? namedHost.dataset.clickSound : undefined;
-      if (named && named in SOUND_EFFECTS) {
-        playSound(named as SoundName);
+      if (named && isSoundName(named)) {
+        playSound(named);
         return;
       }
       playSound("click");

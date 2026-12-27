@@ -36,6 +36,10 @@ export const SOUND_EFFECTS = {
 
 export type SoundName = keyof typeof SOUND_EFFECTS;
 
+export function isSoundName(value: string): value is SoundName {
+  return Object.hasOwn(SOUND_EFFECTS, value);
+}
+
 const SCENE_AMBIENCE: Partial<Record<SoundName, SoundName>> = {
   comic1: "walk",
   comic_band: "sandWalk",
