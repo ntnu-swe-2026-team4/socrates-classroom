@@ -136,7 +136,7 @@ export async function activityRestriction(db: D1Database, activityId: string, us
        (SELECT MAX(expires_at) FROM classroom_mutes
         WHERE classroom_id = room.id AND user_id = $userId AND ${active}) AS expiresAt
      FROM activities a JOIN classrooms room ON room.id = a.classroom_id
-     WHERE a.id = $activityId AND room.teacher_id <> $userId`,
+     WHERE a.id = $activityId AND room.teacher_id IS NOT $userId`,
     { activityId, userId, at: nowIso() },
   );
   if (row?.banned) return { expiresAt: null, banned: true as const };
