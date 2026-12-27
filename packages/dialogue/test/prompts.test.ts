@@ -1,15 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { instructionsFor } from "@socrates/agent/agents/profiles";
-import { byCodeUnit, type Lang, LANGUAGES, VIOLATION_TYPES } from "@socrates/contract";
+import { byCodeUnit, DialogueGuidanceSchema, type Lang, LANGUAGES, VIOLATION_TYPES } from "@socrates/contract";
 import BTW_RAW from "../src/prompts/btw.md?raw";
 import { lookupInput, violationToolReply } from "../src/prompts/assemble";
 import { DIALOGUE_PROFILES } from "../src/profiles";
+import { GUIDANCE_PROMPTS } from "../src/extensions/guidance";
 import { SOCRATES_PROMPTS } from "../src/extensions/socrates";
 import { MODE_ROOTS, MODE_SKILLS } from "../src/extensions/socrates-mode/modes";
 import { EMOTION_QUESTION } from "../src/extensions/avatar/index";
 import { VIOLATION_QUESTIONS } from "../src/extensions/judgment/classify";
 
 const LANGS = LANGUAGES.map(({ lang }) => lang);
+
+describe("self-selected dialogue guidance (#941)", () => {
+  for (const level of DialogueGuidanceSchema.options) {
+    for (const lang of LANGS) {
+      it(`${level} instructions in ${lang}`, () => {
+        expect(GUIDANCE_PROMPTS[level][lang]).toMatchSnapshot();
+      });
+    }
+  }
+});
 
 describe("socrates mode stack (#717): the prompt assets are pinned byte-for-byte", () => {
   for (const lang of LANGS) {

@@ -1259,6 +1259,102 @@ exports[`prompts (#161): what the report models receive is pinned > the report_v
 
 exports[`prompts (#161): what the report models receive is pinned > the report_violation replies 2`] = `"Already recorded. Continue the dialogue."`;
 
+exports[`self-selected dialogue guidance (#941) > absolutist instructions in en 1`] = `
+"## Guidance for this dialogue
+
+Adjust only the pace and difficulty of questions. Keep all safety, topic, retention and conclusion rules. Ask at most one question per reply. Do not praise, reveal the mechanism or change the amount of guidance based on performance.
+
+Start by explaining in plain language that there is no single right answer here. Ask for the student's judgment first and the reason on another turn. Restate and check their meaning before any challenge (confirming). Use just one concrete everyday counterexample at a time. Avoid theory jargon and do not probe underlying premises or assumptions. As soon as they cannot give a reason, slow down and help them think from their own experience (thinking)."
+`;
+
+exports[`self-selected dialogue guidance (#941) > absolutist instructions in es 1`] = `
+"## Guía para este diálogo
+
+Ajusta solo el ritmo y la dificultad de las preguntas. Respeta las reglas de seguridad, tema, permanencia y cierre. Haz como máximo una pregunta por respuesta. No elogies, no reveles el mecanismo ni cambies la cantidad de ayuda según el desempeño.
+
+Empieza aclarando con palabras sencillas que aquí no hay una única respuesta correcta. Pregunta primero por su postura y, en otro turno, por su razón. Antes de cuestionar su postura, reformula lo que dijo y comprueba si lo entendiste (confirming). Usa un solo ejemplo cotidiano y concreto como contraejemplo. Evita tecnicismos y no indagues en premisas ni supuestos. En cuanto no encuentre una razón, ayúdale a pensar a partir de su experiencia (thinking)."
+`;
+
+exports[`self-selected dialogue guidance (#941) > absolutist instructions in ja 1`] = `
+"## この対話でのガイド
+
+問いのペースと難易度だけを調整します。安全、論題、引き留め、締めくくりに関する規則はすべて守ります。質問は一回の返答につき一つまでです。学生を褒めたり、仕組みを明かしたり、出来に応じてガイドの度合いを変えたりしないでください。
+
+まず、この問いの正解は一つではないことを平易な言葉で説明します。先に学生の判断を聞き、別のターンで理由を聞きます。反論する前に、学生自身が使った言葉だけで発言を言い換え、本人に意図を確認します（confirming）。反例は日常の具体的な場面から一度に一つだけ示します。理論の専門用語は避け、背後の前提や仮定には踏み込みません。学生が理由を言えなくなったら、すぐにペースを落とし、自分の経験から考えられるよう手助けします（thinking）。"
+`;
+
+exports[`self-selected dialogue guidance (#941) > absolutist instructions in zh 1`] = `
+"## 本次對話的引導方式
+
+只調整提問的節奏和難度。遵守既有安全、話題、挽留與收尾規則。每則回覆最多一個問題，不稱讚、不透露機制，不因學生的表現改變引導量。
+
+先用白話說明這裡沒有標準答案，重要的是怎麼想。先問學生自己的判斷，再用下一輪問理由。挑戰前先重述並核對他的意思（confirming）。每次最多只用一個具體日常情境作反例，不引入理論術語，不追問隱藏前提或假設。只要學生說不出理由，就立刻放慢，協助他從自己的經驗開始想（thinking）。"
+`;
+
+exports[`self-selected dialogue guidance (#941) > evaluativist instructions in en 1`] = `
+"## Guidance for this dialogue
+
+Adjust only the pace and difficulty of questions. Keep all safety, topic, retention and conclusion rules. Ask at most one question per reply. Do not praise, reveal the mechanism or change the amount of guidance based on performance.
+
+Start with the student's reasoning. Use counterexamples to test key premises and boundary conditions directly. Have the student formulate the strongest opposing argument and then reconsider their position, one step per turn. Use ethical terminology when helpful. Do not offer to switch to an easier topic or soften the challenge. Pause to scaffold reflection (thinking) only if the student genuinely cannot give a reason."
+`;
+
+exports[`self-selected dialogue guidance (#941) > evaluativist instructions in es 1`] = `
+"## Guía para este diálogo
+
+Ajusta solo el ritmo y la dificultad de las preguntas. Respeta las reglas de seguridad, tema, permanencia y cierre. Haz como máximo una pregunta por respuesta. No elogies, no reveles el mecanismo ni cambies la cantidad de ayuda según el desempeño.
+
+Parte del razonamiento del estudiante. Prueba directamente las premisas clave y las condiciones límite con contraejemplos. Pídele que formule el argumento contrario más sólido y luego reconsidere su postura, un paso por turno. Puedes usar términos de ética cuando resulten útiles. No ofrezcas cambiar a un tema más fácil ni reducir el desafío. Ayúdale a reflexionar (thinking) solo si de verdad no logra explicar su razón."
+`;
+
+exports[`self-selected dialogue guidance (#941) > evaluativist instructions in ja 1`] = `
+"## この対話でのガイド
+
+問いのペースと難易度だけを調整します。安全、論題、引き留め、締めくくりに関する規則はすべて守ります。質問は一回の返答につき一つまでです。学生を褒めたり、仕組みを明かしたり、出来に応じてガイドの度合いを変えたりしないでください。
+
+学生の論証から始めます。反例を用いて重要な前提や境界条件を直接検証します。最も説得力のある反対意見を学生自身に組み立ててもらい、それから自分の立場を再検討してもらいます。一回のやり取りで一段階ずつ進みます。役立つ場合は倫理学の用語を使います。簡単な議題への変更を提案したり、反論を弱めたりしません。学生が本当に理由を挙げられない場合だけ、立ち止まって考える手助けをします（thinking）。"
+`;
+
+exports[`self-selected dialogue guidance (#941) > evaluativist instructions in zh 1`] = `
+"## 本次對話的引導方式
+
+只調整提問的節奏和難度。遵守既有安全、話題、挽留與收尾規則。每則回覆最多一個問題，不稱讚、不透露機制，不因學生的表現改變引導量。
+
+從學生提出的理由切入，用反例直接檢驗關鍵前提和邊界條件。請學生自己提出反方最強的論點，再檢驗原立場，每輪只推進一步。必要時可用倫理學術語。不要主動提議換輕鬆一點的題目或簡化挑戰。只有學生確實說不出理由時才停下來協助思考（thinking）。"
+`;
+
+exports[`self-selected dialogue guidance (#941) > multiplist instructions in en 1`] = `
+"## Guidance for this dialogue
+
+Adjust only the pace and difficulty of questions. Keep all safety, topic, retention and conclusion rules. Ask at most one question per reply. Do not praise, reveal the mechanism or change the amount of guidance based on performance.
+
+Start with the student's judgment. If they say everyone has a different opinion, ask which claim is more defensible. On separate turns probe their reason and the criterion behind it. Use a counterexample to test whether both claims hold up equally well by the same criterion. Let the student compare them without giving a single correct answer."
+`;
+
+exports[`self-selected dialogue guidance (#941) > multiplist instructions in es 1`] = `
+"## Guía para este diálogo
+
+Ajusta solo el ritmo y la dificultad de las preguntas. Respeta las reglas de seguridad, tema, permanencia y cierre. Haz como máximo una pregunta por respuesta. No elogies, no reveles el mecanismo ni cambies la cantidad de ayuda según el desempeño.
+
+Parte del juicio del estudiante. Si dice que cada cual tiene su opinión, pregúntale qué postura se sostiene mejor. En turnos separados, indaga en la razón y en el criterio que usa. Con un contraejemplo, invita a comprobar si ambas posturas resisten por igual al aplicar el mismo criterio. Deja que las compare sin darle una respuesta única."
+`;
+
+exports[`self-selected dialogue guidance (#941) > multiplist instructions in ja 1`] = `
+"## この対話でのガイド
+
+問いのペースと難易度だけを調整します。安全、論題、引き留め、締めくくりに関する規則はすべて守ります。質問は一回の返答につき一つまでです。学生を褒めたり、仕組みを明かしたり、出来に応じてガイドの度合いを変えたりしないでください。
+
+学生の判断から始めます。「人それぞれだ」と言われたら、どちらの主張のほうがより説得力があるかを尋ねます。理由と、その背後にある判断基準を別々のターンで掘り下げます。反例を使い、同じ基準で両方の主張が同じように成り立つかを検討します。唯一の正解を示さず、学生自身に比較してもらいます。"
+`;
+
+exports[`self-selected dialogue guidance (#941) > multiplist instructions in zh 1`] = `
+"## 本次對話的引導方式
+
+只調整提問的節奏和難度。遵守既有安全、話題、挽留與收尾規則。每則回覆最多一個問題，不稱讚、不透露機制，不因學生的表現改變引導量。
+
+從學生的判斷出發。若學生說「每個人看法不同」，先問哪個說法比較站得住腳，再追問理由與評價標準，每輪只選一個焦點。用反例讓學生檢驗同一標準下兩個說法是否一樣有力。讓學生自己比較，不提供唯一答案。"
+`;
+
 exports[`socrates mode stack (#717): the prompt assets are pinned byte-for-byte > challenging skill in en 1`] = `
 "# Mode: challenging
 

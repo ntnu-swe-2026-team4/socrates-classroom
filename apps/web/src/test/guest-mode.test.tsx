@@ -4,6 +4,8 @@ import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/rea
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 import { GuestSoloStartInputSchema } from "@socrates/contract";
 import { setLocale } from "@/i18n";
+import { CURRENT_VERSION } from "@/lib/changelog";
+import { flushPreferences } from "@/lib/preferences";
 import { routeTree } from "@/routeTree.gen";
 import { fetchMockOf, fetchUrl, must } from "./helpers";
 
@@ -201,7 +203,8 @@ test("/try starts a guest solo session with zero sign-up, shows guest trial bann
 });
 
 test("members must save once before connecting, can retry and can change the choice in settings", async () => {
-  let preferences: Record<string, unknown> = { tourSeen: true };
+  const initialPreferences = { tourSeen: true, changelogSeen: CURRENT_VERSION };
+  let preferences: Record<string, unknown> = { ...initialPreferences };
   let writes = 0;
   const respond = (pathname: string, init?: RequestInit) => {
     if (pathname === "/api/me")
@@ -237,7 +240,7 @@ test("members must save once before connecting, can retry and can change the cho
   expect(socket.options).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Start dialogue" }));
   await waitFor(() => expect(socket.options).toMatchObject({ name: "act-1:p_member" }));
-  expect(preferences).toEqual({ tourSeen: true, dialogueGuidance: "multiplist" });
+  expect(preferences).toEqual({ ...initialPreferences, dialogueGuidance: "multiplist" });
   cleanup();
   socket.options = null;
   mount(path, respond);
@@ -248,7 +251,8 @@ test("members must save once before connecting, can retry and can change the cho
   expect(await screen.findByRole("radio", { name: /my opinion/i, checked: true })).toBeTruthy();
   fireEvent.click(screen.getByRole("radio", { name: /stronger case/i }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(preferences).toEqual({ tourSeen: true, dialogueGuidance: "evaluativist" }));
+  await waitFor(() => expect(preferences).toEqual({ ...initialPreferences, dialogueGuidance: "evaluativist" }));
+  await flushPreferences();
   expect(writes).toBe(3);
 });
 

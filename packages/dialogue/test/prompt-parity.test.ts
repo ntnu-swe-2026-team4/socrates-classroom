@@ -83,7 +83,7 @@ describe("self-selected dialogue guidance", () => {
       zh: ["沒有標準答案", "日常", "confirming"],
       en: ["no single right answer", "everyday", "confirming"],
       es: ["respuesta correcta", "cotidiano", "confirming"],
-      ja: ["正解は一つではない", "日常", "confirming"],
+      ja: ["正解は一つではない", "日常", "学生自身が使った言葉だけ", "confirming"],
     },
     multiplist: {
       zh: ["標準", "反例"],
@@ -101,6 +101,7 @@ describe("self-selected dialogue guidance", () => {
   for (const level of DialogueGuidanceSchema.options) {
     it(`${level} gives distinct instructions in every supported language`, () => {
       const prompts = GUIDANCE_PROMPTS[level];
+      expect(prompts.ja).toContain("引き留め");
       for (const lang of LANG_CODES) {
         for (const term of expected[level][lang]) expect(prompts[lang]).toContain(term);
         expect(prompts[lang]).not.toContain("set_mode");
