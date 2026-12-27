@@ -1,3 +1,4 @@
+import { chooseGuidance } from "./utils/dialogue";
 import { goto } from "./utils/navigate";
 import { ClassroomInviteCreatedSchema } from "@socrates/contract";
 import { createClassroom, createTopic, joinByCode, mintActivityInvite, startActivity } from "./utils/api";
@@ -157,6 +158,7 @@ test("a join code with two live activities requires choosing and joins the selec
   await page.getByText(uiText("join_tos")).click();
   await page.getByRole("button", { name: uiText("join_start") }).click();
   await expect(page).toHaveURL(new RegExp(`/dialogue\\?activityId=${startedB.activityId}`));
+  await chooseGuidance(page);
   await expect(page.getByRole("heading", { name: topicB.title })).toBeVisible();
   await guest.close();
 });
