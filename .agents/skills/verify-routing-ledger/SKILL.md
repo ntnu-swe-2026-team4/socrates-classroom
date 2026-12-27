@@ -13,18 +13,21 @@ checks it. Read every result with the pstack **`/statechart`** skill — it turn
 invariant violations into shortest bug paths in plain words and draws the
 protocol chart when the check passes.
 
-## What is covered (sync commit `2b3cc97f7`)
+## What is covered (base sync commit `6fd34baa83`)
 
-Last confirmed that the verification describes the code at commit
-`2b3cc97f7` (PR #983 code commit on branch
-`feat/983-batch-low-concurrency-chain`). Diff these files against the sync
-commit before trusting a result; see "When the code changes" below.
+The shared baseline is `6fd34baa83`. The classifier chain in #989 changes
+candidate selection before reservation. The lease transitions are unchanged.
+For each later change below, compare the affected code against its own sync
+commit before relying on the model.
 
 The #983 named-chain resolution (`Router.#candidates` delegates platform
 member selection to `platformChainOf(trafficClass)`) only changes which
 candidates reach `pick`/`admit`/`budget`; the reserve/release/settle/sweep/
 tombstone/cooldown transitions are unchanged and the model was re-run
 unchanged and passes.
+
+Keyed discovery fallback (#892, sync commit `5c033c5540`) only changes
+the candidates passed to the router. TLC passed with the same model.
 
 The #879 observability layer (`RoutingLedger.snapshot()`,
 `GatewayLedger.knownKeys()`, `Router.ledgerHealth()`) adds no new protocol
