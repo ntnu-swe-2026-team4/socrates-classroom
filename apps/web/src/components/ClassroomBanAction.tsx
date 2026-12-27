@@ -34,6 +34,7 @@ function BanControl({ classroomId, classroomName, name, target }: BanProps) {
       queryClient.setQueryData(targets.queryKey, (current) => {
         if (!current || record.classroomId !== classroomId || record.userId !== target.id) return current;
         return {
+          ...current,
           items: current.items.map((item) => {
             if (item.id !== record.userId || (item.ban && item.ban.id !== record.id)) return item;
             const ban = record.status === "active" ? { id: record.id, reason: record.reason } : undefined;
@@ -82,7 +83,6 @@ function BanControl({ classroomId, classroomName, name, target }: BanProps) {
             title={title}
             body={
               <div className="space-y-2 wrap-anywhere">
-                <p>{target.id}</p>
                 <p>{t("ban_lift_scope", { classroom: classroomName })}</p>
                 <dl>
                   <dt className="font-medium text-ink">{t("mute_reason")}</dt>
@@ -109,7 +109,6 @@ function BanControl({ classroomId, classroomName, name, target }: BanProps) {
             onSubmit={() => mutation.mutate({ userId: target.id, reason: reason.trim() })}
             onCancel={close}
           >
-            <p className="wrap-anywhere text-sm text-ink-soft">{target.id}</p>
             <Field label={t("mute_reason")}>
               <Input required maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
             </Field>

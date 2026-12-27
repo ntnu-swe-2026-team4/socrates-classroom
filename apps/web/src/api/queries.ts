@@ -4,8 +4,7 @@ import type {
   AdminUsageSeriesQuery,
   AdminUsageTotalsQuery,
   CalendarEvent,
-  ClassroomBan,
-  ClassroomMute,
+  ModerationRecord,
   ClassroomSummary,
   Lang,
   ReportStatusResponse,
@@ -506,42 +505,29 @@ export function classroomModerationHistoryOptions(id: string, kind: "mutes" | "b
   return infiniteQueryOptions({
     ...classroomPage,
     queryKey: ["classroom", id, "moderation-history", kind],
-    queryFn: ({ pageParam, signal }): Promise<{ items: (ClassroomMute | ClassroomBan)[]; nextCursor: string | null }> =>
+    queryFn: ({ pageParam, signal }): Promise<{ items: ModerationRecord[]; nextCursor: string | null }> =>
       client[kind].list({ id, before: pageParam || undefined }, { signal }),
     gcTime: 0,
   });
 }
 
-export function reportMuteScopeOptions(id: string) {
-  return queryOptions({
-    queryKey: ["report-mute-scope", id],
-    staleTime: 60_000,
-    retry: false,
-    refetchOnWindowFocus: false,
-    queryFn: async ({ signal }) => {
-      const activity = await client.activity.info({ id }, { signal });
-      if (activity.id !== id || activity.mode !== "live" || activity.status !== "finished") return null;
-      const { classroomId, finishedAt } = activity;
-      const live = ActivityLiveSchema.parse(await client.activity.live({ id }, { signal }));
-      if (live.activityId !== id || live.finishedAt !== finishedAt) return null;
-      const seen = new Set<string>();
-      let cursor: string | undefined;
-      do {
-        const page = await client.community.activities({ id: classroomId, limit: 100, cursor }, { signal });
-        const item = page.items.find((entry) => entry.id === id);
-        if (item) {
-          const start = Date.parse(item.createdAt);
-          const end = Date.parse(finishedAt);
-          if (item.mode !== "live" || item.finishedAt !== finishedAt || !(start < end)) return null;
-          const accounts = live.students.map(({ id, muteUserId }) => ({ participantId: id, userId: muteUserId }));
-          return { classroomId, start, end, accounts };
-        }
-        cursor = page.nextCursor ?? undefined;
-        if (cursor && seen.has(cursor)) return null;
-        if (cursor) seen.add(cursor);
-      } while (cursor);
-      return null;
+type ReportCursors = { beforeBan?: string; beforeMute?: string };
+
+export function reportModerationHistoryOptions(id: string, participantId: string) {
+  const initialPageParam: ReportCursors = {};
+  return infiniteQueryOptions({
+    queryKey: ["report-moderation", id, participantId],
+    initialPageParam,
+    queryFn: ({ pageParam, signal }) => client.activity.moderation({ id, participantId, ...pageParam }, { signal }),
+    getNextPageParam: (last): ReportCursors | undefined => {
+      if (last.kind !== "records" || (!last.bans.nextCursor && !last.mutes.nextCursor)) return undefined;
+      return {
+        beforeBan: last.bans.nextCursor ?? undefined,
+        beforeMute: last.mutes.nextCursor ?? undefined,
+      };
     },
+    gcTime: 0,
+    retry: false,
   });
 }
 
@@ -550,8 +536,11 @@ export function activityMuteOptions(id: string, userId: string | null) {
     queryKey: ["activity", id, "self-mute", userId],
     queryFn: ({ signal }) => client.activity.selfMute({ id }, { signal }),
     enabled: Boolean(id && userId),
+    refetchOnWindowFocus: "always",
+    refetchOnReconnect: "always",
+    refetchOnMount: "always",
     refetchInterval: ({ state }) => {
-      if (state.data?.banned) return 5_000;
+      if (state.data?.banned) return false;
       const expiry = state.data?.expiresAt;
       const remaining = expiry ? Date.parse(expiry) - Date.now() : 0;
       return remaining > 0 ? Math.min(remaining, 5_000) : false;

@@ -54,6 +54,7 @@ import {
   ContentPageSchema,
   ListedActivityPageSchema,
   MembersPageSchema,
+  ReportModerationSchema,
   StudentReportListPageSchema,
   TopicSourceLanguageInputSchema,
   TopicTranslationBackfillResultSchema,
@@ -539,6 +540,23 @@ export const classroomContract = {
       })
       .input(z.object({ id: z.string() }))
       .output(ReportStatusResponseSchema),
+    moderation: userOc
+      .route({
+        method: "GET",
+        path: "/activities/{id}/participants/{participantId}/moderation",
+        summary: "List one participant's restrictions overlapping a finished live activity (classroom owner)",
+        tags: ["report"],
+        successDescription: "Mute and ban pages, or why this participant has no history to display",
+      })
+      .input(
+        z.object({
+          id: z.string().min(1),
+          participantId: z.string().min(1),
+          beforeBan: z.string().min(1).optional(),
+          beforeMute: z.string().min(1).optional(),
+        }),
+      )
+      .output(ReportModerationSchema),
     selfMute: userOc
       .route({
         method: "GET",

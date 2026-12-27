@@ -57,6 +57,7 @@ export function createClassroomRouter() {
         setEngagementVisibility: activity.setEngagementVisibility,
         report: activity.report,
         selfMute: mutes.selfMute,
+        moderation: mutes.moderation,
       },
       reports: {
         mine: activity.mine,

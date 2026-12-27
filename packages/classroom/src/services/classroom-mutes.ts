@@ -1,11 +1,12 @@
 import type { ClassroomMute } from "@socrates/contract";
 import { all, fail, newId, nowIso, one } from "@socrates/lib";
+import { type HistoryWindow, moderationPage } from "./moderation-history";
 
 const columns = `id, classroom_id AS classroomId, user_id AS userId, created_by AS createdBy,
   reason, created_at AS createdAt, expires_at AS expiresAt, revoked_at AS revokedAt, revoked_by AS revokedBy`;
 type MuteRow = Omit<ClassroomMute, "status">;
 
-export const moderationTargetsSql = `SELECT u.id, u.name
+export const moderationTargetsSql = `SELECT u.id
   FROM (
     SELECT user_id FROM members WHERE classroom_id = $cid
     UNION
@@ -22,9 +23,14 @@ function record(row: MuteRow, at: string): ClassroomMute {
 }
 
 export async function requireMuteManager(db: D1Database, cid: string, actor: { id: string; isAdmin: boolean }) {
-  const classroom = await one<{ teacher_id: string }>(db, "SELECT teacher_id FROM classrooms WHERE id = $cid", { cid });
+  const classroom = await one<{ teacher_id: string; name: string }>(
+    db,
+    "SELECT teacher_id, name FROM classrooms WHERE id = $cid",
+    { cid },
+  );
   if (!classroom) fail(404, "not_found");
   if (classroom.teacher_id !== actor.id && !actor.isAdmin) fail(403, "forbidden");
+  return classroom.name;
 }
 
 export async function createClassroomMute(
@@ -52,33 +58,15 @@ export async function createClassroomMute(
   fail(409, "conflict");
 }
 
-export async function classroomMuteHistory(db: D1Database, cid: string, before?: string) {
+export async function classroomMuteHistory(db: D1Database, cid: string, before?: string, window?: HistoryWindow) {
   const at = nowIso();
-  const cursor = before
-    ? await one<{ created_at: string; id: string }>(
-        db,
-        "SELECT created_at, id FROM classroom_mutes WHERE classroom_id = $cid AND id = $before",
-        { cid, before },
-      )
-    : null;
-  if (before && !cursor) fail(422, "validation");
-  const rows = await all<MuteRow>(
-    db,
-    `SELECT ${columns} FROM classroom_mutes WHERE classroom_id = $cid
-       AND ($date IS NULL OR (created_at, id) < ($date, $id))
-     ORDER BY created_at DESC, id DESC LIMIT 101`,
-    { cid, date: cursor?.created_at ?? null, id: cursor?.id ?? null },
-  );
-  return {
-    items: rows.slice(0, 100).map((row) => record(row, at)),
-    nextCursor: rows.length > 100 ? (rows[99]?.id ?? null) : null,
-  };
+  return moderationPage(db, "classroom_mutes", columns, (row: MuteRow) => record(row, at), cid, before, window);
 }
 
 export async function classroomMuteTargets(db: D1Database, cid: string) {
   const items = await all<{
     id: string;
-    name: string;
+    name: string | null;
     expiresAt: string | null;
     muteId: string | null;
     reason: string | null;
@@ -91,23 +79,23 @@ export async function classroomMuteTargets(db: D1Database, cid: string) {
      ), current_bans AS (
        SELECT id, user_id, reason FROM classroom_bans WHERE classroom_id = $cid AND revoked_at IS NULL
      ), targets AS (
-       SELECT id, name FROM (${moderationTargetsSql})
+       ${moderationTargetsSql}
        UNION
-       SELECT m.user_id, COALESCE(u.name, m.user_id) FROM current_mutes m LEFT JOIN users u ON u.id = m.user_id
+       SELECT user_id FROM current_mutes
        UNION
-       SELECT b.user_id, COALESCE(u.name, b.user_id) FROM current_bans b LEFT JOIN users u ON u.id = b.user_id
+       SELECT user_id FROM current_bans
      )
-     SELECT target.id, target.name, m.id AS muteId, m.expires_at AS expiresAt, m.reason, b.id AS banId, b.reason AS banReason
+     SELECT target.id, COALESCE(member.name, u.name) AS name, m.id AS muteId, m.expires_at AS expiresAt, m.reason, b.id AS banId, b.reason AS banReason
      FROM targets target LEFT JOIN current_mutes m ON m.user_id = target.id
      LEFT JOIN current_bans b ON b.user_id = target.id
-     ORDER BY target.name, target.id`,
+     LEFT JOIN members member ON member.classroom_id = $cid AND member.user_id = target.id
+     LEFT JOIN users u ON u.id = target.id
+     ORDER BY name, target.id`,
     { cid, at: nowIso() },
   );
-  return {
-    items: items.map(({ banId, banReason, ...item }) =>
-      banId && banReason ? { ...item, ban: { id: banId, reason: banReason } } : item,
-    ),
-  };
+  return items.map(({ banId, banReason, ...item }) =>
+    banId && banReason ? { ...item, ban: { id: banId, reason: banReason } } : item,
+  );
 }
 
 export async function revokeClassroomMute(db: D1Database, cid: string, id: string, actor: string) {

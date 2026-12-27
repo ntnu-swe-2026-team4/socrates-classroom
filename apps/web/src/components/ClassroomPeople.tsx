@@ -1,6 +1,7 @@
 import { ClassroomMuteStatus } from "@/components/ClassroomMuteStatus";
 import { ClassroomBanAction } from "@/components/ClassroomBanAction";
 import { MuteHistory } from "@/components/MuteHistory";
+import { useModerationLabels } from "@/components/useModerationLabels";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, KeyRound, Link2, LogOut, UserMinus } from "lucide-react";
 import { useState } from "react";
@@ -49,6 +50,7 @@ export function ClassroomPeople({
   const roster = useInfiniteQuery(options);
   const muteTargets = useQuery({ ...classroomMuteTargetsOptions(id), enabled: teacher });
   const muteTargetsById = new Map(muteTargets.data?.items.map((target) => [target.id, target]));
+  const label = useModerationLabels(muteTargets.data?.items ?? []);
   const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
   const members = roster.data?.pages.flatMap((page) => page.items) ?? [];
   const visibleMemberIds = new Set(members.map((member) => member.id));
@@ -74,7 +76,7 @@ export function ClassroomPeople({
     <div className="space-y-6">
       {teacher && code && url && <ClassroomJoinCode code={code} url={url} hasCurrentActivity={hasCurrentActivity} />}
       {teacher && <ClassroomInvites id={id} />}
-      {teacher && <MuteHistory key={id} kind="classroom" classroomId={id} targets={muteTargetsById} />}
+      {teacher && <MuteHistory key={id} kind="classroom" classroomId={id} targets={muteTargets.data?.items ?? []} />}
       <PanelState pending={roster.isPending} error={roster.isError} retry={() => void roster.refetch()} />
       {owner && (
         <div className="overflow-hidden rounded-xl border border-line bg-paper">
@@ -90,7 +92,7 @@ export function ClassroomPeople({
                   <li key={member.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 p-4">
                     <div className="min-w-0 flex-1 basis-40">
                       <p className="wrap-anywhere text-sm text-ink">
-                        {member.name}
+                        {muteTarget ? label(member.id) : member.name}
                         {member.id === viewerId && (
                           <span className="ml-2 text-xs text-ink-soft">{t("room_members_you")}</span>
                         )}
@@ -103,7 +105,7 @@ export function ClassroomPeople({
                       <ClassroomMuteStatus
                         classroomId={id}
                         classroomName={classroomName}
-                        name={member.name}
+                        name={label(member.id)}
                         target={muteTarget}
                       />
                     )}
@@ -137,11 +139,11 @@ export function ClassroomPeople({
           <ul className="mt-2 divide-y divide-line">
             {otherBans.map((account) => (
               <li key={account.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-                <span className="min-w-0 wrap-anywhere text-sm text-ink">{account.name}</span>
+                <span className="min-w-0 wrap-anywhere text-sm text-ink">{label(account.id)}</span>
                 <ClassroomBanAction
                   classroomId={id}
                   classroomName={classroomName}
-                  name={account.name}
+                  name={label(account.id)}
                   target={account}
                 />
               </li>

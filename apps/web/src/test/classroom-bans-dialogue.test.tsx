@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { ActivityInfo, ActivityRestriction } from "@socrates/contract";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { activityMuteOptions } from "@/api/queries";
@@ -188,16 +188,39 @@ test("#572 preserves the expiry notice for a temporary mute", async () => {
   expect(screen.getAllByRole("status").some((item) => item.textContent?.startsWith("Muted until "))).toBe(true);
 });
 
-test("#572 refreshes a banned account until the ban is lifted, then stops idle polling", async () => {
+test("#572 skips idle ban polling and checks for a lift on returning to the page", async () => {
   vi.useFakeTimers();
+  client.mount();
   client.setQueryData(query.queryKey, { banned: true, expiresAt: null });
   const observer = new QueryObserver(client, { ...query, refetchOnMount: false });
   const dispose = observer.subscribe(() => {});
   try {
-    await vi.advanceTimersByTimeAsync(5_001);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(observer.getCurrentResult().data).toEqual({ banned: true, expiresAt: null });
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await vi.advanceTimersByTimeAsync(0);
     expect(observer.getCurrentResult().data).toEqual({ expiresAt: null });
     status = { banned: true, expiresAt: null };
     await vi.advanceTimersByTimeAsync(10_000);
+    expect(observer.getCurrentResult().data).toEqual({ expiresAt: null });
+  } finally {
+    dispose();
+    client.unmount();
+    focusManager.setFocused(undefined);
+  }
+});
+
+test("#572 keeps checking short mutes at their expiry", async () => {
+  vi.useFakeTimers();
+  const expiresAt = new Date(Date.now() + 2_000).toISOString();
+  client.setQueryData(query.queryKey, { expiresAt });
+  const observer = new QueryObserver(client, { ...query, refetchOnMount: false });
+  const dispose = observer.subscribe(() => {});
+  try {
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(observer.getCurrentResult().data).toEqual({ expiresAt });
+    await vi.advanceTimersByTimeAsync(1);
     expect(observer.getCurrentResult().data).toEqual({ expiresAt: null });
   } finally {
     dispose();

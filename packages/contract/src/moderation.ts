@@ -38,13 +38,22 @@ export const ClassroomBanSchema = ClassroomMuteSchema.omit({
 
 export type ClassroomBan = z.infer<typeof ClassroomBanSchema>;
 
+export const ModerationNamesSchema = z.object({
+  userName: z.string().nullable(),
+  createdByName: z.string().nullable(),
+  revokedByName: z.string().nullable(),
+});
+export type ModerationNames = z.infer<typeof ModerationNamesSchema>;
+export type ModerationRecord = (ClassroomMute | ClassroomBan) & ModerationNames;
+
 export const ClassroomMuteHistoryQuerySchema = z.object({ before: z.string().min(1).optional() });
 
 export const ClassroomMuteTargetsSchema = z.object({
+  classroomName: z.string(),
   items: z.array(
     z.object({
       id: z.string(),
-      name: z.string(),
+      name: z.string().nullable(),
       muteId: z.string().nullable(),
       reason: z.string().nullable(),
       expiresAt: z.iso.datetime().nullable(),

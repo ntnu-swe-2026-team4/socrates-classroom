@@ -4891,6 +4891,339 @@
         "x-socrates-auth": "user"
       }
     },
+    "/api/activities/{id}/participants/{participantId}/moderation": {
+      "get": {
+        "operationId": "activity.moderation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "participantId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "allowEmptyValue": true,
+            "allowReserved": true,
+            "in": "query",
+            "name": "beforeBan",
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "allowEmptyValue": true,
+            "allowReserved": true,
+            "in": "query",
+            "name": "beforeMute",
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "unavailable",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["kind"],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "no_account",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["kind"],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "bans": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "items": {
+                              "items": {
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "classroomId": {
+                                        "type": "string"
+                                      },
+                                      "createdAt": {
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                        "type": "string"
+                                      },
+                                      "createdBy": {
+                                        "type": "string"
+                                      },
+                                      "createdByName": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "type": "string"
+                                      },
+                                      "revokedAt": {
+                                        "type": "null"
+                                      },
+                                      "revokedBy": {
+                                        "type": "null"
+                                      },
+                                      "revokedByName": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "status": {
+                                        "const": "active",
+                                        "type": "string"
+                                      },
+                                      "userId": {
+                                        "type": "string"
+                                      },
+                                      "userName": {
+                                        "type": ["string", "null"]
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "classroomId",
+                                      "userId",
+                                      "createdBy",
+                                      "reason",
+                                      "createdAt",
+                                      "userName",
+                                      "createdByName",
+                                      "revokedByName",
+                                      "status",
+                                      "revokedAt",
+                                      "revokedBy"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "classroomId": {
+                                        "type": "string"
+                                      },
+                                      "createdAt": {
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                        "type": "string"
+                                      },
+                                      "createdBy": {
+                                        "type": "string"
+                                      },
+                                      "createdByName": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "type": "string"
+                                      },
+                                      "revokedAt": {
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                        "type": "string"
+                                      },
+                                      "revokedBy": {
+                                        "type": "string"
+                                      },
+                                      "revokedByName": {
+                                        "type": ["string", "null"]
+                                      },
+                                      "status": {
+                                        "const": "revoked",
+                                        "type": "string"
+                                      },
+                                      "userId": {
+                                        "type": "string"
+                                      },
+                                      "userName": {
+                                        "type": ["string", "null"]
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "classroomId",
+                                      "userId",
+                                      "createdBy",
+                                      "reason",
+                                      "createdAt",
+                                      "userName",
+                                      "createdByName",
+                                      "revokedByName",
+                                      "status",
+                                      "revokedAt",
+                                      "revokedBy"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "type": "array"
+                            },
+                            "nextCursor": {
+                              "type": ["string", "null"]
+                            }
+                          },
+                          "required": ["items", "nextCursor"],
+                          "type": "object"
+                        },
+                        "kind": {
+                          "const": "records",
+                          "type": "string"
+                        },
+                        "mutes": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "classroomId": {
+                                    "type": "string"
+                                  },
+                                  "createdAt": {
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                    "type": "string"
+                                  },
+                                  "createdBy": {
+                                    "type": "string"
+                                  },
+                                  "createdByName": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "expiresAt": {
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "type": "string"
+                                  },
+                                  "revokedAt": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "revokedBy": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "revokedByName": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "status": {
+                                    "enum": ["active", "expired", "revoked"],
+                                    "type": "string"
+                                  },
+                                  "userId": {
+                                    "type": "string"
+                                  },
+                                  "userName": {
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "classroomId",
+                                  "userId",
+                                  "createdBy",
+                                  "reason",
+                                  "createdAt",
+                                  "expiresAt",
+                                  "revokedAt",
+                                  "revokedBy",
+                                  "status",
+                                  "userName",
+                                  "createdByName",
+                                  "revokedByName"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "nextCursor": {
+                              "type": ["string", "null"]
+                            }
+                          },
+                          "required": ["items", "nextCursor"],
+                          "type": "object"
+                        }
+                      },
+                      "required": ["kind", "bans", "mutes"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Mute and ban pages, or why this participant has no history to display"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "List one participant's restrictions overlapping a finished live activity (classroom owner)",
+        "tags": ["report"],
+        "x-socrates-auth": "user"
+      }
+    },
     "/api/activities/{id}/report": {
       "get": {
         "operationId": "activity.report",
@@ -9025,6 +9358,9 @@
                               "createdBy": {
                                 "type": "string"
                               },
+                              "createdByName": {
+                                "type": ["string", "null"]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -9037,12 +9373,18 @@
                               "revokedBy": {
                                 "type": "null"
                               },
+                              "revokedByName": {
+                                "type": ["string", "null"]
+                              },
                               "status": {
                                 "const": "active",
                                 "type": "string"
                               },
                               "userId": {
                                 "type": "string"
+                              },
+                              "userName": {
+                                "type": ["string", "null"]
                               }
                             },
                             "required": [
@@ -9052,6 +9394,9 @@
                               "createdBy",
                               "reason",
                               "createdAt",
+                              "userName",
+                              "createdByName",
+                              "revokedByName",
                               "status",
                               "revokedAt",
                               "revokedBy"
@@ -9072,6 +9417,9 @@
                               "createdBy": {
                                 "type": "string"
                               },
+                              "createdByName": {
+                                "type": ["string", "null"]
+                              },
                               "id": {
                                 "type": "string"
                               },
@@ -9086,12 +9434,18 @@
                               "revokedBy": {
                                 "type": "string"
                               },
+                              "revokedByName": {
+                                "type": ["string", "null"]
+                              },
                               "status": {
                                 "const": "revoked",
                                 "type": "string"
                               },
                               "userId": {
                                 "type": "string"
+                              },
+                              "userName": {
+                                "type": ["string", "null"]
                               }
                             },
                             "required": [
@@ -9101,6 +9455,9 @@
                               "createdBy",
                               "reason",
                               "createdAt",
+                              "userName",
+                              "createdByName",
+                              "revokedByName",
                               "status",
                               "revokedAt",
                               "revokedBy"
@@ -10162,6 +10519,9 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "classroomName": {
+                      "type": "string"
+                    },
                     "items": {
                       "items": {
                         "additionalProperties": false,
@@ -10198,7 +10558,7 @@
                             "type": ["string", "null"]
                           },
                           "name": {
-                            "type": "string"
+                            "type": ["string", "null"]
                           },
                           "reason": {
                             "type": ["string", "null"]
@@ -10210,7 +10570,7 @@
                       "type": "array"
                     }
                   },
-                  "required": ["items"],
+                  "required": ["classroomName", "items"],
                   "type": "object"
                 }
               }
@@ -10283,6 +10643,9 @@
                           "createdBy": {
                             "type": "string"
                           },
+                          "createdByName": {
+                            "type": ["string", "null"]
+                          },
                           "expiresAt": {
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
@@ -10309,12 +10672,18 @@
                           "revokedBy": {
                             "type": ["string", "null"]
                           },
+                          "revokedByName": {
+                            "type": ["string", "null"]
+                          },
                           "status": {
                             "enum": ["active", "expired", "revoked"],
                             "type": "string"
                           },
                           "userId": {
                             "type": "string"
+                          },
+                          "userName": {
+                            "type": ["string", "null"]
                           }
                         },
                         "required": [
@@ -10327,7 +10696,10 @@
                           "expiresAt",
                           "revokedAt",
                           "revokedBy",
-                          "status"
+                          "status",
+                          "userName",
+                          "createdByName",
+                          "revokedByName"
                         ],
                         "type": "object"
                       },

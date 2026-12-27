@@ -14,3 +14,5 @@ CREATE TABLE classroom_bans (
 
 CREATE UNIQUE INDEX classroom_bans_active ON classroom_bans(classroom_id, user_id) WHERE revoked_at IS NULL;
 CREATE INDEX classroom_bans_history ON classroom_bans(classroom_id, created_at DESC, id DESC);
+CREATE INDEX classroom_bans_account_history ON classroom_bans(classroom_id, user_id, created_at DESC, id DESC);
+CREATE INDEX classroom_mutes_account_history ON classroom_mutes(classroom_id, user_id, created_at DESC, id DESC);

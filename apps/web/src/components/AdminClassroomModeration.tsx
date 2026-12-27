@@ -4,6 +4,7 @@ import { classroomMuteTargetsOptions } from "@/api/queries";
 import { PanelState } from "@/components/ClassroomCommunity";
 import { ClassroomMuteStatus } from "@/components/ClassroomMuteStatus";
 import { MuteHistory } from "@/components/MuteHistory";
+import { useModerationLabels } from "@/components/useModerationLabels";
 import { Button, Card, Field, Input } from "@/components/ui";
 import { useT } from "@/i18n";
 
@@ -61,17 +62,15 @@ export function AdminClassroomModeration() {
 function ClassroomTargets({ id }: { id: string }) {
   const t = useT();
   const targets = useQuery(classroomMuteTargetsOptions(id));
+  const label = useModerationLabels(targets.data?.items ?? []);
   if (targets.isPending || targets.isError) {
     return <PanelState pending={targets.isPending} error={targets.isError} retry={() => void targets.refetch()} />;
   }
-  const accounts = targets.data.items;
+  const { classroomName, items: accounts } = targets.data;
   return (
     <>
-      <MuteHistory
-        kind="classroom"
-        classroomId={id}
-        targets={new Map(accounts.map((account) => [account.id, account]))}
-      />
+      <h3 className="font-medium text-ink wrap-anywhere">{classroomName}</h3>
+      <MuteHistory kind="classroom" classroomId={id} targets={accounts} />
       {accounts.length === 0 && (
         <p role="status" className="text-sm text-ink-soft">
           {t("room_members_empty")}
@@ -80,11 +79,13 @@ function ClassroomTargets({ id }: { id: string }) {
       <ul className="divide-y divide-line">
         {accounts.map((account) => (
           <li key={account.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-3">
-            <div className="min-w-0 wrap-anywhere">
-              <p className="font-medium text-ink">{account.name}</p>
-              <p className="text-sm text-ink-soft">{account.id}</p>
-            </div>
-            <ClassroomMuteStatus classroomId={id} classroomName={id} name={account.name} target={account} />
+            <p className="min-w-0 wrap-anywhere font-medium text-ink">{label(account.id)}</p>
+            <ClassroomMuteStatus
+              classroomId={id}
+              classroomName={classroomName}
+              name={label(account.id)}
+              target={account}
+            />
           </li>
         ))}
       </ul>

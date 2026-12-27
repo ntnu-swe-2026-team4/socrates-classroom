@@ -39,6 +39,7 @@ function TemporaryMute({ classroomId, classroomName, name, target }: StatusProps
       queryKey,
       (previous) =>
         previous && {
+          ...previous,
           items: previous.items.map((item) =>
             item.id === record.userId
               ? {

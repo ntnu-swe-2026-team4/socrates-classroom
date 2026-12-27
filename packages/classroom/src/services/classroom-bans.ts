@@ -1,6 +1,7 @@
 import type { ClassroomBan } from "@socrates/contract";
-import { all, fail, newId, nowIso, one } from "@socrates/lib";
+import { fail, newId, nowIso, one } from "@socrates/lib";
 import { moderationTargetsSql } from "./classroom-mutes";
+import { type HistoryWindow, moderationPage } from "./moderation-history";
 
 const columns = `id, classroom_id AS classroomId, user_id AS userId, created_by AS createdBy,
   reason, created_at AS createdAt, revoked_at AS revokedAt, revoked_by AS revokedBy`;
@@ -70,24 +71,6 @@ export async function revokeClassroomBan(db: D1Database, cid: string, id: string
   return record(row);
 }
 
-export async function classroomBanHistory(db: D1Database, cid: string, before?: string) {
-  const cursor = before
-    ? await one<{ created_at: string; id: string }>(
-        db,
-        "SELECT created_at, id FROM classroom_bans WHERE classroom_id = $cid AND id = $before",
-        { cid, before },
-      )
-    : null;
-  if (before && !cursor) fail(422, "validation");
-  const rows = await all<BanRow>(
-    db,
-    `SELECT ${columns} FROM classroom_bans WHERE classroom_id = $cid
-       AND ($date IS NULL OR (created_at, id) < ($date, $id))
-     ORDER BY created_at DESC, id DESC LIMIT 101`,
-    { cid, date: cursor?.created_at ?? null, id: cursor?.id ?? null },
-  );
-  return {
-    items: rows.slice(0, 100).map(record),
-    nextCursor: rows.length > 100 ? (rows[99]?.id ?? null) : null,
-  };
+export async function classroomBanHistory(db: D1Database, cid: string, before?: string, window?: HistoryWindow) {
+  return moderationPage(db, "classroom_bans", columns, record, cid, before, window);
 }

@@ -5,6 +5,7 @@ import {
   ClassroomBanSchema,
   ClassroomMuteSchema,
   ERROR_CODES,
+  ModerationNamesSchema,
   TopicSchema,
 } from "./index";
 
@@ -67,8 +68,14 @@ export const ClassroomInviteCreatedSchema = ClassroomInviteMetadataSchema.extend
 
 export const ClassroomInviteMetadataPageSchema = stringCursorPage(ClassroomInviteMetadataSchema);
 
-export const ClassroomMutePageSchema = stringCursorPage(ClassroomMuteSchema);
-export const ClassroomBanPageSchema = stringCursorPage(ClassroomBanSchema);
+export const ClassroomMutePageSchema = stringCursorPage(ClassroomMuteSchema.and(ModerationNamesSchema));
+export const ClassroomBanPageSchema = stringCursorPage(ClassroomBanSchema.and(ModerationNamesSchema));
+
+export const ReportModerationSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("unavailable") }),
+  z.object({ kind: z.literal("no_account") }),
+  z.object({ kind: z.literal("records"), bans: ClassroomBanPageSchema, mutes: ClassroomMutePageSchema }),
+]);
 
 export const ClassroomInvitePreviewSchema = z.object({
   classroomId: z.string(),

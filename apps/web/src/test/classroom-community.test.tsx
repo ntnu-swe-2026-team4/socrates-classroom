@@ -588,6 +588,13 @@ const ban = (id: string, changes: Partial<ClassroomBan> = {}): ClassroomBan =>
     ...changes,
   });
 
+const named = (record: ClassroomBan | ClassroomMute, userName: string | null = "Jo") => ({
+  ...record,
+  userName,
+  createdByName: "Alex",
+  revokedByName: record.revokedBy && "Morgan",
+});
+
 test("#572: an admin can moderate a class without opening teacher tools or changing the global account", async () => {
   const requests: string[] = [];
   const writes: unknown[] = [];
@@ -599,7 +606,10 @@ test("#572: an admin can moderate a class without opening teacher tools or chang
       if (pathname === "/api/admin/users") return Response.json([]);
       if (pathname === "/api/classrooms/room/mute-targets") {
         return Response.json({
+          classroomName: "Ethics seminar",
           items: [
+            { id: "u3", name: "Jo (2)", reason: null, muteId: null, expiresAt: null },
+            { id: "u2", name: "Jo", reason: null, muteId: null, expiresAt: null },
             {
               id: "u1",
               name: "Jo",
@@ -617,7 +627,9 @@ test("#572: an admin can moderate a class without opening teacher tools or chang
         return Response.json(current, { status: 201 });
       }
       if (pathname === "/api/classrooms/room/mutes") return Response.json(page([]));
-      if (pathname === "/api/classrooms/room/bans") return Response.json(page(current ? [current] : []));
+      if (pathname === "/api/classrooms/room/bans") {
+        return Response.json(page(current ? [{ ...named(current), createdByName: "Jo" }] : []));
+      }
     },
     { ...student, id: "moderator", isAdmin: true },
   );
@@ -628,18 +640,26 @@ test("#572: an admin can moderate a class without opening teacher tools or chang
   expect(requests).toEqual(["/api/admin/users"]);
   fireEvent.change(classroom, { target: { value: `${window.location.origin}/classrooms/room?tab=members` } });
   fireEvent.click(load);
-  expect(await screen.findByRole("button", { name: "Temporarily mute Jo" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Ban Jo from this classroom" }));
-  const dialog = screen.getByRole("dialog");
-  expect(within(dialog).getByText(/rejoin room\./)).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Ethics seminar" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Temporarily mute Jo (2)" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Temporarily mute Jo (3)" })).toBeTruthy();
+  expect(screen.queryByText(/u1|u2|u3/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Ban Jo (1) from this classroom" }));
+  const dialog = screen.getByRole("dialog", { name: "Ban Jo (1) from this classroom" });
+  expect(within(dialog).getByText(/rejoin Ethics seminar\./)).toBeTruthy();
+  expect(within(dialog).queryByText(/u1|u2|u3/)).toBeNull();
   fireEvent.change(within(dialog).getByLabelText("Reason"), { target: { value: "Repeated disruption" } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Confirm ban" }));
-  expect(await screen.findByRole("button", { name: "Lift ban for Jo in this classroom" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Lift ban for Jo (1) in this classroom" })).toBeTruthy();
   expect(writes).toEqual([{ userId: "u1", reason: "Repeated disruption" }]);
   fireEvent.click(screen.getByRole("button", { name: "Mute and ban history" }));
   expect(await screen.findByText("Repeated disruption")).toBeTruthy();
+  const history = screen.getByRole("region", { name: "Classroom bans" });
+  expect(within(history).getByText("Jo (1)")).toBeTruthy();
+  expect(within(history).getByText(/Banned by Jo \(4\)/)).toBeTruthy();
+  expect(screen.queryByText(/moderator|u1|u2|u3/)).toBeNull();
   fireEvent.change(classroom, { target: { value: "other" } });
-  expect(screen.queryByRole("button", { name: "Lift ban for Jo in this classroom" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Lift ban for Jo (1) in this classroom" })).toBeNull();
   expect(screen.queryByText("Repeated disruption")).toBeNull();
   expect(new Set(requests)).toEqual(
     new Set([
@@ -666,6 +686,7 @@ test("#572: only accounts missing from the complete roster appear outside the me
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
     if (url.pathname.endsWith("/mute-targets")) {
       return Response.json({
+        classroomName: room.name,
         items: [
           { id: "u1", name: "Sam", ...unmuted },
           { id: "u2", name: "Jo", ...unmuted, ban: { id: "b2", reason: "Member ban" } },
@@ -701,6 +722,7 @@ test("#572: a confirmed ban survives a failed refresh and lifting it preserves t
     if (url.pathname.endsWith("/mute-targets")) {
       if (record) return Response.json({ code: "internal_error", message: "Internal error" }, { status: 503 });
       return Response.json({
+        classroomName: room.name,
         items: [
           {
             id: "u1",
@@ -735,7 +757,7 @@ test("#572: a confirmed ban survives a failed refresh and lifting it preserves t
       });
       return Response.json(record);
     }
-    if (url.pathname.endsWith("/bans")) return Response.json(page(record ? [record] : []));
+    if (url.pathname.endsWith("/bans")) return Response.json(page(record ? [named(record)] : []));
   });
   const open = await screen.findByRole("button", { name: "Ban Jo from this classroom" });
   expect(screen.getByRole("button", { name: "Lift ban for Past guest in this classroom" })).toBeTruthy();
@@ -758,6 +780,7 @@ test("#572: a confirmed ban survives a failed refresh and lifting it preserves t
   fireEvent.click(lift);
   const confirmation = screen.getByRole("alertdialog", { name: "Lift ban for Jo in this classroom" });
   expect(within(confirmation).getByText("Repeated disruption")).toBeTruthy();
+  expect(within(confirmation).queryByText("u1")).toBeNull();
   fireEvent.click(within(confirmation).getByRole("button", { name: "Cancel" }));
   expect(writes).toHaveLength(1);
   fireEvent.click(lift);
@@ -765,7 +788,7 @@ test("#572: a confirmed ban survives a failed refresh and lifting it preserves t
   expect(await screen.findByRole("button", { name: "Ban Jo from this classroom" })).toBeTruthy();
   expect(screen.getByRole("button", { name: /^Muted until .+ · Manage mute for Jo$/ })).toBeTruthy();
   expect(writes).toEqual([{ userId: "u1", reason: "Repeated disruption" }, "lift b1"]);
-  expect(await screen.findByText(/Ban lifted by owner/)).toBeTruthy();
+  expect(await screen.findByText(/Ban lifted by Morgan/)).toBeTruthy();
 });
 
 test("#572: a teacher can page through a classroom's mute history, including lifted mutes", async () => {
@@ -779,15 +802,26 @@ test("#572: a teacher can page through a classroom's mute history, including lif
     }
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
     if (url.pathname.endsWith("/mute-targets")) {
-      return Response.json({ items: [{ id: "u1", name: "Jo", reason: null, muteId: null, expiresAt: null }] });
+      return Response.json({
+        classroomName: room.name,
+        items: [{ id: "u1", name: "Jo", reason: null, muteId: null, expiresAt: null }],
+      });
     }
     if (url.pathname.endsWith("/bans")) return Response.json(page([]));
     if (url.pathname.endsWith("/mutes")) {
       const before = url.searchParams.get("before");
       cursors.push(before);
-      if (before === "first") return Response.json(page([mute("Older record", { userId: "former-member" })]));
+      if (before === "first")
+        return Response.json(page([named(mute("Older record", { userId: "former-member" }), null)]));
       return Response.json({
-        items: [mute("first", { reason: "Disruption", status: "revoked", revokedBy: "admin-2", revokedAt: timestamp })],
+        items: [
+          {
+            ...named(
+              mute("first", { reason: "Disruption", status: "revoked", revokedBy: "admin-2", revokedAt: timestamp }),
+            ),
+            revokedByName: "Alex",
+          },
+        ],
         nextCursor: "first",
       });
     }
@@ -796,12 +830,14 @@ test("#572: a teacher can page through a classroom's mute history, including lif
   expect(cursors).toEqual([]);
   fireEvent.click(toggle);
   expect(await screen.findByText("Disruption")).toBeTruthy();
-  expect(screen.getByText(/teacher-1/)).toBeTruthy();
-  expect(screen.getByText(/admin-2/)).toBeTruthy();
-  expect(screen.getByText(/Jo.*u1/)).toBeTruthy();
+  expect(screen.getByText(/Alex \(1\)/)).toBeTruthy();
+  expect(screen.getByText(/Alex \(2\)/)).toBeTruthy();
+  expect(screen.getByText("Jo")).toBeTruthy();
+  expect(screen.queryByText(/teacher-1|admin-2|u1/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Load more" }));
   expect(await screen.findByText("Older record")).toBeTruthy();
-  expect(screen.getByText(/former-member/)).toBeTruthy();
+  expect(screen.getByText("Former account")).toBeTruthy();
+  expect(screen.queryByText(/former-member/)).toBeNull();
   expect(cursors).toEqual([null, "first"]);
   fireEvent.click(toggle);
   expect(screen.queryByText("Disruption")).toBeNull();
@@ -819,19 +855,6 @@ function mountMuteReport(role: "teacher" | "student", respond?: (url: URL) => Re
     positions: [],
   };
   const topicTitle = "Justice";
-  const finishedAt = "2026-11-22T04:00:00.000Z";
-  const liveStudent = {
-    kind: "guest",
-    name: "Jo",
-    status: "idle",
-    rounds: 1,
-    lastActiveAt: timestamp,
-    concludedAt: null,
-    conclusionProposed: false,
-    flags: [],
-    tone: null,
-  };
-  const history = { id: "a", mode: "live", createdAt: timestamp, finishedAt, topicTitle };
   mount("/report/a", (url) => {
     if (url.pathname === "/api/activities/a/report") {
       if (role === "student") return Response.json({ status: "ready", report: { ...person, topicTitle, role } });
@@ -850,153 +873,63 @@ function mountMuteReport(role: "teacher" | "student", respond?: (url: URL) => Re
         },
       });
     }
-    requests.push(url.pathname);
+    requests.push(url.pathname + url.search);
     const response = respond?.(url);
     if (response) return response;
-    if (url.pathname === "/api/activities/a") {
+    if (url.pathname === "/api/activities/a/participants/p2/moderation") return Response.json({ kind: "no_account" });
+    if (url.pathname === "/api/activities/a/participants/p1/moderation") {
+      if (url.searchParams.has("beforeBan")) {
+        return Response.json({ kind: "records", bans: page([named(ban("Earlier ban"))]), mutes: page([]) });
+      }
       return Response.json({
-        id: "a",
-        classroomId: "room",
-        classroomName: room.name,
-        participantId: null,
-        participantKind: null,
-        mode: "live",
-        topic: { id: "t", title: topicTitle, statement: "Discuss", prompts: [], axes: [], classroomId: "room" },
-        status: "finished",
-        finishedAt,
-      });
-    }
-    if (url.pathname === "/api/activities/a/live") {
-      return Response.json({
-        activityId: "a",
-        status: "finished",
-        finishedAt,
-        asOf: finishedAt,
-        students: [
-          { ...liveStudent, id: "p2" },
-          { ...liveStudent, id: "p1", muteUserId: "u1" },
-        ],
-      });
-    }
-    if (url.pathname === "/api/classrooms/room/activities") {
-      return url.searchParams.get("cursor") === "older"
-        ? Response.json(page([history]))
-        : Response.json({ items: [{ ...history, id: "other" }], nextCursor: "older" });
-    }
-    if (url.pathname === "/api/classrooms/room/bans") {
-      if (url.searchParams.get("before") === "earlier") return Response.json(page([ban("Earlier active ban")]));
-      return Response.json({
-        items: [
-          ban("Same account, during activity", {
-            status: "revoked",
-            revokedBy: "owner",
-            revokedAt: "2026-11-22T03:30:00.000Z",
-          }),
-          ban("Different account", { userId: "u2" }),
-          ban("Different room", { classroomId: "other" }),
-          ban("Too late", { createdAt: finishedAt }),
-          ban("Too early", { status: "revoked", revokedBy: "admin", revokedAt: timestamp }),
-        ],
-        nextCursor: "earlier",
-      });
-    }
-    if (url.pathname === "/api/classrooms/room/mutes") {
-      if (url.searchParams.get("before") === "older-mute") return Response.json(page([mute("Correct record")]));
-      return Response.json({
-        items: [
-          mute("Outside activity", { createdAt: finishedAt, expiresAt: "2026-11-22T05:00:00.000Z" }),
-          mute("Other student", { userId: "u2" }),
-          mute("Other class", { classroomId: "other" }),
-          mute("Ended at start", { expiresAt: timestamp }),
-          mute("Lifted before start", {
-            status: "revoked",
-            revokedBy: "admin-2",
-            revokedAt: "2026-11-22T02:55:00.000Z",
-          }),
-        ],
-        nextCursor: "older-mute",
+        kind: "records",
+        bans: { items: [named(ban("During activity"))], nextCursor: "earlier" },
+        mutes: page([named(mute("Temporary restriction"))]),
       });
     }
   });
   return requests;
 }
 
-test("#572: a teacher sees only the selected participant's mutes and bans overlapping the reported activity", async () => {
+test("#572: each report page uses one activity and participant request, with only the outstanding cursor", async () => {
   const requests = mountMuteReport("teacher");
+  const selected = "/api/activities/a/participants/p1/moderation";
   fireEvent.click(await screen.findByRole("tab", { name: "Individual" }));
   expect(requests).toEqual([]);
   fireEvent.click(screen.getByRole("button", { name: "Mute and ban history for this activity" }));
   const bans = await screen.findByRole("region", { name: "Classroom bans" });
-  expect(await within(bans).findByText("Same account, during activity")).toBeTruthy();
-  expect(within(bans).queryByText(/Different account|Different room|Too late|Too early/)).toBeNull();
-  fireEvent.click(within(bans).getByRole("button", { name: "Load more" }));
-  expect(await within(bans).findByText("Earlier active ban")).toBeTruthy();
-  const mutes = screen.getByRole("region", { name: "Temporary mutes" });
-  fireEvent.click(await within(mutes).findByRole("button", { name: "Load more" }));
-  expect(await screen.findByText("Correct record")).toBeTruthy();
+  expect(within(bans).getByText("During activity")).toBeTruthy();
+  expect(within(bans).getByText(/Banned by Alex/)).toBeTruthy();
   expect(
-    screen.queryByText(/Outside activity|Other student|Other class|Ended at start|Lifted before start/),
-  ).toBeNull();
+    within(screen.getByRole("region", { name: "Temporary mutes" })).getByText("Temporary restriction"),
+  ).toBeTruthy();
+  expect(requests).toEqual([selected]);
+  fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+  expect(await within(bans).findByText("Earlier ban")).toBeTruthy();
+  expect(screen.getAllByText("Temporary restriction")).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: /Jo.*S2/ }));
-  expect(screen.queryByText("Correct record")).toBeNull();
-  expect(screen.queryByText("Earlier active ban")).toBeNull();
+  expect(screen.queryByText("Temporary restriction")).toBeNull();
+  expect(screen.queryByText("Earlier ban")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Mute and ban history for this activity" }));
   expect(await screen.findByText("No account linked to this participant.")).toBeTruthy();
-  expect(requests.filter((path) => path.endsWith("/mutes"))).toHaveLength(2);
-  expect(requests.filter((path) => path.endsWith("/bans"))).toHaveLength(2);
-  expect(requests.filter((path) => path.endsWith("/live"))).toHaveLength(1);
+  expect(requests).toEqual([selected, `${selected}?beforeBan=earlier`, "/api/activities/a/participants/p2/moderation"]);
 });
 
-test.each([
-  { mode: "test", status: "finished", finishedAt: "2026-11-22T04:00:00.000Z" },
-  { mode: "live", status: "active", finishedAt: null },
-])("#572: moderation history is unavailable in reports for $status $mode activities", async (activity) => {
-  const requests = mountMuteReport("teacher", (url) => {
-    if (url.pathname === "/api/activities/a") {
-      return Response.json({
-        id: "a",
-        classroomId: "room",
-        classroomName: room.name,
-        participantId: null,
-        participantKind: null,
-        topic: { id: "t", title: "Justice", statement: "Discuss", prompts: [], axes: [], classroomId: "room" },
-        ...activity,
-      });
-    }
-  });
+test("#572: unavailable moderation history is distinct from an anonymous guest or an empty result", async () => {
+  const requests = mountMuteReport("teacher", () => Response.json({ kind: "unavailable" }));
   fireEvent.click(await screen.findByRole("tab", { name: "Individual" }));
   fireEvent.click(screen.getByRole("button", { name: "Mute and ban history for this activity" }));
   expect(await screen.findByText("Mute and ban history is unavailable for this activity.")).toBeTruthy();
-  expect(requests).toEqual(["/api/activities/a"]);
-});
-
-test("#572: an unmatched participant cannot be treated as an anonymous guest or resolved by name", async () => {
-  const requests = mountMuteReport("teacher", (url) => {
-    if (url.pathname.endsWith("/live")) {
-      return Response.json({
-        activityId: "a",
-        status: "finished",
-        finishedAt: "2026-11-22T04:00:00.000Z",
-        asOf: "2026-11-22T04:00:00.000Z",
-        students: [],
-      });
-    }
-  });
-  fireEvent.click(await screen.findByRole("tab", { name: "Individual" }));
-  fireEvent.click(screen.getByRole("button", { name: "Mute and ban history for this activity" }));
-  expect(await screen.findByText("Mute and ban history is unavailable for this activity.")).toBeTruthy();
-  expect(requests.some((path) => path.endsWith("/mutes") || path.endsWith("/bans"))).toBe(false);
+  expect(requests).toEqual(["/api/activities/a/participants/p1/moderation"]);
 });
 
 test("#572: a failed history lookup can be retried and is distinct from an empty history", async () => {
   let retry = false;
-  mountMuteReport("teacher", (url) => {
-    if (url.pathname.endsWith("/mutes")) {
-      return retry
-        ? Response.json(page([]))
-        : Response.json({ code: "not_found", message: "Not found" }, { status: 404 });
-    }
-  });
+  mountMuteReport("teacher", () =>
+    retry
+      ? Response.json({ kind: "records", bans: page([]), mutes: page([]) })
+      : Response.json({ code: "not_found", message: "Not found" }, { status: 404 }),
+  );
   fireEvent.click(await screen.findByRole("tab", { name: "Individual" }));
   fireEvent.click(screen.getByRole("button", { name: "Mute and ban history for this activity" }));
   const again = await screen.findByRole("button", { name: "Try again" });

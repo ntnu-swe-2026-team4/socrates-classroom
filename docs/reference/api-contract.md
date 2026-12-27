@@ -340,13 +340,23 @@ interface User {
 | Operation                                       | 契約                                                                                                                                                                                               |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /api/classrooms/:id/mutes`                | `{userId, reason, expiresAt}` → `ClassroomMute`（201）。理由 trim 後 1–500 字。到期時間 MUST 晚於現在，並以 UTC ISO 8601 正規化。目標不符合資格回 404 `not_found`，已有有效禁言回 409 `conflict`。 |
-| `GET /api/classrooms/:id/mutes?before=`         | `{items: ClassroomMute[], nextCursor}`。每頁至多 100 筆，依 `createdAt, id` 由新至舊，下一頁使用回傳的 `nextCursor` 作為 `before`。                                                                |
+| `GET /api/classrooms/:id/mutes?before=`         | `{items: (ClassroomMute & ModerationNames)[], nextCursor}`。每頁至多 100 筆，依 `createdAt, id` 由新至舊，下一頁使用回傳的 `nextCursor` 作為 `before`。                                            |
 | `POST /api/classrooms/:id/mutes/:muteId/revoke` | 回目前的 `ClassroomMute`（200）。有效禁言記錄解除者與時間，重送或已到期時回原紀錄。                                                                                                                |
-| `GET /api/classrooms/:id/mute-targets`          | `{items: [{id, name, muteId, expiresAt, reason, ban?}]}`。無有效禁言時 `muteId`、`expiresAt` 與 `reason` 皆為 `null`。封禁生效時另含 `ban: {id, reason}`。                                         |
+| `GET /api/classrooms/:id/mute-targets`          | `{classroomName, items: [{id, name, muteId, expiresAt, reason, ban?}]}`。`name` 可為 `null`。無有效禁言時 `muteId`、`expiresAt` 與 `reason` 皆為 `null`。封禁生效時另含 `ban: {id, reason}`。      |
 | `POST /api/classrooms/:id/bans`                 | `{userId, reason}` → `ClassroomBan`（201）。理由 trim 後 1–500 字。目標不符合資格回 404，重複封禁或嘗試封禁自己回 409。                                                                            |
-| `GET /api/classrooms/:id/bans?before=`          | `{items: ClassroomBan[], nextCursor}`。沿用禁言的排序與分頁方式，cursor 須屬於同一班級及處置類型。                                                                                                 |
+| `GET /api/classrooms/:id/bans?before=`          | `{items: (ClassroomBan & ModerationNames)[], nextCursor}`。沿用禁言的排序與分頁方式，cursor 須屬於同一班級及處置類型。                                                                             |
 | `POST /api/classrooms/:id/bans/:banId/revoke`   | 回已解除的 `ClassroomBan`（200）。重送保留第一次解除的時間及操作者。                                                                                                                               |
 | `GET /api/activities/:id/self-mute`             | 封禁時回 `{expiresAt: null, banned: true}`。其他情況回 `{expiresAt}`，有禁言時為 UTC ISO 8601 時間，否則為 `null`。本人查詢不含理由與操作者。                                                      |
+
+班級與報告的歷史清單每筆另含 `ModerationNames`。其中 `userName` 優先採用該班名冊名稱，離班或登入訪客採用帳號名稱。`createdByName` 和 `revokedByName` 取自操作者目前的帳號名稱，包含 admin。查無對應帳號或未解除時，對應欄位為 `null`。名稱僅供顯示，身分仍以 ID 判定。
+
+`GET /api/activities/:id/participants/:participantId/moderation` 僅限該班 owner。每次請求都由伺服器核對活動及參與者，並依下列 `kind` 回傳結果。
+
+- `unavailable` 表示活動尚未結束、屬於 `test`、起訖時間無效，或該活動找不到符合資格的參與者。
+- `no_account` 表示參與者未連結帳號。
+- `records` 包含 `bans`、`mutes` 兩種分頁。每頁各至多 100 筆，限同班、同帳號，且處置期間與活動期間重疊。兩者都含起點、不含終點。禁言於解除或到期時結束，封禁於解除時結束。空區間不計。
+
+首次查詢省略 `beforeBan` 和 `beforeMute`，後續將各自的 `nextCursor` 傳入相應參數。後續頁省略的類別回空頁。cursor 必須符合相同的班級、帳號、期間及處置類型，否則回 `422 validation`。
 
 `ClassroomMute` 包含 `id`、`classroomId`、`userId`、`createdBy`、`reason`、`createdAt`、`expiresAt`、`revokedAt`、`revokedBy` 及 `status`（`active`、`expired`、`revoked`）。處置紀錄保存操作資訊，排除對話原文。到期不需額外寫入。有效性以 D1 紀錄判定，`submit`（含 BTW side session）與建立 BTW fork 的每次呼叫都檢查，涵蓋已連線的 WebSocket。受限時 error code 為 `ClassroomMuted`，`error.message` 為到期時間（UTC ISO 8601）。
 
