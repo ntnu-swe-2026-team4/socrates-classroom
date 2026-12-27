@@ -99,6 +99,48 @@ it("#572 keeps bans scoped to one classroom with one active decision and a priva
   });
 });
 
+it("#572 limits ban creation and revocation separately per manager without blocking reads or other managers", async () => {
+  const signup = await request("/auth/signup", "", "POST", {
+    email: `${crypto.randomUUID()}@socrates.tw`,
+    password: "teacher-pass-1",
+    name: "Manager",
+    tosAccepted: true,
+  });
+  expect(signup.status).toBe(200);
+  await verifyUserEmail(str(await signup.json(), "id"));
+  const manager = cookieOf(signup);
+  const room = await classroomWithActivity(manager, "Ban limits");
+  const student = await registerStudent(room.code, "Member");
+  const path = `/classrooms/${room.classroomId}/bans`;
+  const input = { userId: student.userId, reason: "Repeated disruption" };
+  const first = await request(path, manager, "POST", input);
+  expect(first.status).toBe(201);
+  const revoke = `${path}/${str(await first.json(), "id")}/revoke`;
+  for (let i = 1; i < 15; i++) {
+    expect((await request(path, manager, "POST", input)).status).toBe(409);
+  }
+  expect((await request(revoke, manager, "POST")).status).toBe(200);
+  const blockedCreate = await request(path, manager, "POST", input);
+  expect(blockedCreate.status).toBe(429);
+  expect(await blockedCreate.json()).toMatchObject({ code: "rate_limited" });
+  const other = await classroomWithActivity(manager, "Another class");
+  const target = await registerStudent(other.code, "Other member");
+  const otherInput = { ...input, userId: target.userId };
+  expect((await request(`/classrooms/${other.classroomId}/bans`, manager, "POST", otherInput)).status).toBe(429);
+  const second = await request(path, admin, "POST", input);
+  expect(second.status).toBe(201);
+  const active = await second.json();
+  const lift = `${path}/${str(active, "id")}/revoke`;
+  for (let i = 1; i < 15; i++) {
+    expect((await request(revoke, manager, "POST")).status).toBe(200);
+  }
+  const blockedRevoke = await request(lift, manager, "POST");
+  expect(blockedRevoke.status).toBe(429);
+  expect(await blockedRevoke.json()).toMatchObject({ code: "rate_limited" });
+  expect(await (await request(path, manager)).json()).toMatchObject({ items: expect.arrayContaining([active]) });
+  expect((await request(lift, admin, "POST")).status).toBe(200);
+});
+
 it("#572 resumes an unexpired mute after a classroom ban is lifted", async () => {
   const room = await classroomWithActivity(owner, "Overlapping restrictions", await systemTopicId(owner));
   const student = await registerStudent(room.code, "Restricted member");

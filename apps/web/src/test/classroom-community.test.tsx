@@ -651,6 +651,39 @@ test("#572: an admin can moderate a class without opening teacher tools or chang
   );
 });
 
+test("#572: only accounts missing from the complete roster appear outside the member list", async () => {
+  const teacher = { id: student.id, name: "Socrates" };
+  const member = { id: "u2", name: "Jo", joinedAt: timestamp };
+  const unmuted = { muteId: null, reason: null, expiresAt: null };
+  mount("/classrooms/room?tab=members", (url) => {
+    if (url.pathname === "/api/classrooms") {
+      return Response.json([{ ...room, role: "teacher", memberCount: 2, code: "abc234", url: "/join/abc234" }]);
+    }
+    if (url.pathname.endsWith("/members")) {
+      if (url.searchParams.get("cursor") === "second") return Response.json({ teacher, ...page([member]) });
+      return Response.json({ teacher, items: [{ id: "u1", name: "Sam", joinedAt: timestamp }], nextCursor: "second" });
+    }
+    if (url.pathname.endsWith("/invites")) return Response.json(page([]));
+    if (url.pathname.endsWith("/mute-targets")) {
+      return Response.json({
+        items: [
+          { id: "u1", name: "Sam", ...unmuted },
+          { id: "u2", name: "Jo", ...unmuted, ban: { id: "b2", reason: "Member ban" } },
+          { id: "u3", name: "Past guest", ...unmuted, ban: { id: "b3", reason: "Guest ban" } },
+        ],
+      });
+    }
+  });
+  expect(await screen.findByRole("button", { name: "Ban Sam from this classroom" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Banned accounts outside this list" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Lift ban for Jo in this classroom" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+  expect(await screen.findByRole("heading", { name: "Banned accounts outside this list" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Lift ban for Past guest in this classroom" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Remove Jo" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Lift ban for Jo in this classroom" })).toBeTruthy();
+});
+
 test("#572: a confirmed ban survives a failed refresh and lifting it preserves the original mute", async () => {
   const writes: unknown[] = [];
   let record: ClassroomBan | undefined;
@@ -912,6 +945,29 @@ test("#572: a teacher sees only the selected participant's mutes and bans overla
   expect(requests.filter((path) => path.endsWith("/mutes"))).toHaveLength(2);
   expect(requests.filter((path) => path.endsWith("/bans"))).toHaveLength(2);
   expect(requests.filter((path) => path.endsWith("/live"))).toHaveLength(1);
+});
+
+test.each([
+  { mode: "test", status: "finished", finishedAt: "2026-11-22T04:00:00.000Z" },
+  { mode: "live", status: "active", finishedAt: null },
+])("#572: moderation history is unavailable in reports for $status $mode activities", async (activity) => {
+  const requests = mountMuteReport("teacher", (url) => {
+    if (url.pathname === "/api/activities/a") {
+      return Response.json({
+        id: "a",
+        classroomId: "room",
+        classroomName: room.name,
+        participantId: null,
+        participantKind: null,
+        topic: { id: "t", title: "Justice", statement: "Discuss", prompts: [], axes: [], classroomId: "room" },
+        ...activity,
+      });
+    }
+  });
+  fireEvent.click(await screen.findByRole("tab", { name: "Individual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Mute and ban history for this activity" }));
+  expect(await screen.findByText("Mute and ban history is unavailable for this activity.")).toBeTruthy();
+  expect(requests).toEqual(["/api/activities/a"]);
 });
 
 test("#572: an unmatched participant cannot be treated as an anonymous guest or resolved by name", async () => {

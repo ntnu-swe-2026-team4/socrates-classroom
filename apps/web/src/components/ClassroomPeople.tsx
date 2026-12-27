@@ -131,7 +131,7 @@ export function ClassroomPeople({
       {roster.hasNextPage && (
         <LoadMore pending={roster.isFetchingNextPage} onClick={() => void roster.fetchNextPage()} />
       )}
-      {teacher && roster.isSuccess && otherBans.length > 0 && (
+      {teacher && roster.isSuccess && !roster.hasNextPage && otherBans.length > 0 && (
         <section className="rounded-xl border border-line bg-paper p-4">
           <h3 className="text-sm font-medium text-ink">{t("ban_other_accounts")}</h3>
           <ul className="mt-2 divide-y divide-line">

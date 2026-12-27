@@ -1,3 +1,4 @@
+import { enforceUserLimitById } from "@socrates/lib/http";
 import { classroomBanHistory, createClassroomBan, revokeClassroomBan } from "../services/classroom-bans";
 import {
   activityRestriction,
@@ -45,12 +46,14 @@ export function registerClassroomMutes(implementer: ClassroomImplementer) {
     const user = requireUserOf(context);
     const { id, userId, reason } = input;
     await requireMuteManager(context.classroomPorts.db, id, user);
+    await enforceUserLimitById(context.classroomPorts.rateLimiter, user.id, "classroom-ban-create", 15);
     return await createClassroomBan(context.classroomPorts.db, id, user.id, { userId, reason });
   });
 
   const revokeBan = implementer.bans.revoke.handler(async ({ input, context }) => {
     const user = requireUserOf(context);
     await requireMuteManager(context.classroomPorts.db, input.id, user);
+    await enforceUserLimitById(context.classroomPorts.rateLimiter, user.id, "classroom-ban-revoke", 15);
     return await revokeClassroomBan(context.classroomPorts.db, input.id, input.banId, user.id);
   });
 
