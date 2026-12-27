@@ -68,7 +68,13 @@ test("guest restart mints a fresh trial thread", async ({ page }) => {
   await goto(page, "/try");
   await chooseGuidance(page);
   await sendAndAwaitReply(page, GUEST_MESSAGE);
+  await page.reload();
+  await expect(page.getByText(fauxReplyOf(GUEST_MESSAGE))).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveCount(0);
   await page.getByRole("button", { name: uiText("guest_trial_new") }).click();
+  await expect(page.getByRole("button", { name: uiText("guidance_start") })).toBeDisabled();
+  await page.getByRole("radio", { name: uiText("guidance_evaluativist_label") }).check();
+  await page.getByRole("button", { name: uiText("guidance_start") }).click();
   await expect(page.getByText(uiText("guest_trial_statement"))).toBeVisible();
   await expect(page.getByText(fauxReplyOf(GUEST_MESSAGE))).toHaveCount(0);
 });

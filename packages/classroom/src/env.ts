@@ -3,6 +3,7 @@ import type { LlmEnv } from "@socrates/gateway/env";
 import type { SessionEnv } from "@socrates/lib";
 
 export interface ChatStub {
+  guidanceLocked(): Promise<boolean>;
   projectAll(): Promise<void>;
   disconnectMember(userId: string): Promise<void>;
 }

@@ -107,6 +107,7 @@ function mount(path: string, handler: (pathname: string, init?: RequestInit) => 
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   setLocale("en");
   socket.options = null;
   socket.send.mockClear();
@@ -118,6 +119,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 test("landing hero offers side-by-side sign-in and no-sign-up trial buttons", async () => {
@@ -192,14 +194,94 @@ test("/try starts a guest solo session with zero sign-up, shows guest trial bann
   expect(screen.getByRole("status").textContent).toContain("Guest trial");
   expect(screen.getByRole("link", { name: /Sign in to save/i }).getAttribute("href")).toBe("/login");
 
+  expect(localStorage.getItem("socrates:guest-guidance")).toBeNull();
   const restartButton = screen.getByRole("button", { name: "New chat" });
   fireEvent.click(restartButton);
-
-  await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: "guest:g_abc:solo_fresh_2" }));
-  expect(screen.queryByRole("radio")).toBeNull();
-  expect(socket.options).toMatchObject({ query: { guidance: "absolutist" } });
+  const alternate = await screen.findByRole("radio", { name: /stronger case/i, checked: false });
+  expect(screen.getByRole("button", { name: "Start dialogue" })).toHaveProperty("disabled", true);
+  fireEvent.click(alternate);
+  fireEvent.click(screen.getByRole("button", { name: "Start dialogue" }));
+  await waitFor(() =>
+    expect(socket.options).toMatchObject({
+      agent: "solo-chat",
+      name: "guest:g_abc:solo_fresh_2",
+      query: { guidance: "evaluativist" },
+    }),
+  );
   const guestCalls = fetchMock.mock.calls.filter(([input]) => fetchUrl(input) === "/api/solo/guest");
   expect(guestCalls.length).toBeGreaterThanOrEqual(2);
+});
+
+test("#941: a guest can reload this conversation without sharing the choice with another participant", async () => {
+  localStorage.setItem("socrates:guest-guidance", "evaluativist");
+  const visit = (participantId: string) =>
+    mount("/dialogue?activityId=act-1", (pathname) => {
+      if (pathname === "/api/me") return Response.json(null);
+      if (pathname === "/api/activities/act-1")
+        return Response.json({
+          id: "act-1",
+          classroomId: "cls-1",
+          classroomName: "Ethics",
+          participantId,
+          participantKind: "guest",
+          mode: "live",
+          topic,
+          status: "active",
+          finishedAt: null,
+        });
+      return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
+    });
+  visit("first");
+  fireEvent.click(await screen.findByRole("radio", { name: /my opinion/i }));
+  fireEvent.click(screen.getByRole("button", { name: "Start dialogue" }));
+  await waitFor(() => expect(socket.options).toMatchObject({ name: "act-1:first", query: { guidance: "multiplist" } }));
+  cleanup();
+  socket.options = null;
+  visit("first");
+  await waitFor(() => expect(socket.options).toMatchObject({ name: "act-1:first", query: { guidance: "multiplist" } }));
+  expect(screen.queryByRole("radio")).toBeNull();
+  cleanup();
+  socket.options = null;
+  visit("second");
+  expect(await screen.findByRole("group", { name: "Dialogue guidance" })).toBeTruthy();
+  expect(screen.queryByRole("radio", { checked: true })).toBeNull();
+  expect(socket.options).toBeNull();
+});
+
+test.each([
+  ["/dialogue?activityId=act-1", "act-1:p_member"],
+  ["/chat/solo_1", "u_1:solo_1"],
+  ["/try", "guest:g_abc:solo_guest"],
+])("#941: %s resumes a dialogue with entries without blocking for missing guidance", async (path, name) => {
+  const member = { id: "u_1", name: "Member", isAdmin: false, emailVerified: true };
+  const timestamp = "2026-12-09T00:00:00.000Z";
+  const solo = { id: "solo_1", title: "Ethics", createdAt: timestamp, updatedAt: timestamp };
+  mount(path, (pathname) => {
+    if (pathname === "/api/me") return Response.json(path === "/try" ? null : member);
+    if (pathname === "/api/me/preferences") return Response.json({ tourSeen: true, changelogSeen: CURRENT_VERSION });
+    if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
+    if (pathname === "/api/solo/threads") return Response.json([solo]);
+    if (pathname === "/api/solo/threads/solo_1") return Response.json({ ...solo, guidanceLocked: true });
+    if (pathname === "/api/solo/guest")
+      return Response.json({ guestId: "g_abc", threadId: "solo_guest", expiresAt: timestamp, guidanceLocked: true });
+    if (pathname === "/api/activities/act-1")
+      return Response.json({
+        id: "act-1",
+        classroomId: "cls-1",
+        classroomName: "Ethics",
+        participantId: "p_member",
+        participantKind: "member",
+        mode: "live",
+        topic,
+        status: "active",
+        finishedAt: null,
+        guidanceLocked: true,
+      });
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
+  });
+  await waitFor(() => expect(socket.options).toMatchObject({ name }));
+  expect(socket.options).not.toHaveProperty("query.guidance");
+  expect(screen.queryByRole("radio")).toBeNull();
 });
 
 test("members must save once before connecting, can retry and can change the choice in settings", async () => {

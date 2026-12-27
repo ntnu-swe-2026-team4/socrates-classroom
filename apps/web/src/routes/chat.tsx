@@ -208,7 +208,7 @@ function ChatRow({
         updated,
         ...(list?.filter((entry) => entry.id !== updated.id) ?? []),
       ]);
-      queryClient.setQueryData(detailKey, updated);
+      queryClient.setQueryData(detailKey, (current) => ({ ...current, ...updated }));
     },
   });
 

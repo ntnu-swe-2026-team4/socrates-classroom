@@ -7,7 +7,7 @@ import type { DialogueEnv } from "./env";
 import { PRINCIPAL_HEADER, parsePrincipal, normalizeLang, run, nowIso } from "@socrates/lib";
 import { DialogueConclusion } from "./conclusion";
 import type { Lang } from "@socrates/contract";
-import { guidanceOf, rememberGuidance } from "./student-guidance";
+import { guidanceLocked, guidanceOf, rememberGuidance } from "./student-guidance";
 import { forkBtw } from "./extensions/btw";
 import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";
 import { parseSoloThreadName } from "./thread-name";
@@ -48,7 +48,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
       const identity = this.principalOf(request);
       if (identity) await this.rememberStudentLang(request, identity);
       if (identity && this.canSubmit(identity)) {
-        await rememberGuidance(this.ctx.storage, this.env.DB, identity, request);
+        await rememberGuidance(this.ctx, this.core.harness, this.env.DB, identity, request);
       }
       return identity;
     },
@@ -128,6 +128,10 @@ export class SoloChat extends DurableObject<DialogueEnv> {
       }).catch((error) => console.warn("[solo-chat] failed to touch thread updated_at", error));
     }
     return receipt;
+  }
+
+  guidanceLocked(): Promise<boolean> {
+    return guidanceLocked(this.ctx.storage, this.core.harness);
   }
 
   async transcript(): Promise<TranscriptReadout> {

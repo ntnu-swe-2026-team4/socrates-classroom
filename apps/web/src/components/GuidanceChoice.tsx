@@ -5,29 +5,44 @@ import { client } from "@/api";
 import { preferencesQueryOptions } from "@/api/me";
 import { Button, Card, Pending, cn } from "@/components/ui";
 import { useT } from "@/i18n";
-import { useLocalSetting, writeLocalSetting } from "@/lib/preferences";
 
-const GUEST_GUIDANCE = "socrates:guest-guidance";
+type GuidanceChoiceProps =
+  | { userId: string; children?: never; locked?: never }
+  | {
+      userId: string | null;
+      threadKey: string;
+      locked?: boolean;
+      children: (guestGuidance?: DialogueGuidance) => ReactNode;
+    };
 
-type GuidanceChoiceProps = {
-  userId: string | null;
-  children?: (guestGuidance?: DialogueGuidance) => ReactNode;
-};
+function readGuestChoice(key: string | null) {
+  if (!key) return;
+  try {
+    return DialogueGuidanceSchema.safeParse(sessionStorage.getItem(key)).data;
+  } catch {
+    return undefined;
+  }
+}
 
-export function GuidanceChoice({ userId, children }: GuidanceChoiceProps) {
+export function GuidanceChoice(props: GuidanceChoiceProps) {
+  const { userId, children, locked } = props;
   const t = useT();
   const queryClient = useQueryClient();
   const name = useId();
   const hint = useId();
-  const preferences = useQuery({ ...preferencesQueryOptions(userId ?? ""), enabled: userId !== null });
-  const guest = DialogueGuidanceSchema.safeParse(useLocalSetting(GUEST_GUIDANCE));
-  const current = userId === null ? guest.data : preferences.data?.dialogueGuidance;
+  const preferences = useQuery({ ...preferencesQueryOptions(userId ?? ""), enabled: userId !== null && !locked });
+  const guestKey = props.children && userId === null ? `socrates:guest-guidance:${props.threadKey}` : null;
+  const [guest, setGuest] = useState(() => readGuestChoice(guestKey));
+  const current = userId === null ? guest : preferences.data?.dialogueGuidance;
   const [draft, setDraft] = useState<DialogueGuidance>();
   const selected = draft ?? current;
   const save = useMutation({
     mutationFn: async (dialogueGuidance: DialogueGuidance) => {
       if (userId === null) {
-        writeLocalSetting(GUEST_GUIDANCE, dialogueGuidance);
+        setGuest(dialogueGuidance);
+        try {
+          if (guestKey) sessionStorage.setItem(guestKey, dialogueGuidance);
+        } catch {}
         return;
       }
       const updated = await client.me.preferences.update({ dialogueGuidance });
@@ -36,6 +51,7 @@ export function GuidanceChoice({ userId, children }: GuidanceChoiceProps) {
     },
     onSuccess: () => setDraft(undefined),
   });
+  if (children && locked) return children();
   if (userId !== null && preferences.isPending) return <Pending label={t("common_loading")} />;
   if (userId !== null && preferences.isError && !preferences.data) {
     return (

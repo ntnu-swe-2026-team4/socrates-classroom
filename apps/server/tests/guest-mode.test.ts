@@ -161,6 +161,12 @@ describe("Guest one-click solo trial (#743)", () => {
       socket.close();
     }
 
+    const resumed = await call("/api/solo/guest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: guestCookie },
+      body: "{}",
+    });
+    expect(await resumed.json()).toMatchObject({ guidanceLocked: true, threadId: session.threadId });
     const noCookieSocket = await connectAgent("solo-chat", guestThread);
     expect(await closeCodeOf(noCookieSocket)).toBe(1008);
 

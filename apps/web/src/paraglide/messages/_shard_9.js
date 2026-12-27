@@ -393,9 +393,9 @@ export { guidance_evaluativist_label as "guidance_evaluativist_label" };
 /**
 * | output |
 * | --- |
-* | "Your guest choice is saved in this browser." |
+* | "Your choice applies only to this dialogue. Start a new dialogue to choose again." |
 **/
-const guidance_guest = /** @type {__ParaglideOptionalMessage<Guidance_GuestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_guest", () => /** @type {LocalizedString} */ (`訪客的選擇會保留在這個瀏覽器。`), () => /** @type {LocalizedString} */ (`Your guest choice is saved in this browser.`), () => /** @type {LocalizedString} */ (`Tu elección como invitado se guarda en este navegador.`), () => /** @type {LocalizedString} */ (`ゲストの選択はこのブラウザに保存されます。`)));
+const guidance_guest = /** @type {__ParaglideOptionalMessage<Guidance_GuestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_guest", () => /** @type {LocalizedString} */ (`這項選擇只適用於本次對話。開始新對話時可以重新選擇。`), () => /** @type {LocalizedString} */ (`Your choice applies only to this dialogue. Start a new dialogue to choose again.`), () => /** @type {LocalizedString} */ (`Tu elección solo se aplica a este diálogo. Inicia otro para volver a elegir.`), () => /** @type {LocalizedString} */ (`この選択は今回の対話にのみ適用されます。新しい対話を始めると、もう一度選べます。`)));
 export { guidance_guest as "guidance_guest" };
 
 /** @typedef {{}} Guidance_IntroInputs */
@@ -453,9 +453,9 @@ export { guidance_start as "guidance_start" };
 /**
 * | output |
 * | --- |
-* | "Dialogue difficulty" |
+* | "Dialogue guidance" |
 **/
-const guidance_title = /** @type {__ParaglideOptionalMessage<Guidance_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_title", () => /** @type {LocalizedString} */ (`對話難易度`), () => /** @type {LocalizedString} */ (`Dialogue difficulty`), () => /** @type {LocalizedString} */ (`Dificultad del diálogo`), () => /** @type {LocalizedString} */ (`対話の難易度`)));
+const guidance_title = /** @type {__ParaglideOptionalMessage<Guidance_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guidance_title", () => /** @type {LocalizedString} */ (`對話引導量`), () => /** @type {LocalizedString} */ (`Dialogue guidance`), () => /** @type {LocalizedString} */ (`Apoyo en el diálogo`), () => /** @type {LocalizedString} */ (`ガイドの度合い`)));
 export { guidance_title as "guidance_title" };
 
 /** @typedef {{}} Health_Credential_AdminInputs */

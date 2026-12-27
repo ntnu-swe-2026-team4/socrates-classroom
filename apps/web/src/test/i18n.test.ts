@@ -26,6 +26,15 @@ const placeholdersOf = (text: string): string[] =>
   ].sort(byCodeUnit);
 
 describe("i18n", () => {
+  it.each([
+    ["zh-TW", "對話引導量"],
+    ["en", "Dialogue guidance"],
+    ["es", "Apoyo en el diálogo"],
+    ["ja", "ガイドの度合い"],
+  ] as const)("names guidance without framing it as a difficulty rating in %s", (locale, title) => {
+    expect(translate(locale, "guidance_title")).toBe(title);
+  });
+
   it("keeps the contract language list, the inlang project, and the compiled runtime in parity", async () => {
     const settings = JSON.parse(readFileSync("project.inlang/settings.json", "utf8")) satisfies { locales: string[] };
     expect([...paraglideLocales].sort(byCodeUnit)).toEqual([...locales].sort(byCodeUnit));

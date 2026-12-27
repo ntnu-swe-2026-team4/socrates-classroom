@@ -161,6 +161,7 @@ export const ParticipantKindSchema = z.enum(PARTICIPANT_KINDS);
 export type ParticipantKindValue = z.infer<typeof ParticipantKindSchema>;
 
 export const ActivityInfoSchema = withLifecycle({
+  guidanceLocked: z.literal(true).optional(),
   id: z.string(),
   classroomId: z.string(),
   classroomName: z.string(),
@@ -803,6 +804,7 @@ export const ActivityStartInputSchema = z.object({
 export const DialogueInputSchema = z.object({ text: z.string().trim().min(1).max(2000) });
 
 export const SoloThreadSchema = z.object({
+  guidanceLocked: z.literal(true).optional(),
   id: z.string(),
   title: z.string(),
   createdAt: z.string(),
@@ -821,6 +823,7 @@ export const SoloThreadUpdateInputSchema = z.object({
 export type SoloThreadUpdateInput = z.infer<typeof SoloThreadUpdateInputSchema>;
 
 export const GuestSoloSessionSchema = z.object({
+  guidanceLocked: z.literal(true).optional(),
   guestId: z.string().min(1),
   threadId: z.string().min(1),
   expiresAt: z.iso.datetime(),

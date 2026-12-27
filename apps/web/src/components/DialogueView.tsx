@@ -9,7 +9,7 @@ import { SocratesWindow } from "@/components/SocratesCompanion";
 import { TermPanel, type TermPanelHandle } from "@/components/TermPanel";
 import { cn, Truncate } from "@/components/ui";
 import { dialogueSegmentsOf, plainSegmentOf } from "@/lib/diagram";
-import { textOf, useDialogue, type DialogueAgent } from "@/hooks/useDialogue";
+import { dialogueName, textOf, useDialogue, type DialogueAgent } from "@/hooks/useDialogue";
 import { selectionPopoverClass, useSelectionPopover } from "@/hooks/useSelectionPopover";
 import { useElapsed } from "@/hooks/useSubscription";
 import { useVoiceInput, type VoiceInput, type VoiceState } from "@/hooks/useVoiceInput";
@@ -64,10 +64,18 @@ export type DialogueIntro =
   | { readonly kind: "socrates"; readonly text: string }
   | { readonly kind: "topic"; readonly statement: string };
 
-export function DialogueView({ guidanceFor, ...props }: DialogueViewProps & { guidanceFor: string | null }) {
+export function DialogueView({
+  guidanceFor,
+  guidanceLocked,
+  ...props
+}: DialogueViewProps & { guidanceFor: string | null; guidanceLocked?: boolean }) {
   if (props.closedNotice) return <ConnectedDialogue {...props} />;
   return (
-    <GuidanceChoice userId={guidanceFor}>
+    <GuidanceChoice
+      userId={guidanceFor}
+      threadKey={dialogueName(props.agent ?? "chat", props.threadId, props.userId)}
+      locked={guidanceLocked}
+    >
       {(guidance) => <ConnectedDialogue {...props} guidance={guidance} />}
     </GuidanceChoice>
   );

@@ -42,6 +42,7 @@ function ChatPage() {
   return (
     <DialogueView
       guidanceFor={soloUserId}
+      guidanceLocked={chat.data.guidanceLocked}
       key={`${soloUserId}:${chatId}`}
       threadId={chatId}
       userId={soloUserId}

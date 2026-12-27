@@ -2,6 +2,7 @@ import type { GuestSoloSession, SoloThread } from "@socrates/contract";
 import { GUEST_SOLO_COOKIE, all, cookieValue, fail, lookupGuestSolo, newId, nowIso, one, run } from "@socrates/lib";
 import { headersCookieSink, startGuestSoloSession } from "@socrates/lib/session";
 import { requireUserOf, type DialogueImplementer } from "./ports";
+import type { SoloChatNamespace } from "../env";
 
 interface SoloThreadRow {
   id: string;
@@ -20,10 +21,15 @@ function toSoloThread(row: SoloThreadRow): SoloThread {
   };
 }
 
-function guestSession(held: NonNullable<Awaited<ReturnType<typeof lookupGuestSolo>>>): GuestSoloSession {
+async function guestSession(
+  held: NonNullable<Awaited<ReturnType<typeof lookupGuestSolo>>>,
+  soloChat: SoloChatNamespace,
+): Promise<GuestSoloSession> {
+  const locked = await soloChat.getByName(`guest:${held.guestId}:${held.threadId}`).guidanceLocked();
   return {
     guestId: held.guestId,
     threadId: held.threadId,
+    ...(locked && { guidanceLocked: true as const }),
     expiresAt: new Date(held.expiresAt).toISOString(),
   };
 }
@@ -35,7 +41,7 @@ export function registerDialogueSolo(implementer: DialogueImplementer) {
       { env: { AUTH_SECRET: ports.authSecret } },
       cookieValue(context.cookieHeader, GUEST_SOLO_COOKIE),
     );
-    return held ? guestSession(held) : null;
+    return held ? guestSession(held, ports.soloChat) : null;
   });
 
   const start = implementer.solo.guest.start.handler(async ({ input, context }) => {
@@ -44,7 +50,7 @@ export function registerDialogueSolo(implementer: DialogueImplementer) {
       { env: { AUTH_SECRET: ports.authSecret } },
       cookieValue(context.cookieHeader, GUEST_SOLO_COOKIE),
     );
-    if (held && !input.fresh) return guestSession(held);
+    if (held && !input.fresh) return guestSession(held, ports.soloChat);
     const guestId = held?.guestId ?? newId("g_");
     const threadId = newId("solo_");
     const sink = headersCookieSink(context.resHeaders);
@@ -95,7 +101,8 @@ export function registerDialogueSolo(implementer: DialogueImplementer) {
       { id: input.id, uid: user.id },
     );
     if (!row) fail(404, "not_found");
-    return toSoloThread(row);
+    const locked = await ports.soloChat.getByName(`${user.id}:${row.id}`).guidanceLocked();
+    return { ...toSoloThread(row), ...(locked && { guidanceLocked: true as const }) };
   });
 
   const rename = implementer.solo.threads.rename.handler(async ({ input, context }) => {

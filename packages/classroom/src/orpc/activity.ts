@@ -126,12 +126,17 @@ export function registerActivity(implementer: ClassroomImplementer) {
       self = slot;
     }
     const topic = await localizedTopicOf(translationContextOf(context), activity.topic_id);
+    const guidanceLocked =
+      activity.finished_at === null &&
+      self &&
+      (await ports.chat.getByName(`${activity.id}:${self.id}`).guidanceLocked());
     const base = {
       id: activity.id,
       classroomId: classroom.id,
       classroomName: classroom.name,
       participantId: self?.id ?? null,
       participantKind: self?.kind ?? null,
+      ...(guidanceLocked && { guidanceLocked: true as const }),
       mode: activity.mode,
       topic,
     };

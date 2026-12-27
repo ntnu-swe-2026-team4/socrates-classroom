@@ -240,7 +240,7 @@ export const guidance_evaluativist_label: __ParaglideOptionalMessage<Guidance_Ev
 /**
 * | output |
 * | --- |
-* | "Your guest choice is saved in this browser." |
+* | "Your choice applies only to this dialogue. Start a new dialogue to choose again." |
 *
 */
 export const guidance_guest: __ParaglideOptionalMessage<Guidance_GuestInputs>;
@@ -282,7 +282,7 @@ export const guidance_start: __ParaglideOptionalMessage<Guidance_StartInputs>;
 /**
 * | output |
 * | --- |
-* | "Dialogue difficulty" |
+* | "Dialogue guidance" |
 *
 */
 export const guidance_title: __ParaglideOptionalMessage<Guidance_TitleInputs>;

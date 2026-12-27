@@ -88,6 +88,7 @@ function DialoguePage() {
       )}
       <DialogueView
         guidanceFor={isGuest ? null : (me.data?.id ?? null)}
+        guidanceLocked={activity?.guidanceLocked}
         key={`${activityId}:${participantId}`}
         threadId={activityId}
         userId={participantId}

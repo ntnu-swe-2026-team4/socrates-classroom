@@ -2,6 +2,7 @@ import type { LlmEnv } from "@socrates/gateway/env";
 import type { SessionEnv } from "@socrates/lib";
 
 export interface SoloChatStub {
+  guidanceLocked(): Promise<boolean>;
   disconnectMember(userId: string): Promise<void>;
 }
 

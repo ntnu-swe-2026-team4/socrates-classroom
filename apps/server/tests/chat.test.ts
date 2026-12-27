@@ -50,6 +50,7 @@ import {
   promptInputOf,
   registerStudent,
   resultFrameOf,
+  speak,
   startActivity,
   str,
   workerFetch,
@@ -266,6 +267,34 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
       expect(await sessionContext(thread, ROOT_SESSION)).toContain(
         "## Topic: The decision at the station\\nShould we cancel the train?",
       );
+    } finally {
+      socket.close();
+    }
+  });
+
+  it("leaves guidance unset for an existing classroom dialogue after a member chooses a preference", async () => {
+    const { cookie } = await registerStudent(classroomCode, "既有對話");
+    const participantId = await participantIdOf(activityId, cookie);
+    const thread = `${activityId}:${participantId}`;
+    await speak(thread, cookie, "我認為公平很重要。");
+    const resumed = await call(`/api/activities/${activityId}`, { headers: { Cookie: cookie } });
+    const saved = await call("/api/me/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ dialogueGuidance: "evaluativist" }),
+    });
+    expect(saved.status).toBe(200);
+    const socket = await connect(thread, cookie, "en", "absolutist");
+    try {
+      await frames(socket).until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+      const stub = env.Chat.getByName(thread);
+      expect(
+        await runInDurableObject(stub, (_instance, state) => state.storage.get("dialogueGuidance")),
+      ).toBeUndefined();
+      expect(
+        await one(env.DB, "SELECT dialogue_guidance FROM activity_participants WHERE id = $id", { id: participantId }),
+      ).toEqual({ dialogue_guidance: null });
+      expect(await resumed.json()).toMatchObject({ guidanceLocked: true });
     } finally {
       socket.close();
     }

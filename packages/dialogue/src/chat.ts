@@ -7,7 +7,7 @@ import type { DialogueEnv } from "./env";
 import { one, PRINCIPAL_HEADER, parsePrincipal, normalizeLang, type Principal } from "@socrates/lib";
 import { LIVE_PROGRESS_JOB, TurnProjection } from "./turn-projection";
 import { forkBtw } from "./extensions/btw";
-import { guidanceOf, rememberGuidance } from "./student-guidance";
+import { guidanceLocked, guidanceOf, rememberGuidance } from "./student-guidance";
 import { DialogueConclusion } from "./conclusion";
 import type { Lang } from "@socrates/contract";
 import type { Topic } from "./prompts/assemble";
@@ -72,7 +72,8 @@ export class Chat extends DurableObject<DialogueEnv> {
       if (identity) await this.rememberStudentLang(request, identity);
       if (identity && this.canSubmit(identity)) {
         const thread = parseChatThreadName(this.ctx.id.name);
-        if (thread) await rememberGuidance(this.ctx.storage, this.env.DB, identity, request, thread.activityId);
+        if (thread)
+          await rememberGuidance(this.ctx, this.core.harness, this.env.DB, identity, request, thread.activityId);
       }
       return identity;
     },
@@ -138,6 +139,10 @@ export class Chat extends DurableObject<DialogueEnv> {
   async onJob({ job }: LifecycleJobContext): Promise<LifecycleJobOutcome> {
     if (job.fn === RUN_DEADLINE_JOB) await this.tracker.checkRun(job);
     if (job.fn === LIVE_PROGRESS_JOB) return this.projection.dispatch();
+  }
+
+  guidanceLocked(): Promise<boolean> {
+    return guidanceLocked(this.ctx.storage, this.core.harness);
   }
 
   async projectAll(): Promise<void> {
