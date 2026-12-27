@@ -1,16 +1,25 @@
-import { goto } from "./utils/navigate";
-import { expect, test } from "@playwright/test";
+import { goto as navigate } from "./utils/navigate";
+import { expect, test, type Page } from "@playwright/test";
 import { chooseGuidance, fauxReplyOf, sendAndAwaitReply, watchDialogueFrames } from "./utils/dialogue";
-import { uiText, uiTextIn } from "./utils/i18n";
+import { locales, uiText, uiTextIn } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
 import { closeSession, openSessionAs } from "./utils/server";
+
+async function goto(page: Page, path: string) {
+  await navigate(page, path);
+  if (path !== "/try") return;
+  await expect(page.getByRole("radio").first()).toBeVisible();
+  const language = await page.locator("html").getAttribute("lang");
+  const locale = locales.find((item) => item === language);
+  if (!locale) throw new Error(`Unexpected guest trial locale ${language}`);
+  await chooseGuidance(page, locale);
+}
 
 const GUEST_MESSAGE = "我認為應該拉桿，五條生命明顯多於一條。";
 
 test("guest trial streams a Socratic reply over WebSocket with at least 4 frames (#762)", async ({ page }) => {
   const frames = watchDialogueFrames(page);
   await goto(page, "/try");
-  await chooseGuidance(page);
   const banner = page.getByRole("status").filter({ hasText: uiText("guest_trial_banner") });
   await expect(banner).toBeVisible();
   await expect(banner.getByRole("link", { name: uiText("guest_trial_login") })).toBeVisible();
@@ -28,7 +37,6 @@ test("guest trial language anchors the faux reply per request locale (#578)", as
   const context = await browser.newContext({ locale: "en-US" });
   const page = await context.newPage();
   await goto(page, "/try");
-  await chooseGuidance(page, "en");
   await expect(page.getByRole("status").filter({ hasText: uiTextIn("en", "guest_trial_banner") })).toBeVisible();
   const composer = page.getByRole("textbox", { name: uiTextIn("en", "dlg_input_placeholder") });
   await expect(composer).toBeEnabled();
@@ -41,7 +49,6 @@ test("guest trial language anchors the faux reply per request locale (#578)", as
 
 test("guest trial renders an svg diagram attached to the faux reply (#434)", async ({ page }) => {
   await goto(page, "/try");
-  await chooseGuidance(page);
   const composer = page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
   await expect(composer).toBeEnabled();
   await composer.fill("請畫一張示意圖");
@@ -66,7 +73,6 @@ test("guest trial renders an svg diagram attached to the faux reply (#434)", asy
 
 test("guest restart mints a fresh trial thread", async ({ page }) => {
   await goto(page, "/try");
-  await chooseGuidance(page);
   await sendAndAwaitReply(page, GUEST_MESSAGE);
   await page.reload();
   await expect(page.getByText(fauxReplyOf(GUEST_MESSAGE))).toBeVisible();
