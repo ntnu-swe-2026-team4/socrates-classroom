@@ -71,11 +71,8 @@ describe("socratic mode registry", () => {
         expect(MODE_DESCRIPTIONS[mode][lang]).toBeTruthy();
         expect(MODE_SKILLS[mode][lang].startsWith("# ")).toBe(true);
       }
-      expect(
-        MODE_ROOTS[lang].startsWith("You are") ||
-          MODE_ROOTS[lang].startsWith("你") ||
-          MODE_ROOTS[lang].startsWith("Eres"),
-      ).toBe(true);
+      const opening = { zh: "你", en: "You are", es: "Eres", ja: "あなたは" };
+      expect(MODE_ROOTS[lang].startsWith(opening[lang])).toBe(true);
     });
   }
 
@@ -109,14 +106,14 @@ describe("socratic modes keep the debate on topic (#910)", () => {
       reject: /another classic thought experiment.*more than one condition.*not a variant/,
     },
     ja: {
-      flow: "Flow",
-      special: "Special situations",
-      background: /thinking.*philosophical concept or term.*real-world fact.*lookup/,
-      anchor: /follow-up question and challenge.*debate topic.*current case.*one condition/,
-      switchTopic: "The student wants to discuss another subject",
-      redirect: /do not switch subjects.*do not call `report_violation`.*return to the previous/s,
-      variants: "When using case variants",
-      reject: /another classic thought experiment.*more than one condition.*not a variant/,
+      flow: "対話の流れ",
+      special: "特殊な状況",
+      background: /哲学の概念や用語.*thinking.*現実世界の事実.*lookup/,
+      anchor: /追加の問いも反論も.*この論題.*現在の事例.*条件を一つだけ/,
+      switchTopic: "学生が別の話題で議論したがるとき",
+      redirect: /話題を変えず.*`report_violation` も呼び出しません.*直前の問いか反論に戻ります/s,
+      variants: "事例の条件を変えるとき",
+      reject: /別の古典的な思考実験.*条件が二つ以上.*元の事例の変形には当たりません/,
     },
     es: {
       flow: "Flujo",
@@ -168,10 +165,10 @@ describe("supportive challenges and safe diagrams (#824, #844)", () => {
       old: "Reductio ad absurdum (default)",
     },
     ja: {
-      affirm: "Affirm specifically",
-      guidance: "Affirm and guide at the right moments",
-      optional: "Reductio ad absurdum (optional)",
-      old: "Reductio ad absurdum (default)",
+      affirm: "肯定は具体的に",
+      guidance: "適切な場面で肯定し、考えを導く",
+      optional: "帰謬法（任意）",
+      old: "帰謬法（既定）",
     },
     es: {
       affirm: "Afirma de forma concreta",
@@ -181,6 +178,20 @@ describe("supportive challenges and safe diagrams (#824, #844)", () => {
     },
   };
 
+  const headings = {
+    zh: ["示意圖", "回覆限制", "學生要求非哲學的工作"],
+    en: ["Diagrams", "Reply Constraints", "When the student asks for non-philosophical work"],
+    es: ["Diagramas", "Límites de las respuestas", "Cuando el estudiante pide trabajo no filosófico"],
+    ja: ["図解", "返答の制限", "学生が哲学以外の仕事を求めたとき"],
+  } as const;
+
+  const cannotExplain = {
+    zh: "「學生承認說不出理由」",
+    en: '"The student admits they cannot give a reason"',
+    es: "«El estudiante admite que no puede dar una razón»",
+    ja: "「学生が理由を説明できないと認めたとき」",
+  };
+
   for (const lang of LANGS) {
     const rules = voice[lang];
     it(`affirms concrete progress, guides and makes reductio optional in ${lang}`, () => {
@@ -188,6 +199,14 @@ describe("supportive challenges and safe diagrams (#824, #844)", () => {
       expect(MODE_SKILLS.challenging[lang]).toContain(rules.guidance);
       expect(MODE_SKILLS.challenging[lang]).toContain(rules.optional);
       expect(MODE_SKILLS.challenging[lang]).not.toContain(rules.old);
+    });
+
+    it(`directs a student who cannot give a reason to the thinking instructions in ${lang}`, () => {
+      const reference = cannotExplain[lang];
+      const heading = `### ${reference.slice(1, -1)}`;
+      expect(MODE_ROOTS[lang].split("\n")).toContain(heading);
+      expect(MODE_SKILLS.thinking[lang].split("\n")).toContain(heading);
+      expect(MODE_SKILLS.challenging[lang]).toContain(reference);
     });
 
     it(`preserves the complete diagram safety contract in ${lang}`, () => {
@@ -200,6 +219,52 @@ describe("supportive challenges and safe diagrams (#824, #844)", () => {
       expect(expected).toContain("<script>");
       expect(expected).toContain("viewBox");
       expect(diagram(MODE_ROOTS[lang])).toBe(expected);
+    });
+
+    it(`links the diagram rules to the reply limits and off-topic instructions in ${lang}`, () => {
+      const [diagram, limits, offTopic] = headings[lang];
+      const root = MODE_ROOTS[lang];
+      const lines = root.split("\n");
+      expect(lines).toContain(`## ${limits}`);
+      expect(lines).toContain(`### ${offTopic}`);
+      expect(lines.some((line) => line.includes("`report_violation`") && line.includes(offTopic))).toBe(true);
+      const sections = root.split(/^## /m);
+      const constraints = sections.find((section) => section.startsWith(`${limits}\n`));
+      const diagrams = sections.find((section) => section.startsWith(`${diagram}\n`));
+      expect(constraints).toContain(diagram);
+      expect(diagrams).toContain(limits);
+      expect(diagrams).toContain(offTopic);
+    });
+  }
+});
+
+describe("Japanese mode instructions", () => {
+  it("recognizes platform markers, renews the mode each turn and prioritizes student safety", () => {
+    expect(MODE_ROOTS.ja).toContain("〔回答言語：…〕");
+    expect(MODE_ROOTS.ja).toContain("## Topic:");
+    expect(MODE_ROOTS.ja).toMatch(/返答のたびに.*`set_mode`/);
+    expect(MODE_ROOTS.ja).toMatch(/自分を傷つけたい.*反論も問いかけも止めます.*いのちの電話/s);
+    expect(MODE_ROOTS.ja).toContain("日本以外");
+  });
+
+  const instructions = {
+    probing: /自分の言葉で判断と少なくとも一つの理由.*challenging/,
+    challenging: /学生が立場を変えたら.*新しい立場に反対/,
+    confirming: /学生自身が使った言葉だけ.*新しい概念を加えてはいけません/s,
+    thinking: /理由を説明できない.*代わりに答え.*手がかり/s,
+    summarizing: /三つ未満.*`propose_conclusion`.*〔議論を終える〕/s,
+    lookup: /`web_search` は学生が挙げた事実の確認にだけ.*反論の材料を探す.*しません/,
+  };
+
+  for (const mode of SOCRATIC_MODES) {
+    it(`delivers the Japanese ${mode} guidance to the model`, () => {
+      const messages = [
+        student("なぜですか？"),
+        assistantWithSetMode(mode, 1),
+        setModeToolResult("call-1", modeSkillReply(mode, "ja"), 2),
+      ];
+      const request = extractModeSkillHistory(messages, "ja");
+      expect(request.at(-1)).toMatchObject({ content: [{ text: expect.stringMatching(instructions[mode]) }] });
     });
   }
 });
@@ -300,6 +365,7 @@ describe("skill extraction: injected before the reply, withdrawn after (#717)", 
     const messages = [student("hi"), ...turn("probing", 1), ...turn("challenging", 3)];
     expect(traceOf(extractModeSkillHistory(messages, "en"), "call-1")).toContain("have been withdrawn");
     expect(traceOf(extractModeSkillHistory(messages, "es"), "call-1")).toContain("se han retirado");
+    expect(traceOf(extractModeSkillHistory(messages, "ja"), "call-1")).toContain("指示は取り下げられました");
   });
 
   it("withdraws all previous skills before the next declaration even with a long history", () => {

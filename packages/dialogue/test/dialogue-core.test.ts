@@ -1,4 +1,9 @@
-import { createRegistry } from "@earendil-works/pi-durable";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import { fauxAssistantMessage, fauxProvider, fauxToolCall, type TranscriptContext } from "@earendil-works/pi-ai";
+import { createModels } from "@earendil-works/pi-ai/models";
+import { getCurrentSystemMessage } from "@earendil-works/pi-ai/utils/transcript";
+import { createRegistry, Harness } from "@earendil-works/pi-durable";
+import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
 import type { LlmOneShot } from "@socrates/gateway/endpoint/contract";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -9,6 +14,7 @@ import {
 } from "../src/dialogue-core";
 import { createEmotionClassifier } from "../src/extensions/avatar/index";
 import { createClefViolationClassifier } from "../src/extensions/judgment/classify";
+import { SOCRATES_PROMPTS } from "../src/extensions/socrates";
 
 describe("socratesExtensionFor (#717)", () => {
   const langOf = async () => "zh" as const;
@@ -16,6 +22,62 @@ describe("socratesExtensionFor (#717)", () => {
 
   it("keeps an explicit rollback to the legacy socrates extension", () => {
     expect(socratesExtensionFor("legacy", langOf, topicOf).name).toBe("socrates");
+  });
+
+  it("rolls an existing Japanese dialogue back to legacy with its compact mode history intact", async () => {
+    const faux = fauxProvider({ models: [{ id: "group", contextWindow: 1_048_576, maxTokens: 8192 }] });
+    const models = createModels();
+    models.setProvider(faux.provider);
+    const model = faux.getModel();
+    const requests: TranscriptContext[] = [];
+    const answer = (context: TranscriptContext) => {
+      requests.push(context);
+      return fauxAssistantMessage("なぜですか？");
+    };
+    faux.setResponses([
+      fauxAssistantMessage(fauxToolCall("set_mode", { mode: "probing" }), { stopReason: "toolUse" }),
+      answer,
+      answer,
+    ]);
+    const registry = createRegistry();
+    const modes = socratesExtensionFor(undefined, () => "ja", topicOf);
+    registry.install(modes);
+    const harness = await Harness.open(
+      new MemoryStorage(),
+      { models, registry, settings: dialogueHarnessSettings(registry, "btw") },
+      BACKGROUND_CONTEXT,
+    );
+    try {
+      const agent = { model: { provider: model.provider, modelId: model.id } };
+      const conversation = await harness.root(BACKGROUND_CONTEXT, { agent });
+      const submit = async (content: string) => {
+        const submission = await conversation.submit({ type: "input", content }, BACKGROUND_CONTEXT);
+        expect((await submission.wait(BACKGROUND_CONTEXT)).status).toBe("done");
+      };
+      await submit("賛成です。");
+      const active = requests[0]?.messages ?? [];
+      const current = getCurrentSystemMessage(active);
+      expect(current?.toolsAdded?.map((tool) => tool.name)).toEqual(["set_mode"]);
+      expect(current?.sections?.preamble).toContain("返答のたびに");
+      expect(current?.sections?.["socrates-mode-menu"]).toContain("## モード");
+      expect(active.find((message) => message.role === "toolResult")?.content).toMatchObject([
+        { text: expect.stringContaining("まず判断と理由を聞く") },
+      ]);
+
+      registry.uninstall(modes);
+      registry.install(socratesExtensionFor("legacy", () => "ja", topicOf));
+      await submit("公平だからです。");
+      const rolledBack = requests[1]?.messages ?? [];
+      const legacy = getCurrentSystemMessage(rolledBack);
+      expect(legacy?.toolsAdded ?? []).toEqual([]);
+      expect(legacy?.sections?.preamble).toBe(SOCRATES_PROMPTS.ja);
+      expect(legacy?.sections?.["socrates-mode-menu"]).toBeUndefined();
+      expect(rolledBack.find((message) => message.role === "toolResult")?.content).toMatchObject([
+        { text: "問い重ね（probing）" },
+      ]);
+    } finally {
+      await harness.close(BACKGROUND_CONTEXT);
+    }
   });
 
   it("defaults to a fresh posture declaration for each reply", () => {
