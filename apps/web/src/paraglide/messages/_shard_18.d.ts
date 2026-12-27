@@ -170,6 +170,13 @@ export const room_activity_test: __ParaglideOptionalMessage<Room_Activity_TestIn
 /**
 * | output |
 * | --- |
+* | "Unread" |
+*
+*/
+export const room_announce_badge: __ParaglideOptionalMessage<Room_Announce_BadgeInputs>;
+/**
+* | output |
+* | --- |
 * | "Delete this announcement?" |
 *
 */
@@ -195,6 +202,27 @@ export const room_announce_placeholder: __ParaglideOptionalMessage<Room_Announce
 *
 */
 export const room_announce_publish: __ParaglideOptionalMessage<Room_Announce_PublishInputs>;
+/**
+* | output |
+* | --- |
+* | "Refresh announcements" |
+*
+*/
+export const room_announce_refresh: __ParaglideOptionalMessage<Room_Announce_RefreshInputs>;
+/**
+* | output |
+* | --- |
+* | "Mark as read" |
+*
+*/
+export const room_announce_seen: __ParaglideOptionalMessage<Room_Announce_SeenInputs>;
+/**
+* | output |
+* | --- |
+* | "Unread announcements" |
+*
+*/
+export const room_announce_unread: __ParaglideOptionalMessage<Room_Announce_UnreadInputs>;
 /**
 * | output |
 * | --- |
@@ -307,34 +335,6 @@ export const room_invite_accept_combined: __ParaglideOptionalMessage<Room_Invite
 *
 */
 export const room_invite_activity: __ParaglideOptionalMessage<Room_Invite_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "Join the classroom" |
-*
-*/
-export const room_invite_classroom: __ParaglideOptionalMessage<Room_Invite_ClassroomInputs>;
-/**
-* | output |
-* | --- |
-* | "Join the classroom and activity" |
-*
-*/
-export const room_invite_classroom_activity: __ParaglideOptionalMessage<Room_Invite_Classroom_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "Expired" |
-*
-*/
-export const room_invite_expired: __ParaglideOptionalMessage<Room_Invite_ExpiredInputs>;
-/**
-* | output |
-* | --- |
-* | "Expires {date}" |
-*
-*/
-export const room_invite_expires: __ParaglideMessage<Room_Invite_ExpiresInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Report_Pdf_Title_GroupInputs = {};
 export type Report_Pdf_Title_PersonInputs = {};
@@ -360,10 +360,14 @@ export type Role_AdminInputs = {};
 export type Room_Activity_EmptyInputs = {};
 export type Room_Activity_HistoryInputs = {};
 export type Room_Activity_TestInputs = {};
+export type Room_Announce_BadgeInputs = {};
 export type Room_Announce_Delete_TitleInputs = {};
 export type Room_Announce_EmptyInputs = {};
 export type Room_Announce_PlaceholderInputs = {};
 export type Room_Announce_PublishInputs = {};
+export type Room_Announce_RefreshInputs = {};
+export type Room_Announce_SeenInputs = {};
+export type Room_Announce_UnreadInputs = {};
 export type Room_Board_Delete_Reply_TitleInputs = {};
 export type Room_Board_Delete_Thread_BodyInputs = {};
 export type Room_Board_Delete_Thread_TitleInputs = {};
@@ -380,7 +384,3 @@ export type Room_Delete_BodyInputs = {};
 export type Room_Invite_Accept_ClassroomInputs = {};
 export type Room_Invite_Accept_CombinedInputs = {};
 export type Room_Invite_ActivityInputs = {};
-export type Room_Invite_ClassroomInputs = {};
-export type Room_Invite_Classroom_ActivityInputs = {};
-export type Room_Invite_ExpiredInputs = {};
-export type Room_Invite_ExpiresInputs = { date: NonNullable<unknown> };

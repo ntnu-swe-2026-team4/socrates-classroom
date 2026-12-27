@@ -48,6 +48,46 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Stance_Select_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Pick a dot to read that student's thinking on each axis." |
+**/
+const stance_select_hint = /** @type {__ParaglideOptionalMessage<Stance_Select_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_select_hint", () => /** @type {LocalizedString} */ (`點一個點，看這位學生在各條軸上的想法。`), () => /** @type {LocalizedString} */ (`Pick a dot to read that student's thinking on each axis.`), () => /** @type {LocalizedString} */ (`Elige un punto para leer lo que piensa ese estudiante en cada eje.`), () => /** @type {LocalizedString} */ (`ドットを選ぶと、その学生の各軸についての考えが読めます。`)));
+export { stance_select_hint as "stance_select_hint" };
+
+/** @typedef {{}} Stance_SelectedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Selected student" |
+**/
+const stance_selected = /** @type {__ParaglideOptionalMessage<Stance_SelectedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_selected", () => /** @type {LocalizedString} */ (`所選學生`), () => /** @type {LocalizedString} */ (`Selected student`), () => /** @type {LocalizedString} */ (`Estudiante elegido`), () => /** @type {LocalizedString} */ (`選択した学生`)));
+export { stance_selected as "stance_selected" };
+
+/** @typedef {{ n: NonNullable<unknown>, axes: NonNullable<unknown> }} Stance_Stage_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Stance map: {n} students across {axes} axes" |
+**/
+const stance_stage_label = /** @type {__ParaglideMessage<Stance_Stage_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_stage_label", i => /** @type {LocalizedString} */ (`立場星圖：${i?.n} 位學生，展開 ${i?.axes} 條軸`), i => /** @type {LocalizedString} */ (`Stance map: ${i?.n} students across ${i?.axes} axes`), i => /** @type {LocalizedString} */ (`Mapa de posturas: ${i?.n} estudiantes en ${i?.axes} ejes`), i => /** @type {LocalizedString} */ (`立場星図：${i?.n} 人の学生、展開 ${i?.axes} 軸`)));
+export { stance_stage_label as "stance_stage_label" };
+
+/** @typedef {{}} Stance_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Stance map" |
+**/
+const stance_title = /** @type {__ParaglideOptionalMessage<Stance_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_title", () => /** @type {LocalizedString} */ (`立場星圖`), () => /** @type {LocalizedString} */ (`Stance map`), () => /** @type {LocalizedString} */ (`Mapa de posturas`), () => /** @type {LocalizedString} */ (`立場星図`)));
+export { stance_title as "stance_title" };
+
 /** @typedef {{}} Story_End_TitleInputs */
 
 /**
@@ -487,43 +527,3 @@ export { thinking_s1_name as "thinking_s1_name" };
 **/
 const thinking_s2_criterion = /** @type {__ParaglideOptionalMessage<Thinking_S2_CriterionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_s2_criterion", () => /** @type {LocalizedString} */ (`能為自己的判斷提出理由，而且理由指向判斷涉及的後果、義務或權利。`), () => /** @type {LocalizedString} */ (`Gives reasons for the judgement that point to the consequences, duties or rights involved.`), () => /** @type {LocalizedString} */ (`Da razones de su juicio que apuntan a las consecuencias, deberes o derechos en juego.`), () => /** @type {LocalizedString} */ (`判断の根拠となる理由を示し、それが関わる帰結・義務・権利へと向かっている。`)));
 export { thinking_s2_criterion as "thinking_s2_criterion" };
-
-/** @typedef {{}} Thinking_S2_NameInputs */
-
-/**
-* | output |
-* | --- |
-* | "Reasons" |
-**/
-const thinking_s2_name = /** @type {__ParaglideOptionalMessage<Thinking_S2_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_s2_name", () => /** @type {LocalizedString} */ (`說明理由`), () => /** @type {LocalizedString} */ (`Reasons`), () => /** @type {LocalizedString} */ (`Razones`), () => /** @type {LocalizedString} */ (`理由の説明`)));
-export { thinking_s2_name as "thinking_s2_name" };
-
-/** @typedef {{}} Thinking_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Thinking in this dialogue" |
-**/
-const thinking_title = /** @type {__ParaglideOptionalMessage<Thinking_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_title", () => /** @type {LocalizedString} */ (`思辨表現`), () => /** @type {LocalizedString} */ (`Thinking in this dialogue`), () => /** @type {LocalizedString} */ (`Pensamiento en este diálogo`), () => /** @type {LocalizedString} */ (`この対話での思考`)));
-export { thinking_title as "thinking_title" };
-
-/** @typedef {{}} Topic_Edit_ActionInputs */
-
-/**
-* | output |
-* | --- |
-* | "Edit topic" |
-**/
-const topic_edit_action = /** @type {__ParaglideOptionalMessage<Topic_Edit_ActionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_action", () => /** @type {LocalizedString} */ (`編輯題目`), () => /** @type {LocalizedString} */ (`Edit topic`), () => /** @type {LocalizedString} */ (`Editar tema`), () => /** @type {LocalizedString} */ (`トピックを編集`)));
-export { topic_edit_action as "topic_edit_action" };
-
-/** @typedef {{}} Topic_Edit_Add_PromptInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add prompt" |
-**/
-const topic_edit_add_prompt = /** @type {__ParaglideOptionalMessage<Topic_Edit_Add_PromptInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_add_prompt", () => /** @type {LocalizedString} */ (`新增引導問題`), () => /** @type {LocalizedString} */ (`Add prompt`), () => /** @type {LocalizedString} */ (`Añadir pregunta`), () => /** @type {LocalizedString} */ (`問いを追加`)));
-export { topic_edit_add_prompt as "topic_edit_add_prompt" };

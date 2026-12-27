@@ -56,7 +56,8 @@ export function subscribeToClassroom(client: QueryClient, id: string) {
         void client.invalidateQueries({ queryKey: optionsFor[event.resource](id).queryKey });
         if (event.resource === "activities")
           void client.invalidateQueries({ queryKey: classroomCalendarScopeOptions(id).queryKey });
-        if (event.resource === "members" || event.resource === "activities") void refreshSummary();
+        if (event.resource === "members" || event.resource === "activities" || event.resource === "announcements")
+          void refreshSummary();
       }
     });
     socket.addEventListener("close", (event) => {

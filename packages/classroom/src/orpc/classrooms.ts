@@ -125,6 +125,7 @@ interface SummaryRow {
   join_code: string;
   created_at: string;
   member_count: number;
+  unread_announcement_id: string | null;
 }
 
 interface ActiveActivityRow extends ActivityTopicRow {
@@ -137,9 +138,14 @@ interface ActiveActivityRow extends ActivityTopicRow {
 }
 
 const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, c.join_code, c.created_at,
-  (SELECT COUNT(*) FROM members mm WHERE mm.classroom_id = c.id AND mm.user_id <> c.teacher_id) AS member_count
+  (SELECT COUNT(*) FROM members mm WHERE mm.classroom_id = c.id AND mm.user_id <> c.teacher_id) AS member_count,
+  (SELECT notice.id FROM classroom_announcements notice
+    WHERE notice.classroom_id = c.id AND c.teacher_id IS NOT $uid
+      AND (notice.created_at, notice.id) > (m.announcement_seen_at, m.announcement_seen_id)
+    ORDER BY notice.created_at DESC, notice.id DESC LIMIT 1) AS unread_announcement_id
   FROM classrooms c
-  JOIN users u ON u.id = c.teacher_id`;
+  JOIN users u ON u.id = c.teacher_id
+  LEFT JOIN members m ON m.classroom_id = c.id AND m.user_id = $uid`;
 
 const ACTIVE_ACTIVITY_SQL = `SELECT a.id AS activity_id, a.classroom_id, a.mode, a.created_at, t.id AS topic_id,
   ${ACTIVITY_TOPIC_COLUMNS}, COALESCE(v.statement, t.statement) AS topic_statement
@@ -178,6 +184,7 @@ function toSummary(
     role: owner ? "teacher" : "student",
     teacherName: row.teacher_name,
     memberCount: row.member_count,
+    ...(row.unread_announcement_id && { unreadAnnouncementId: row.unread_announcement_id }),
     code: owner ? row.join_code : null,
     url: owner ? `${base}/join/${row.join_code}` : null,
     currentActivities,
@@ -193,8 +200,7 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     const translations = topicTranslationsFor(translationContextOf(context));
     const rows = await all<SummaryRow>(
       ports.db,
-      `${SUMMARY_SQL} WHERE c.teacher_id = $uid
-         OR EXISTS (SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = $uid)
+      `${SUMMARY_SQL} WHERE c.teacher_id = $uid OR m.user_id IS NOT NULL
        ORDER BY c.created_at DESC`,
       { uid: user.id },
     );

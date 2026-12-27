@@ -2,6 +2,34 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Reasons" |
+*
+*/
+export const thinking_s2_name: __ParaglideOptionalMessage<Thinking_S2_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Thinking in this dialogue" |
+*
+*/
+export const thinking_title: __ParaglideOptionalMessage<Thinking_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Edit topic" |
+*
+*/
+export const topic_edit_action: __ParaglideOptionalMessage<Topic_Edit_ActionInputs>;
+/**
+* | output |
+* | --- |
+* | "Add prompt" |
+*
+*/
+export const topic_edit_add_prompt: __ParaglideOptionalMessage<Topic_Edit_Add_PromptInputs>;
+/**
+* | output |
+* | --- |
 * | "Detect automatically" |
 *
 */
@@ -307,35 +335,11 @@ export const usage_detail_empty: __ParaglideOptionalMessage<Usage_Detail_EmptyIn
 *
 */
 export const usage_detail_title: __ParaglideOptionalMessage<Usage_Detail_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "{input} in · {output} out · {total} tokens" |
-*
-*/
-export const usage_detail_tokens: __ParaglideMessage<Usage_Detail_TokensInputs>;
-/**
-* | output |
-* | --- |
-* | "Owner" |
-*
-*/
-export const usage_dimension_credential: __ParaglideOptionalMessage<Usage_Dimension_CredentialInputs>;
-/**
-* | output |
-* | --- |
-* | "Breakdown" |
-*
-*/
-export const usage_dimension_label: __ParaglideOptionalMessage<Usage_Dimension_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Model" |
-*
-*/
-export const usage_dimension_model: __ParaglideOptionalMessage<Usage_Dimension_ModelInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Thinking_S2_NameInputs = {};
+export type Thinking_TitleInputs = {};
+export type Topic_Edit_ActionInputs = {};
+export type Topic_Edit_Add_PromptInputs = {};
 export type Topic_Edit_Auto_LanguageInputs = {};
 export type Topic_Edit_AxesInputs = {};
 export type Topic_Edit_FailedInputs = {};
@@ -380,7 +384,3 @@ export type Usage_DescInputs = {};
 export type Usage_Detail_ClearInputs = {};
 export type Usage_Detail_EmptyInputs = {};
 export type Usage_Detail_TitleInputs = {};
-export type Usage_Detail_TokensInputs = { input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> };
-export type Usage_Dimension_CredentialInputs = {};
-export type Usage_Dimension_LabelInputs = {};
-export type Usage_Dimension_ModelInputs = {};

@@ -288,6 +288,16 @@ export { room_activity_history as "room_activity_history" };
 const room_activity_test = /** @type {__ParaglideOptionalMessage<Room_Activity_TestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_activity_test", () => /** @type {LocalizedString} */ (`測試`), () => /** @type {LocalizedString} */ (`Test`), () => /** @type {LocalizedString} */ (`Prueba`), () => /** @type {LocalizedString} */ (`テスト`)));
 export { room_activity_test as "room_activity_test" };
 
+/** @typedef {{}} Room_Announce_BadgeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Unread" |
+**/
+const room_announce_badge = /** @type {__ParaglideOptionalMessage<Room_Announce_BadgeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_announce_badge", () => /** @type {LocalizedString} */ (`未讀`), () => /** @type {LocalizedString} */ (`Unread`), () => /** @type {LocalizedString} */ (`Sin leer`), () => /** @type {LocalizedString} */ (`未読`)));
+export { room_announce_badge as "room_announce_badge" };
+
 /** @typedef {{}} Room_Announce_Delete_TitleInputs */
 
 /**
@@ -327,6 +337,36 @@ export { room_announce_placeholder as "room_announce_placeholder" };
 **/
 const room_announce_publish = /** @type {__ParaglideOptionalMessage<Room_Announce_PublishInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_announce_publish", () => /** @type {LocalizedString} */ (`發布`), () => /** @type {LocalizedString} */ (`Post`), () => /** @type {LocalizedString} */ (`Publicar`), () => /** @type {LocalizedString} */ (`投稿`)));
 export { room_announce_publish as "room_announce_publish" };
+
+/** @typedef {{}} Room_Announce_RefreshInputs */
+
+/**
+* | output |
+* | --- |
+* | "Refresh announcements" |
+**/
+const room_announce_refresh = /** @type {__ParaglideOptionalMessage<Room_Announce_RefreshInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_announce_refresh", () => /** @type {LocalizedString} */ (`更新公告`), () => /** @type {LocalizedString} */ (`Refresh announcements`), () => /** @type {LocalizedString} */ (`Actualizar anuncios`), () => /** @type {LocalizedString} */ (`お知らせを更新`)));
+export { room_announce_refresh as "room_announce_refresh" };
+
+/** @typedef {{}} Room_Announce_SeenInputs */
+
+/**
+* | output |
+* | --- |
+* | "Mark as read" |
+**/
+const room_announce_seen = /** @type {__ParaglideOptionalMessage<Room_Announce_SeenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_announce_seen", () => /** @type {LocalizedString} */ (`標為已讀`), () => /** @type {LocalizedString} */ (`Mark as read`), () => /** @type {LocalizedString} */ (`Marcar como leídos`), () => /** @type {LocalizedString} */ (`既読にする`)));
+export { room_announce_seen as "room_announce_seen" };
+
+/** @typedef {{}} Room_Announce_UnreadInputs */
+
+/**
+* | output |
+* | --- |
+* | "Unread announcements" |
+**/
+const room_announce_unread = /** @type {__ParaglideOptionalMessage<Room_Announce_UnreadInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_announce_unread", () => /** @type {LocalizedString} */ (`未讀公告`), () => /** @type {LocalizedString} */ (`Unread announcements`), () => /** @type {LocalizedString} */ (`Anuncios sin leer`), () => /** @type {LocalizedString} */ (`未読のお知らせ`)));
+export { room_announce_unread as "room_announce_unread" };
 
 /** @typedef {{}} Room_Board_Delete_Reply_TitleInputs */
 
@@ -487,43 +527,3 @@ export { room_invite_accept_combined as "room_invite_accept_combined" };
 **/
 const room_invite_activity = /** @type {__ParaglideOptionalMessage<Room_Invite_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_activity", () => /** @type {LocalizedString} */ (`活動`), () => /** @type {LocalizedString} */ (`Activity`), () => /** @type {LocalizedString} */ (`Actividad`), () => /** @type {LocalizedString} */ (`アクティビティ`)));
 export { room_invite_activity as "room_invite_activity" };
-
-/** @typedef {{}} Room_Invite_ClassroomInputs */
-
-/**
-* | output |
-* | --- |
-* | "Join the classroom" |
-**/
-const room_invite_classroom = /** @type {__ParaglideOptionalMessage<Room_Invite_ClassroomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_classroom", () => /** @type {LocalizedString} */ (`加入班級`), () => /** @type {LocalizedString} */ (`Join the classroom`), () => /** @type {LocalizedString} */ (`Unirse a la clase`), () => /** @type {LocalizedString} */ (`教室に参加`)));
-export { room_invite_classroom as "room_invite_classroom" };
-
-/** @typedef {{}} Room_Invite_Classroom_ActivityInputs */
-
-/**
-* | output |
-* | --- |
-* | "Join the classroom and activity" |
-**/
-const room_invite_classroom_activity = /** @type {__ParaglideOptionalMessage<Room_Invite_Classroom_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_classroom_activity", () => /** @type {LocalizedString} */ (`加入班級與活動`), () => /** @type {LocalizedString} */ (`Join the classroom and activity`), () => /** @type {LocalizedString} */ (`Unirse a la clase y a la actividad`), () => /** @type {LocalizedString} */ (`教室とアクティビティに参加`)));
-export { room_invite_classroom_activity as "room_invite_classroom_activity" };
-
-/** @typedef {{}} Room_Invite_ExpiredInputs */
-
-/**
-* | output |
-* | --- |
-* | "Expired" |
-**/
-const room_invite_expired = /** @type {__ParaglideOptionalMessage<Room_Invite_ExpiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_expired", () => /** @type {LocalizedString} */ (`已到期`), () => /** @type {LocalizedString} */ (`Expired`), () => /** @type {LocalizedString} */ (`Caducada`), () => /** @type {LocalizedString} */ (`期限切れ`)));
-export { room_invite_expired as "room_invite_expired" };
-
-/** @typedef {{ date: NonNullable<unknown> }} Room_Invite_ExpiresInputs */
-
-/**
-* | output |
-* | --- |
-* | "Expires {date}" |
-**/
-const room_invite_expires = /** @type {__ParaglideMessage<Room_Invite_ExpiresInputs>} */ (/* @__PURE__ */ __paraglideMessage("room_invite_expires", i => /** @type {LocalizedString} */ (`${i?.date} 到期`), i => /** @type {LocalizedString} */ (`Expires ${i?.date}`), i => /** @type {LocalizedString} */ (`Caduca el ${i?.date}`), i => /** @type {LocalizedString} */ (`${i?.date} に期限切れ`)));
-export { room_invite_expires as "room_invite_expires" };

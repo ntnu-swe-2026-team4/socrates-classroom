@@ -11,6 +11,28 @@ import { getLocale, experimentalStaticLocale } from '../runtime.js';
  * @param {(i: I) => LocalizedString} locale1
  * @param {(i: I) => LocalizedString} locale2
  * @param {(i: I) => LocalizedString} locale3
+ * @returns {__ParaglideMessage<I>}
+ */
+function __paraglideMessage(name, locale0, locale1, locale2, locale3) {
+  /** @type {(inputs: I, options?: __ParaglideOptions) => LocalizedString} */
+  const message = (i, options = {}) => {
+    const locale = experimentalStaticLocale ?? options.locale ?? getLocale();
+    if (locale === "en") return locale1(i);
+    if (locale === "es") return locale2(i);
+    if (locale === "ja") return locale3(i);
+    return locale0(i);
+  };
+  Object.defineProperty(message, "name", { value: name });
+  return message;
+}
+
+/**
+ * @template I
+ * @param {string} name
+ * @param {(i: I) => LocalizedString} locale0
+ * @param {(i: I) => LocalizedString} locale1
+ * @param {(i: I) => LocalizedString} locale2
+ * @param {(i: I) => LocalizedString} locale3
  * @returns {__ParaglideOptionalMessage<I>}
  */
 function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
@@ -25,6 +47,46 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   Object.defineProperty(message, "name", { value: name });
   return message;
 }
+
+/** @typedef {{}} Settings_Routing_Confirm_Delete_MessageInputs */
+
+/**
+* | output |
+* | --- |
+* | "The group's members and traffic class bindings are removed too; affected traffic classes fall back to the key order on the API keys page." |
+**/
+const settings_routing_confirm_delete_message = /** @type {__ParaglideOptionalMessage<Settings_Routing_Confirm_Delete_MessageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_confirm_delete_message", () => /** @type {LocalizedString} */ (`群組成員與其 traffic class 綁定會一併移除；受影響的流量類別將改用 API keys 頁的 key 順序。`), () => /** @type {LocalizedString} */ (`The group's members and traffic class bindings are removed too; affected traffic classes fall back to the key order on the API keys page.`), () => /** @type {LocalizedString} */ (`Los miembros del grupo y sus vínculos de clase de tráfico también se eliminan; las clases afectadas vuelven al orden de claves de la página de claves API.`), () => /** @type {LocalizedString} */ (`グループのメンバーとトラフィッククラスの割り当ても削除されます。影響を受けるトラフィッククラスは API keys ページのキー順に戻ります。`)));
+export { settings_routing_confirm_delete_message as "settings_routing_confirm_delete_message" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Routing_Confirm_Delete_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete routing group \"{name}\"?" |
+**/
+const settings_routing_confirm_delete_title = /** @type {__ParaglideMessage<Settings_Routing_Confirm_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_routing_confirm_delete_title", i => /** @type {LocalizedString} */ (`刪除路由群組「${i?.name}」？`), i => /** @type {LocalizedString} */ (`Delete routing group "${i?.name}"?`), i => /** @type {LocalizedString} */ (`¿Eliminar el grupo de enrutamiento «${i?.name}»?`), i => /** @type {LocalizedString} */ (`ルーティンググループ「${i?.name}」を削除しますか？`)));
+export { settings_routing_confirm_delete_title as "settings_routing_confirm_delete_title" };
+
+/** @typedef {{}} Settings_Routing_DeleteInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete group" |
+**/
+const settings_routing_delete = /** @type {__ParaglideOptionalMessage<Settings_Routing_DeleteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_delete", () => /** @type {LocalizedString} */ (`刪除群組`), () => /** @type {LocalizedString} */ (`Delete group`), () => /** @type {LocalizedString} */ (`Eliminar grupo`), () => /** @type {LocalizedString} */ (`グループを削除`)));
+export { settings_routing_delete as "settings_routing_delete" };
+
+/** @typedef {{}} Settings_Routing_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "Group the model slots of your API keys and bind one group per traffic class (interactive / judgment / batch). Members are tried in order: the first one that ..." |
+**/
+const settings_routing_desc = /** @type {__ParaglideOptionalMessage<Settings_Routing_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_desc", () => /** @type {LocalizedString} */ (`把自備金鑰的 model 腳位組成群組：互動／判斷／批次流量可各自綁定一個群組，群組成員依序嘗試，第一位能回答的就會一直使用；成員在回應開始前失敗會進入冷卻，由下一位接手。未綁定的流量類別沿用 API keys 頁的 key 順序，平台鏈仍是最後防線。`), () => /** @type {LocalizedString} */ (`Group the model slots of your API keys and bind one group per traffic class (interactive / judgment / batch). Members are tried in order: the first one that answers keeps serving; a member failing before the response starts cools down and the next one takes over. Unbound classes follow the key order from the API keys page, and the platform chain remains the last resort.`), () => /** @type {LocalizedString} */ (`Agrupa los modelos de tus claves API y vincula un grupo a cada clase de tráfico (interactiva / juicio / lote). Los miembros se prueban en orden: el primero que responde sigue sirviendo; un miembro que falla antes de que empiece la respuesta entra en enfriamiento y el siguiente toma el relevo. Las clases sin vincular siguen el orden de claves de la página de claves API, y la cadena de plataforma sigue siendo el último recurso.`), () => /** @type {LocalizedString} */ (`自前キーのモデルスロットをグループにまとめ、トラフィッククラス（インタラクティブ／判定／バッチ）ごとに1つのグループを割り当てます。メンバーは順番に試され、最初に応答できたものが引き続き使われます。応答開始前に失敗したメンバーはクールダウンに入り、次のメンバーが引き継ぎます。未割り当てのクラスは API keys ページのキー順に従い、プラットフォームチェーンが最後の砦です。`)));
+export { settings_routing_desc as "settings_routing_desc" };
 
 /** @typedef {{}} Settings_Routing_EmptyInputs */
 
@@ -465,43 +527,3 @@ export { setup_axes_language as "setup_axes_language" };
 **/
 const setup_axes_mode = /** @type {__ParaglideOptionalMessage<Setup_Axes_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode", () => /** @type {LocalizedString} */ (`價值軸由誰設定`), () => /** @type {LocalizedString} */ (`Who sets the value axes`), () => /** @type {LocalizedString} */ (`Quién define los ejes de valor`), () => /** @type {LocalizedString} */ (`価値軸を誰が設定するか`)));
 export { setup_axes_mode as "setup_axes_mode" };
-
-/** @typedef {{}} Setup_Axes_Mode_AiInputs */
-
-/**
-* | output |
-* | --- |
-* | "AI, from the class's dialogues" |
-**/
-const setup_axes_mode_ai = /** @type {__ParaglideOptionalMessage<Setup_Axes_Mode_AiInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode_ai", () => /** @type {LocalizedString} */ (`AI 依全班對話生成`), () => /** @type {LocalizedString} */ (`AI, from the class's dialogues`), () => /** @type {LocalizedString} */ (`IA, a partir de los diálogos de la clase`), () => /** @type {LocalizedString} */ (`AI がクラスの対話から生成`)));
-export { setup_axes_mode_ai as "setup_axes_mode_ai" };
-
-/** @typedef {{}} Setup_Axes_Mode_TeacherInputs */
-
-/**
-* | output |
-* | --- |
-* | "Set by me" |
-**/
-const setup_axes_mode_teacher = /** @type {__ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode_teacher", () => /** @type {LocalizedString} */ (`老師設定`), () => /** @type {LocalizedString} */ (`Set by me`), () => /** @type {LocalizedString} */ (`Los defino yo`), () => /** @type {LocalizedString} */ (`自分で設定`)));
-export { setup_axes_mode_teacher as "setup_axes_mode_teacher" };
-
-/** @typedef {{}} Setup_Axes_NeededInputs */
-
-/**
-* | output |
-* | --- |
-* | "This topic has no value axes yet. Add 1–3 axes in the topic editor first." |
-**/
-const setup_axes_needed = /** @type {__ParaglideOptionalMessage<Setup_Axes_NeededInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_needed", () => /** @type {LocalizedString} */ (`這個題目還沒有價值軸，請先到題目編輯設定 1–3 條。`), () => /** @type {LocalizedString} */ (`This topic has no value axes yet. Add 1–3 axes in the topic editor first.`), () => /** @type {LocalizedString} */ (`Este tema aún no tiene ejes de valor. Añade de 1 a 3 ejes en el editor del tema.`), () => /** @type {LocalizedString} */ (`このトピックにはまだ価値軸がありません。先にトピック編集で 1〜3 軸を設定してください。`)));
-export { setup_axes_needed as "setup_axes_needed" };
-
-/** @typedef {{}} Setup_Axes_Policy_ChangedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The value-axis setting changed. Review the current mode before starting again." |
-**/
-const setup_axes_policy_changed = /** @type {__ParaglideOptionalMessage<Setup_Axes_Policy_ChangedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_policy_changed", () => /** @type {LocalizedString} */ (`價值軸設定已變更。請確認目前的模式後再開始活動。`), () => /** @type {LocalizedString} */ (`The value-axis setting changed. Review the current mode before starting again.`), () => /** @type {LocalizedString} */ (`La configuración de los ejes cambió. Revisa el modo actual antes de iniciar la actividad de nuevo.`), () => /** @type {LocalizedString} */ (`価値軸の設定が変更されました。再度開始する前に現在のモードを確認してください。`)));
-export { setup_axes_policy_changed as "setup_axes_policy_changed" };

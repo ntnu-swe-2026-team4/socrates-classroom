@@ -2,6 +2,34 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Pick a dot to read that student's thinking on each axis." |
+*
+*/
+export const stance_select_hint: __ParaglideOptionalMessage<Stance_Select_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Selected student" |
+*
+*/
+export const stance_selected: __ParaglideOptionalMessage<Stance_SelectedInputs>;
+/**
+* | output |
+* | --- |
+* | "Stance map: {n} students across {axes} axes" |
+*
+*/
+export const stance_stage_label: __ParaglideMessage<Stance_Stage_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Stance map" |
+*
+*/
+export const stance_title: __ParaglideOptionalMessage<Stance_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Ready to be questioned?" |
 *
 */
@@ -307,35 +335,11 @@ export const thinking_s1_name: __ParaglideOptionalMessage<Thinking_S1_NameInputs
 *
 */
 export const thinking_s2_criterion: __ParaglideOptionalMessage<Thinking_S2_CriterionInputs>;
-/**
-* | output |
-* | --- |
-* | "Reasons" |
-*
-*/
-export const thinking_s2_name: __ParaglideOptionalMessage<Thinking_S2_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Thinking in this dialogue" |
-*
-*/
-export const thinking_title: __ParaglideOptionalMessage<Thinking_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit topic" |
-*
-*/
-export const topic_edit_action: __ParaglideOptionalMessage<Topic_Edit_ActionInputs>;
-/**
-* | output |
-* | --- |
-* | "Add prompt" |
-*
-*/
-export const topic_edit_add_prompt: __ParaglideOptionalMessage<Topic_Edit_Add_PromptInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Stance_Select_HintInputs = {};
+export type Stance_SelectedInputs = {};
+export type Stance_Stage_LabelInputs = { n: NonNullable<unknown>, axes: NonNullable<unknown> };
+export type Stance_TitleInputs = {};
 export type Story_End_TitleInputs = {};
 export type Student_Profile_HintInputs = {};
 export type Term_Back_ToInputs = {};
@@ -380,7 +384,3 @@ export type Thinking_Level_3Inputs = {};
 export type Thinking_S1_CriterionInputs = {};
 export type Thinking_S1_NameInputs = {};
 export type Thinking_S2_CriterionInputs = {};
-export type Thinking_S2_NameInputs = {};
-export type Thinking_TitleInputs = {};
-export type Topic_Edit_ActionInputs = {};
-export type Topic_Edit_Add_PromptInputs = {};

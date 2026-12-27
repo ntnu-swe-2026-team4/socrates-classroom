@@ -325,6 +325,77 @@ test("#791: teachers can preview translations and identify fallback without chan
   expect(screen.queryByText("校園手機")).toBeNull();
 });
 
+test("#555: only a displayed announcement can be acknowledged and failed updates can be retried", async () => {
+  let unread = true;
+  let attempts = 0;
+  const { router } = mount("/classrooms/room?tab=announcements", (url, init) => {
+    if (url.pathname === "/api/classrooms") {
+      return Response.json([unread ? { ...room, unreadAnnouncementId: "post" } : room]);
+    }
+    if (url.pathname.endsWith("/announcements")) return Response.json(page([post("Read the case before class")]));
+    if (url.pathname.endsWith("/announcements/post/seen") && init?.method === "POST") {
+      attempts++;
+      if (attempts === 1) return Response.json({ message: "Internal error", code: "internal_error" }, { status: 500 });
+      unread = false;
+      return new Response(null, { status: 204 });
+    }
+  });
+  expect(await screen.findByText("Read the case before class")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Announcements Unread" })).toBeTruthy();
+  expect(attempts).toBe(0);
+  const latest = within(screen.getByRole("listitem"));
+  fireEvent.click(latest.getByRole("button", { name: "Mark as read" }));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Mark as read" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Mark as read" })).toBeNull());
+  expect(screen.queryByRole("link", { name: /Announcements.*Unread/ })).toBeNull();
+  expect(attempts).toBe(2);
+  expect(router.state.location.search).toMatchObject({ tab: "announcements" });
+});
+
+test("#555: refreshing a stale feed reconciles the announcement list and the unread summary", async () => {
+  let published = false;
+  mount("/classrooms/room?tab=announcements", (url) => {
+    if (url.pathname === "/api/classrooms") {
+      return Response.json([{ ...room, unreadAnnouncementId: published ? "latest" : "next" }]);
+    }
+    if (url.pathname.endsWith("/announcements")) {
+      const latest = { ...post("Latest announcement"), id: "latest" };
+      return Response.json(
+        page(published ? [latest] : [post("Older announcement"), { ...post("Oldest announcement"), id: "next" }]),
+      );
+    }
+  });
+  expect(await screen.findByText("Older announcement")).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Announcements.*Unread/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Mark as read" })).toBeNull();
+  published = true;
+  fireEvent.click(screen.getByRole("button", { name: "Refresh announcements" }));
+  expect(await screen.findByText("Latest announcement")).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Mark as read" })).toBeTruthy();
+});
+
+test("#555: an announcement event updates the open feed and the student's unread badge", async () => {
+  let published = false;
+  mount("/classrooms/room?tab=announcements", (url) => {
+    if (url.pathname === "/api/classrooms") {
+      return Response.json([published ? { ...room, unreadAnnouncementId: "post" } : room]);
+    }
+    if (url.pathname.endsWith("/announcements")) return Response.json(page(published ? [post("New reading")] : []));
+  });
+  expect(await screen.findByText("No announcements yet.")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /Announcements.*Unread/ })).toBeNull();
+  published = true;
+  act(() =>
+    must(sockets[0], "classroom socket").dispatchEvent(
+      new MessageEvent("message", { data: JSON.stringify({ type: "classroom.changed", resource: "announcements" }) }),
+    ),
+  );
+  expect(await screen.findByText("New reading")).toBeTruthy();
+  expect(await screen.findByRole("link", { name: /Announcements.*Unread/ })).toBeTruthy();
+  expect(within(screen.getByRole("listitem")).getByRole("button", { name: "Mark as read" })).toBeTruthy();
+});
+
 test("deep-links to announcements and hides publishing controls for students", async () => {
   const { router } = mount("/classrooms/room?tab=announcements", (url) => {
     if (url.pathname.endsWith("/announcements")) return Response.json(page([post("Read the case before class")]));

@@ -19,6 +19,17 @@ const parentExists = `($parent IS NULL OR EXISTS (
   SELECT 1 FROM classroom_posts p WHERE p.classroom_id = $cid AND p.id = $parent AND p.parent_id IS NULL
 ))`;
 
+const announcementCreatedAt = `(
+  SELECT CASE WHEN latest >= $at THEN strftime('%Y-%m-%dT%H:%M:%fZ', latest, '+0.001 seconds') ELSE $at END
+  FROM (
+    SELECT MAX(stamp) AS latest FROM (
+      SELECT MAX(created_at) AS stamp FROM classroom_announcements WHERE classroom_id = $cid
+      UNION ALL
+      SELECT MAX(announcement_seen_at) FROM members WHERE classroom_id = $cid
+    )
+  )
+)`;
+
 interface ContentRow {
   id: string;
   body: string;
@@ -101,9 +112,10 @@ async function createContent(
   const params = { cid, uid: user.id, parent, body, id, at: nowIso(), canMember: resource === "posts" ? 1 : 0 };
   const parentColumn = resource === "posts" ? ", parent_id" : "";
   const parentValue = resource === "posts" ? ", $parent" : "";
+  const createdAt = resource === "announcements" ? announcementCreatedAt : "$at";
   const eligible = `${mayWrite} AND ${parentExists}`;
   const insert = `INSERT INTO ${tables[resource]} (id, classroom_id, author_id, body, created_at ${parentColumn})
-    SELECT $id, $cid, $uid, $body, $at ${parentValue} WHERE ${eligible}`;
+    SELECT $id, $cid, $uid, $body, ${createdAt} ${parentValue} WHERE ${eligible}`;
 
   let contentId = id;
   if (dedupeKey !== undefined) {
@@ -176,6 +188,27 @@ export function registerCommunityContent(implementer: ClassroomImplementer) {
   const announcementsCreate = implementer.community.announcements.create.handler(async ({ input, context }) => {
     return createContent(context, input.id, "announcements", input.body, input.requestKey);
   });
+  const announcementsSeen = implementer.community.announcements.seen.handler(async ({ input, context }) => {
+    const user = requireUserOf(context);
+    const db = context.classroomPorts.db;
+    const { isTeacher } = await classroomAccess(db, input.id, user);
+    const announcement = await one<{ created_at: string }>(
+      db,
+      "SELECT created_at FROM classroom_announcements WHERE classroom_id = $cid AND id = $item",
+      { cid: input.id, item: input.itemId },
+    );
+    if (!announcement) fail(404, "not_found");
+    if (!isTeacher) {
+      await run(
+        db,
+        `UPDATE members SET announcement_seen_at = $at, announcement_seen_id = $item
+           WHERE classroom_id = $cid AND user_id = $uid
+             AND (announcement_seen_at, announcement_seen_id) < ($at, $item)`,
+        { cid: input.id, uid: user.id, at: announcement.created_at, item: input.itemId },
+      );
+    }
+    return undefined;
+  });
   const announcementsRemove = implementer.community.announcements.remove.handler(async ({ input, context }) => {
     await deleteContent(context, input.id, "announcements", input.itemId);
     return undefined;
@@ -205,6 +238,7 @@ export function registerCommunityContent(implementer: ClassroomImplementer) {
     announcements: {
       list: announcementsList,
       create: announcementsCreate,
+      seen: announcementsSeen,
       remove: announcementsRemove,
     },
     posts: {

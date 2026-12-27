@@ -2,6 +2,34 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "{input} in · {output} out · {total} tokens" |
+*
+*/
+export const usage_detail_tokens: __ParaglideMessage<Usage_Detail_TokensInputs>;
+/**
+* | output |
+* | --- |
+* | "Owner" |
+*
+*/
+export const usage_dimension_credential: __ParaglideOptionalMessage<Usage_Dimension_CredentialInputs>;
+/**
+* | output |
+* | --- |
+* | "Breakdown" |
+*
+*/
+export const usage_dimension_label: __ParaglideOptionalMessage<Usage_Dimension_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Model" |
+*
+*/
+export const usage_dimension_model: __ParaglideOptionalMessage<Usage_Dimension_ModelInputs>;
+/**
+* | output |
+* | --- |
 * | "Provider" |
 *
 */
@@ -307,35 +335,11 @@ export const verify_account_warning: __ParaglideOptionalMessage<Verify_Account_W
 *
 */
 export const verify_busy: __ParaglideOptionalMessage<Verify_BusyInputs>;
-/**
-* | output |
-* | --- |
-* | "The email change has been cancelled." |
-*
-*/
-export const verify_cancel_done: __ParaglideOptionalMessage<Verify_Cancel_DoneInputs>;
-/**
-* | output |
-* | --- |
-* | "This link cancels the requested email change." |
-*
-*/
-export const verify_cancel_hint: __ParaglideOptionalMessage<Verify_Cancel_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel the change" |
-*
-*/
-export const verify_cancel_submit: __ParaglideOptionalMessage<Verify_Cancel_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel the email change" |
-*
-*/
-export const verify_cancel_title: __ParaglideOptionalMessage<Verify_Cancel_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Detail_TokensInputs = { input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> };
+export type Usage_Dimension_CredentialInputs = {};
+export type Usage_Dimension_LabelInputs = {};
+export type Usage_Dimension_ModelInputs = {};
 export type Usage_Dimension_ProviderInputs = {};
 export type Usage_Email_OffInputs = {};
 export type Usage_EmptyInputs = {};
@@ -380,7 +384,3 @@ export type Usage_TokensInputs = { tokens: NonNullable<unknown>, requests: NonNu
 export type Verify_Account_CaptionInputs = {};
 export type Verify_Account_WarningInputs = {};
 export type Verify_BusyInputs = {};
-export type Verify_Cancel_DoneInputs = {};
-export type Verify_Cancel_HintInputs = {};
-export type Verify_Cancel_SubmitInputs = {};
-export type Verify_Cancel_TitleInputs = {};
