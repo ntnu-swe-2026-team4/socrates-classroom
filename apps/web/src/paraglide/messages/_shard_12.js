@@ -48,16 +48,6 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} Join_Code_PlaceholderInputs */
-
-/**
-* | output |
-* | --- |
-* | "Invite code" |
-**/
-const join_code_placeholder = /** @type {__ParaglideOptionalMessage<Join_Code_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_code_placeholder", () => /** @type {LocalizedString} */ (`邀請碼`), () => /** @type {LocalizedString} */ (`Invite code`), () => /** @type {LocalizedString} */ (`Código de invitación`), () => /** @type {LocalizedString} */ (`招待コード`)));
-export { join_code_placeholder as "join_code_placeholder" };
-
 /** @typedef {{}} Join_Err_FinishedInputs */
 
 /**
@@ -127,6 +117,16 @@ export { join_name_label as "join_name_label" };
 **/
 const join_name_placeholder = /** @type {__ParaglideOptionalMessage<Join_Name_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_name_placeholder", () => /** @type {LocalizedString} */ (`課堂中顯示給老師看`), () => /** @type {LocalizedString} */ (`Shown to your teacher`), () => /** @type {LocalizedString} */ (`Visible para tu docente`), () => /** @type {LocalizedString} */ (`教師に表示されます`)));
 export { join_name_placeholder as "join_name_placeholder" };
+
+/** @typedef {{}} Join_No_ActivityInputs */
+
+/**
+* | output |
+* | --- |
+* | "There is no activity in progress. You can join the classroom with your account." |
+**/
+const join_no_activity = /** @type {__ParaglideOptionalMessage<Join_No_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_no_activity", () => /** @type {LocalizedString} */ (`本班尚無進行中活動。你可以先用帳號加入班級。`), () => /** @type {LocalizedString} */ (`There is no activity in progress. You can join the classroom with your account.`), () => /** @type {LocalizedString} */ (`No hay ninguna actividad en curso. Puedes unirte a la clase con tu cuenta.`), () => /** @type {LocalizedString} */ (`現在進行中のアクティビティはありません。ログインして先にクラスルームに参加できます。`)));
+export { join_no_activity as "join_no_activity" };
 
 /** @typedef {{}} Join_Option_AccountInputs */
 

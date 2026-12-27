@@ -48,16 +48,6 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} Identity_CancelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Cancel" |
-**/
-const identity_cancel = /** @type {__ParaglideOptionalMessage<Identity_CancelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_cancel", () => /** @type {LocalizedString} */ (`取消`), () => /** @type {LocalizedString} */ (`Cancel`), () => /** @type {LocalizedString} */ (`Cancelar`), () => /** @type {LocalizedString} */ (`キャンセル`)));
-export { identity_cancel as "identity_cancel" };
-
 /** @typedef {{}} Identity_ChangeInputs */
 
 /**
@@ -527,3 +517,13 @@ export { join_code_go as "join_code_go" };
 **/
 const join_code_label = /** @type {__ParaglideOptionalMessage<Join_Code_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_code_label", () => /** @type {LocalizedString} */ (`輸入邀請碼`), () => /** @type {LocalizedString} */ (`Enter your invite code`), () => /** @type {LocalizedString} */ (`Introduce tu código de invitación`), () => /** @type {LocalizedString} */ (`招待コードを入力`)));
 export { join_code_label as "join_code_label" };
+
+/** @typedef {{}} Join_Code_PlaceholderInputs */
+
+/**
+* | output |
+* | --- |
+* | "Invite code" |
+**/
+const join_code_placeholder = /** @type {__ParaglideOptionalMessage<Join_Code_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_code_placeholder", () => /** @type {LocalizedString} */ (`邀請碼`), () => /** @type {LocalizedString} */ (`Invite code`), () => /** @type {LocalizedString} */ (`Código de invitación`), () => /** @type {LocalizedString} */ (`招待コード`)));
+export { join_code_placeholder as "join_code_placeholder" };

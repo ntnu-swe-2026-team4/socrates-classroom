@@ -48,16 +48,6 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} Health_Credential_PlatformInputs */
-
-/**
-* | output |
-* | --- |
-* | "Platform providers" |
-**/
-const health_credential_platform = /** @type {__ParaglideOptionalMessage<Health_Credential_PlatformInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_credential_platform", () => /** @type {LocalizedString} */ (`平台供應商`), () => /** @type {LocalizedString} */ (`Platform providers`), () => /** @type {LocalizedString} */ (`Proveedores de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォームプロバイダー`)));
-export { health_credential_platform as "health_credential_platform" };
-
 /** @typedef {{}} Health_EmptyInputs */
 
 /**
@@ -527,3 +517,13 @@ export { identity_bind_email_submit as "identity_bind_email_submit" };
 **/
 const identity_bind_email_title = /** @type {__ParaglideOptionalMessage<Identity_Bind_Email_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind_email_title", () => /** @type {LocalizedString} */ (`加上 Email＋密碼`), () => /** @type {LocalizedString} */ (`Add email and password`), () => /** @type {LocalizedString} */ (`Añadir email y contraseña`), () => /** @type {LocalizedString} */ (`メールとパスワードを追加`)));
 export { identity_bind_email_title as "identity_bind_email_title" };
+
+/** @typedef {{}} Identity_CancelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Cancel" |
+**/
+const identity_cancel = /** @type {__ParaglideOptionalMessage<Identity_CancelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_cancel", () => /** @type {LocalizedString} */ (`取消`), () => /** @type {LocalizedString} */ (`Cancel`), () => /** @type {LocalizedString} */ (`Cancelar`), () => /** @type {LocalizedString} */ (`キャンセル`)));
+export { identity_cancel as "identity_cancel" };

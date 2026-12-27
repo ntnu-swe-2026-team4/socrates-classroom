@@ -174,6 +174,36 @@ test("the classroom invite page shows the teacher notice for a combined invitati
   await waitFor(() => expect(router.state.location.pathname).toBe("/classrooms/cls-own"));
 });
 
+test("#569: the student's draft follows the selected live activity when several are available", async () => {
+  const user = { ...me, id: "u_student", name: "Student" };
+  let joinBody: unknown;
+  const { router } = mount("/join/abcdef?draft=why%20so", (pathname, init) => {
+    if (pathname === "/api/me") return Response.json(user);
+    if (pathname === "/api/join/abcdef") {
+      return Response.json({
+        code: "abcdef",
+        classroomName: "Ethics",
+        activities: [
+          { activityId: "act-1", topic },
+          { activityId: "act-2", topic: { ...topic, id: "topic-2", title: "Another topic" } },
+        ],
+      });
+    }
+    if (pathname === "/api/join" && init?.method === "POST") {
+      joinBody = JSON.parse(typeof init.body === "string" ? init.body : "{}");
+      return Response.json({ kind: "member", user, activityId: "act-2", participantId: "p_2" });
+    }
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
+  });
+  fireEvent.click(await screen.findByRole("checkbox"));
+  expect(screen.getByRole("button", { name: "Start the dialogue" })).toHaveProperty("disabled", true);
+  fireEvent.change(screen.getByLabelText("Choose an activity to join"), { target: { value: "act-2" } });
+  fireEvent.click(screen.getByRole("button", { name: "Start the dialogue" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/dialogue"));
+  expect(joinBody).toEqual({ code: "abcdef", activityId: "act-2", tosAccepted: true });
+  expect(router.state.location.search).toMatchObject({ activityId: "act-2", q: "why so" });
+});
+
 test("a join code with multiple active activities requires choosing which one to join", async () => {
   const topicB = { ...topic, id: "topic-2", title: "Second topic", statement: "Another statement" };
   let joinBody: unknown;

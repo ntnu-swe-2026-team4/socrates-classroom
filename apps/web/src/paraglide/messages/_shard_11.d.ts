@@ -2,13 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Cancel" |
-*
-*/
-export const identity_cancel: __ParaglideOptionalMessage<Identity_CancelInputs>;
-/**
-* | output |
-* | --- |
 * | "Change" |
 *
 */
@@ -335,8 +328,14 @@ export const join_code_go: __ParaglideOptionalMessage<Join_Code_GoInputs>;
 *
 */
 export const join_code_label: __ParaglideOptionalMessage<Join_Code_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Invite code" |
+*
+*/
+export const join_code_placeholder: __ParaglideOptionalMessage<Join_Code_PlaceholderInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Identity_CancelInputs = {};
 export type Identity_ChangeInputs = {};
 export type Identity_Change_HintInputs = {};
 export type Identity_Change_SentInputs = {};
@@ -384,3 +383,4 @@ export type Join_ChooseInputs = {};
 export type Join_Choose_AgainInputs = {};
 export type Join_Code_GoInputs = {};
 export type Join_Code_LabelInputs = {};
+export type Join_Code_PlaceholderInputs = {};

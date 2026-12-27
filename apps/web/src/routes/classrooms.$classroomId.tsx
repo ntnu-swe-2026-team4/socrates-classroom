@@ -304,7 +304,7 @@ function ClassroomView({
               teacher={teacher}
               code={room.code}
               url={room.url}
-              hasCurrentActivity={room.currentActivities.length > 0}
+              hasLiveActivity={room.currentActivities.some((activity) => activity.mode === "live")}
               onLeave={() => void navigate({ to: "/classrooms" })}
             />
           )}

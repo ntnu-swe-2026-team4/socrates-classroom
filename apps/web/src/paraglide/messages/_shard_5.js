@@ -298,6 +298,16 @@ export { classroom_back as "classroom_back" };
 const classroom_back_to_room = /** @type {__ParaglideOptionalMessage<Classroom_Back_To_RoomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_back_to_room", () => /** @type {LocalizedString} */ (`回到教室`), () => /** @type {LocalizedString} */ (`Back to classroom`), () => /** @type {LocalizedString} */ (`Volver a la clase`), () => /** @type {LocalizedString} */ (`教室に戻る`)));
 export { classroom_back_to_room as "classroom_back_to_room" };
 
+/** @typedef {{}} Classroom_Code_Before_ActivityInputs */
+
+/**
+* | output |
+* | --- |
+* | "Before the first live activity, students can sign in to join. Between live activities, new students need to wait for another live activity to start." |
+**/
+const classroom_code_before_activity = /** @type {__ParaglideOptionalMessage<Classroom_Code_Before_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_before_activity", () => /** @type {LocalizedString} */ (`第一場正式活動開始前，學生可先登入入班。所有正式活動都結束後，新生須等下一場正式活動開始才能用六碼入班。`), () => /** @type {LocalizedString} */ (`Before the first live activity, students can sign in to join. Between live activities, new students need to wait for another live activity to start.`), () => /** @type {LocalizedString} */ (`Antes de la primera actividad en directo, el alumnado puede iniciar sesión para unirse a la clase. Si todas han terminado, los estudiantes nuevos deben esperar a que empiece la siguiente.`), () => /** @type {LocalizedString} */ (`最初の本番アクティビティが始まる前は、ログインしてクラスに参加できます。すべて終了した場合、初めて参加する学生は次の本番アクティビティが始まるまでお待ちください。`)));
+export { classroom_code_before_activity as "classroom_code_before_activity" };
+
 /** @typedef {{}} Classroom_Code_CopyInputs */
 
 /**
@@ -323,9 +333,9 @@ export { classroom_code_copy_failed as "classroom_code_copy_failed" };
 /**
 * | output |
 * | --- |
-* | "Students can enter this code or scan the QR code to join the current activity." |
+* | "Ask students to enter this code or scan the QR code." |
 **/
-const classroom_code_hint = /** @type {__ParaglideOptionalMessage<Classroom_Code_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_hint", () => /** @type {LocalizedString} */ (`學生輸入這組邀請碼或掃描 QR code 即可加入目前活動。`), () => /** @type {LocalizedString} */ (`Students can enter this code or scan the QR code to join the current activity.`), () => /** @type {LocalizedString} */ (`Los estudiantes pueden introducir este código o escanear el código QR para unirse a la actividad actual.`), () => /** @type {LocalizedString} */ (`学生はこのコードを入力するか QR コードをスキャンして、現在のアクティビティに参加できます。`)));
+const classroom_code_hint = /** @type {__ParaglideOptionalMessage<Classroom_Code_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_hint", () => /** @type {LocalizedString} */ (`請學生輸入這組邀請碼或掃描 QR code。`), () => /** @type {LocalizedString} */ (`Ask students to enter this code or scan the QR code.`), () => /** @type {LocalizedString} */ (`Pide a los estudiantes que introduzcan este código o escaneen el código QR.`), () => /** @type {LocalizedString} */ (`学生にこの招待コードを入力するか、QR コードをスキャンするよう伝えてください。`)));
 export { classroom_code_hint as "classroom_code_hint" };
 
 /** @typedef {{}} Classroom_Code_LabelInputs */
@@ -357,16 +367,6 @@ export { classroom_code_qr as "classroom_code_qr" };
 **/
 const classroom_code_title = /** @type {__ParaglideOptionalMessage<Classroom_Code_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_title", () => /** @type {LocalizedString} */ (`教室邀請碼`), () => /** @type {LocalizedString} */ (`Classroom invite code`), () => /** @type {LocalizedString} */ (`Código de invitación del aula`), () => /** @type {LocalizedString} */ (`クラスルームの招待コード`)));
 export { classroom_code_title as "classroom_code_title" };
-
-/** @typedef {{}} Classroom_Code_Use_Link_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "To invite students into the classroom before starting a topic, use an invitation link below." |
-**/
-const classroom_code_use_link_hint = /** @type {__ParaglideOptionalMessage<Classroom_Code_Use_Link_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_code_use_link_hint", () => /** @type {LocalizedString} */ (`若要先讓學生加入班級，請改用下方的「邀請連結」。`), () => /** @type {LocalizedString} */ (`To invite students into the classroom before starting a topic, use an invitation link below.`), () => /** @type {LocalizedString} */ (`Para invitar estudiantes al aula antes de iniciar un tema, usa un enlace de invitación abajo.`), () => /** @type {LocalizedString} */ (`題材を開始する前に学生をクラスルームに招待したい場合は、下の「招待リンク」を使ってください。`)));
-export { classroom_code_use_link_hint as "classroom_code_use_link_hint" };
 
 /** @typedef {{}} Classroom_Copy_EmptyInputs */
 
@@ -483,20 +483,10 @@ export { classroom_first_topic as "classroom_first_topic" };
 /**
 * | output |
 * | --- |
-* | "Pick one from the library, write your own, or let AI generate one — students can join with the invite code once it starts." |
+* | "Pick a topic from the library, write your own, or ask AI to suggest one." |
 **/
-const classroom_first_topic_hint = /** @type {__ParaglideOptionalMessage<Classroom_First_Topic_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_first_topic_hint", () => /** @type {LocalizedString} */ (`從題庫挑一個、自訂一個，或讓 AI 生成；開始後學生就能用邀請碼加入討論。`), () => /** @type {LocalizedString} */ (`Pick one from the library, write your own, or let AI generate one — students can join with the invite code once it starts.`), () => /** @type {LocalizedString} */ (`Elige uno de la biblioteca, escribe el tuyo o deja que la IA lo genere; los estudiantes podrán unirse con el código cuando empiece.`), () => /** @type {LocalizedString} */ (`題材ライブラリから選ぶ、自分で書く、AI に生成させるのいずれか。開始すれば学生が招待コードで参加できます。`)));
+const classroom_first_topic_hint = /** @type {__ParaglideOptionalMessage<Classroom_First_Topic_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_first_topic_hint", () => /** @type {LocalizedString} */ (`從題庫挑選、自訂或請 AI 生成第一個議題。`), () => /** @type {LocalizedString} */ (`Pick a topic from the library, write your own, or ask AI to suggest one.`), () => /** @type {LocalizedString} */ (`Elige un tema de la biblioteca, escribe el tuyo o pide una sugerencia a la IA.`), () => /** @type {LocalizedString} */ (`最初の題材をライブラリから選ぶか、自分で書くか、AI に提案してもらいます。`)));
 export { classroom_first_topic_hint as "classroom_first_topic_hint" };
-
-/** @typedef {{}} Classroom_Invite_Needs_TopicInputs */
-
-/**
-* | output |
-* | --- |
-* | "No topic has started yet, so students can’t join with the code." |
-**/
-const classroom_invite_needs_topic = /** @type {__ParaglideOptionalMessage<Classroom_Invite_Needs_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_invite_needs_topic", () => /** @type {LocalizedString} */ (`還沒有開始任何主題，學生目前無法用邀請碼加入。`), () => /** @type {LocalizedString} */ (`No topic has started yet, so students can’t join with the code.`), () => /** @type {LocalizedString} */ (`Aún no hay ningún tema iniciado; los estudiantes no pueden unirse con el código.`), () => /** @type {LocalizedString} */ (`まだ題材が開始されていないため、学生はコードで参加できません。`)));
-export { classroom_invite_needs_topic as "classroom_invite_needs_topic" };
 
 /** @typedef {{ n: NonNullable<unknown> }} Classroom_MembersInputs */
 
@@ -527,3 +517,13 @@ export { classroom_members_label as "classroom_members_label" };
 **/
 const classroom_missing = /** @type {__ParaglideOptionalMessage<Classroom_MissingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_missing", () => /** @type {LocalizedString} */ (`找不到這個教室，或你不是成員。`), () => /** @type {LocalizedString} */ (`This classroom doesn't exist or you're not a member.`), () => /** @type {LocalizedString} */ (`Esta aula no existe o no eres miembro.`), () => /** @type {LocalizedString} */ (`この教室は存在しないか、あなたはメンバーではありません。`)));
 export { classroom_missing as "classroom_missing" };
+
+/** @typedef {{}} Classroom_Mode_TestInputs */
+
+/**
+* | output |
+* | --- |
+* | "Test mode (only you can see this activity)" |
+**/
+const classroom_mode_test = /** @type {__ParaglideOptionalMessage<Classroom_Mode_TestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_mode_test", () => /** @type {LocalizedString} */ (`測試模式（只有你看得到這個活動）`), () => /** @type {LocalizedString} */ (`Test mode (only you can see this activity)`), () => /** @type {LocalizedString} */ (`Modo de prueba (solo tú ves esta actividad)`), () => /** @type {LocalizedString} */ (`テストモード（このアクティビティはあなたにしか見えません）`)));
+export { classroom_mode_test as "classroom_mode_test" };

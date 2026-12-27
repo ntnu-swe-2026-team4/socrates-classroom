@@ -2,13 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Invite code" |
-*
-*/
-export const join_code_placeholder: __ParaglideOptionalMessage<Join_Code_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
 * | "This classroom’s activity has ended and can no longer be joined." |
 *
 */
@@ -55,6 +48,13 @@ export const join_name_label: __ParaglideOptionalMessage<Join_Name_LabelInputs>;
 *
 */
 export const join_name_placeholder: __ParaglideOptionalMessage<Join_Name_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "There is no activity in progress. You can join the classroom with your account." |
+*
+*/
+export const join_no_activity: __ParaglideOptionalMessage<Join_No_ActivityInputs>;
 /**
 * | output |
 * | --- |
@@ -336,7 +336,6 @@ export const live_finish_title: __ParaglideOptionalMessage<Live_Finish_TitleInpu
 */
 export const live_flag_coding: __ParaglideOptionalMessage<Live_Flag_CodingInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Join_Code_PlaceholderInputs = {};
 export type Join_Err_FinishedInputs = {};
 export type Join_Err_Name_TakenInputs = {};
 export type Join_Err_Name_Taken_AccountInputs = {};
@@ -344,6 +343,7 @@ export type Join_FailedInputs = {};
 export type Join_InvalidInputs = {};
 export type Join_Name_LabelInputs = {};
 export type Join_Name_PlaceholderInputs = {};
+export type Join_No_ActivityInputs = {};
 export type Join_Option_AccountInputs = {};
 export type Join_Option_Account_HintInputs = {};
 export type Join_Option_GuestInputs = {};

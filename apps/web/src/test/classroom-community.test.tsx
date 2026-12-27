@@ -851,7 +851,7 @@ test("a student uses the same calendar event to join and later find the report",
   expect(report.getAttribute("href")).toBe("/report/activity");
 });
 
-test("#459: teacher sees the 6-character invite code in the classroom header and members tab with empty-activity warning", async () => {
+test("#459 #569: the teacher can share the code and explain sign-in before the first activity", async () => {
   const teacherRoom = { ...room, role: "teacher", code: "abc234", url: "/join/abc234" };
   const writeText = vi.fn(async () => {});
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -871,10 +871,13 @@ test("#459: teacher sees the 6-character invite code in the classroom header and
   await waitFor(() => expect(router.state.location.searchStr).toBe("?tab=members"));
   expect(await screen.findByRole("heading", { name: "Classroom invite code" })).toBeTruthy();
   expect(screen.getByText(`${window.location.origin}/join/abc234`)).toBeTruthy();
-  expect(screen.getByText("No topic has started yet, so students can’t join with the code.")).toBeTruthy();
+  const hint = screen.getByRole("note");
+  expect(hint.textContent).toMatch(/Before the first live activity, students can sign in to join/);
+  expect(hint.textContent).toMatch(/new students need to wait for another live activity/);
+  expect(screen.queryByText(/students can’t join with the code/i)).toBeNull();
 });
 
-test("#459: active live classroom hides the empty-activity warning and students never see the invite code", async () => {
+test("#459 #569: the early enrollment note is hidden during a live activity and students never see the code", async () => {
   const activeTeacherRoom = {
     ...room,
     role: "teacher",
@@ -899,7 +902,22 @@ test("#459: active live classroom hides the empty-activity warning and students 
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
   });
   expect(await screen.findByRole("heading", { name: "Classroom invite code" })).toBeTruthy();
-  expect(screen.queryByText("No topic has started yet, so students can’t join with the code.")).toBeNull();
+  expect(screen.queryByRole("note")).toBeNull();
+
+  cleanup();
+  mount("/classrooms/room?tab=members", (url) => {
+    if (url.pathname === "/api/classrooms")
+      return Response.json([
+        {
+          ...activeTeacherRoom,
+          currentActivities: activeTeacherRoom.currentActivities.map((activity) => ({ ...activity, mode: "test" })),
+        },
+      ]);
+    if (url.pathname.endsWith("/members"))
+      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+    if (url.pathname.endsWith("/invites")) return Response.json(page([]));
+  });
+  expect((await screen.findByRole("note")).textContent).toMatch(/Before the first live activity/);
 
   cleanup();
   mount("/classrooms/room?tab=members", (url) => {

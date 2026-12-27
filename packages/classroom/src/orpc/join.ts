@@ -1,5 +1,6 @@
 import {
   all,
+  type Db,
   classroomByJoinCode,
   fail,
   memberOfClassroom,
@@ -28,12 +29,17 @@ const LATEST_LIVE_SQL = `SELECT id, topic_id, finished_at FROM activities
   WHERE classroom_id = $cid AND mode = 'live'
   ORDER BY created_at DESC, id DESC LIMIT 1`;
 
+async function joinActivities(db: Db, classroomId: string): Promise<JoinActivityRow[]> {
+  const active = await all<JoinActivityRow>(db, ACTIVE_LIVE_SQL, { cid: classroomId });
+  return active.length ? active : all<JoinActivityRow>(db, LATEST_LIVE_SQL, { cid: classroomId });
+}
+
 async function selectJoinActivity(
-  db: Parameters<typeof all>[0],
+  db: Db,
   classroomId: string,
   activityId: string | undefined,
   allowAmbiguous = false,
-): Promise<JoinActivityRow> {
+): Promise<JoinActivityRow | null> {
   if (activityId !== undefined) {
     const explicit = await one<JoinActivityRow>(
       db,
@@ -43,12 +49,9 @@ async function selectJoinActivity(
     if (!explicit) fail(404, "not_found");
     return explicit;
   }
-  const active = await all<JoinActivityRow>(db, ACTIVE_LIVE_SQL, { cid: classroomId });
-  if (active.length > 1 && !allowAmbiguous) fail(422, "validation");
-  if (active[0] !== undefined) return active[0];
-  const latest = await one<JoinActivityRow>(db, LATEST_LIVE_SQL, { cid: classroomId });
-  if (!latest) fail(404, "join_code_invalid");
-  return latest;
+  const choices = await joinActivities(db, classroomId);
+  if (choices.length > 1 && !allowAmbiguous) fail(422, "validation");
+  return choices[0] ?? null;
 }
 
 export function registerJoin(implementer: ClassroomImplementer) {
@@ -56,10 +59,7 @@ export function registerJoin(implementer: ClassroomImplementer) {
     const ports = context.classroomPorts;
     const classroom = await classroomByJoinCode(ports.db, input.code);
     if (!classroom) fail(404, "join_code_invalid");
-    const active = await all<JoinActivityRow>(ports.db, ACTIVE_LIVE_SQL, { cid: classroom.id });
-    const chosen =
-      active.length > 0 ? active : await all<JoinActivityRow>(ports.db, LATEST_LIVE_SQL, { cid: classroom.id });
-    if (chosen.length === 0) fail(404, "join_code_invalid");
+    const chosen = await joinActivities(ports.db, classroom.id);
     const activities = await Promise.all(
       chosen.map(async (row) => ({
         activityId: row.id,
@@ -82,28 +82,26 @@ export function registerJoin(implementer: ClassroomImplementer) {
       input.activityId,
       user?.id === classroom.teacher_id,
     );
-    const activityId = activity.id;
-    const finished = Boolean(activity.finished_at);
 
     if (user) {
-      if (classroom.teacher_id === user.id) {
-        return { kind: "teacher" as const, user, activityId, classroomId: classroom.id };
+      if (user.id === classroom.teacher_id) {
+        return activity
+          ? { kind: "teacher" as const, user, activityId: activity.id, classroomId: classroom.id }
+          : { kind: "classroom_only" as const, user, classroomId: classroom.id, activityId: null };
       }
       const existing = await memberOfClassroom(ports.db, classroom.id, user.id);
       if (!existing) {
-        if (finished) fail(409, "activity_finished");
-        const clash = await one<{ user_id: string }>(
-          ports.db,
-          "SELECT user_id FROM members WHERE classroom_id = $cid AND name = $name",
-          { cid: classroom.id, name: user.name },
-        );
-        if (clash) fail(409, "name_taken");
+        if (activity?.finished_at) fail(409, "activity_finished");
         try {
-          await run(
+          const inserted = await run(
             ports.db,
-            "INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at) VALUES ($cid, $uid, $name, $at, $at)",
+            `INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at)
+             VALUES ($cid, $uid, $name, $at, $at) ON CONFLICT (classroom_id, user_id) DO NOTHING`,
             { cid: classroom.id, uid: user.id, name: user.name, at: nowIso() },
           );
+          if (inserted.meta.changes > 0) {
+            await publishClassroom({ ClassroomEvents: ports.classroomEvents }, classroom.id, "members");
+          }
         } catch (error) {
           const taken = uniqueViolationColumns(error).some(
             ([table, column]) => table === "members" && column === "name",
@@ -111,14 +109,15 @@ export function registerJoin(implementer: ClassroomImplementer) {
           if (taken) fail(409, "name_taken");
           throw error;
         }
-        await publishClassroom({ ClassroomEvents: ports.classroomEvents }, classroom.id, "members");
       }
-      const participant = finished ? null : await ensureParticipant(ports.db, activityId, user, nowIso());
-      return participant === null
-        ? { kind: "classroom_only" as const, user, activityId }
-        : { kind: "member" as const, user, activityId, participantId: participant.id };
+      if (!activity) return { kind: "classroom_only" as const, user, classroomId: classroom.id, activityId: null };
+      if (activity.finished_at) return { kind: "classroom_only" as const, user, activityId: activity.id };
+      const participant = await ensureParticipant(ports.db, activity.id, user, nowIso());
+      return { kind: "member" as const, user, activityId: activity.id, participantId: participant.id };
     }
 
+    if (!activity) fail(401, "unauthorized");
+    const activityId = activity.id;
     const held = await heldParticipantOf(context);
     if (held?.activityId === activityId) {
       const participant = await participantOf(ports.db, activityId, held.participantId);
@@ -133,7 +132,7 @@ export function registerJoin(implementer: ClassroomImplementer) {
       }
     }
 
-    if (finished) fail(409, "activity_finished");
+    if (activity.finished_at) fail(409, "activity_finished");
     const name = input.name?.trim();
     if (!name) fail(422, "validation");
     const participant = await createGuestParticipant(ports.db, activityId, name, nowIso());

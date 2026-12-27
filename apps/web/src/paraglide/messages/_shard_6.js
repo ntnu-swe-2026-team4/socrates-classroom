@@ -48,16 +48,6 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} Classroom_Mode_TestInputs */
-
-/**
-* | output |
-* | --- |
-* | "Test mode (only you can see this activity)" |
-**/
-const classroom_mode_test = /** @type {__ParaglideOptionalMessage<Classroom_Mode_TestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_mode_test", () => /** @type {LocalizedString} */ (`測試模式（只有你看得到這個活動）`), () => /** @type {LocalizedString} */ (`Test mode (only you can see this activity)`), () => /** @type {LocalizedString} */ (`Modo de prueba (solo tú ves esta actividad)`), () => /** @type {LocalizedString} */ (`テストモード（このアクティビティはあなたにしか見えません）`)));
-export { classroom_mode_test as "classroom_mode_test" };
-
 /** @typedef {{}} Classroom_Mode_Test_HintInputs */
 
 /**
@@ -531,3 +521,13 @@ export { comic_hold as "comic_hold" };
 **/
 const comic_hold_label = /** @type {__ParaglideOptionalMessage<Comic_Hold_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_hold_label", () => /** @type {LocalizedString} */ (`按住提問，聽聽他怎麼說`), () => /** @type {LocalizedString} */ (`Hold to ask him`), () => /** @type {LocalizedString} */ (`Mantén para preguntar y escucha su respuesta`), () => /** @type {LocalizedString} */ (`押して問う——彼の答えが聞けます`)));
 export { comic_hold_label as "comic_hold_label" };
+
+/** @typedef {{}} Comic_Next_LineInputs */
+
+/**
+* | output |
+* | --- |
+* | "Click for the next line" |
+**/
+const comic_next_line = /** @type {__ParaglideOptionalMessage<Comic_Next_LineInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_next_line", () => /** @type {LocalizedString} */ (`點一下看下一句`), () => /** @type {LocalizedString} */ (`Click for the next line`), () => /** @type {LocalizedString} */ (`Haz clic para ver la siguiente`), () => /** @type {LocalizedString} */ (`クリックで次のセリフ`)));
+export { comic_next_line as "comic_next_line" };

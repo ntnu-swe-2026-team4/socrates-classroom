@@ -2,13 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Platform providers" |
-*
-*/
-export const health_credential_platform: __ParaglideOptionalMessage<Health_Credential_PlatformInputs>;
-/**
-* | output |
-* | --- |
 * | "No provider status yet." |
 *
 */
@@ -335,8 +328,14 @@ export const identity_bind_email_submit: __ParaglideOptionalMessage<Identity_Bin
 *
 */
 export const identity_bind_email_title: __ParaglideOptionalMessage<Identity_Bind_Email_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Cancel" |
+*
+*/
+export const identity_cancel: __ParaglideOptionalMessage<Identity_CancelInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Health_Credential_PlatformInputs = {};
 export type Health_EmptyInputs = {};
 export type Health_ErrorInputs = {};
 export type Health_Failure_CreditInputs = {};
@@ -384,3 +383,4 @@ export type Identity_BindInputs = {};
 export type Identity_Bind_Email_HintInputs = {};
 export type Identity_Bind_Email_SubmitInputs = {};
 export type Identity_Bind_Email_TitleInputs = {};
+export type Identity_CancelInputs = {};

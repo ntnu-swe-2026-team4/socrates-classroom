@@ -2,13 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Audio playback failed." |
-*
-*/
-export const dlg_tts_failed: __ParaglideOptionalMessage<Dlg_Tts_FailedInputs>;
-/**
-* | output |
-* | --- |
 * | "Something else is being read aloud, so this reply wasn’t spoken." |
 *
 */
@@ -335,8 +328,14 @@ export const guidance_title: __ParaglideOptionalMessage<Guidance_TitleInputs>;
 *
 */
 export const health_credential_admin: __ParaglideOptionalMessage<Health_Credential_AdminInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform providers" |
+*
+*/
+export const health_credential_platform: __ParaglideOptionalMessage<Health_Credential_PlatformInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Dlg_Tts_FailedInputs = {};
 export type Dlg_Tts_SkippedInputs = {};
 export type Dlg_Voice_ModeInputs = {};
 export type Eyebrow_TeacherInputs = {};
@@ -384,3 +383,4 @@ export type Guidance_ReportInputs = { level: NonNullable<unknown> };
 export type Guidance_StartInputs = {};
 export type Guidance_TitleInputs = {};
 export type Health_Credential_AdminInputs = {};
+export type Health_Credential_PlatformInputs = {};

@@ -48,16 +48,6 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} Dlg_Tts_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Audio playback failed." |
-**/
-const dlg_tts_failed = /** @type {__ParaglideOptionalMessage<Dlg_Tts_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tts_failed", () => /** @type {LocalizedString} */ (`語音播放失敗。`), () => /** @type {LocalizedString} */ (`Audio playback failed.`), () => /** @type {LocalizedString} */ (`Error al reproducir el audio.`), () => /** @type {LocalizedString} */ (`音声の再生に失敗しました。`)));
-export { dlg_tts_failed as "dlg_tts_failed" };
-
 /** @typedef {{}} Dlg_Tts_SkippedInputs */
 
 /**
@@ -527,3 +517,13 @@ export { guidance_title as "guidance_title" };
 **/
 const health_credential_admin = /** @type {__ParaglideOptionalMessage<Health_Credential_AdminInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_credential_admin", () => /** @type {LocalizedString} */ (`平台 BYOK key`), () => /** @type {LocalizedString} */ (`Platform BYOK key`), () => /** @type {LocalizedString} */ (`Clave BYOK de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォーム BYOK キー`)));
 export { health_credential_admin as "health_credential_admin" };
+
+/** @typedef {{}} Health_Credential_PlatformInputs */
+
+/**
+* | output |
+* | --- |
+* | "Platform providers" |
+**/
+const health_credential_platform = /** @type {__ParaglideOptionalMessage<Health_Credential_PlatformInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_credential_platform", () => /** @type {LocalizedString} */ (`平台供應商`), () => /** @type {LocalizedString} */ (`Platform providers`), () => /** @type {LocalizedString} */ (`Proveedores de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォームプロバイダー`)));
+export { health_credential_platform as "health_credential_platform" };

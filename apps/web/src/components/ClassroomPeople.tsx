@@ -25,7 +25,7 @@ export function ClassroomPeople({
   teacher,
   code,
   url,
-  hasCurrentActivity,
+  hasLiveActivity,
   onLeave,
 }: {
   id: string;
@@ -33,7 +33,7 @@ export function ClassroomPeople({
   teacher: boolean;
   code: string | null;
   url: string | null;
-  hasCurrentActivity: boolean;
+  hasLiveActivity: boolean;
   onLeave: () => void;
 }) {
   const t = useT();
@@ -62,7 +62,7 @@ export function ClassroomPeople({
 
   return (
     <div className="space-y-6">
-      {teacher && code && url && <ClassroomJoinCode code={code} url={url} hasCurrentActivity={hasCurrentActivity} />}
+      {teacher && code && url && <ClassroomJoinCode code={code} url={url} hasLiveActivity={hasLiveActivity} />}
       {teacher && <ClassroomInvites id={id} />}
       <PanelState pending={roster.isPending} error={roster.isError} retry={() => void roster.refetch()} />
       {owner && (
@@ -139,15 +139,7 @@ export function ClassroomPeople({
   );
 }
 
-function ClassroomJoinCode({
-  code,
-  url,
-  hasCurrentActivity,
-}: {
-  code: string;
-  url: string;
-  hasCurrentActivity: boolean;
-}) {
+function ClassroomJoinCode({ code, url, hasLiveActivity }: { code: string; url: string; hasLiveActivity: boolean }) {
   const t = useT();
   const [copied, setCopied] = useState<"code" | "url" | null>(null);
   const [copyFailed, setCopyFailed] = useState<"code" | "url" | null>(null);
@@ -172,11 +164,10 @@ function ClassroomJoinCode({
         </h3>
         <p className="text-sm text-ink-soft">{t("classroom_code_hint")}</p>
       </div>
-      {!hasCurrentActivity && (
-        <div role="note" className="space-y-1 rounded-xl border border-line-strong bg-paper-deep p-3 text-sm text-ink">
-          <p>{t("classroom_invite_needs_topic")}</p>
-          <p className="text-xs text-ink-soft">{t("classroom_code_use_link_hint")}</p>
-        </div>
+      {!hasLiveActivity && (
+        <p role="note" className="rounded-xl border border-line-strong bg-paper-deep p-3 text-sm text-ink">
+          {t("classroom_code_before_activity")}
+        </p>
       )}
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-paper p-3">
         <div className="shrink-0">
