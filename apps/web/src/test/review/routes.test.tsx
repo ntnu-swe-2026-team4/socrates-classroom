@@ -545,8 +545,9 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
       }),
     ),
   );
-  const dispose = await mountRoute("/classrooms/class-9?tab=topics");
+  const dispose = await mountRoute("/classrooms/class-9");
   try {
+    fireEvent.click(await screen.findByRole("button", { name: /Add a topic/ }));
     fireEvent.click(await screen.findByRole("tab", { name: "AI generate" }));
     const direction = await screen.findByPlaceholderText("Topic direction");
     fireEvent.change(direction, { target: { value: "justice" } });
@@ -554,7 +555,6 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
     fireEvent.click(await screen.findByRole("button", { name: /Generated topic/ }));
     fireEvent.click(screen.getByRole("button", { name: "Add to topics" }));
     await waitFor(() => expect(calls.some((call) => call.path === "/api/classrooms/class-9/topics")).toBe(true));
-    fireEvent.click(screen.getByRole("link", { name: "Activities" }));
 
     const startSection = (await screen.findByRole("button", { name: "Start activity" })).closest("section");
     expect(startSection).not.toBeNull();
