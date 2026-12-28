@@ -26,6 +26,8 @@ const snapshot = (students: StudentLive[]): ActivityLive => ({
   asOf: "2025-01-01T00:00:00Z",
   status: "active",
   finishedAt: null,
+  systemHealth: { kind: "healthy" },
+  byokQuota: { kind: "unused" },
   students,
 });
 
