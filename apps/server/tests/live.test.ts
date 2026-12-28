@@ -325,6 +325,19 @@ it("excludes test activities and includes the finished timestamp for live activi
   expect(ActivityLiveSchema.parse(finishedBody)).toMatchObject({ status: "finished", finishedAt, students: [] });
 });
 
+it("rejects mismatched mode events on a freshly migrated live board", async () => {
+  const { activityId, code } = await classroomWithActivity(teacher, "Live mode");
+  const { participantId } = await joinGuest(code, "Guest");
+  await expect(
+    run(
+      env.DB,
+      `INSERT INTO chat_turn_events (activity_id, participant_id, entry_id, event_version, kind, turn, mode, occurred_at)
+       VALUES ($activityId, $participantId, 1, 1, 'mode', 1, NULL, 1000)`,
+      { activityId, participantId },
+    ),
+  ).rejects.toThrow("chat_turn_events.mode_kind_mismatch");
+});
+
 it("projects the latest valid mode and tone independently, even without a new round", async () => {
   const { activityId, code } = await classroomWithActivity(teacher, "Live tone");
   const guest = await joinGuest(code, "Guest");

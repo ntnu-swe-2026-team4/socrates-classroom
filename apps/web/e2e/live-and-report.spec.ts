@@ -965,12 +965,14 @@ test("a narrow live board shows readable hive counts and searchable modes for 21
     statement: "什麼是公平？",
     prompts: [],
   });
-  const { activityId } = await startActivity(teacherApi, room.classroomId, topic.id, "live");
+  const { activityId, joinCode, joinUrl } = await startActivity(teacherApi, room.classroomId, topic.id, "live");
   const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${activityId}`);
   const { page } = teacher;
   const asOf = new Date().toISOString();
   const snapshot = ActivityLiveSchema.parse({
     activityId,
+    joinCode,
+    joinUrl,
     asOf,
     status: "active",
     finishedAt: null,
