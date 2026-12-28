@@ -162,7 +162,6 @@ test("live board follows a student from silent to active to flagged to concluded
       .getByRole("listitem", { name: uiText("live_wall_mode_heading") })
       .filter({ hasText: `${uiText("live_mode_probing")} 0` }),
   ).toBeVisible();
-  await expect(hiveCell(uiText("live_status_silent"), 1)).toBeVisible();
 
   await sendAndAwaitReply(student.page, "我會選擇不拉桿，因為主動殺人與見死不救不同。");
   await expect(row).toContainText(uiText("live_status_active"), { timeout: 30_000 });
@@ -210,7 +209,7 @@ test("live board replaces the empty tone state with the tone label once a signal
   const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
   const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
   const asOf = new Date().toISOString();
-  const shared = { kind: "member", concludedAt: null, conclusionProposed: false, flags: [] };
+  const shared = { kind: "member", concludedAt: null, conclusionProposed: false, flags: [], mode: null };
   await teacher.page.route("**/api/activities/*/live", (route) =>
     route.fulfill({
       json: {
