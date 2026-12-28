@@ -56,6 +56,14 @@ pnpm dev
 
 專案以 Cloudflare `cf` CLI 建置單一產物並部署（`cf build` → `cf d1 migrations apply` → `cf deploy --prebuilt`）；推送 `main` 時由 GitHub Actions（[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)）自動部署至遠端 dev server，正式站由 Release PR（[`.github/workflows/release.yml`](.github/workflows/release.yml)）建立 SemVer tag 並經核准部署。詳細步驟、secrets 注入與自訂網域設定見 [`dev-deploy` skill](.agents/skills/dev-deploy/SKILL.md)。
 
+教室與單人對話預設使用 `modes`。收到學生訊息後，第一個請求只提供 `set_mode`。Workers AI 和 OpenRouter 的 Chat Completions 請求會指定呼叫這個工具。只支援自動選擇的 provider（例如 Z.ai 直連）保留原設定，透過當輪提示要求先宣告。取得姿態後，回答階段會移除 `set_mode`，恢復其餘工具，並只展開本輪的姿態指示。
+
+若模型仍漏掉宣告，回覆仍會送達，Worker 會記錄 `[socrates-mode] answer without set_mode`。這一輪沒有姿態，不沿用上一輪的選擇，也不替模型補選。
+
+要回退到單一 prompt，在對應的 GitHub Environment（`dev` 或 `production`）將 Actions variable `SOCRATES_PROMPT_MODE` 設成 `legacy`，再透過 Deploy workflow 重新建置及部署同一版。刪除該 variable 並重新部署即可恢復 `modes`。本機可在 `apps/web/.env.local` 設定同名變數，重啟開發伺服器後生效。
+
+只接受小寫的 `modes` 與 `legacy`。未設定時預設為 `modes`，Deploy workflow 會將 GitHub 回傳的空值轉為這個預設值。其他值（包含大小寫錯誤、前後空白或本機明確指定的空字串）會使建置失敗，避免回退設定拼錯時仍繼續部署。
+
 ## 文件地圖
 
 本 repo 不維護獨立的 `docs/` 樹——上下文收斂為三層：巢狀 [`AGENTS.md`](AGENTS.md)（always-on 慣例與邊界）、[`.agents/skills/`](.agents/skills/)（lazy-load 迴轉手冊與查證表格）、[`docs/changelog.md`](docs/changelog.md)（版本紀錄）。repo-local skills：
