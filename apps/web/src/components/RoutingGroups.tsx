@@ -105,7 +105,7 @@ export function RoutingGroups() {
   };
 
   return (
-    <Card id="routing-groups" className="flex flex-col gap-4 p-5">
+    <Card id="routing-groups" className="flex flex-col gap-stack">
       <div className="flex flex-col gap-1">
         <h2 className="font-serif text-[17px] text-ink">{t("settings_routing_title")}</h2>
         <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_routing_desc")}</p>
@@ -117,7 +117,7 @@ export function RoutingGroups() {
         </p>
       ) : null}
 
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-stack">
         {groups.map((group) => (
           <GroupCard
             key={group.id}
@@ -136,7 +136,7 @@ export function RoutingGroups() {
         <p className="text-[13px] text-ink-faint">{t("settings_routing_empty")}</p>
       ) : null}
 
-      <form onSubmit={createGroup} className="flex flex-wrap items-center gap-2">
+      <form onSubmit={createGroup} className="flex flex-wrap items-center gap-inline">
         <input
           type="text"
           value={nameDraft}
@@ -144,22 +144,25 @@ export function RoutingGroups() {
           onChange={(event) => setNameDraft(event.target.value)}
           placeholder={t("settings_routing_group_name_placeholder")}
           aria-label={t("settings_routing_group_name")}
-          className="min-w-0 flex-1 rounded-lg border border-line-strong bg-paper px-3 py-1.5 text-[13px] text-ink"
+          className="touch-target min-w-0 flex-[1_1_10rem] rounded-lg border border-line-strong bg-paper px-3 py-1.5 text-[13px] text-ink"
         />
         <button
           type="submit"
           disabled={busy || nameDraft.trim() === ""}
-          className="flex cursor-pointer items-center gap-1.5 rounded-full bg-ember px-4 py-1.5 text-[13px] font-semibold text-on-ember transition-opacity disabled:opacity-40"
+          className="touch-target flex items-center gap-inline cursor-pointer rounded-full bg-ember px-4 py-1.5 text-[13px] font-semibold text-on-ember transition-opacity disabled:opacity-40"
         >
           <Plus className="size-4" aria-hidden />
           {t("settings_routing_add_group")}
         </button>
       </form>
 
-      <section aria-label={t("settings_routing_bindings")} className="flex flex-col gap-2 border-t border-line pt-4">
+      <section
+        aria-label={t("settings_routing_bindings")}
+        className="flex flex-col gap-inline border-t border-line pt-4"
+      >
         <p className="font-serif text-[15.5px] text-ink">{t("settings_routing_bindings")}</p>
         <p className="text-[12.5px] leading-relaxed text-ink-soft">{t("settings_routing_bindings_desc")}</p>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-inline sm:grid-cols-3">
           {TRAFFIC_CLASSES.map((trafficClass) => (
             <label key={trafficClass} className="flex flex-col gap-1">
               <span className="text-[12px] font-medium text-ink-soft">
@@ -262,8 +265,8 @@ function GroupCard({
   };
 
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-line bg-paper px-3 py-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <li className="flex flex-col gap-stack rounded-xl border border-line bg-paper px-3 py-3">
+      <div className="flex flex-wrap items-center gap-inline">
         {editingName ? (
           <span className="flex items-center gap-1">
             <input
@@ -279,7 +282,7 @@ function GroupCard({
               type="button"
               onClick={saveRename}
               aria-label={t("settings_routing_save")}
-              className="cursor-pointer rounded-full bg-ember px-2.5 py-1 text-[12px] font-semibold text-on-ember"
+              className="touch-target cursor-pointer rounded-full bg-ember px-2.5 py-1 text-[12px] font-semibold text-on-ember"
             >
               ✓
             </button>
@@ -287,7 +290,7 @@ function GroupCard({
               type="button"
               onClick={() => setEditingName(false)}
               aria-label={t("settings_keys_cancel")}
-              className="cursor-pointer rounded-md px-1.5 py-1 text-[12px] text-ink-faint hover:text-ink"
+              className="touch-target cursor-pointer rounded-md px-1.5 py-1 text-[12px] text-ink-faint hover:text-ink"
             >
               ✕
             </button>
@@ -298,7 +301,7 @@ function GroupCard({
             onClick={startRename}
             aria-label={`${t("settings_routing_rename")} ${group.name}`}
             title={t("settings_routing_rename")}
-            className="cursor-pointer rounded-md px-1 text-left text-[14.5px] font-medium text-ink hover:underline"
+            className="touch-target cursor-pointer rounded-md px-1 text-left text-[14.5px] font-medium text-ink hover:underline"
           >
             <Truncate text={group.name} kind="title" />
           </button>
@@ -318,7 +321,7 @@ function GroupCard({
           type="button"
           onClick={onDelete}
           aria-label={`${t("settings_routing_delete")} ${group.name}`}
-          className="ml-auto cursor-pointer rounded-md px-1.5 py-1 text-[12.5px] text-ink-faint hover:text-flag"
+          className="touch-target ml-auto cursor-pointer rounded-md px-1.5 py-1 text-[12.5px] text-ink-faint hover:text-flag"
         >
           {t("settings_routing_delete")}
         </button>
@@ -332,7 +335,7 @@ function GroupCard({
               <li
                 key={key}
                 data-sort-id={key}
-                className="flex items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5"
+                className="flex items-center gap-inline rounded-lg border border-line bg-card px-2.5 py-1.5"
               >
                 <SortHandle handleProps={sort.handleProps} label={t("settings_keys_drag")} model={member.model} />
                 <ProviderIcon id={member.provider} className="h-5 w-5 shrink-0" />
@@ -344,7 +347,7 @@ function GroupCard({
                   type="button"
                   onClick={() => void onMembers(sort.order.filter((entry) => entry !== key).map(memberOf))}
                   aria-label={`${t("settings_routing_remove_member")} ${member.model}`}
-                  className="cursor-pointer rounded-md px-1.5 py-1 text-ink-faint hover:text-flag"
+                  className="touch-target cursor-pointer rounded-md px-1.5 py-1 text-ink-faint hover:text-flag"
                 >
                   ✕
                 </button>
@@ -356,7 +359,7 @@ function GroupCard({
         <p className="text-[12.5px] text-ink-faint">{t("settings_routing_no_members")}</p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-inline">
         <select
           value={provider}
           onChange={(event) => {
@@ -397,7 +400,7 @@ function GroupCard({
           type="button"
           onClick={addMember}
           disabled={provider === "" || model === ""}
-          className="cursor-pointer rounded-full border border-line-strong px-3 py-1.5 text-[12.5px] font-medium text-ink transition-opacity hover:bg-paper-deep disabled:opacity-40"
+          className="touch-target cursor-pointer rounded-full border border-line-strong px-3 py-1.5 text-[12.5px] font-medium text-ink transition-opacity hover:bg-paper-deep disabled:opacity-40"
         >
           {t("settings_routing_add_member")}
         </button>

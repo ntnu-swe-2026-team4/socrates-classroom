@@ -8,7 +8,7 @@ import { meQueryOptions } from "@/api/me";
 import { meOf } from "@/api/me";
 import { DotField } from "@/components/DotField";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
-import { Button, Card, PageHeader, Truncate } from "@/components/ui";
+import { buttonStyles, Card, PageHeader, PageShell, Truncate } from "@/components/ui";
 import { apiLangOf, useFormatDate, useI18n, type MessageKey } from "@/i18n";
 
 export const Route = createFileRoute("/home")({
@@ -36,7 +36,7 @@ function greetingKey(): MessageKey {
 
 function StatCardHint({ label }: { label: string }) {
   return (
-    <span className="absolute right-5 bottom-4 inline-flex items-center gap-1 text-xs text-ink-faint opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
+    <span className="mt-auto inline-flex items-center gap-inline self-end pt-inline text-xs text-ink-faint opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
       {label}
       <ArrowRight aria-hidden className="size-3.5" />
     </span>
@@ -57,40 +57,34 @@ function HomePage() {
   const managesClassrooms = me.data?.isAdmin === true || roomList.some((room) => room.role === "teacher");
 
   return (
-    <div className="relative isolate flex min-h-full flex-col">
+    <div className="relative isolate min-h-full">
       <DotField className="-z-10" />
-      <PageHeader width="max-w-4xl" eyebrow={t("home_eyebrow")} title={t("nav_home")} />
-      <div className="mx-auto w-full max-w-4xl space-y-5 px-6 py-6">
-        <Card className="grid gap-8 bg-linear-to-br from-ember-wash to-transparent p-8 md:grid-cols-[1fr_240px]">
+      <PageShell>
+        <PageHeader eyebrow={t("home_eyebrow")} title={t("nav_home")} />
+        <Card className="grid gap-section bg-linear-to-br from-ember-wash to-transparent md:grid-cols-[1fr_240px]">
           <div className="min-w-0">
             <p className="text-xs text-ember">
               {t("home_greeting", { greeting: t(greetingKey()), name: me.data?.name ?? "" })}
             </p>
-            <h2 className="mt-1 font-serif text-3xl">{t("home_question")}</h2>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Link to="/chat">
-                <Button>{t("home_start")}</Button>
+            <h2 className="mt-1 font-serif text-3xl text-balance">{t("home_question")}</h2>
+            <div className="mt-stack flex flex-wrap gap-inline">
+              <Link to="/chat" className={buttonStyles()}>
+                {t("home_start")}
               </Link>
-              {canManage ? (
-                <Link to="/classrooms">
-                  <Button variant="outline">{t("home_open_classroom")}</Button>
-                </Link>
-              ) : (
-                <Link to="/classrooms">
-                  <Button variant="outline">{t("home_enter_classroom")}</Button>
-                </Link>
-              )}
+              <Link to="/classrooms" className={buttonStyles({ variant: "outline" })}>
+                {t(canManage ? "home_open_classroom" : "home_enter_classroom")}
+              </Link>
             </div>
           </div>
-          <blockquote className="flex flex-col justify-center gap-3 border-line pl-8 max-md:hidden md:border-l">
+          <blockquote className="flex flex-col justify-center gap-stack border-line pl-section max-md:hidden md:border-l">
             <p className="font-serif text-lg leading-relaxed">“{t("home_quote")}”</p>
             <cite className="text-xs not-italic text-ink-faint">— {t("dlg_socrates")}</cite>
           </blockquote>
         </Card>
 
-        <section className="grid gap-4 sm:grid-cols-2">
+        <section className="grid gap-stack sm:grid-cols-2">
           <Link to="/classrooms" className="group">
-            <Card className="comic-lift relative h-full p-5 pb-9 hover:border-ember-deep">
+            <Card className="comic-lift flex h-full flex-col hover:border-ember-deep">
               <span className="block text-sm">{t("home_stat_classrooms")}</span>
               <b className="mt-1 block font-serif text-4xl font-medium text-ember">{roomList.length}</b>
               <span className="text-xs text-ink-faint">
@@ -100,7 +94,7 @@ function HomePage() {
             </Card>
           </Link>
           <Link to="/chat" className="group">
-            <Card className="comic-lift relative h-full p-5 pb-9 hover:border-ember-deep">
+            <Card className="comic-lift flex h-full flex-col hover:border-ember-deep">
               <span className="block text-sm">{t("home_stat_chats")}</span>
               <b className="mt-1 block font-serif text-4xl font-medium text-ember">{chatList.length}</b>
               <span className="mt-1 block truncate text-xs text-ink-faint">
@@ -112,10 +106,13 @@ function HomePage() {
         </section>
 
         <section>
-          <Card className="p-5">
-            <div className="mb-2 flex items-center justify-between">
+          <Card>
+            <div className="mb-inline flex flex-wrap items-center justify-between gap-inline">
               <h3 className="font-serif text-[15.5px]">{t("home_recent_chats")}</h3>
-              <Link to="/chat" className="text-xs text-ember hover:underline">
+              <Link
+                to="/chat"
+                className="touch-target inline-flex items-center justify-end text-xs text-ember hover:underline"
+              >
                 {t("home_all")}
               </Link>
             </div>
@@ -124,7 +121,7 @@ function HomePage() {
                 key={chat.id}
                 to="/chat/$chatId"
                 params={{ chatId: chat.id }}
-                className="flex items-center justify-between gap-3 border-t border-line py-3 first:border-t-0"
+                className="flex items-center justify-between gap-stack border-t border-line py-stack first:border-t-0"
               >
                 <span className="min-w-0 truncate text-sm">
                   <Truncate text={chat.title} kind="title" />
@@ -137,10 +134,13 @@ function HomePage() {
         </section>
 
         <section>
-          <Card className="p-5">
-            <div className="mb-2 flex items-center justify-between">
+          <Card>
+            <div className="mb-inline flex flex-wrap items-center justify-between gap-inline">
               <h3 className="font-serif text-[15.5px]">{t("home_classroom_feed")}</h3>
-              <Link to="/classrooms" className="text-xs text-ember hover:underline">
+              <Link
+                to="/classrooms"
+                className="touch-target inline-flex items-center justify-end text-xs text-ember hover:underline"
+              >
                 {t("home_all")}
               </Link>
             </div>
@@ -149,7 +149,7 @@ function HomePage() {
                 key={room.id}
                 to="/classrooms/$classroomId"
                 params={{ classroomId: room.id }}
-                className="flex items-center justify-between gap-3 border-t border-line py-3 first:border-t-0"
+                className="flex items-center justify-between gap-stack border-t border-line py-stack first:border-t-0"
               >
                 <span className="min-w-0">
                   <span className="block truncate text-sm">
@@ -181,7 +181,7 @@ function HomePage() {
             )}
           </Card>
         </section>
-      </div>
+      </PageShell>
     </div>
   );
 }

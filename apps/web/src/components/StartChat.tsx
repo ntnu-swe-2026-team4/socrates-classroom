@@ -70,7 +70,7 @@ export function StartChat({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-inline">
       <form
         aria-busy={start.isPending}
         className="rounded-2xl border border-line-strong bg-paper focus-within:border-ink"
@@ -87,7 +87,7 @@ export function StartChat({ userId }: { userId: string }) {
                 onClick={() => switchMode(false)}
                 aria-label={t("dlg_text_mode")}
                 title={t("dlg_text_mode")}
-                className="flex size-10 shrink-0 cursor-pointer items-center justify-center justify-self-end rounded-full border border-line-strong bg-paper-deep text-ink-soft transition-colors hover:border-ember-deep hover:text-ink"
+                className="touch-target flex size-10 shrink-0 cursor-pointer items-center justify-center justify-self-end rounded-full border border-line-strong bg-paper-deep text-ink-soft transition-colors hover:border-ember-deep hover:text-ink"
               >
                 <Keyboard className="size-4" />
               </button>
@@ -115,7 +115,7 @@ export function StartChat({ userId }: { userId: string }) {
               }}
               className="block w-full resize-none bg-transparent px-3 pt-3 text-[15px] leading-6 text-ink outline-none placeholder:text-ink-soft"
             />
-            <div className="flex items-center justify-between gap-2 px-2 pb-2">
+            <div className="flex items-center justify-between gap-inline px-2 pb-2">
               <span className="truncate pl-1 text-[11.5px] text-ink-soft">
                 <Truncate text={t("chat_start_hint")} kind="body" />
               </span>
@@ -126,7 +126,7 @@ export function StartChat({ userId }: { userId: string }) {
                   disabled={start.isPending}
                   aria-label={t("dlg_voice_mode")}
                   title={t("dlg_voice_mode")}
-                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line-strong text-ink-soft transition-colors hover:border-ember-deep hover:text-ink disabled:opacity-40"
+                  className="touch-target flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line-strong text-ink-soft transition-colors hover:border-ember-deep hover:text-ink disabled:opacity-40"
                 >
                   <Mic className="size-4" />
                 </button>
@@ -134,7 +134,7 @@ export function StartChat({ userId }: { userId: string }) {
                   type="submit"
                   disabled={!text.trim() || start.isPending}
                   aria-label={t("common_send")}
-                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink text-paper transition-colors hover:bg-ember hover:text-on-ember disabled:opacity-40"
+                  className="touch-target flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink text-paper transition-colors hover:bg-ember hover:text-on-ember disabled:opacity-40"
                 >
                   {start.isPending ? (
                     <Spinner className="border-paper/30 border-t-paper" />
@@ -149,7 +149,10 @@ export function StartChat({ userId }: { userId: string }) {
       </form>
       <VoicePreview text={voice.preview} />
       {voice.error && (
-        <p role="alert" className="truncate rounded-full bg-flag-wash px-4 py-1.5 text-center text-[13px] text-flag">
+        <p
+          role="alert"
+          className="wrap-anywhere rounded-full bg-flag-wash px-4 py-1.5 text-center text-[13px] text-flag"
+        >
           <Truncate text={t(VOICE_ERROR_KEY[voice.error])} kind="body" />
         </p>
       )}
@@ -158,14 +161,14 @@ export function StartChat({ userId }: { userId: string }) {
           {t("common_error")}
         </p>
       )}
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-inline">
         {SUGGESTIONS.map((key) => (
           <button
             key={key}
             type="button"
             disabled={start.isPending}
             onClick={() => submit(t(key))}
-            className="cursor-pointer rounded-full border border-line px-2.5 py-1 text-[12.5px] text-ink-soft transition-colors hover:border-ember hover:text-ink disabled:opacity-50"
+            className="touch-target max-w-full cursor-pointer rounded-full border border-line px-2.5 py-1 text-[12.5px] text-ink-soft transition-colors hover:border-ember hover:text-ink disabled:opacity-50"
           >
             {t(key)}
           </button>

@@ -6,7 +6,7 @@ import { ApiError, client, persistActivityId } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { JoinBackButton } from "@/components/JoinBack";
 import { LegalLinks } from "@/components/Legal";
-import { Button, Card, Checkbox, Field, Input, PageHeader, Pending, Spinner } from "@/components/ui";
+import { Button, Card, Checkbox, Field, Input, PageHeader, PageShell, Pending, Spinner } from "@/components/ui";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { apiLangOf, useI18n } from "@/i18n";
 
@@ -67,79 +67,74 @@ function InvitePage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col">
+    <PageShell className="max-w-xl">
       <PageHeader
-        width="max-w-xl"
         eyebrow={t("invite_eyebrow")}
         title={
           info.isPending || topic ? (info.data?.classroomName ?? t("invite_eyebrow")) : t("join_unavailable_title")
         }
       />
-      <div className="mx-auto w-full max-w-xl px-6 py-8">
-        <Card className="p-7">
-          {info.isPending ? (
-            <Pending label={t("common_loading")} />
-          ) : info.isError || !topic ? (
-            <div className="flex flex-col items-start gap-4">
-              <p className="text-[15px] text-ink-soft">{t("invite_invalid")}</p>
-              <JoinBackButton />
+      <Card>
+        {info.isPending ? (
+          <Pending label={t("common_loading")} />
+        ) : info.isError || !topic ? (
+          <div className="flex flex-col items-start gap-stack">
+            <p className="text-[15px] text-ink-soft">{t("invite_invalid")}</p>
+            <JoinBackButton />
+          </div>
+        ) : info.data.finishedAt ? (
+          <div className="flex flex-col items-start gap-stack">
+            <h2 className="font-serif text-2xl leading-snug">{t("invite_finished_title")}</h2>
+            <p className="text-[15px] leading-relaxed text-ink-soft">{t("invite_finished_hint")}</p>
+            <JoinBackButton />
+          </div>
+        ) : teacherNotice ? (
+          <div className="flex flex-col items-start gap-stack">
+            <h2 className="font-serif text-2xl leading-snug">{t("join_teacher_title")}</h2>
+            <p className="text-[15px] leading-relaxed text-ink-soft">{t("join_teacher_hint")}</p>
+            <Button
+              variant="outline"
+              onClick={() => void navigate({ to: "/classrooms/$classroomId", params: { classroomId: teacherNotice } })}
+            >
+              {t("join_teacher_goto")}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-section">
+            <div>
+              <p className="text-xs tracking-wider text-ink-faint">{t("join_title")}</p>
+              <h2 className="mt-1 font-serif text-2xl leading-snug">{topic.title}</h2>
+              <p className="mt-stack border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
+                {topic.summary ?? topic.statement}
+              </p>
+              <TopicTranslationNotice status={topic.translationStatus} />
             </div>
-          ) : info.data.finishedAt ? (
-            <div className="flex flex-col items-start gap-4">
-              <h2 className="font-serif text-2xl leading-snug">{t("invite_finished_title")}</h2>
-              <p className="text-[15px] leading-relaxed text-ink-soft">{t("invite_finished_hint")}</p>
-              <JoinBackButton />
-            </div>
-          ) : teacherNotice ? (
-            <div className="flex flex-col items-start gap-4">
-              <h2 className="font-serif text-2xl leading-snug">{t("join_teacher_title")}</h2>
-              <p className="text-[15px] leading-relaxed text-ink-soft">{t("join_teacher_hint")}</p>
-              <Button
-                variant="outline"
-                onClick={() =>
-                  void navigate({ to: "/classrooms/$classroomId", params: { classroomId: teacherNotice } })
-                }
-              >
-                {t("join_teacher_goto")}
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-5">
-              <div>
-                <p className="text-xs tracking-wider text-ink-faint">{t("join_title")}</p>
-                <h2 className="mt-1 font-serif text-2xl leading-snug">{topic.title}</h2>
-                <p className="mt-4 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
-                  {topic.summary ?? topic.statement}
-                </p>
-                <TopicTranslationNotice status={topic.translationStatus} />
-              </div>
-              {failed && (
-                <p role="alert" className="text-[13px] text-flag">
-                  {failed}
-                </p>
-              )}
-              {needsName && (
-                <Field label={t("join_name_label")}>
-                  <Input
-                    value={name}
-                    placeholder={t("join_name_placeholder")}
-                    maxLength={24}
-                    onChange={(event) => setName(event.target.value)}
-                  />
-                </Field>
-              )}
-              <Checkbox label={t("join_tos")} checked={tos} onCheckedChange={setTos} />
-              <LegalLinks
-                className="text-[12px] leading-relaxed text-ink-faint"
-                linkClassName="underline underline-offset-2 hover:text-ink"
-              />
-              <Button size="lg" disabled={!ready} onClick={() => void start()}>
-                {submitting ? <Spinner /> : t("join_start")}
-              </Button>
-            </div>
-          )}
-        </Card>
-      </div>
-    </div>
+            {failed && (
+              <p role="alert" className="text-[13px] text-flag">
+                {failed}
+              </p>
+            )}
+            {needsName && (
+              <Field label={t("join_name_label")}>
+                <Input
+                  value={name}
+                  placeholder={t("join_name_placeholder")}
+                  maxLength={24}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </Field>
+            )}
+            <Checkbox label={t("join_tos")} checked={tos} onCheckedChange={setTos} />
+            <LegalLinks
+              className="text-[12px] leading-relaxed text-ink-faint"
+              linkClassName="underline underline-offset-2 hover:text-ink"
+            />
+            <Button size="lg" disabled={!ready} onClick={() => void start()}>
+              {submitting ? <Spinner /> : t("join_start")}
+            </Button>
+          </div>
+        )}
+      </Card>
+    </PageShell>
   );
 }

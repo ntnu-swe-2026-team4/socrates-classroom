@@ -3,7 +3,7 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { meOf, meQueryOptions } from "@/api/me";
 import { speak, stopSpeech } from "@/lib/speech";
-import { Button, Card, PageHeader, Segmented, Switch, cn } from "@/components/ui";
+import { Button, Card, PageHeader, PageShell, Segmented, Switch, cn } from "@/components/ui";
 import { LoginMethods, providerLabel } from "@/components/LoginMethods";
 import { DeleteAccountCard } from "@/components/DeleteAccountCard";
 import { PasswordCard } from "@/components/PasswordCard";
@@ -144,128 +144,130 @@ function SettingsPage() {
   const hasOwnHeading = section === "keys" || section === "routing";
 
   return (
-    <div className="flex min-h-full flex-col bg-paper-deep pb-10">
-      <PageHeader width="max-w-5xl" title={t("settings_title")} />
-      <div className="mx-auto grid w-full max-w-5xl gap-x-8 gap-y-4 px-4 py-5 md:grid-cols-[200px_minmax(0,1fr)] md:px-6">
-        <nav
-          aria-label={t("settings_title")}
-          className="flex gap-1 overflow-x-auto md:sticky md:top-4 md:flex-col md:self-start md:overflow-visible"
-        >
-          {SECTIONS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                data-section={item.id}
-                aria-current={section === item.id ? "page" : undefined}
-                onClick={() =>
-                  void navigate({ to: "/settings", search: item.id === "general" ? {} : { section: item.id } })
-                }
-                className={cn(
-                  "flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13.5px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember",
-                  section === item.id
-                    ? "bg-paper font-semibold text-ink shadow-sm"
-                    : "text-ink-soft hover:bg-paper/60 hover:text-ink",
-                )}
-              >
-                <Icon className="size-4 shrink-0" />
-                {t(item.label)}
-              </button>
-            );
-          })}
-        </nav>
+    <div className="min-h-full bg-paper-deep">
+      <PageShell>
+        <PageHeader title={t("settings_title")} />
+        <div className="grid min-w-0 grid-cols-1 gap-section md:grid-cols-[12rem_minmax(0,1fr)]">
+          <nav
+            aria-label={t("settings_title")}
+            className="flex min-w-0 flex-wrap gap-inline md:sticky md:top-section md:flex-col md:self-start"
+          >
+            {SECTIONS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-section={item.id}
+                  aria-current={section === item.id ? "page" : undefined}
+                  onClick={() =>
+                    void navigate({ to: "/settings", search: item.id === "general" ? {} : { section: item.id } })
+                  }
+                  className={cn(
+                    "touch-target flex max-w-full cursor-pointer items-center gap-inline rounded-lg px-3 py-2 text-left text-[13.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember",
+                    section === item.id
+                      ? "bg-paper font-semibold text-ink shadow-sm"
+                      : "text-ink-soft hover:bg-paper/60 hover:text-ink",
+                  )}
+                >
+                  <Icon className="size-4 shrink-0" />
+                  {t(item.label)}
+                </button>
+              );
+            })}
+          </nav>
 
-        <section
-          aria-labelledby={hasOwnHeading ? undefined : "settings-section"}
-          className="flex min-w-0 max-w-2xl flex-col gap-4"
-        >
-          {!hasOwnHeading && (
-            <h2 id="settings-section" className="text-[17px] font-semibold text-ink">
-              {t(current.label)}
-            </h2>
-          )}
-          {section === "account" && (
-            <>
-              <SettingsNotice />
-              <ProfileCard />
-              <PasswordCard />
-              <LoginMethods />
-              <DeleteAccountCard />
-            </>
-          )}
-          {section === "general" && (
-            <Card className="flex flex-col gap-3 p-5">
-              <p className="font-serif text-[15.5px] text-ink">{t("settings_lang")}</p>
-              <div className="inline-flex gap-0.5 self-start rounded-lg border border-line-strong bg-paper-deep p-0.5">
-                {LANGS.map(({ code, label }) => (
-                  <button
-                    type="button"
-                    key={code}
-                    onClick={() => chooseLocale(code)}
-                    className={cn(
-                      "cursor-pointer rounded-lg px-4 py-1.5 text-[13px] transition-colors",
-                      code === locale ? "bg-ink font-semibold text-paper" : "text-ink-soft hover:text-ink",
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </Card>
-          )}
-          {section === "general" && <ViewpointCard />}
-          {section === "general" && <SoundCard />}
-          {section === "general" && (
-            <>
-              <Card className="flex flex-col items-start gap-3 p-5">
-                <p className="font-serif text-[15.5px] text-ink">{t("settings_tour_title")}</p>
-                <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_tour_desc")}</p>
-                <Button variant="outline" onClick={startTour}>
-                  {t("settings_tour_replay")}
-                </Button>
-              </Card>
-              <Card className="flex flex-col items-start gap-3 p-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-serif text-[15.5px] text-ink">{t("settings_changelog_title")}</p>
-                  <span className="rounded-full border border-line-strong bg-paper-deep px-2.5 py-0.5 font-mono text-[11.5px] text-ink-soft">
-                    v{CURRENT_VERSION}
-                  </span>
+          <section
+            aria-labelledby={hasOwnHeading ? undefined : "settings-section"}
+            className="flex min-w-0 flex-col gap-section"
+          >
+            {!hasOwnHeading && (
+              <h2 id="settings-section" className="text-[17px] font-semibold text-ink">
+                {t(current.label)}
+              </h2>
+            )}
+            {section === "account" && (
+              <>
+                <SettingsNotice />
+                <ProfileCard />
+                <PasswordCard />
+                <LoginMethods />
+                <DeleteAccountCard />
+              </>
+            )}
+            {section === "general" && (
+              <Card className="flex flex-col gap-stack">
+                <p className="font-serif text-[15.5px] text-ink">{t("settings_lang")}</p>
+                <div className="grid w-full grid-cols-2 gap-0.5 self-start rounded-lg border border-line-strong bg-paper-deep p-0.5 sm:w-fit sm:grid-cols-4">
+                  {LANGS.map(({ code, label }) => (
+                    <button
+                      type="button"
+                      key={code}
+                      onClick={() => chooseLocale(code)}
+                      className={cn(
+                        "touch-target cursor-pointer rounded-lg px-2.5 py-1.5 text-[13px] transition-colors",
+                        code === locale ? "bg-ink font-semibold text-paper" : "text-ink-soft hover:text-ink",
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
-                <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_changelog_desc")}</p>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button variant="outline" onClick={openChangelog}>
-                    {t("settings_changelog_open")}
+              </Card>
+            )}
+            {section === "general" && <ViewpointCard />}
+            {section === "general" && <SoundCard />}
+            {section === "general" && (
+              <>
+                <Card className="flex flex-col items-start gap-stack">
+                  <p className="font-serif text-[15.5px] text-ink">{t("settings_tour_title")}</p>
+                  <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_tour_desc")}</p>
+                  <Button variant="outline" onClick={startTour}>
+                    {t("settings_tour_replay")}
                   </Button>
-                  <a
-                    href={releasesPageUrl()}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[13px] text-ember underline decoration-ember/40 underline-offset-2 hover:decoration-ember"
-                  >
-                    {t("changelog_all_releases")}
-                    <ExternalLink className="size-3.5" aria-hidden />
-                  </a>
-                </div>
-              </Card>
-            </>
-          )}
-          {section === "dialogue" && (
-            <>
-              <ModelCard />
-              <VoiceCard />
-            </>
-          )}
-          {section === "keys" && (
-            <div className="space-y-4">
-              <ProviderKeys />
-              <MonthlyUsageCard />
-              <UsageObservation variant="teacher" />
-            </div>
-          )}
-          {section === "routing" && <RoutingGroups />}
-        </section>
-      </div>
+                </Card>
+                <Card className="flex flex-col items-start gap-stack">
+                  <div className="flex flex-wrap items-center gap-inline">
+                    <p className="font-serif text-[15.5px] text-ink">{t("settings_changelog_title")}</p>
+                    <span className="rounded-full border border-line-strong bg-paper-deep px-2.5 py-0.5 font-mono text-[11.5px] text-ink-soft">
+                      v{CURRENT_VERSION}
+                    </span>
+                  </div>
+                  <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_changelog_desc")}</p>
+                  <div className="flex flex-wrap items-center gap-stack">
+                    <Button variant="outline" onClick={openChangelog}>
+                      {t("settings_changelog_open")}
+                    </Button>
+                    <a
+                      href={releasesPageUrl()}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="touch-target inline-flex items-center gap-inline text-[13px] text-ember underline decoration-ember/40 underline-offset-2 hover:decoration-ember"
+                    >
+                      {t("changelog_all_releases")}
+                      <ExternalLink className="size-3.5" aria-hidden />
+                    </a>
+                  </div>
+                </Card>
+              </>
+            )}
+            {section === "dialogue" && (
+              <>
+                <ModelCard />
+                <VoiceCard />
+              </>
+            )}
+            {section === "keys" && (
+              <div className="space-y-stack">
+                <ProviderKeys />
+                <MonthlyUsageCard />
+                <UsageObservation variant="teacher" />
+              </div>
+            )}
+            {section === "routing" && <RoutingGroups />}
+          </section>
+        </div>
+      </PageShell>
     </div>
   );
 }
@@ -276,7 +278,7 @@ function ViewpointCard() {
   const userId = me.data?.id;
   const classrooms = useQuery(classroomsOptions(apiLangOf(locale)));
   return (
-    <Card className="flex flex-col gap-3 p-5">
+    <Card className="flex flex-col gap-stack">
       <p className="font-serif text-[15.5px] text-ink">{t("settings_viewpoint")}</p>
       {userId && <ViewpointToggle key={userId} userId={userId} fallback={defaultViewpoint(classrooms.data ?? [])} />}
       <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_viewpoint_desc")}</p>
@@ -304,9 +306,9 @@ function ModelCard() {
   const t = useT();
   const { visible } = useCompanion();
   return (
-    <Card className="flex flex-col gap-3 p-5">
+    <Card className="flex flex-col gap-stack">
       <p className="font-serif text-[15.5px] text-ink">{t("settings_model")}</p>
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-stack">
         <Switch
           checked={visible}
           onCheckedChange={(next) => companion.setVisible(next)}
@@ -325,12 +327,12 @@ function SoundCard() {
   const [volume, setVolume] = usePreferenceNumber("uxSoundVolume", 1);
   const percent = Math.round(volume * 100);
   return (
-    <Card className="flex flex-col gap-3 p-5">
+    <Card className="flex flex-col gap-stack">
       <p className="font-serif text-[15.5px] text-ink">{t("settings_sound")}</p>
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-stack">
         <Switch checked={enabled} onCheckedChange={setEnabled} label={t("settings_sound_toggle")} />
         <span className="text-[13px] text-ink-soft">{enabled ? t("settings_sound_on") : t("settings_sound_off")}</span>
-        <label className={cn("flex min-w-48 flex-1 items-center gap-3", !enabled && "opacity-40")}>
+        <label className={cn("flex min-w-48 flex-1 items-center gap-stack", !enabled && "opacity-40")}>
           <input
             type="range"
             min={0}
@@ -340,7 +342,7 @@ function SoundCard() {
             disabled={!enabled}
             aria-label={t("settings_sound_volume")}
             onChange={(event) => setVolume(Number(event.target.value) / 100)}
-            className="h-1.5 min-w-0 flex-1 cursor-pointer accent-ember disabled:cursor-not-allowed"
+            className="touch-target h-1.5 flex-1 cursor-pointer accent-ember disabled:cursor-not-allowed"
           />
           <span className="w-10 shrink-0 text-right font-mono text-[12px] text-ink-faint">{percent}%</span>
         </label>
@@ -406,16 +408,16 @@ function VoiceCard() {
         ? t("settings_voice_preview_stop")
         : t("settings_voice_preview");
   return (
-    <Card className="flex flex-col gap-3 p-5">
+    <Card className="flex flex-col gap-stack">
       <p className="font-serif text-[15.5px] text-ink">{t("settings_voice")}</p>
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-stack">
         <Switch
           checked={enabled}
           onCheckedChange={(next) => companion.setMuted(!next)}
           label={t("settings_voice_toggle")}
         />
         <span className="text-[13px] text-ink-soft">{enabled ? t("settings_voice_on") : t("settings_voice_off")}</span>
-        <label className={cn("flex min-w-48 flex-1 items-center gap-3", !enabled && "opacity-40")}>
+        <label className={cn("flex min-w-48 flex-1 items-center gap-stack", !enabled && "opacity-40")}>
           <Icon className="size-4 shrink-0 text-ink-soft" aria-hidden />
           <input
             type="range"
@@ -426,14 +428,14 @@ function VoiceCard() {
             disabled={!enabled}
             aria-label={t("settings_voice_volume")}
             onChange={(event) => companion.setVolume(Number(event.target.value) / 100)}
-            className="h-1.5 min-w-0 flex-1 cursor-pointer accent-ember disabled:cursor-not-allowed"
+            className="touch-target h-1.5 flex-1 cursor-pointer accent-ember disabled:cursor-not-allowed"
           />
           <span className="w-10 shrink-0 text-right font-mono text-[12px] text-ink-faint">{percent}%</span>
         </label>
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-stack">
         <span className="text-[13px] text-ink-soft">{t("settings_voice_style")}</span>
-        <div className={cn("flex flex-wrap items-center gap-3", !enabled && "opacity-40")}>
+        <div className={cn("flex flex-wrap items-center gap-stack", !enabled && "opacity-40")}>
           <Segmented
             label={t("settings_voice_style")}
             value={voiceStyle}

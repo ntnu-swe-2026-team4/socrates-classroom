@@ -23,6 +23,12 @@
     "Iowan Old Style", "Songti TC", "Noto Serif TC Variable", "Noto Serif TC", Georgia, "Times New Roman", serif;
 
   --spacing: 0.25rem;
+  --container-page: var(--container-5xl);
+  --spacing-gutter: calc(var(--spacing) * 4);
+  --spacing-section: calc(var(--spacing) * 5);
+  --spacing-card: calc(var(--spacing) * 4);
+  --spacing-stack: calc(var(--spacing) * 3);
+  --spacing-inline: calc(var(--spacing) * 2);
   --spacing-scene-walk: clamp(120px, 22vh, 260px);
   --spacing-scene-feet: clamp(190px, 30vh, 340px);
   --spacing-scene-agora: clamp(170px, 28vh, 340px);
@@ -147,6 +153,23 @@
 
 :root {
   color-scheme: light;
+  @variant md {
+    --spacing-gutter: calc(var(--spacing) * 6);
+    --spacing-section: calc(var(--spacing) * 6);
+    --spacing-card: calc(var(--spacing) * 5);
+    --spacing-stack: calc(var(--spacing) * 4);
+  }
+}
+
+@layer utilities {
+  .touch-target {
+    @variant max-md {
+      @apply min-h-11 min-w-11;
+    }
+    @variant pointer-coarse {
+      @apply min-h-11 min-w-11;
+    }
+  }
 }
 
 html,

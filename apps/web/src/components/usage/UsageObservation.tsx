@@ -34,8 +34,6 @@ const BUCKET_MS: Record<UsageBucket, number> = {
   week: 7 * 86_400_000,
 };
 
-const BAR_MS: Record<UsageBucket, number> = { hour: 10, day: 14, week: 20 };
-
 const USAGE_METRICS = ["tokens", "cost"] as const;
 type UsageMetric = (typeof USAGE_METRICS)[number];
 
@@ -108,7 +106,7 @@ function StatusLine({ children, busy }: { children: ReactNode; busy?: boolean })
 function LoadError({ onRetry }: { onRetry: () => void }) {
   const t = useT();
   return (
-    <div role="alert" className="flex flex-wrap items-center justify-center gap-3 py-3 text-[13px] text-ink-faint">
+    <div role="alert" className="flex flex-wrap items-center justify-center gap-stack py-3 text-[13px] text-ink-faint">
       <span>{t("usage_error")}</span>
       <button type="button" onClick={onRetry} className="text-ink-soft underline underline-offset-2 hover:text-ink">
         {t("usage_retry")}
@@ -185,15 +183,15 @@ export function UsageObservation({ variant }: UsageObservationProps) {
 
   if (!admin && keysQuery.data?.length === 0 && totals?.requests === 0) {
     return (
-      <Card className="p-5">
-        <h3 className="mb-2 flex items-center gap-2 font-serif text-base text-ink">
+      <Card>
+        <h3 className="mb-2 flex items-center gap-inline font-serif text-base text-ink">
           <BarChart3 className="size-4 text-ink-soft" aria-hidden />
           {t("usage_panel_title")}
         </h3>
         <p className="text-[13px] text-ink-soft">{t("usage_no_keys")}</p>
         <a
           href="#provider-keys"
-          className="mt-2 inline-block text-[13px] text-ember underline decoration-ember/40 underline-offset-2 hover:decoration-ember"
+          className="touch-target mt-inline inline-flex items-center text-[13px] text-ember underline decoration-ember/40 underline-offset-2 hover:decoration-ember"
         >
           {t("usage_no_keys_action")}
         </a>
@@ -217,9 +215,9 @@ export function UsageObservation({ variant }: UsageObservationProps) {
   const teacherShare = teacherPoolTotals.data ? measure(teacherPoolTotals.data, metric) : undefined;
 
   return (
-    <Card className="p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2 font-serif text-base text-ink">
+    <Card>
+      <div className="mb-stack flex flex-wrap items-center justify-between gap-stack">
+        <h3 className="flex items-center gap-inline font-serif text-base text-ink">
           <BarChart3 className="size-4 text-ink-soft" aria-hidden />
           {t("usage_panel_title")}
         </h3>
@@ -234,7 +232,7 @@ export function UsageObservation({ variant }: UsageObservationProps) {
         />
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-stack flex flex-wrap items-center gap-stack">
         {admin && (
           <Segmented
             label={t("usage_source_label")}
@@ -256,8 +254,8 @@ export function UsageObservation({ variant }: UsageObservationProps) {
       ) : totals === undefined ? (
         <StatusLine busy>{t("usage_loading")}</StatusLine>
       ) : (
-        <div className="mb-5">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div className="mb-section">
+          <div className="grid grid-cols-2 gap-stack lg:grid-cols-5">
             <UsageMetricTile label={t("usage_metric_cost")} value={formatUsd(totals.costUsd)} />
             <UsageMetricTile label={t("usage_metric_requests")} value={totals.requests.toLocaleString()} />
             <UsageMetricTile label={t("usage_metric_tokens_total")} value={totals.totalTokens.toLocaleString()} />
@@ -297,7 +295,7 @@ export function UsageObservation({ variant }: UsageObservationProps) {
           {series.points.length === 0 && <StatusLine>{t("usage_empty")}</StatusLine>}
           <fieldset
             aria-label={t("usage_chart_label")}
-            className="min-w-0 flex h-28 items-end gap-0.5 overflow-x-auto rounded-none border-0 p-0 pb-1"
+            className="flex h-28 min-w-0 gap-0.5 overflow-x-auto overscroll-x-contain rounded-none border-0 p-0 pb-1"
           >
             {axis.map((start) => {
               const point = points.get(start);
@@ -320,16 +318,21 @@ export function UsageObservation({ variant }: UsageObservationProps) {
                   aria-label={label}
                   title={label}
                   onClick={() => setSelected(isSelected ? null : start)}
-                  style={{
-                    minWidth: BAR_MS[bucket],
-                    height: `${Math.max(value > 0 ? 4 : 2, (value / max) * 100)}%`,
-                  }}
-                  className={cn(
-                    "flex-1 rounded-t-sm transition-colors",
-                    value === 0 ? "bg-paper-deep" : isSelected ? "bg-ember" : "bg-ink-soft/60 hover:bg-ink-soft",
-                    value === 0 && isSelected && "outline outline-1 outline-ember",
-                  )}
-                />
+                  className="touch-target group flex h-full min-w-6 flex-1 cursor-pointer items-end focus-visible:outline-2 focus-visible:outline-ember focus-visible:-outline-offset-2"
+                >
+                  <span
+                    className={cn(
+                      "w-full rounded-t-sm transition-colors",
+                      value === 0
+                        ? "bg-paper-deep"
+                        : isSelected
+                          ? "bg-ember"
+                          : "bg-ink-soft/60 group-hover:bg-ink-soft",
+                      value === 0 && isSelected && "outline outline-1 outline-ember",
+                    )}
+                    style={{ height: `${Math.max(value > 0 ? 4 : 2, (value / max) * 100)}%` }}
+                  />
+                </button>
               );
             })}
           </fieldset>
@@ -338,10 +341,10 @@ export function UsageObservation({ variant }: UsageObservationProps) {
       <p className="mt-1 text-[11px] text-ink-faint">{t("usage_chart_hint")}</p>
 
       {selected !== null && (
-        <div className="mt-5 border-t border-line pt-4">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-section border-t border-line pt-4">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-inline">
             <h4 className="text-[13px] font-semibold text-ink">{t("usage_detail_title")}</h4>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-inline">
               <span className="font-mono text-[12px] text-ink-faint">{bucketLabel(selected, bucket)} UTC</span>
               <button
                 type="button"
@@ -405,7 +408,7 @@ export function UsageObservation({ variant }: UsageObservationProps) {
         </div>
       )}
 
-      <div className="mt-5 border-t border-line pt-4">
+      <div className="mt-section border-t border-line pt-4">
         <div className="mb-3">
           <Segmented
             label={t("usage_dimension_label")}
@@ -424,12 +427,12 @@ export function UsageObservation({ variant }: UsageObservationProps) {
         ) : breakdownItems.length === 0 ? (
           <p className="py-2 text-[13px] text-ink-faint">{t("usage_empty")}</p>
         ) : (
-          <ol className="space-y-2">
+          <ol className="space-y-inline">
             {breakdownItems.map((item) => {
               const value = measure(item, metric);
               return (
                 <li key={item.key} className="text-[12px]">
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center justify-between gap-stack">
                     <span className="min-w-0 truncate font-medium text-ink">
                       <Truncate
                         text={activeDimension === "credential" ? credentialLabel(item, t) : item.key}
