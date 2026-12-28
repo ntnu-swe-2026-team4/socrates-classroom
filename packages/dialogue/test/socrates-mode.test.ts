@@ -453,32 +453,38 @@ describe("missing mode telemetry", () => {
 });
 
 describe("set_mode records a transcript fact", () => {
-  interface AdmitSink {
-    admit: (entry: { kind: string; data: unknown }) => Promise<void>;
-  }
+  type EntryWrite = { kind: string; data: unknown };
+  type AdmitSubmission = { type: string; entry: EntryWrite };
 
-  function sinkOf(admits: Array<{ kind: string; data: unknown }>): AdmitSink {
+  function apiOf(submissions: AdmitSubmission[]) {
     return {
-      admit: async (entry) => {
-        admits.push(entry);
+      conversationId: 7,
+      conversation: async () => ({
+        admit: async (_tx: unknown, submission: AdmitSubmission) => {
+          submissions.push(submission);
+        },
+      }),
+      commit: async (change: (tx: never) => Promise<void> | unknown) => {
+        await change(null as never);
       },
     };
   }
 
   it("admits an app.socrates_mode entry with the declared mode on every call", async () => {
-    const admits: Array<{ kind: string; data: unknown }> = [];
-    const tool = createSetModeTool(() => "zh", sinkOf(admits));
-    await tool.execute({ mode: "probing" }, undefined as never, undefined as never);
-    await tool.execute({ mode: "challenging" }, undefined as never, undefined as never);
-    expect(admits).toEqual([
-      { kind: "app.socrates_mode", data: { mode: "probing" } },
-      { kind: "app.socrates_mode", data: { mode: "challenging" } },
+    const submissions: AdmitSubmission[] = [];
+    const tool = createSetModeTool(() => "zh");
+    await tool.execute({ mode: "probing" }, apiOf(submissions) as never, BACKGROUND_CONTEXT);
+    await tool.execute({ mode: "challenging" }, apiOf(submissions) as never, BACKGROUND_CONTEXT);
+    expect(submissions).toEqual([
+      { type: "write", entry: { kind: "app.socrates_mode", data: { mode: "probing" } } },
+      { type: "write", entry: { kind: "app.socrates_mode", data: { mode: "challenging" } } },
     ]);
   });
 
   it("still returns the mode skill reply so the conversation flows unchanged", async () => {
-    const tool = createSetModeTool(() => "zh", sinkOf([]));
-    const result = await tool.execute({ mode: "summarizing" }, undefined as never, undefined as never);
+    const submissions: AdmitSubmission[] = [];
+    const tool = createSetModeTool(() => "zh");
+    const result = await tool.execute({ mode: "summarizing" }, apiOf(submissions) as never, BACKGROUND_CONTEXT);
     const text = result?.output?.[0];
     expect(text && text.type === "text" && typeof text.text === "string" && text.text.length > 0).toBe(true);
   });

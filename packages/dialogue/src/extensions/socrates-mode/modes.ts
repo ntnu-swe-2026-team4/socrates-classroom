@@ -1,5 +1,5 @@
 import type { Message } from "@earendil-works/pi-ai";
-import type { Lang } from "@socrates/contract";
+import { SOCRATIC_MODES, type Lang, type SocraticMode } from "@socrates/contract";
 import CHALLENGING_EN from "../../prompts/socrates-modes/challenging.en.md?raw";
 import CHALLENGING_JA from "../../prompts/socrates-modes/challenging.ja.md?raw";
 import CHALLENGING_ES from "../../prompts/socrates-modes/challenging.es.md?raw";
@@ -29,8 +29,8 @@ import THINKING_JA from "../../prompts/socrates-modes/thinking.ja.md?raw";
 import THINKING_ES from "../../prompts/socrates-modes/thinking.es.md?raw";
 import THINKING from "../../prompts/socrates-modes/thinking.md?raw";
 
-export const SOCRATIC_MODES = ["probing", "challenging", "confirming", "thinking", "summarizing", "lookup"] as const;
-export type SocraticMode = (typeof SOCRATIC_MODES)[number];
+export { SOCRATIC_MODES };
+export type { SocraticMode };
 
 export const SET_MODE_TOOL_NAME = "set_mode";
 
