@@ -5,7 +5,8 @@
   "version": "0.1.0",
   "exports": {
     ".": "./src/index.ts",
-    "./orpc": "./src/orpc/index.ts"
+    "./orpc": "./src/orpc/index.ts",
+    "./prompt-mode": "./src/prompt-mode.ts"
   },
   "dependencies": {
     "@orpc/contract": "^1.17.3",
