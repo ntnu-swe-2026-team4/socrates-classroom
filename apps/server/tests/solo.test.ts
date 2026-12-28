@@ -353,6 +353,13 @@ describe("Solo chat WebSocket communication", () => {
           .find((message) => message.role === "assistant");
       await rx.until((messages) => assistant(messages) !== undefined);
       expect(assistant(rx.list)).toMatchObject({ provider, model: "owner-model" });
+      const extensions = await runInDurableObject(stub, (instance) =>
+        instance.core.registry
+          .snapshot()
+          .installed()
+          .map((extension) => extension.name),
+      );
+      expect(extensions).toContain("socrates-mode");
       await expect
         .poll(() =>
           all(env.DB, "SELECT user_id, model FROM teacher_key_usage WHERE provider_id = $provider", { provider }),

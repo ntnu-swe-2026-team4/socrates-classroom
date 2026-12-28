@@ -7,7 +7,7 @@ export interface Session {
 }
 
 export type SessionLookup =
-  | { kind: "ok"; session: Session }
+  | { kind: "ok"; session: Session; preferencesUpdatedAt: string | null }
   | { kind: "missing" }
   | { kind: "stale" }
   | { kind: "disabled" };

@@ -337,7 +337,7 @@ export function LiveBoard({
                       <span className="block">{t("live_status_proposed")}</span>
                     )}
                     {student.status !== "unknown" && (
-                      <span className="block text-xs text-ink-faint">
+                      <span className="block text-xs">
                         {student.lastActiveAt === null ? (
                           t("live_last_never")
                         ) : (
@@ -356,7 +356,7 @@ export function LiveBoard({
                         {t(toneLabel[student.tone])}
                       </span>
                     ) : (
-                      <span className="block text-ink-faint">
+                      <span className="block">
                         <span className="sr-only">{t("live_col_tone")}</span>
                         {t("live_tone_none")}
                       </span>
