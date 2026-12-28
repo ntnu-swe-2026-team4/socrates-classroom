@@ -74,6 +74,8 @@ describe("byokQuotaRowOf", () => {
     expect(byokQuotaRowOf({ ...spend, quota_window: "weekly" })).toEqual(row("glm", 100, 20));
     expect(byokQuotaRowOf({ ...spend, quota_window: "rolling7d" })).toEqual(row("glm", 100, 30));
     expect(byokQuotaRowOf({ ...spend, quota_window: "unknown" })).toEqual(row("glm", 100, 10));
+  });
+});
 
 const NOW = 1_800_000_000_000;
 
