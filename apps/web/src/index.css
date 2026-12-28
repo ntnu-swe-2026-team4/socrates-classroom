@@ -663,7 +663,7 @@ body {
   --wall-cell-fill: color-mix(in srgb, var(--color-comic-ochre) 14%, var(--color-comic-paper));
 }
 [data-wall-stage] [data-wall-fill="alert"] {
-  --wall-cell-fill: color-mix(in srgb, var(--color-vermilion) 18%, var(--color-comic-paper));
+  --wall-cell-fill: color-mix(in srgb, var(--color-ember) 18%, var(--color-comic-paper));
 }
 [data-wall-stage] [data-wall-fill="shade"] {
   --wall-cell-fill: color-mix(in srgb, var(--color-comic-graphite) 12%, var(--color-comic-paper));
@@ -699,7 +699,7 @@ body {
   fill: color-mix(in srgb, var(--color-comic-graphite) 55%, var(--color-comic-paper));
 }
 [data-wall-bee][data-tone="confused"] .wall-orb-body {
-  fill: var(--color-vermilion);
+  fill: var(--color-ember);
 }
 [data-wall-bee][data-tone="dismissive"] .wall-orb-body {
   fill: var(--color-comic-ink);
