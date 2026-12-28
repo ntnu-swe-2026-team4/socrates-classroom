@@ -157,7 +157,7 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
       ? withLanguageGuard(endpoint.models, { langOf: config.getLang, settings: guardSettings })
       : endpoint.models;
 
-  const models = withModeSelection(guarded);
+  const models = endpoint.faux ? guarded : withModeSelection(guarded, config.getLang);
   const harness = new PiHarness({
     harness: ({ storage, context, onWake }) => {
       const oneShot = endpoint.oneShot;

@@ -536,7 +536,7 @@ export const continuationOf = (
   ];
 };
 
-const EMPTY_USAGE: Usage = {
+export const EMPTY_USAGE: Usage = {
   input: 0,
   output: 0,
   cacheRead: 0,
@@ -545,7 +545,7 @@ const EMPTY_USAGE: Usage = {
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 };
 
-const addUsage = (total: Usage, usage: Usage | undefined): Usage => {
+export const addUsage = (total: Usage, usage: Usage | undefined): Usage => {
   if (usage === undefined) return total;
   const sum = (a: number, b: number | undefined) => a + (b ?? 0);
   return {
@@ -570,7 +570,7 @@ const addUsage = (total: Usage, usage: Usage | undefined): Usage => {
 const cloneBlock = (block: AssistantMessage["content"][number]): AssistantMessage["content"][number] =>
   block.type === "toolCall" ? { ...block, arguments: { ...block.arguments } } : { ...block };
 
-const errorEventOf = (model: Model<Api>, message: string): AssistantMessageEvent => {
+export const errorEventOf = (model: Model<Api>, message: string): AssistantMessageEvent => {
   const error: AssistantMessage = {
     role: "assistant",
     api: model.api,
@@ -863,7 +863,7 @@ function dropToolCallsOf(state: AttemptState, attempt: number): void {
   }
 }
 
-async function passthrough(
+export async function passthrough(
   models: Models,
   model: Model<Api>,
   context: TranscriptContext,

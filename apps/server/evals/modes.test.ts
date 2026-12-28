@@ -43,7 +43,10 @@ describe("Socratic dialogue evaluation", () => {
     });
     expect(contexts).toHaveLength(2);
     expect(contexts[0]?.messages[0]).toMatchObject({ role: "system", toolsAdded: [{ name: "set_mode" }] });
-    expect(getCurrentSystemMessage(contexts[0]?.messages ?? [])?.sections?.["socrates-select"]).toContain("set_mode");
+    expect(getCurrentSystemMessage(contexts[0]?.messages ?? [])?.sections?.["socrates-select"]).toContain(
+      "不要回覆學生",
+    );
+    expect(contexts[0]?.messages.at(-1)).toMatchObject({ role: "user", content: expect.stringContaining("set_mode") });
     expect(getCurrentTools(contexts[1]?.messages ?? [])).toEqual([]);
     expect(contexts[1]?.messages.at(-1)).toMatchObject({
       role: "toolResult",

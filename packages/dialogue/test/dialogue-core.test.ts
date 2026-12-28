@@ -16,6 +16,7 @@ import { createEmotionClassifier } from "../src/extensions/avatar/index";
 import { createClefViolationClassifier } from "../src/extensions/judgment/classify";
 import { conclusionExtension } from "../src/extensions/conclusion";
 import { SOCRATES_PROMPTS } from "../src/extensions/socrates";
+import { withModeSelection } from "../src/extensions/socrates-mode";
 
 describe("socratesExtensionFor (#717)", () => {
   const langOf = async () => "zh" as const;
@@ -99,7 +100,7 @@ describe("socratesExtensionFor (#717)", () => {
     registry.install(conclusionExtension(() => {}));
     const harness = await Harness.open(
       new MemoryStorage(),
-      { models, registry, settings: dialogueHarnessSettings(registry, "btw") },
+      { models: withModeSelection(models, langOf), registry, settings: dialogueHarnessSettings(registry, "btw") },
       BACKGROUND_CONTEXT,
     );
     try {
@@ -125,7 +126,12 @@ describe("socratesExtensionFor (#717)", () => {
         const select = requests[0]?.messages ?? [];
         const answer = requests[1]?.messages ?? [];
         expect(getCurrentTools(select).map((tool) => tool.name)).toEqual(["set_mode"]);
-        expect(getCurrentSystemMessage(select)?.sections?.["socrates-select"]).toContain("set_mode");
+        expect(getCurrentSystemMessage(select)?.sections).toEqual({
+          "socrates-select": expect.stringContaining("不要回覆學生"),
+        });
+        expect(select.filter((entry) => entry.role !== "system")).toEqual([
+          expect.objectContaining({ role: "user", content: expect.stringContaining(`學生：${content}\n</dialogue>`) }),
+        ]);
         expect(getCurrentTools(answer).map((tool) => tool.name)).toEqual(["propose_conclusion"]);
         expect(getCurrentSystemMessage(answer)?.sections?.["socrates-select"]).toBeUndefined();
         const active = answer.filter(

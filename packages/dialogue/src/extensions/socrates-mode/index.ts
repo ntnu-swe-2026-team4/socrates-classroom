@@ -10,7 +10,7 @@ import {
   modeMenu,
   modeSkillReply,
 } from "./modes";
-import { modeRequestMessages } from "./request";
+import { modeAnswerMessages } from "./request";
 
 export * from "./modes";
 export * from "./request";
@@ -39,7 +39,7 @@ export function modeSkillExtractionHook(langOf: LangSource): HookRegistration {
     handlers: {
       beforeRequest: async ({ messages }) => {
         const lang = await langOf();
-        return { messages: modeRequestMessages(extractModeSkillHistory(messages, lang), lang) };
+        return { messages: modeAnswerMessages(extractModeSkillHistory(messages, lang)) };
       },
       afterRun: async (run, api, context) => {
         if (run.reason !== "answer") return undefined;
