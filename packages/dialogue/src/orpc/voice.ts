@@ -75,8 +75,8 @@ function cleanSpeechText(text: string): string {
 
 const PARTNER_VOICE_IDS: Record<VoiceStyle, string> = { elder: "rex", natural: "eve" };
 const MOCK_VOICE_FREQ: Record<VoiceStyle, Record<Lang, number>> = {
-  elder: { zh: 165, en: 147, es: 165, ja: 165 },
-  natural: { zh: 220, en: 196, es: 220, ja: 220 },
+  elder: { zh: 165, en: 147, es: 165, ja: 165, de: 147, fr: 165, pt: 165, ko: 165, th: 165 },
+  natural: { zh: 220, en: 196, es: 220, ja: 220, de: 196, fr: 220, pt: 220, ko: 220, th: 220 },
 };
 
 export function bindingTtsInput(

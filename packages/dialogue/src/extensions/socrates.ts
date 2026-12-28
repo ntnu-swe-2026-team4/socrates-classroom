@@ -12,12 +12,22 @@ import ZH from "../prompts/socrates.md?raw";
 import EN from "../prompts/socrates.en.md?raw";
 import ES from "../prompts/socrates.es.md?raw";
 import JA from "../prompts/socrates.ja.md?raw";
+import DE from "../prompts/socrates.de.md?raw";
+import FR from "../prompts/socrates.fr.md?raw";
+import PT from "../prompts/socrates.pt.md?raw";
+import KO from "../prompts/socrates.ko.md?raw";
+import TH from "../prompts/socrates.th.md?raw";
 
 export const SOCRATES_PROMPTS: Record<Lang, string> = {
   zh: ZH.trim(),
   en: EN.trim(),
   es: ES.trim(),
   ja: JA.trim(),
+  de: DE.trim(),
+  fr: FR.trim(),
+  pt: PT.trim(),
+  ko: KO.trim(),
+  th: TH.trim(),
 };
 
 export type TopicSource = () => Promise<Topic | null>;

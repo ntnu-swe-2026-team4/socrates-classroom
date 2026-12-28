@@ -2561,7 +2561,17 @@ const systemTopic = {
   axes: [{ name: "公平", left: "一視同仁", right: "因應情況" }],
   sourceLang: "en",
   axesSourceLang: "zh",
-  translationStatuses: { zh: "ready", en: "ready", es: "failed", ja: "unqueued" },
+  translationStatuses: {
+    zh: "ready",
+    en: "ready",
+    es: "failed",
+    ja: "unqueued",
+    de: "unqueued",
+    fr: "unqueued",
+    pt: "unqueued",
+    ko: "unqueued",
+    th: "unqueued",
+  },
 };
 
 function mockSystemTopics(
@@ -2611,7 +2621,17 @@ test("#632: an admin can create a system topic with its original content and lan
         title: "Justicia",
         statement: "¿Qué hace justa una regla?",
         sourceLang: "es",
-        translationStatuses: { zh: "pending", en: "pending", es: "ready", ja: "unqueued" },
+        translationStatuses: {
+          zh: "pending",
+          en: "pending",
+          es: "ready",
+          ja: "unqueued",
+          de: "unqueued",
+          fr: "unqueued",
+          pt: "unqueued",
+          ko: "unqueued",
+          th: "unqueued",
+        },
       };
       topics = [created];
       return Response.json(created, { status: 201 });
@@ -2708,7 +2728,20 @@ test("#632: a failed translation can be retried from the system topic list", asy
     (path, init) => {
       expect(path).toBe("/api/admin/topics/system-topic-1/retry");
       expect(init.method).toBe("POST");
-      current = { ...systemTopic, translationStatuses: { zh: "ready", en: "ready", es: "pending", ja: "unqueued" } };
+      current = {
+        ...systemTopic,
+        translationStatuses: {
+          zh: "ready",
+          en: "ready",
+          es: "pending",
+          ja: "unqueued",
+          de: "unqueued",
+          fr: "unqueued",
+          pt: "unqueued",
+          ko: "unqueued",
+          th: "unqueued",
+        },
+      };
       return Response.json({ queued: 1 }, { status: 202 });
     },
     () => [current],

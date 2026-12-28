@@ -44,7 +44,17 @@ const LIVE_BACKFILL_PER_POLL = 8;
 const LIVE_BACKFILL_BUCKET_MS = 5_000;
 const REPORT_RETRY_AFTER_SECONDS = "4";
 
-const SLOT_NAME: Record<Lang, string> = { zh: "測試", en: "Test", es: "Prueba", ja: "テスト" };
+const SLOT_NAME: Record<Lang, string> = {
+  zh: "測試",
+  en: "Test",
+  es: "Prueba",
+  ja: "テスト",
+  de: "Test",
+  fr: "Test",
+  pt: "Teste",
+  ko: "테스트",
+  th: "ทดสอบ",
+};
 
 interface SlotRow {
   id: string;

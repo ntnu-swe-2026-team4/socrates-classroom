@@ -85,35 +85,90 @@ it("publishes both translated languages through the existing job processor", asy
     "UPDATE topic_translation_jobs SET available_at = CASE target WHEN 'es' THEN 0 ELSE 1 END WHERE topic_id = $id",
     { id },
   );
-  const translations = [
-    {
+  const byLang = {
+    es: {
       title: "Las bibliotecas",
       statement: "Las bibliotecas deberían prestar herramientas.",
       summary: null,
       prompts: ["¿Qué deberían prestar?"],
     },
-    {
+    ja: {
       title: "図書館について",
       statement: "図書館は道具を貸し出すべきです。",
       summary: null,
       prompts: ["何を貸し出すべきですか？"],
     },
-    { title: "公共圖書館", statement: "公共圖書館應該出借工具。", summary: null, prompts: ["圖書館應該出借什麼？"] },
-  ];
+    de: {
+      title: "Bibliotheken",
+      statement: "Bibliotheken sollten Werkzeuge verleihen.",
+      summary: null,
+      prompts: ["Was sollten sie verleihen?"],
+    },
+    fr: {
+      title: "Les bibliothèques",
+      statement: "Les bibliothèques devraient prêter des outils.",
+      summary: null,
+      prompts: ["Que devraient-elles prêter ?"],
+    },
+    pt: {
+      title: "As bibliotecas",
+      statement: "As bibliotecas devem emprestar ferramentas.",
+      summary: null,
+      prompts: ["O que devem emprestar?"],
+    },
+    ko: {
+      title: "도서관에 대해",
+      statement: "도서관은 도구를 빌려줘야 합니다.",
+      summary: null,
+      prompts: ["무엇을 빌려줘야 할까요?"],
+    },
+    th: { title: "ห้องสมุด", statement: "ห้องสมุดควรให้ยืมเครื่องมือ", summary: null, prompts: ["ควรให้ยืมอะไร?"] },
+    zh: {
+      title: "公共圖書館",
+      statement: "公共圖書館應該出借工具。",
+      summary: null,
+      prompts: ["圖書館應該出借什麼？"],
+    },
+  } as const;
   const testEnv = scopedEnv({ FAUX_TOKENS_PER_SECOND: "10000" });
   const faux = must(sharedEndpoint(testEnv).faux, "mock model");
-  faux.setResponses(translations.map((translation) => fauxAssistantMessage([fauxText(JSON.stringify(translation))])));
+  const responsesByLang = new Map<string, (typeof byLang)[keyof typeof byLang]>(Object.entries(byLang));
+  faux.setResponses(
+    Array.from({ length: responsesByLang.size }, () => (context) => {
+      const prompt = context.messages
+        .map((message) => (typeof message.content === "string" ? message.content : JSON.stringify(message.content)))
+        .join("\n");
+      const target = prompt.match(/"targetLang":"([a-z]+)"/)?.[1];
+      return fauxAssistantMessage([fauxText(JSON.stringify(must(responsesByLang.get(target ?? ""), "targetLang")))]);
+    }),
+  );
+  await processTopicTranslationJobs(testEnv);
   await processTopicTranslationJobs(testEnv);
   const adminList = await call(url, { headers: { Cookie: admin, "Accept-Language": "es" } });
   expect(adminList.status).toBe(200);
   expect(rows(await adminList.json()).find((topic) => str(topic, "id") === id)).toMatchObject({
     title: original.title,
-    translationStatuses: { en: "ready", es: "ready", ja: "ready", zh: "ready" },
+    translationStatuses: {
+      de: "ready",
+      en: "ready",
+      es: "ready",
+      fr: "ready",
+      ja: "ready",
+      ko: "ready",
+      pt: "ready",
+      th: "ready",
+      zh: "ready",
+    },
   });
   for (const [locale, translation] of [
-    ["es", translations[0]],
-    ["ja", translations[1]],
-    ["zh-TW", translations[2]],
+    ["es", byLang.es],
+    ["ja", byLang.ja],
+    ["de", byLang.de],
+    ["fr", byLang.fr],
+    ["pt", byLang.pt],
+    ["ko", byLang.ko],
+    ["th", byLang.th],
+    ["zh-TW", byLang.zh],
   ] as const) {
     const localized = await call("/api/topics", { headers: { Cookie: teacher, "Accept-Language": locale } });
     expect(localized.status).toBe(200);

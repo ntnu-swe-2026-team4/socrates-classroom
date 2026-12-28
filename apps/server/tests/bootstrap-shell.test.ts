@@ -239,15 +239,20 @@ describe("SPA shell bootstrap injection", () => {
     await expectHtml("zh, en;q=0.5", "重新整理", "zh-TW");
     await expectHtml("zh-Hant, en;q=0.9", "重新整理", "zh-TW");
     await expectHtml("en-US,en;q=0.9", "Please refresh", "en");
-    await expectHtml("fr-FR,fr;q=0.9,en;q=0.5", "Please refresh", "en");
+    await expectHtml("it-IT,it;q=0.9,en;q=0.5", "Please refresh", "en");
     await expectHtml("es-419,es;q=0.8", "Recarga", "es");
     await expectHtml("es;q=0.5, en;q=0.6, es-MX;q=1", "Recarga", "es");
     await expectHtml("en;q=abc, es;q=0.9", "Recarga", "es");
     await expectHtml("ja-JP,ja;q=0.9", "再読み込み", "ja");
     await expectHtml("en;q=0.1, ja;q=0.9", "再読み込み", "ja");
-    await expectHtml("fr, ja;q=0.9", "再読み込み", "ja");
+    await expectHtml("it, ja;q=0.9", "再読み込み", "ja");
+    await expectHtml("de-DE,de;q=1", "Bitte lade sie neu", "de");
+    await expectHtml("fr-FR,fr;q=0.9", "actualiser", "fr");
+    await expectHtml("pt-BR,pt;q=0.9", "Atualize", "pt");
+    await expectHtml("ko-KR,ko;q=0.9", "새로 고침", "ko");
+    await expectHtml("th-TH,th;q=0.9", "รีเฟรช", "th");
     await expectHtml("*", "重新整理", "zh-TW");
-    await expectHtml("de-DE,de;q=1", "重新整理", "zh-TW");
+    await expectHtml("it-IT,it;q=1", "重新整理", "zh-TW");
     await expectHtml("en;q=0", "重新整理", "zh-TW");
   });
 

@@ -66,6 +66,11 @@ const GUIDANCE = {
   en: "Read the question below, then say your first judgment and the reason behind it. There are no standard answers here and nothing is graded — Socrates will keep asking questions to help you think it through.",
   es: "Lee la pregunta de abajo y luego di tu primer juicio y el motivo que lo respalda. Aquí no hay respuestas correctas ni calificaciones: Sócrates seguirá preguntando para ayudarte a pensarlo mejor.",
   ja: "下の討論命題を読んでから、最初の判断と理由を直接述べてください。ここに正解はなく、採点もありません——ソクラテスが問いを重ねて、考えをより明確にする手助けをします。",
+  de: "Lies die Frage unten und nenne dann dein erstes Urteil sowie deinen Grund dafür. Es gibt keine Standardantworten und nichts wird benotet — Sokrates wird weiter fragen, um dir beim Durchdenken zu helfen.",
+  fr: "Lisez la question ci-dessous, puis exprimez votre premier jugement et la raison qui le motive. Il n'y a pas de réponse standard et rien n'est noté — Socrate continuera à vous poser des questions pour vous aider à approfondir votre réflexion.",
+  pt: "Leia a pergunta abaixo e diga seu primeiro julgamento e a razão por trás dele. Não há respostas certas aqui e nada vale nota — Sócrates continuará fazendo perguntas para ajudar você a refletir.",
+  ko: "아래 질문을 읽고 처음 드는 판단과 이유를 말해 보세요. 정답도 채점도 없습니다 — 소크라테스가 계속 질문을 던지며 스스로 깊이 생각하도록 도와줄 것입니다.",
+  th: "อ่านคำถามด้านล่าง แล้วบอกการตัดสินใจแรกและเหตุผลของคุณ ที่นี่ไม่มีคำตอบตายตัวและไม่มีการให้คะแนน โสเครติสจะคอยถามคำถามเพื่อช่วยให้คุณขบคิดให้รอบด้าน",
 };
 
 function stubBrowserApis() {

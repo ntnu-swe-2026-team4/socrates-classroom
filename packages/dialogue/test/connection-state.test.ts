@@ -22,7 +22,12 @@ describe("parseSocketLang", () => {
     expect(parseSocketLang("JA-Jpan-JP")).toBe("ja");
     expect(parseSocketLang("zh-Hant")).toBe("zh");
     expect(parseSocketLang("es-AR")).toBe("es");
-    for (const value of [null, "", "fr", "english", "ja-", "en_US", "es;q=0", "ja,en"]) {
+    expect(parseSocketLang("de-DE")).toBe("de");
+    expect(parseSocketLang("fr-FR")).toBe("fr");
+    expect(parseSocketLang("pt-BR")).toBe("pt");
+    expect(parseSocketLang("ko-KR")).toBe("ko");
+    expect(parseSocketLang("th-TH")).toBe("th");
+    for (const value of [null, "", "it", "english", "ja-", "en_US", "es;q=0", "ja,en"]) {
       expect(parseSocketLang(value)).toBeUndefined();
     }
   });

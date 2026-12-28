@@ -450,7 +450,16 @@ describe("topic lifecycle (#383)", () => {
       await all(env.DB, "SELECT target FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", {
         id: topic.id,
       }),
-    ).toEqual([{ target: "en" }, { target: "es" }, { target: "ja" }]);
+    ).toEqual([
+      { target: "de" },
+      { target: "en" },
+      { target: "es" },
+      { target: "fr" },
+      { target: "ja" },
+      { target: "ko" },
+      { target: "pt" },
+      { target: "th" },
+    ]);
   });
 
   it("delete needs the classroom owner and a topic of that classroom", async () => {
@@ -540,7 +549,16 @@ describe("topic translation (#630)", () => {
     const id = await topicIdOf(response);
     expect(
       await all(env.DB, "SELECT target FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", { id }),
-    ).toEqual([{ target: "en" }, { target: "es" }, { target: "ja" }]);
+    ).toEqual([
+      { target: "de" },
+      { target: "en" },
+      { target: "es" },
+      { target: "fr" },
+      { target: "ja" },
+      { target: "ko" },
+      { target: "pt" },
+      { target: "th" },
+    ]);
   });
 
   it("lets an admin assign an undetermined topic language once", async () => {
@@ -562,16 +580,21 @@ describe("topic translation (#630)", () => {
     const admin = await login("admin@socrates.tw");
     const response = await call(path, jsonInit({ sourceLang: "en" }, admin));
     expect(response.status).toBe(202);
-    expect(await response.json()).toEqual({ queued: 3 });
+    expect(await response.json()).toEqual({ queued: 8 });
     expect((await call(path, jsonInit({ sourceLang: "es" }, admin))).status).toBe(409);
     expect(
       await all(env.DB, "SELECT target, status FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", {
         id,
       }),
     ).toEqual([
+      { target: "de", status: "pending" },
       { target: "es", status: "pending" },
+      { target: "fr", status: "pending" },
       { target: "ja", status: "pending" },
+      { target: "ko", status: "pending" },
+      { target: "pt", status: "pending" },
       { target: "source", status: "ready" },
+      { target: "th", status: "pending" },
       { target: "zh", status: "pending" },
     ]);
   });
@@ -592,9 +615,14 @@ describe("topic translation (#630)", () => {
         id,
       }),
     ).toEqual([
+      { target: "de", status: "pending" },
       { target: "en", status: "pending" },
       { target: "es", status: "pending" },
+      { target: "fr", status: "pending" },
       { target: "ja", status: "pending" },
+      { target: "ko", status: "pending" },
+      { target: "pt", status: "pending" },
+      { target: "th", status: "pending" },
     ]);
     expect((await localizedTopics(path, "es")).find((row) => str(row, "id") === id)).toMatchObject({
       title: input.title,
@@ -688,6 +716,15 @@ describe("topic translation (#630)", () => {
       await all(env.DB, "SELECT target FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", {
         id: copyId,
       }),
-    ).toEqual([{ target: "es" }, { target: "ja" }, { target: "zh" }]);
+    ).toEqual([
+      { target: "de" },
+      { target: "es" },
+      { target: "fr" },
+      { target: "ja" },
+      { target: "ko" },
+      { target: "pt" },
+      { target: "th" },
+      { target: "zh" },
+    ]);
   });
 });

@@ -2619,7 +2619,7 @@
             "type": ["string", "null"]
           },
           "lang": {
-            "enum": ["zh", "en", "es", "ja"],
+            "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
             "type": "string"
           },
           "name": {
@@ -5444,7 +5444,7 @@
           "axesSourceLang": {
             "anyOf": [
               {
-                "enum": ["zh", "en", "es", "ja"],
+                "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                 "type": "string"
               },
               {
@@ -5492,7 +5492,7 @@
           "sourceLang": {
             "anyOf": [
               {
-                "enum": ["zh", "en", "es", "ja"],
+                "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                 "type": "string"
               },
               {
@@ -5563,7 +5563,7 @@
           "axesSourceLang": {
             "anyOf": [
               {
-                "enum": ["zh", "en", "es", "ja"],
+                "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                 "type": "string"
               },
               {
@@ -5583,7 +5583,7 @@
           "sourceLang": {
             "anyOf": [
               {
-                "enum": ["zh", "en", "es", "ja"],
+                "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                 "type": "string"
               },
               {
@@ -7638,7 +7638,7 @@
                       "axesSourceLang": {
                         "anyOf": [
                           {
-                            "enum": ["zh", "en", "es", "ja"],
+                            "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                             "type": "string"
                           },
                           {
@@ -7686,7 +7686,7 @@
                       "sourceLang": {
                         "anyOf": [
                           {
-                            "enum": ["zh", "en", "es", "ja"],
+                            "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                             "type": "string"
                           },
                           {
@@ -7728,10 +7728,10 @@
                           "type": "string"
                         },
                         "propertyNames": {
-                          "enum": ["zh", "en", "es", "ja"],
+                          "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                           "type": "string"
                         },
-                        "required": ["zh", "en", "es", "ja"],
+                        "required": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                         "type": "object"
                       }
                     },
@@ -7798,7 +7798,7 @@
                     "type": "array"
                   },
                   "axesSourceLang": {
-                    "enum": ["zh", "en", "es", "ja"],
+                    "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                     "type": "string"
                   },
                   "prompts": {
@@ -7811,7 +7811,7 @@
                     "type": "array"
                   },
                   "sourceLang": {
-                    "enum": ["zh", "en", "es", "ja"],
+                    "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                     "type": "string"
                   },
                   "statement": {
@@ -7878,7 +7878,7 @@
                     "axesSourceLang": {
                       "anyOf": [
                         {
-                          "enum": ["zh", "en", "es", "ja"],
+                          "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                           "type": "string"
                         },
                         {
@@ -7926,7 +7926,7 @@
                     "sourceLang": {
                       "anyOf": [
                         {
-                          "enum": ["zh", "en", "es", "ja"],
+                          "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                           "type": "string"
                         },
                         {
@@ -7968,10 +7968,10 @@
                         "type": "string"
                       },
                       "propertyNames": {
-                        "enum": ["zh", "en", "es", "ja"],
+                        "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                         "type": "string"
                       },
-                      "required": ["zh", "en", "es", "ja"],
+                      "required": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                       "type": "object"
                     }
                   },
@@ -8140,7 +8140,7 @@
                     "type": "array"
                   },
                   "axesSourceLang": {
-                    "enum": ["zh", "en", "es", "ja"],
+                    "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                     "type": "string"
                   },
                   "prompts": {
@@ -8153,7 +8153,7 @@
                     "type": "array"
                   },
                   "sourceLang": {
-                    "enum": ["zh", "en", "es", "ja"],
+                    "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                     "type": "string"
                   },
                   "statement": {
@@ -8220,7 +8220,7 @@
                     "axesSourceLang": {
                       "anyOf": [
                         {
-                          "enum": ["zh", "en", "es", "ja"],
+                          "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                           "type": "string"
                         },
                         {
@@ -8268,7 +8268,7 @@
                     "sourceLang": {
                       "anyOf": [
                         {
-                          "enum": ["zh", "en", "es", "ja"],
+                          "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                           "type": "string"
                         },
                         {
@@ -8310,10 +8310,10 @@
                         "type": "string"
                       },
                       "propertyNames": {
-                        "enum": ["zh", "en", "es", "ja"],
+                        "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                         "type": "string"
                       },
-                      "required": ["zh", "en", "es", "ja"],
+                      "required": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                       "type": "object"
                     }
                   },
@@ -8409,11 +8409,11 @@
               "schema": {
                 "properties": {
                   "axesLang": {
-                    "enum": ["zh", "en", "es", "ja"],
+                    "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                     "type": "string"
                   },
                   "sourceLang": {
-                    "enum": ["zh", "en", "es", "ja"],
+                    "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                     "type": "string"
                   }
                 },
@@ -11998,7 +11998,7 @@
                     "type": "array"
                   },
                   "axesLang": {
-                    "enum": ["zh", "en", "es", "ja"],
+                    "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                     "type": "string"
                   },
                   "prompts": {
@@ -12011,7 +12011,7 @@
                     "type": "array"
                   },
                   "sourceLang": {
-                    "enum": ["zh", "en", "es", "ja"],
+                    "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                     "type": "string"
                   },
                   "statement": {
@@ -12621,7 +12621,7 @@
                     ]
                   },
                   "lang": {
-                    "enum": ["zh", "en", "es", "ja"],
+                    "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                     "type": "string"
                   },
                   "name": {
@@ -15130,7 +15130,7 @@
                     "type": "array"
                   },
                   "axesLang": {
-                    "enum": ["zh", "en", "es", "ja"],
+                    "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                     "type": "string"
                   },
                   "prompts": {
@@ -15143,7 +15143,7 @@
                     "type": "array"
                   },
                   "sourceLang": {
-                    "enum": ["zh", "en", "es", "ja"],
+                    "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                     "type": "string"
                   },
                   "statement": {
@@ -15428,7 +15428,7 @@
                   "axesLang": {
                     "anyOf": [
                       {
-                        "enum": ["zh", "en", "es", "ja"],
+                        "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                         "type": "string"
                       },
                       {
@@ -15448,7 +15448,7 @@
                   "sourceLang": {
                     "anyOf": [
                       {
-                        "enum": ["zh", "en", "es", "ja"],
+                        "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                         "type": "string"
                       },
                       {
@@ -15561,7 +15561,7 @@
                     "type": "array"
                   },
                   "axesLang": {
-                    "enum": ["zh", "en", "es", "ja"],
+                    "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                     "type": "string"
                   },
                   "classroomId": {
@@ -15627,7 +15627,7 @@
               "schema": {
                 "properties": {
                   "lang": {
-                    "enum": ["zh", "en", "es", "ja"],
+                    "enum": ["zh", "en", "es", "ja", "de", "fr", "pt", "ko", "th"],
                     "type": "string"
                   },
                   "text": {

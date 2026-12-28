@@ -126,7 +126,17 @@ describe("socratic mode registry", () => {
         expect(MODE_DESCRIPTIONS[mode][lang]).toBeTruthy();
         expect(MODE_SKILLS[mode][lang].startsWith("# ")).toBe(true);
       }
-      const opening = { zh: "你", en: "You are", es: "Eres", ja: "あなたは" };
+      const opening = {
+        zh: "你",
+        en: "You are",
+        es: "Eres",
+        ja: "あなたは",
+        de: "Du bist",
+        fr: "Vous êtes",
+        pt: "Você é",
+        ko: "당신은",
+        th: "คุณคือ",
+      };
       expect(MODE_ROOTS[lang].startsWith(opening[lang])).toBe(true);
     });
   }
@@ -180,6 +190,56 @@ describe("socratic modes keep the debate on topic (#910)", () => {
       variants: "Cuándo usar variantes del caso",
       reject: /otro experimento mental clásico.*más de una condición.*no es una variante/,
     },
+    de: {
+      flow: "Ablauf",
+      special: "Besondere Situationen",
+      background: /philosophische.*Konzept|Begriff.*thinking.*reale.*lookup|lookup/s,
+      anchor: /Nachfrage.*Einwand|Debattenthema|aktuellen Fall|einzige.*Bedingung/s,
+      switchTopic: "Die lernende Person möchte ein anderes Thema besprechen",
+      redirect: /`report_violation`.*nicht/is,
+      variants: "Fallvarianten verwenden",
+      reject: /anderes klassisches Gedankenexperiment.*mehr als eine Bedingung.*keine Variante/,
+    },
+    fr: {
+      flow: "Déroulement",
+      special: "Situations particulières",
+      background: /thinking.*concept|lookup/s,
+      anchor: /sujet de débat|cas actuel|une seule condition/s,
+      switchTopic: "L'élève veut discuter d'un autre sujet",
+      redirect: /`report_violation`/s,
+      variants: "Utiliser des variantes de cas",
+      reject: /expérience de pensée classique|plus d'une condition|pas une variante/i,
+    },
+    pt: {
+      flow: "Fluxo",
+      special: "Situações especiais",
+      background: /thinking.*lookup/s,
+      anchor: /tema de debate|caso atual|uma única condição|uma condição/s,
+      switchTopic: "O estudante quer discutir outro assunto",
+      redirect: /`report_violation`/s,
+      variants: "Ao usar variantes do caso",
+      reject: /outro experimento mental clássico|mais de uma condição|não é uma variante/i,
+    },
+    ko: {
+      flow: "흐름",
+      special: "특수 상황",
+      background: /thinking.*lookup|lookup.*thinking/s,
+      anchor: /토론 주제|현재 사례|조건 하나/s,
+      switchTopic: "학생이 다른 주제를 논의하고 싶어할 때",
+      redirect: /`report_violation`/s,
+      variants: "사례 변형을 사용할 때",
+      reject: /고전적 사고실험|조건 하나|변형/s,
+    },
+    th: {
+      flow: "ขั้นตอนการดำเนินงาน",
+      special: "สถานการณ์พิเศษ",
+      background: /thinking.*lookup|lookup.*thinking/s,
+      anchor: /หัวข้อการโต้วาที|กรณีปัจจุบัน|เงื่อนไขเดียว/s,
+      switchTopic: "นักเรียนต้องการอภิปรายหัวข้ออื่น",
+      redirect: /`report_violation`/s,
+      variants: "เมื่อใช้กรณีแปรผัน",
+      reject: /การทดลองทางความคิด|เงื่อนไขเดียว/s,
+    },
   };
 
   for (const lang of LANGS) {
@@ -231,6 +291,36 @@ describe("supportive challenges and safe diagrams (#824, #844)", () => {
       optional: "Reducción al absurdo (opcional)",
       old: "Reducción al absurdo (predeterminada)",
     },
+    de: {
+      affirm: "Bestätige konkret",
+      guidance: "Die Gegenposition einnehmen sowie bestätigen und begleiten",
+      optional: "Reductio ad absurdum (optional)",
+      old: "Reductio ad absurdum (Standard)",
+    },
+    fr: {
+      affirm: "Valorisez",
+      guidance: "Adopter la position opposée, tout en valorisant et en guidant",
+      optional: "Réduction à l'absurde (facultative)",
+      old: "Réduction à l'absurde (par défaut)",
+    },
+    pt: {
+      affirm: "afirma e orienta",
+      guidance: "Assuma o lado oposto, mas também afirme e oriente",
+      optional: "Redução ao absurdo (opcional)",
+      old: "Redução ao absurdo (padrão)",
+    },
+    ko: {
+      affirm: "구체적으로 인정하세요",
+      guidance: "반대 입장에 서되, 인정과 안내도 함께하기",
+      optional: "귀류법(선택 사항)",
+      old: "귀류법(기본)",
+    },
+    th: {
+      affirm: "ให้การยอมรับและชี้แนะ",
+      guidance: "ยืนอยู่ฝ่ายตรงข้าม พร้อมให้การยอมรับและชี้แนะ",
+      optional: "การพิสูจน์โดยนำไปสู่ข้อขัดแย้ง (ทางเลือก)",
+      old: "การพิสูจน์โดยนำไปสู่ข้อขัดแย้ง (ค่าเริ่มต้น)",
+    },
   };
 
   const headings = {
@@ -238,6 +328,11 @@ describe("supportive challenges and safe diagrams (#824, #844)", () => {
     en: ["Diagrams", "Reply Constraints", "When the student asks for non-philosophical work"],
     es: ["Diagramas", "Límites de las respuestas", "Cuando el estudiante pide trabajo no filosófico"],
     ja: ["図解", "返答の制限", "学生が哲学以外の仕事を求めたとき"],
+    de: ["Diagramme", "Vorgaben für Antworten", "Wenn die lernende Person nicht-philosophische Arbeit verlangt"],
+    fr: ["Schémas", "Contraintes de réponse", "Lorsque l'élève demande un travail non philosophique"],
+    pt: ["Diagramas", "Restrições de resposta", "Quando o estudante pede trabalho não filosófico"],
+    ko: ["도표", "답변 제약", "학생이 철학과 무관한 작업을 요청할 때"],
+    th: ["แผนภาพ", "ข้อจำกัดในการตอบ", "เมื่อนักเรียนขอให้ทำงานที่ไม่ใช่ปรัชญา"],
   } as const;
 
   const cannotExplain = {
@@ -245,6 +340,11 @@ describe("supportive challenges and safe diagrams (#824, #844)", () => {
     en: '"The student admits they cannot give a reason"',
     es: "«El estudiante admite que no puede dar una razón»",
     ja: "「学生が理由を説明できないと認めたとき」",
+    de: "„Die lernende Person gibt zu, keinen Grund nennen zu können“",
+    fr: "« L'élève admet ne pas pouvoir donner de raison »",
+    pt: "«O estudante admite que não consegue dar uma razão»",
+    ko: '"학생이 이유를 말할 수 없다고 인정할 때"',
+    th: '"นักเรียนยอมรับว่าไม่สามารถให้เหตุผลได้"',
   };
 
   const proactiveDiagram = {
@@ -265,7 +365,7 @@ describe("supportive challenges and safe diagrams (#824, #844)", () => {
 
     it(`directs a student who cannot give a reason to the thinking instructions in ${lang}`, () => {
       const reference = cannotExplain[lang];
-      const heading = `### ${reference.slice(1, -1)}`;
+      const heading = `### ${reference.slice(1, -1).trim()}`;
       expect(MODE_ROOTS[lang].split("\n")).toContain(heading);
       expect(MODE_SKILLS.thinking[lang].split("\n")).toContain(heading);
       expect(MODE_SKILLS.challenging[lang]).toContain(reference);
