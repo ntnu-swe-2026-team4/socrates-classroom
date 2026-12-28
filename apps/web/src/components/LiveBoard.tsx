@@ -188,7 +188,7 @@ export function LiveBoard({
         )}
       </div>
 
-      <dl className="grid grid-cols-3 gap-stack p-card sm:grid-cols-5">
+      <dl className="grid grid-cols-3 gap-stack p-card wrap-anywhere sm:grid-cols-5">
         {statItems.map(([label, count]) => (
           <div key={label} className="min-w-0 border-l border-line-strong pl-3">
             <dt className="text-xs text-ink-soft">{t(label)}</dt>
@@ -292,16 +292,17 @@ export function LiveBoard({
             <caption className="sr-only">{t("live_roster_title")}</caption>
             <thead className="bg-paper-deep text-ink-soft">
               <tr>
-                <th scope="col" className="w-[29%] px-2 py-2.5 sm:px-card">
+                <th scope="col" className="w-[26%] px-2 py-2.5 sm:px-card">
                   {t("live_col_name")}
                 </th>
-                <th scope="col" className="w-[28%] px-2 py-2.5 sm:px-card">
+                <th scope="col" className="w-[32%] px-2 py-2.5 sm:px-card">
                   {t("live_col_status")}
+                  <span className="block font-normal">{t("live_wall_mode_heading")}</span>
                 </th>
-                <th scope="col" className="w-[16%] px-1 py-2.5 text-right sm:px-3">
+                <th scope="col" className="w-[17%] px-1 py-2.5 text-right sm:px-3">
                   {t("live_col_rounds")}
                 </th>
-                <th scope="col" className="w-[27%] px-2 py-2.5 sm:px-card">
+                <th scope="col" className="w-[25%] px-2 py-2.5 sm:px-card">
                   {t("live_col_flags")}
                 </th>
               </tr>
@@ -350,6 +351,9 @@ export function LiveBoard({
                         {t("live_tone_none")}
                       </span>
                     )}
+                    <span className="mt-1 block font-medium text-ink">
+                      {t(student.mode === null ? "live_wall_undeclared" : `live_mode_${student.mode}`)}
+                    </span>
                   </td>
                   <td className="px-1 py-3 text-right tabular-nums text-ink wrap-anywhere sm:px-3">
                     {student.rounds?.toLocaleString(locale) ?? "—"}

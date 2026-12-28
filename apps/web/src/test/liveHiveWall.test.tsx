@@ -1,8 +1,9 @@
 import type { ActivityLive, StudentLive } from "@socrates/contract";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { LiveBoard } from "@/components/LiveBoard";
 import { LiveHiveWall } from "@/components/LiveHiveWall";
-import { setLocale, translate } from "@/i18n";
+import { locales, setLocale, translate } from "@/i18n";
 
 const zh = (key: Parameters<typeof translate>[1]) => translate("zh-TW", key);
 
@@ -59,6 +60,28 @@ const MODE_KEYS = ["probing", "challenging", "confirming", "thinking", "summariz
 
 beforeEach(() => setLocale("zh-TW"));
 afterEach(cleanup);
+
+test.each(locales)("the text roster shows the active mode or the undeclared placeholder in %s", (locale) => {
+  setLocale(locale);
+  const board = (mode: StudentLive["mode"]) => (
+    <LiveBoard
+      snapshot={snapshot([student("1", { status: "active", mode })])}
+      sync="current"
+      retrying={false}
+      onRetry={() => undefined}
+    />
+  );
+  const { rerender } = render(board(null));
+  const row = () => screen.getByRole("row", { name: /學生1/ }).textContent;
+  for (const mode of MODE_KEYS) {
+    rerender(board(mode));
+    expect(row()).toContain(translate(locale, `live_mode_${mode}`));
+    expect(row()).not.toContain(translate(locale, "live_wall_undeclared"));
+  }
+  rerender(board(null));
+  expect(row()).toContain(translate(locale, "live_wall_undeclared"));
+  expect(row()).not.toContain(translate(locale, "live_mode_lookup"));
+});
 
 test("the wall renders the status dial and the mode dial side by side around the class total", () => {
   render(
@@ -250,5 +273,70 @@ test("every hex cell renders an inline lucide sigil icon", () => {
   expect(cells.length).toBe(14);
   for (const cell of cells) {
     expect(cell.querySelector("svg.wall-sigil")).toBeTruthy();
+  }
+});
+
+test("concluded students have a solid ring distinct from the dashed flag", () => {
+  render(
+    <LiveHiveWall
+      snapshot={snapshot([
+        student("completed", { status: "concluded", mode: "thinking" }),
+        student("both", { status: "concluded", mode: "thinking", flags: [{ id: "f", type: "coding" }] }),
+      ])}
+    />,
+  );
+  for (const pass of ["status", "mode"] as const) {
+    const settled = beeOf(pass, "completed");
+    const flagged = beeOf(pass, "both");
+    expect(settled.querySelectorAll("circle")).toHaveLength(2);
+    expect(settled.querySelector("circle[stroke-dasharray]")).toBeNull();
+    expect(flagged.querySelectorAll("circle")).toHaveLength(3);
+    expect(flagged.querySelectorAll("circle[stroke-dasharray]")).toHaveLength(1);
+  }
+});
+
+test("the mode hub keeps its undeclared count above the central markers on its own dial", () => {
+  render(<LiveHiveWall snapshot={snapshot([student("quiet"), student("s", { mode: "thinking" })])} />);
+  expect(document.querySelectorAll("[data-wall-cell] .wall-count")).toHaveLength(14);
+  const zone = document.querySelector('[data-wall-dial="mode"] [data-wall-cell="undeclared"]');
+  expect(zone?.getAttribute("transform")).toBe("translate(0.00 0.00)");
+  expect(zone?.querySelector(".wall-count")?.textContent).toBe("1");
+  expect(beeOf("mode", "quiet").dataset.cell).toBe("undeclared");
+});
+
+test("both dials reserve non-overlapping space for all rings in dense and sparse cells", () => {
+  const { rerender } = render(<LiveHiveWall snapshot={snapshot([])} />);
+  for (const count of [2, 6, 8, 218]) {
+    const members = Array.from({ length: count }, (_, i) =>
+      student(String(i).padStart(3, "0"), {
+        mode: count === 8 ? "probing" : null,
+        status: "concluded",
+        flags: [{ id: "f", type: "coding" }],
+      }),
+    );
+    rerender(<LiveHiveWall snapshot={snapshot(members)} />);
+    for (const pass of ["status", "mode"] as const) {
+      const orbs = document.querySelectorAll<SVGGElement>(`[data-wall-dial="${pass}"] [data-wall-bee]`);
+      expect(orbs).toHaveLength(count);
+      const title = beeOf(pass, "000").querySelector("title")?.textContent;
+      expect(title).toContain("學生000");
+      expect(title).toContain(zh("live_status_concluded"));
+      expect(title).toContain(zh("live_stat_flagged"));
+      const bounds = Array.from(orbs, (bee) => {
+        const [x, y] = bee.style.getPropertyValue("--slot").match(/-?[\d.]+(?=px)/g) ?? [];
+        const radii = Array.from(
+          bee.querySelectorAll("circle"),
+          (c) => Number(c.getAttribute("r")) + Number(c.getAttribute("stroke-width")) / 2,
+        );
+        return { x: Number(x), y: Number(y), r: Math.max(...radii) };
+      });
+      let minGap = Number.POSITIVE_INFINITY;
+      for (const [index, a] of bounds.entries()) {
+        for (const b of bounds.slice(index + 1)) {
+          minGap = Math.min(minGap, Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r);
+        }
+      }
+      expect(minGap).toBeGreaterThan(0);
+    }
   }
 });

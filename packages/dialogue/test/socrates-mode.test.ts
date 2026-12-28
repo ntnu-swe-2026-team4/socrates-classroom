@@ -767,10 +767,11 @@ describe("sticky skill + hook lifecycle (#951, #961)", () => {
 
 describe("set_mode records a transcript fact", () => {
   type EntryWrite = { kind: string; data: unknown };
-  type AdmitSubmission = { type: string; entry: EntryWrite };
+  type AdmitSubmission = { type: string; requestId: string; entry: EntryWrite };
 
   function apiOf(submissions: AdmitSubmission[]) {
     return {
+      taskId: submissions.length + 1,
       conversationId: 7,
       conversation: async () => ({
         admit: async (_tx: unknown, submission: AdmitSubmission) => {
@@ -783,14 +784,22 @@ describe("set_mode records a transcript fact", () => {
     };
   }
 
-  it("admits an app.socrates_mode entry with the declared mode on every call", async () => {
+  it("identifies each mode switch by its durable task", async () => {
     const submissions: AdmitSubmission[] = [];
     const tool = createSetModeTool(() => "zh");
     await tool.execute({ mode: "probing" }, apiOf(submissions) as never, BACKGROUND_CONTEXT);
     await tool.execute({ mode: "challenging" }, apiOf(submissions) as never, BACKGROUND_CONTEXT);
     expect(submissions).toEqual([
-      { type: "write", entry: { kind: "app.socrates_mode", data: { mode: "probing" } } },
-      { type: "write", entry: { kind: "app.socrates_mode", data: { mode: "challenging" } } },
+      {
+        type: "write",
+        requestId: "app.socrates_mode:1",
+        entry: { kind: "app.socrates_mode", data: { mode: "probing" } },
+      },
+      {
+        type: "write",
+        requestId: "app.socrates_mode:2",
+        entry: { kind: "app.socrates_mode", data: { mode: "challenging" } },
+      },
     ]);
   });
 

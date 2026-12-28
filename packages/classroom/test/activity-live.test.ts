@@ -185,6 +185,28 @@ describe("liveAggregateOf mode derivation", () => {
     expect(liveAggregateOf(events).mode).toBe("summarizing");
   });
 
+  it("ignores malformed declarations and chooses the latest valid id despite clock skew", () => {
+    const events: EventRow[] = [
+      modeEventRow(4, "lookup"),
+      { ...modeEventRow(2, "thinking"), occurred_at: NOW + 1_000 },
+      { ...modeEventRow(5, "probing"), mode: "unknown" },
+      { ...modeEventRow(6, "thinking"), mode: null },
+      { ...userRow(7), mode: "confirming" },
+    ];
+    expect(liveAggregateOf(events)).toMatchObject({ mode: "lookup", rounds: 1, lastActiveAt: NOW });
+    expect(liveAggregateOf(events.slice(2)).mode).toBe(DEFAULT_INITIAL_MODE);
+  });
+
+  it("keeps the selected mode across user turns until a valid switch, regardless of row order", () => {
+    const previous = [userRow(1), modeEventRow(2, "challenging")];
+    const next = userRow(3);
+    const invalid = { ...modeEventRow(4, "thinking"), mode: "invalid" };
+    const current = modeEventRow(5, "lookup");
+    expect(liveAggregateOf([...previous, next, invalid]).mode).toBe("challenging");
+    expect(liveAggregateOf([next, ...previous]).mode).toBe("challenging");
+    expect(liveAggregateOf([current, next, ...previous]).mode).toBe("lookup");
+  });
+
   it("keeps the earlier mode when later events carry no mode", () => {
     const events = [modeEventRow(2, "confirming"), concludedRow(8)];
     expect(liveAggregateOf(events).mode).toBe("confirming");
