@@ -1,10 +1,13 @@
+import { Buffer } from "node:buffer";
 import { expect, type Page, type WebSocket } from "@playwright/test";
+import { parseWsRequest } from "@socrates/contract";
 import { uiTextIn } from "./i18n";
 
 export function fauxReplyOf(message: string, locale: "zh-TW" | "en" = "zh-TW"): string {
+  const input = message.trim();
   return locale === "en"
-    ? `You said "${message}". What is your first judgment, and why?`
-    : `你提到「${message}」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？`;
+    ? `You said "${input}". What is your first judgment, and why?`
+    : `你提到「${input}」。先別急著找標準答案——你的直覺判斷是什麼？為什麼？`;
 }
 
 export async function sendAndAwaitReply(page: Page, message: string, locale: "zh-TW" | "en" = "zh-TW"): Promise<void> {
@@ -19,13 +22,45 @@ export interface FrameCounter {
   received(): number;
 }
 
-export async function watchDialogueFrames(page: Page): Promise<FrameCounter> {
-  const socket = await page.waitForEvent("websocket", (candidate: WebSocket) =>
-    candidate.url().includes("/agents/solo-chat/"),
-  );
+interface SocketSource {
+  on(event: "websocket", listener: (socket: WebSocket) => void): void;
+}
+
+function submittedInput(payload: string): string | undefined {
+  const parsed = parseWsRequest(payload);
+  return parsed.ok && parsed.request.method === "submit" ? parsed.request.params.input : undefined;
+}
+
+export function watchDialogueFrames(
+  page: SocketSource,
+  message: string,
+  browserName: "chromium" | "firefox" | "webkit",
+): FrameCounter {
+  const expected = message.trim();
+  let active: WebSocket | undefined;
   let received = 0;
-  socket.on("framereceived", () => {
-    received += 1;
+  page.on("websocket", (socket) => {
+    if (!new URL(socket.url()).pathname.startsWith("/agents/solo-chat/")) return;
+    socket.on("framesent", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      let input = submittedInput(payload);
+      if (browserName === "firefox" && input !== expected) {
+        const decoded = Buffer.from(payload, "latin1").toString("utf8");
+        if (decoded !== payload && Buffer.from(decoded, "utf8").toString("latin1") === payload) {
+          input = submittedInput(decoded) ?? input;
+        }
+      }
+      if (input === undefined) return;
+      if (input === expected) {
+        active = socket;
+        received = 0;
+      } else if (socket === active) {
+        active = undefined;
+      }
+    });
+    socket.on("framereceived", () => {
+      if (socket === active) received += 1;
+    });
   });
   return { received: () => received };
 }

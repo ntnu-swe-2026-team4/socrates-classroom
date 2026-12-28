@@ -152,6 +152,10 @@ test("live board follows a student from silent to active to flagged to concluded
   await composer.fill("我想用 python 寫個排序程式順便算人數。");
   await composer.press("Enter");
   await expect(row).toContainText(uiText("live_flag_coding"), { timeout: 30_000 });
+  const statusCell = row.getByRole("cell").filter({ has: teacher.page.locator("time") });
+  const timestamp = statusCell.locator("time");
+  await expect(timestamp).toBeVisible();
+  await expect(timestamp).toHaveCSS("color", await statusCell.evaluate((cell) => getComputedStyle(cell).color));
   await expect(teacher.page.getByRole("status").filter({ hasText: uiText("live_new_flags", { n: 1 }) })).toBeVisible({
     timeout: 15_000,
   });
@@ -442,9 +446,11 @@ test("teacher can finish a live activity and read the async class report (#674, 
   ).toBeVisible();
 
   await waitForReportReady(teacherApi, started.activityId, 120_000);
+  const overview = teacher.page.getByRole("heading", { name: uiText("report_overview") });
+  await expect(overview).toBeVisible({ timeout: 30_000 });
   await reload(teacher.page);
   await expect(teacher.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible();
-  await expect(teacher.page.getByText(uiText("report_overview"))).toBeVisible();
+  await expect(overview).toBeVisible();
 
   await teacher.page.getByRole("tab", { name: uiText("report_individual") }).click();
   await expect(teacher.page.getByRole("button", { name: /王小明/ })).toBeVisible();

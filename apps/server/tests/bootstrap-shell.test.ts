@@ -325,7 +325,43 @@ describe("SPA shell bootstrap injection", () => {
     }
   });
 
-  test("repeat navigations within the short-TTL window reuse the cached preferences read", async () => {
+  async function skipTourWithoutLocalInvalidation(id: string) {
+    await run(env.DB, "UPDATE users SET preferences = $p, preferences_updated_at = $at WHERE id = $id", {
+      id,
+      p: JSON.stringify({ tourSeen: true }),
+      at: "2025-04-12T17:01:00.000Z",
+    });
+  }
+
+  test("a change to preferences_updated_at refreshes a snapshot cached after a local PATCH (#725)", async () => {
+    const ip = "198.51.100.19";
+    const { id, session } = await signup("bootstrap-tour@socrates.tw", JSON.stringify({ tourSeen: false }), { ip });
+    const shell = async () => prefsPayloadOf(await htmlOf(await navigate(session)));
+    expect(await shell()).toEqual({ userId: id, preferences: { tourSeen: false } });
+    for (const tourSeen of [true, false]) {
+      const response = await call("/api/me/preferences", {
+        method: "PATCH",
+        headers: { ...json, Cookie: session, "CF-Connecting-IP": ip },
+        body: JSON.stringify({ tourSeen }),
+      });
+      expect(response.status).toBe(200);
+      expect(await shell()).toEqual({ userId: id, preferences: { tourSeen } });
+    }
+    await skipTourWithoutLocalInvalidation(id);
+    expect(await shell()).toEqual({ userId: id, preferences: { tourSeen: true } });
+  });
+
+  test("a first preferences_updated_at stamp refreshes a cached snapshot without local invalidation (#725)", async () => {
+    const { id, session } = await signup("bootstrap-revision@socrates.tw", JSON.stringify({ tourSeen: false }), {
+      ip: "198.51.100.42",
+    });
+    const shell = async () => prefsPayloadOf(await htmlOf(await navigate(session)));
+    expect(await shell()).toEqual({ userId: id, preferences: { tourSeen: false } });
+    await skipTourWithoutLocalInvalidation(id);
+    expect(await shell()).toEqual({ userId: id, preferences: { tourSeen: true } });
+  });
+
+  test("unchanged preferences_updated_at reuses the cached value within the TTL even if the JSON changed", async () => {
     const { id, session } = await signup("bootstrap-cache@socrates.tw", JSON.stringify({ theme: "dark" }), {
       ip: "198.51.100.9",
     });

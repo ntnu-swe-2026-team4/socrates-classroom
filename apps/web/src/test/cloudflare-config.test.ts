@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SECURITY_HEADERS } from "@socrates/contract";
+import { DialoguePromptModeSchema } from "@socrates/contract/prompt-mode";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { aiBindingFor, buildWorkerConfig, default as cfConfig } from "../../cloudflare.config";
 
@@ -131,6 +132,33 @@ describe("cloudflare config shape", () => {
     expect(prod.env.ENVIRONMENT).toMatchObject({ type: "text", value: "production" });
     expect(dev.env.LLM_PROVIDER).toMatchObject({ type: "text", value: "" });
   });
+
+  it.each(["development", "dev", "production"] as const)(
+    "uses modes in %s with an explicit legacy rollback",
+    (mode) => {
+      expect(config(mode).env.SOCRATES_PROMPT_MODE).toMatchObject({
+        type: "text",
+        value: DialoguePromptModeSchema.parse(undefined),
+      });
+      for (const value of DialoguePromptModeSchema.unwrap().options) {
+        expect(config(mode, {}, { SOCRATES_PROMPT_MODE: value }).env.SOCRATES_PROMPT_MODE).toMatchObject({
+          type: "text",
+          value,
+        });
+      }
+    },
+  );
+
+  it.each(["LEGACY", "legcy", "legacy ", "", "other"])(
+    "rejects invalid SOCRATES_PROMPT_MODE %j before deployment",
+    (value) => {
+      const env = { SOCRATES_PROMPT_MODE: value };
+      const message = /SOCRATES_PROMPT_MODE.*modes.*legacy/;
+      expect(() => config("development", env, { SOCRATES_PROMPT_MODE: "legacy" })).toThrow(message);
+      expect(() => config("dev", {}, env)).toThrow(message);
+      expect(() => config("production", {}, env)).toThrow(message);
+    },
+  );
 
   it("keeps local development mode bound to local D1 id and mock LLM defaults", () => {
     const local = config("development");
