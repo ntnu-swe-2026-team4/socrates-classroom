@@ -6,20 +6,17 @@ import {
   SET_MODE_TOOL_NAME,
   SOCRATIC_MODES,
   MODE_ROOTS,
-  currentModeOf,
-  extractModeSkillHistory,
   modeMenu,
   modeSkillReply,
+  modeSkillRequestMessages,
 } from "./modes";
-import { modeRequestMessages } from "./request";
 
 export * from "./modes";
-export * from "./request";
 
 export const SET_MODE_TOOL = {
   name: SET_MODE_TOOL_NAME,
   description:
-    "Declare the posture for this one reply before you write it. Declaring loads the full instructions of that mode. Wait for its result before writing your reply. There is no persistent current mode: every reply starts with a fresh declaration, and repeating the same mode is normal.",
+    "Use set_mode to switch the Socratic teaching posture for the rest of this conversation. Calling set_mode loads the new mode's full instructions immediately and replaces the current mode. Staying in the current mode without calling set_mode is normal; call set_mode only when this reply needs a different posture.",
   parameters: obj({ mode: oneOf(SOCRATIC_MODES) }),
 };
 
@@ -47,21 +44,7 @@ export function modeSkillExtractionHook(langOf: LangSource): HookRegistration {
     handlers: {
       beforeRequest: async ({ messages }) => {
         const lang = await langOf();
-        return { messages: modeRequestMessages(extractModeSkillHistory(messages, lang), lang) };
-      },
-      afterRun: async (run, api, context) => {
-        if (run.reason !== "answer") return undefined;
-        const { items } = await api.entries(
-          { minEntryId: run.first, maxEntryId: run.last, order: "ascending" },
-          1000,
-          undefined,
-          context,
-        );
-        const messages = items.flatMap((entry) => entry.model ?? []);
-        if (messages.some((message) => message.role === "user") && currentModeOf(messages) === null) {
-          console.warn("[socrates-mode] answer without set_mode");
-        }
-        return undefined;
+        return { messages: modeSkillRequestMessages(messages, lang) };
       },
     } satisfies Partial<GenerationHooks>,
   };

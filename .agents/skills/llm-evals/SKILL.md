@@ -27,11 +27,11 @@ The harness never rewrites prompts — system prompt, tool definitions, and user
 | `packages/classroom/src/prompts/*.md`                                 | report profile system prompts (`{{lang}}` substituted by `instructionsFor`)  |
 | `packages/classroom/src/prompts/inputs.ts`                            | `studentReportInput` / `classReportInput` templates                          |
 | `packages/classroom/src/report-submit.ts`                             | submit tool + JSON schemas (`PlannedClassReportSubmissionSchema`, …)         |
-| `packages/dialogue/src/extensions/socrates-mode/` + `prompts/assemble.ts` | Socrates root, mode menu, `set_mode` schema, selected skill, `topicBlock`, reply-language tail line              |
+| `packages/dialogue/src/extensions/socrates-mode/` + `prompts/assemble.ts` | Socrates root, mode menu, `set_mode` schema, sticky active skill and switch hint, `topicBlock`, reply-language tail line |
 
 Provider transport uses `@earendil-works/pi-ai` `streamSimple` directly (the same final call the gateway makes to a keyed member), with the provider-native `thinkingLevelMap`, bypassing RoutingLedger to measure raw provider behavior. Known deviation: dialogue cases do not attach the websearch tool (excludes search variance, same rationale as the blind test's fixed search results).
 
-Dialogue cases use the default modes prompt. Each case uses the production selection prompt, tool filtering, and provider tool choice. The first request offers only `set_mode` and the answer request removes it. The second request uses the production skill extraction hook's pure transform. Missing, malformed, or repeated declarations fail the case before judging. Raw records include the selected `mode` and count token usage and latency across both requests, including the first round when the second fails. Report cases still use one request.
+Dialogue cases use the default modes prompt. Each request uses the production sticky-skill transforms: earlier `set_mode` results are withdrawn, the active mode's full skill and switch hint are injected as a system message, and all tools stay available. A model may answer without calling `set_mode` (default probing) or call `set_mode` once and answer after the hydrated tool result; missing declarations are valid, while malformed or repeated declarations fail the case. Raw records include the active `mode` and count token usage and latency across the requests, including the first round when the answer fails. Report cases still use one request.
 
 ## Run
 
