@@ -31,7 +31,7 @@ The harness never rewrites prompts — system prompt, tool definitions, and user
 
 Provider transport uses `@earendil-works/pi-ai` `streamSimple` directly (the same final call the gateway makes to a keyed member), with the provider-native `thinkingLevelMap`, bypassing RoutingLedger to measure raw provider behavior. Known deviation: dialogue cases do not attach the websearch tool (excludes search variance, same rationale as the blind test's fixed search results).
 
-Dialogue cases use the default modes prompt. Each case allows one `set_mode` declaration followed by one answer. The second request uses the production skill extraction hook's pure transform. Missing, malformed, or repeated declarations fail the case before judging. Raw records include the selected `mode` and count token usage and latency across both requests, including the first round when the second fails. Report cases still use one request.
+Dialogue cases use the default modes prompt. Each case uses the production selection prompt, tool filtering, and provider tool choice. The first request offers only `set_mode` and the answer request removes it. The second request uses the production skill extraction hook's pure transform. Missing, malformed, or repeated declarations fail the case before judging. Raw records include the selected `mode` and count token usage and latency across both requests, including the first round when the second fails. Report cases still use one request.
 
 ## Run
 

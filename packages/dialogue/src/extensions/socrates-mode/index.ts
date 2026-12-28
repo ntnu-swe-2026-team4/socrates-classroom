@@ -10,8 +10,10 @@ import {
   modeMenu,
   modeSkillReply,
 } from "./modes";
+import { modeRequestMessages } from "./request";
 
 export * from "./modes";
+export * from "./request";
 
 export const SET_MODE_TOOL = {
   name: SET_MODE_TOOL_NAME,
@@ -35,9 +37,10 @@ export function modeSkillExtractionHook(langOf: LangSource): HookRegistration {
   return {
     task: "pi.generation",
     handlers: {
-      beforeRequest: async ({ messages }) => ({
-        messages: extractModeSkillHistory(messages, await langOf()),
-      }),
+      beforeRequest: async ({ messages }) => {
+        const lang = await langOf();
+        return { messages: modeRequestMessages(extractModeSkillHistory(messages, lang), lang) };
+      },
       afterRun: async (run, api, context) => {
         if (run.reason !== "answer") return undefined;
         const { items } = await api.entries(

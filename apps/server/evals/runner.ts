@@ -18,6 +18,7 @@ import {
   extractModeSkillHistory,
   isSocraticMode,
   modeMenu,
+  modeRequestMessages,
   modeSkillReply,
   type SocraticMode,
 } from "@socrates/dialogue/extensions/socrates-mode";
@@ -162,7 +163,11 @@ export async function runCase(
   });
   const send = async (turn: readonly Message[]) => {
     const context = transcriptContextOf(request.systemPrompt, { messages: [...turn], tools: [request.tool] });
-    const outcome = await complete(providerId, model, apiKey, context, effort);
+    const input =
+      testCase.kind === "dialogue"
+        ? { ...context, messages: [...modeRequestMessages(context.messages, "zh")] }
+        : context;
+    const outcome = await complete(providerId, model, apiKey, input, effort);
     if (outcome.kind === "done") {
       inputTokens += outcome.message.usage.input;
       outputTokens += outcome.message.usage.output;

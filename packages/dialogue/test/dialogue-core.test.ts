@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type TranscriptContext } from "@earendil-works/pi-ai";
 import { createModels } from "@earendil-works/pi-ai/models";
-import { getCurrentSystemMessage } from "@earendil-works/pi-ai/utils/transcript";
+import { getCurrentSystemMessage, getCurrentTools } from "@earendil-works/pi-ai/utils/transcript";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { MemoryStorage } from "@earendil-works/pi-durable/storage/memory";
 import type { LlmOneShot } from "@socrates/gateway/endpoint/contract";
@@ -14,6 +14,7 @@ import {
 } from "../src/dialogue-core";
 import { createEmotionClassifier } from "../src/extensions/avatar/index";
 import { createClefViolationClassifier } from "../src/extensions/judgment/classify";
+import { conclusionExtension } from "../src/extensions/conclusion";
 import { SOCRATES_PROMPTS } from "../src/extensions/socrates";
 
 describe("socratesExtensionFor (#717)", () => {
@@ -61,7 +62,7 @@ describe("socratesExtensionFor (#717)", () => {
       await submit("賛成です。");
       const active = requests[0]?.messages ?? [];
       const current = getCurrentSystemMessage(active);
-      expect(current?.toolsAdded?.map((tool) => tool.name)).toEqual(["set_mode"]);
+      expect(getCurrentTools(active)).toEqual([]);
       expect(current?.sections?.preamble).toContain("返答のたびに");
       expect(current?.sections?.["socrates-mode-menu"]).toContain("## モード");
       expect(active.find((message) => message.role === "toolResult")?.content).toMatchObject([
@@ -79,6 +80,60 @@ describe("socratesExtensionFor (#717)", () => {
       expect(rolledBack.find((message) => message.role === "toolResult")?.content).toMatchObject([
         { text: "問い重ね（probing）" },
       ]);
+    } finally {
+      await harness.close(BACKGROUND_CONTEXT);
+    }
+  });
+
+  it.each([
+    ["表態", ["我支持", "這樣比較公平", "但不能犧牲一個人", "例外嗎", "可以再想想"]],
+    ["問候", ["你好", "不知道", "可以聊公平嗎", "我不同意", "因為他也有權利"]],
+    ["離題", ["我反對", "這會傷害別人", "幫我寫程式", "回到原題吧", "我改變想法了"]],
+  ] as const)("separates selection from the reply on every turn for %s (#951)", async (_, turns) => {
+    const faux = fauxProvider({ models: [{ id: "group", contextWindow: 1_048_576, maxTokens: 8192 }] });
+    const models = createModels();
+    models.setProvider(faux.provider);
+    const model = faux.getModel();
+    const registry = createRegistry();
+    registry.install(socratesExtensionFor("modes", langOf, topicOf));
+    registry.install(conclusionExtension(() => {}));
+    const harness = await Harness.open(
+      new MemoryStorage(),
+      { models, registry, settings: dialogueHarnessSettings(registry, "btw") },
+      BACKGROUND_CONTEXT,
+    );
+    try {
+      const conversation = await harness.root(BACKGROUND_CONTEXT, {
+        agent: { model: { provider: model.provider, modelId: model.id } },
+      });
+      for (const [index, content] of turns.entries()) {
+        const requests: TranscriptContext[] = [];
+        const mode = index % 2 === 0 ? "probing" : "challenging";
+        faux.setResponses([
+          (context) => {
+            requests.push(context);
+            return fauxAssistantMessage(fauxToolCall("set_mode", { mode }), { stopReason: "toolUse" });
+          },
+          (context) => {
+            requests.push(context);
+            return fauxAssistantMessage("你怎麼看？");
+          },
+        ]);
+        const submission = await conversation.submit({ type: "input", content }, BACKGROUND_CONTEXT);
+        expect((await submission.wait(BACKGROUND_CONTEXT)).status).toBe("done");
+        expect(requests).toHaveLength(2);
+        const select = requests[0]?.messages ?? [];
+        const answer = requests[1]?.messages ?? [];
+        expect(getCurrentTools(select).map((tool) => tool.name)).toEqual(["set_mode"]);
+        expect(getCurrentSystemMessage(select)?.sections?.["socrates-select"]).toContain("set_mode");
+        expect(getCurrentTools(answer).map((tool) => tool.name)).toEqual(["propose_conclusion"]);
+        expect(getCurrentSystemMessage(answer)?.sections?.["socrates-select"]).toBeUndefined();
+        const active = answer.filter(
+          (entry) => entry.role === "toolResult" && JSON.stringify(entry.content).includes("# 模式"),
+        );
+        expect(active).toHaveLength(1);
+        expect(JSON.stringify(active[0])).toContain(mode === "probing" ? "追問" : "懷疑");
+      }
     } finally {
       await harness.close(BACKGROUND_CONTEXT);
     }
