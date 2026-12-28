@@ -1,3 +1,20 @@
+import {
+  BadgeCheck,
+  CircleCheck,
+  CircleQuestionMark,
+  FileText,
+  Flag,
+  Hourglass,
+  Lightbulb,
+  MessageCircle,
+  MessageCircleQuestionMark,
+  MicOff,
+  RefreshCw,
+  Search,
+  Swords,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { useId } from "react";
 import type React from "react";
 import type { ActivityLive, StudentLive } from "@socrates/contract";
@@ -10,51 +27,34 @@ type FillKey = "paper" | "wash" | "wash-strong" | "wash-soft" | "alert" | "shade
 interface CellDef {
   readonly key: string;
   readonly label: MessageKey;
-  readonly sigil: string;
+  readonly icon: LucideIcon;
   readonly angle: number;
   readonly fill: FillKey;
   readonly centre?: boolean;
 }
 
-const SIGIL = {
-  probing: "M-8.8 -7 L-1.8 0 L-8.8 7 M0 -7 L7 0 L0 7",
-  challenging: "M-8 -7.4 L8 7.4 M8 -7.4 L-8 7.4",
-  confirming: "M0 -9 A9 9 0 1 0 0 9 A9 9 0 1 0 0 -9 M-4 0.4 L-1.2 3.4 L4.8 -3.4",
-  thinking: "M0 -6.8 A5.4 5.4 0 1 0 0 4 A5.4 5.4 0 1 0 0 -6.8 M-2.8 5.4 L2.8 5.4 M-1.5 8 L1.5 8 M0 -2.8 L0 0.6",
-  summarizing: "M-9 -6.2 L9 -6.2 M-9 0 L9 0 M-9 6.2 L2.4 6.2",
-  lookup: "M-2.8 -9 A6.2 6.2 0 1 0 -2.8 3.4 A6.2 6.2 0 1 0 -2.8 -9 M1.6 1.6 L8.6 8.6",
-  silent: "M-9 -2.4 Q0 6.4 9 -2.4 M-5.4 1.4 L-6.8 4.2 M0 3.2 L0 6.2 M5.4 1.4 L6.8 4.2",
-  active:
-    "M0 -9.6 C3.4 -5.4 6.4 -2 6.4 2.2 A6.4 6.4 0 0 1 -6.4 2.2 C-6.4 -2 -3.4 -5.4 0 -9.6 Z M0 -1.6 C1.8 0.4 2.2 1.8 1.4 3.6 C3.2 2.6 3.2 0.4 1.4 -1.4",
-  idle: "M-6.6 -8.4 L6.6 -8.4 L0.6 0 L6.6 8.4 L-6.6 8.4 L-0.6 0 Z M-4.2 5.6 L4.2 5.6",
-  proposed: "M-6 -9 L-6 9 M-6 -8 L7.4 -4.6 L-6 -1.2",
-  concluded: "M0 -9 A9 9 0 1 0 0 9 A9 9 0 1 0 0 -9 M-4.6 0.2 L-1.4 3.6 L5 -3.2",
-  unknown: "M-4.8 -4.8 C-4.8 -9 5 -9.4 5 -4.4 C5 -1.4 0 -1.2 0 2.6 M0 6 L0 6.6",
-  total: "M0 -9.4 L8.1 -4.7 L8.1 4.7 L0 9.4 L-8.1 4.7 L-8.1 -4.7 Z M0 -3.4 L3 -1.7 L3 1.7 L0 3.4 L-3 1.7 L-3 -1.7 Z",
-} as const;
-
 const STATUS_CELLS: readonly CellDef[] = [
-  { key: "silent", label: "live_status_silent", sigil: SIGIL.silent, angle: 270, fill: "paper" },
-  { key: "active", label: "live_status_active", sigil: SIGIL.active, angle: 330, fill: "wash" },
-  { key: "idle", label: "live_status_idle", sigil: SIGIL.idle, angle: 30, fill: "hatch" },
-  { key: "proposed", label: "live_status_proposed", sigil: SIGIL.proposed, angle: 90, fill: "alert" },
-  { key: "concluded", label: "live_status_concluded", sigil: SIGIL.concluded, angle: 150, fill: "shade" },
-  { key: "unknown", label: "live_status_unknown", sigil: SIGIL.unknown, angle: 210, fill: "dots" },
+  { key: "silent", label: "live_status_silent", icon: MicOff, angle: 270, fill: "paper" },
+  { key: "active", label: "live_status_active", icon: MessageCircle, angle: 330, fill: "wash" },
+  { key: "idle", label: "live_status_idle", icon: Hourglass, angle: 30, fill: "hatch" },
+  { key: "proposed", label: "live_status_proposed", icon: Flag, angle: 90, fill: "alert" },
+  { key: "concluded", label: "live_status_concluded", icon: CircleCheck, angle: 150, fill: "shade" },
+  { key: "unknown", label: "live_status_unknown", icon: RefreshCw, angle: 210, fill: "dots" },
 ];
 
 const MODE_CELLS: readonly CellDef[] = [
-  { key: "probing", label: "live_mode_probing", sigil: SIGIL.probing, angle: 270, fill: "wash-soft" },
-  { key: "challenging", label: "live_mode_challenging", sigil: SIGIL.challenging, angle: 330, fill: "wash-soft" },
-  { key: "confirming", label: "live_mode_confirming", sigil: SIGIL.confirming, angle: 30, fill: "wash-soft" },
-  { key: "thinking", label: "live_mode_thinking", sigil: SIGIL.thinking, angle: 90, fill: "wash-soft" },
-  { key: "summarizing", label: "live_mode_summarizing", sigil: SIGIL.summarizing, angle: 150, fill: "wash-soft" },
-  { key: "lookup", label: "live_mode_lookup", sigil: SIGIL.lookup, angle: 210, fill: "wash-soft" },
+  { key: "probing", label: "live_mode_probing", icon: MessageCircleQuestionMark, angle: 270, fill: "wash-soft" },
+  { key: "challenging", label: "live_mode_challenging", icon: Swords, angle: 330, fill: "wash-soft" },
+  { key: "confirming", label: "live_mode_confirming", icon: BadgeCheck, angle: 30, fill: "wash-soft" },
+  { key: "thinking", label: "live_mode_thinking", icon: Lightbulb, angle: 90, fill: "wash-soft" },
+  { key: "summarizing", label: "live_mode_summarizing", icon: FileText, angle: 150, fill: "wash-soft" },
+  { key: "lookup", label: "live_mode_lookup", icon: Search, angle: 210, fill: "wash-soft" },
 ];
 
 const STATUS_HUB: CellDef = {
   key: "total",
   label: "live_stat_total",
-  sigil: SIGIL.total,
+  icon: Users,
   angle: 0,
   fill: "wash-strong",
   centre: true,
@@ -62,7 +62,7 @@ const STATUS_HUB: CellDef = {
 const MODE_HUB: CellDef = {
   key: "undeclared",
   label: "live_wall_undeclared",
-  sigil: SIGIL.unknown,
+  icon: CircleQuestionMark,
   angle: 0,
   fill: "hatch",
   centre: true,
@@ -102,7 +102,7 @@ const HEX_POINTS = Array.from({ length: 6 }, (_, index) => {
 }).join(" ");
 
 const SIGIL_Y = -47;
-const SIGIL_SCALE = 1.1;
+const SIGIL_SIZE = 20;
 const LABEL_SINGLE_Y = -23;
 const LABEL_FIRST_Y = -28;
 const LABEL_SECOND_Y = -18;
@@ -196,6 +196,7 @@ function Cell({
   const centre = cell.centre ? { x: 0, y: 0 } : cellCentre(cell.angle);
   const lines = labelLines(t(cell.label));
   const pattern = PATTERN_FILLS[cell.fill];
+  const Sigil = cell.icon;
   return (
     <g
       data-wall-cell={cell.key}
@@ -208,7 +209,13 @@ function Cell({
         style={pattern ? cssVars({ "--wall-cell-fill": `url(#${svgId(pattern)})` }) : undefined}
       />
       <polygon points={HEX_POINTS} transform="scale(0.9)" className="wall-hex-inner" />
-      <path d={cell.sigil} className="wall-sigil" transform={`translate(0 ${SIGIL_Y}) scale(${SIGIL_SCALE})`} />
+      <Sigil
+        className="wall-sigil"
+        x={-SIGIL_SIZE / 2}
+        y={SIGIL_Y - SIGIL_SIZE / 2}
+        width={SIGIL_SIZE}
+        height={SIGIL_SIZE}
+      />
       {lines.map((line, lineIndex) => (
         <text
           key={line}

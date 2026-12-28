@@ -210,3 +210,12 @@ test("guests join both dials, and an empty class renders every count as zero", (
   expect(item(zh("live_wall_undeclared"), 0)).toBeTruthy();
   expect(document.querySelectorAll("[data-wall-bee]").length).toBe(0);
 });
+
+test("every hex cell renders an inline lucide sigil icon", () => {
+  render(<LiveHiveWall snapshot={snapshot([student("s1")])} />);
+  const cells = [...document.querySelectorAll("[data-wall-cell]")];
+  expect(cells.length).toBe(14);
+  for (const cell of cells) {
+    expect(cell.querySelector("svg.wall-sigil")).toBeTruthy();
+  }
+});
