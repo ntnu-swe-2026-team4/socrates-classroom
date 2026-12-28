@@ -26,7 +26,7 @@ function simulate(complete: typeof completeOf) {
 }
 
 describe("Socratic dialogue evaluation", () => {
-  it("loads the sticky mode for every dialogue case", () => {
+  it("builds every dialogue request with the set_mode tool, mode roots and topic section", () => {
     for (const testCase of SOCRATES_CASES) {
       const request = requestOf(testCase, EVAL_ASSETS);
       expect(request.tool?.name).toBe("set_mode");
@@ -71,8 +71,8 @@ describe("Socratic dialogue evaluation", () => {
     expect(getCurrentSystemPrompt(contexts[0]?.messages ?? [])).toContain(MODE_SKILLS.probing.zh);
     expect(getCurrentTools(contexts[1]?.messages ?? []).map((tool) => tool.name)).toEqual(["set_mode"]);
     const switchedPrompt = getCurrentSystemPrompt(contexts[1]?.messages ?? []);
-    expect(switchedPrompt).toContain(MODE_SKILLS.challenging.zh);
     expect(switchedPrompt).toContain(modeSwitchHint("challenging", "zh"));
+    expect(switchedPrompt).not.toContain(MODE_SKILLS.challenging.zh);
     expect(
       contexts[1]?.messages.find((message) => message.role === "toolResult" && message.toolCallId === "posture"),
     ).toMatchObject({ content: [{ text: MODE_SKILLS.challenging.zh }] });

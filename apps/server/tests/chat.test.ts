@@ -315,10 +315,10 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
         expect.arrayContaining(["set_mode", "propose_conclusion", "report_violation"]),
       );
       const prompt = getCurrentSystemPrompt(captured);
-      expect(prompt).toContain(MODE_SKILLS.probing.en);
       expect(prompt).toContain(modeSwitchHint("probing", "en"));
+      expect(prompt).not.toContain(MODE_SKILLS.probing.en);
       const tool = captured.find((message) => message.role === "toolResult" && message.toolName === "set_mode");
-      expect(tool).toMatchObject({ isError: false, content: [{ text: expect.stringContaining("# Mode: probing") }] });
+      expect(tool).toMatchObject({ isError: false, content: [{ text: MODE_SKILLS.probing.en }] });
       const transcript = await sessionContext(thread, ROOT_SESSION);
       expect(transcript).toContain("set_mode");
       expect(transcript).not.toContain("# Mode: probing");

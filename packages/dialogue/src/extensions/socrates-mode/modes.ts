@@ -1,5 +1,12 @@
 import type { Message } from "@earendil-works/pi-ai";
-import { SOCRATIC_MODES, type Lang, type SocraticMode } from "@socrates/contract";
+import type { EntryRecord } from "@earendil-works/pi-durable";
+import {
+  DEFAULT_INITIAL_MODE,
+  SOCRATES_MODE_KIND,
+  SOCRATIC_MODES,
+  type Lang,
+  type SocraticMode,
+} from "@socrates/contract";
 import CHALLENGING_EN from "../../prompts/socrates-modes/challenging.en.md?raw";
 import CHALLENGING_JA from "../../prompts/socrates-modes/challenging.ja.md?raw";
 import CHALLENGING_ES from "../../prompts/socrates-modes/challenging.es.md?raw";
@@ -29,11 +36,10 @@ import THINKING_JA from "../../prompts/socrates-modes/thinking.ja.md?raw";
 import THINKING_ES from "../../prompts/socrates-modes/thinking.es.md?raw";
 import THINKING from "../../prompts/socrates-modes/thinking.md?raw";
 
-export { SOCRATIC_MODES };
+export { DEFAULT_INITIAL_MODE, SOCRATIC_MODES };
 export type { SocraticMode };
 
 export const SET_MODE_TOOL_NAME = "set_mode";
-export const DEFAULT_INITIAL_MODE: SocraticMode = "probing";
 
 export const MODE_ROOTS: Record<Lang, string> = {
   zh: ROOT.trim(),
@@ -153,6 +159,18 @@ export function activeModeOf(messages: readonly Message[]): SocraticMode {
   return currentModeOf(messages) ?? DEFAULT_INITIAL_MODE;
 }
 
+export function modeOfEntries(entries: readonly EntryRecord[]): SocraticMode | null {
+  let latest: { id: EntryRecord["id"]; mode: SocraticMode } | null = null;
+  for (const entry of entries) {
+    if (entry.kind !== SOCRATES_MODE_KIND) continue;
+    const data = entry.data;
+    const mode = typeof data === "object" && data !== null && !Array.isArray(data) ? Reflect.get(data, "mode") : null;
+    if (!isSocraticMode(mode)) continue;
+    if (latest === null || entry.id > latest.id) latest = { id: entry.id, mode };
+  }
+  return latest?.mode ?? null;
+}
+
 const SKILL_WITHDRAWN_LINES: Record<Lang, (title: string) => string> = {
   zh: (title) => `〔${title} 的指示已抽離〕`,
   en: (title) => `[Instructions for ${title} have been withdrawn.]`,
@@ -209,9 +227,29 @@ export function extractModeSkillHistory(messages: readonly Message[], lang: Lang
   return request;
 }
 
-export function withActiveModeSkill(messages: readonly Message[], lang: Lang): readonly Message[] {
-  const active = activeModeOf(messages);
-  const content = [MODE_SKILLS[active][lang], modeSwitchHint(active, lang)].join("\n\n");
+function toolResultText(message: Extract<Message, { role: "toolResult" }>): string {
+  if (typeof message.content === "string") return message.content;
+  return message.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("");
+}
+
+function hasCurrentRoundSkill(messages: readonly Message[], mode: SocraticMode, lang: Lang): boolean {
+  const latestUser = latestUserIndex(messages);
+  const skill = MODE_SKILLS[mode][lang];
+  for (let at = messages.length - 1; at > latestUser; at -= 1) {
+    const message = messages[at];
+    if (message?.role !== "toolResult" || message.toolName !== SET_MODE_TOOL_NAME || message.isError) continue;
+    if (toolResultText(message) === skill) return true;
+  }
+  return false;
+}
+
+export function withActiveModeSkill(
+  messages: readonly Message[],
+  lang: Lang,
+  active: SocraticMode = activeModeOf(messages),
+): readonly Message[] {
+  const hint = modeSwitchHint(active, lang);
+  const content = hasCurrentRoundSkill(messages, active, lang) ? hint : [MODE_SKILLS[active][lang], hint].join("\n\n");
   return [
     ...messages,
     {
@@ -222,6 +260,10 @@ export function withActiveModeSkill(messages: readonly Message[], lang: Lang): r
   ];
 }
 
-export function modeSkillRequestMessages(messages: readonly Message[], lang: Lang): readonly Message[] {
-  return withActiveModeSkill(extractModeSkillHistory(messages, lang), lang);
+export function modeSkillRequestMessages(
+  messages: readonly Message[],
+  lang: Lang,
+  active: SocraticMode = activeModeOf(messages),
+): readonly Message[] {
+  return withActiveModeSkill(extractModeSkillHistory(messages, lang), lang, active);
 }

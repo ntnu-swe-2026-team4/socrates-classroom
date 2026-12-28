@@ -185,8 +185,8 @@ describe("socratesExtensionFor (#717)", () => {
             .map((tool) => tool.name)
             .sort((a, b) => a.localeCompare(b)),
         ).toEqual(["propose_conclusion", "set_mode"]);
-        expect(getCurrentSystemPrompt(answer)).toContain(MODE_SKILLS[mode].zh);
         expect(getCurrentSystemPrompt(answer)).toContain(modeSwitchHint(mode, "zh"));
+        expect(getCurrentSystemPrompt(answer)).not.toContain(MODE_SKILLS[mode].zh);
         const active = answer.filter(
           (entry) => entry.role === "toolResult" && JSON.stringify(entry.content).includes("# 模式"),
         );

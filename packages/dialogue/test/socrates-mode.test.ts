@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Message } from "@earendil-works/pi-ai";
 import { getCurrentSystemPrompt, getCurrentTools } from "@earendil-works/pi-ai/utils/transcript";
-import type { GenerationHooks, HookApi } from "@earendil-works/pi-durable";
+import type { EntryRecord, GenerationHooks, HookApi } from "@earendil-works/pi-durable";
 import { LANGUAGES } from "@socrates/contract";
 import { describe, expect, it } from "vitest";
 import { SOCRATES_PROMPTS } from "../src/extensions/socrates";
@@ -20,6 +20,7 @@ import {
   extractModeSkillHistory,
   isSocraticMode,
   modeMenu,
+  modeOfEntries,
   modeSkillReply,
   modeSwitchHint,
 } from "../src/extensions/socrates-mode/modes";
@@ -82,10 +83,34 @@ function systemWithTools(): Message {
   return { role: "system", content: "root", toolsAdded: tools, timestamp: 0 } as unknown as Message;
 }
 
-async function runModeHook(messages: readonly Message[], lang: (typeof LANGS)[number]): Promise<readonly Message[]> {
+function hookApiOf(entries: readonly EntryRecord[] = []): HookApi {
+  return {
+    entries: async () => ({ items: entries }),
+  } as unknown as HookApi;
+}
+
+function modeEntry(id: number, mode: string): EntryRecord {
+  return { id, conversationId: 1, kind: "app.socrates_mode", data: { mode } } as unknown as EntryRecord;
+}
+
+async function runModeHook(
+  messages: readonly Message[],
+  lang: (typeof LANGS)[number],
+  entries: readonly EntryRecord[] = [],
+): Promise<readonly Message[]> {
   const hooks = modeSkillExtractionHook(() => lang).handlers as Partial<GenerationHooks>;
-  const result = await hooks.beforeRequest?.({ messages }, {} as HookApi, BACKGROUND_CONTEXT);
+  const result = await hooks.beforeRequest?.({ messages }, hookApiOf(entries), BACKGROUND_CONTEXT);
   return result?.messages ?? [];
+}
+
+function allTextOf(messages: readonly Message[]): string {
+  return messages
+    .map((message) => {
+      const content = message.content;
+      if (typeof content === "string") return content;
+      return content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("");
+    })
+    .join("\n");
 }
 
 describe("socratic mode registry", () => {
@@ -515,7 +540,7 @@ describe("sticky skill + hook lifecycle (#951, #961)", () => {
     expect(getCurrentTools(result).map((tool) => tool.name)).toEqual([SET_MODE_TOOL_NAME, "report_violation"]);
   });
 
-  it("loads a mid-turn switch in the same round while keeping the hook injection", async () => {
+  it("loads a mid-turn switch in the same round without duplicating the skill body", async () => {
     const messages = [
       systemWithTools(),
       student("hi"),
@@ -532,11 +557,12 @@ describe("sticky skill + hook lifecycle (#951, #961)", () => {
     ).toMatchObject([{ type: "text", text: MODE_SKILLS.challenging.zh }]);
     const result = await runModeHook(messages, "zh");
     const prompt = getCurrentSystemPrompt(result);
-    expect(prompt).toContain(MODE_SKILLS.challenging.zh);
     expect(prompt).toContain(modeSwitchHint("challenging", "zh"));
+    expect(prompt).not.toContain(MODE_SKILLS.challenging.zh);
     expect(
       result.find((message) => (message as { toolCallId?: string }).toolCallId === "call-4")?.content,
     ).toMatchObject([{ type: "text", text: MODE_SKILLS.challenging.zh }]);
+    expect(allTextOf(result).split(MODE_SKILLS.challenging.zh)).toHaveLength(2);
   });
 
   it("withdraws both past results and injects challenging after Turn 2 switched", async () => {
@@ -570,6 +596,7 @@ describe("sticky skill + hook lifecycle (#951, #961)", () => {
     expect(prompt).toContain(MODE_SKILLS.challenging.zh);
     expect(prompt).toContain(modeSwitchHint("challenging", "zh"));
     expect(prompt).not.toContain(MODE_SKILLS.probing.zh);
+    expect(allTextOf(result).split(MODE_SKILLS.challenging.zh)).toHaveLength(2);
   });
 
   it("keeps currentModeOf across user messages and ignores failed switches", () => {
@@ -591,6 +618,18 @@ describe("sticky skill + hook lifecycle (#951, #961)", () => {
       setModeToolResult("call-4", modeSkillReply("challenging", "zh"), 5),
     ];
     expect(currentModeOf(succeeded)).toBe("challenging");
+  });
+
+  it("recovers the persisted mode from durable entries after compaction drops the tool call", async () => {
+    const messages = [systemWithTools(), student("compact summary"), assistantText("剛才的爭論是關於公平。", 1)];
+    const result = await runModeHook(messages, "zh", [modeEntry(2, "probing"), modeEntry(5, "challenging")]);
+    const prompt = getCurrentSystemPrompt(result);
+    expect(prompt).toContain(MODE_SKILLS.challenging.zh);
+    expect(prompt).toContain(modeSwitchHint("challenging", "zh"));
+    expect(prompt).not.toContain(MODE_SKILLS.probing.zh);
+    expect(modeOfEntries([modeEntry(5, "challenging"), modeEntry(2, "probing")])).toBe("challenging");
+    expect(modeOfEntries([modeEntry(2, "vibes")])).toBeNull();
+    expect(modeOfEntries([])).toBeNull();
   });
 
   it("describes sticky skill behavior in the set_mode tool and hooks only beforeRequest", () => {
