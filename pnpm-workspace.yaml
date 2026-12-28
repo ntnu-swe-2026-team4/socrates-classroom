@@ -13,7 +13,7 @@ catalog:
   "@orpc/server": ^1.17.3
   agents: ^0.36.0
   typescript: ^7.0.2
-  vite: ^8.3.5
+  vite: ^8.3.7
   vitest: ^5.1.0
   zod: ^4.6.6
 overrides:
