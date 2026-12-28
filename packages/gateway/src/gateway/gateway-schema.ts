@@ -46,9 +46,15 @@ export const AvailabilityEntrySchema = z
   })
   .strict();
 
+export const AvailabilityChainSchema = z
+  .object({
+    availability: z.array(AvailabilityEntrySchema),
+  })
+  .strict();
+
 export const TrafficClassSchema = z
   .object({
-    availability: z.literal("defaults"),
+    availability: z.string().min(1),
   })
   .strict();
 
@@ -94,6 +100,7 @@ export const GatewayConfigSchema = z
       attestationFreshnessWeeks: z.number().int().min(1).max(520),
     }),
     defaults: z.object({ availability: z.array(AvailabilityEntrySchema) }),
+    chains: z.record(z.string(), AvailabilityChainSchema).default({}),
     trafficClasses: z.record(z.string(), TrafficClassSchema),
   })
   .strict()
@@ -112,34 +119,57 @@ export const GatewayConfigSchema = z
         message: "stepTimeoutMs must not exceed runTimeoutMs",
       });
     }
-    config.defaults.availability.forEach((entry, index) => {
-      const def = config.providers[entry.provider];
-      if (!def) {
+    const checkAvailability = (entries: readonly AvailabilityEntry[], prefix: readonly (string | number)[]): void => {
+      entries.forEach((entry, index) => {
+        const def = config.providers[entry.provider];
+        if (!def) {
+          ctx.addIssue({
+            code: "custom",
+            message: `availability[${index}] references unknown provider "${entry.provider}"`,
+            path: [...prefix, index, "provider"],
+          });
+          return;
+        }
+        const model = entry.model ?? providerModelOf(def);
+        const known = def.model
+          ? [def.model, ...(def.models?.map((m) => m.id) ?? [])]
+          : (def.models?.map((m) => m.id) ?? []);
+        if (!model || !known.includes(model)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `availability[${index}] model "${model}" is not offered by provider "${entry.provider}"`,
+            path: [...prefix, index, "model"],
+          });
+        } else if (def.kind === "binding" && !supportsTools(WORKERS_AI_PROVIDER, model)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `availability[${index}] model "${model}" cannot call tools (#670)`,
+            path: [...prefix, index, "model"],
+          });
+        }
+      });
+    };
+    checkAvailability(config.defaults.availability, ["defaults", "availability"]);
+    for (const [name, chain] of Object.entries(config.chains)) {
+      if (name === "defaults") {
         ctx.addIssue({
           code: "custom",
-          message: `availability[${index}] references unknown provider "${entry.provider}"`,
-          path: ["defaults", "availability", index, "provider"],
+          message: 'chain name "defaults" collides with the reserved default chain',
+          path: ["chains", name],
         });
-        return;
+        continue;
       }
-      const model = entry.model ?? providerModelOf(def);
-      const known = def.model
-        ? [def.model, ...(def.models?.map((m) => m.id) ?? [])]
-        : (def.models?.map((m) => m.id) ?? []);
-      if (!model || !known.includes(model)) {
-        ctx.addIssue({
-          code: "custom",
-          message: `availability[${index}] model "${model}" is not offered by provider "${entry.provider}"`,
-          path: ["defaults", "availability", index, "model"],
-        });
-      } else if (def.kind === "binding" && !supportsTools(WORKERS_AI_PROVIDER, model)) {
-        ctx.addIssue({
-          code: "custom",
-          message: `availability[${index}] model "${model}" cannot call tools (#670)`,
-          path: ["defaults", "availability", index, "model"],
-        });
-      }
-    });
+      checkAvailability(chain.availability, ["chains", name, "availability"]);
+    }
+    for (const [trafficClass, definition] of Object.entries(config.trafficClasses)) {
+      const target = definition.availability;
+      if (target === "defaults" || Object.hasOwn(config.chains, target)) continue;
+      ctx.addIssue({
+        code: "custom",
+        message: `traffic class "${trafficClass}" references unknown availability chain "${target}"`,
+        path: ["trafficClasses", trafficClass, "availability"],
+      });
+    }
   });
 
 export type GatewayConfig = z.infer<typeof GatewayConfigSchema>;
