@@ -1123,6 +1123,8 @@ describe("BackgroundTaskSchema", () => {
         .success,
     ).toBe(false);
   });
+});
+
 describe("socratic mode projection", () => {
   it("accepts the six canonical modes and rejects anything else", () => {
     for (const mode of ["probing", "challenging", "confirming", "thinking", "summarizing", "lookup"]) {
