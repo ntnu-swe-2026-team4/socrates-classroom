@@ -11,6 +11,7 @@ export interface SoloChatNamespace {
 
 export interface DialogueEnv extends SessionEnv, LlmEnv {
   TTS_MODEL?: string;
+  SOCRATES_PROMPT_MODE?: string;
   SoloChat: SoloChatNamespace;
   LANGUAGE_GUARD_WINDOW_UNITS?: string;
   LANGUAGE_GUARD_MAX_FOREIGN_SHARE?: string;

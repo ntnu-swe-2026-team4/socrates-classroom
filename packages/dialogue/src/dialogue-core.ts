@@ -8,6 +8,7 @@ import {
   type UserInput,
 } from "@earendil-works/pi-durable";
 import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
+import { DialoguePromptModeSchema, type DialoguePromptMode } from "@socrates/contract/prompt-mode";
 import {
   fauxAssistantMessage,
   fauxText,
@@ -34,7 +35,7 @@ import type { LlmEndpoint, LlmOneShot } from "@socrates/gateway/endpoint/contrac
 import { btwExtension } from "./extensions/btw";
 import { parseGuardSettings, withLanguageGuard } from "./language-guard";
 import { socratesExtension, type LangSource, type TopicSource } from "./extensions/socrates";
-import { socratesModeExtension } from "./extensions/socrates-mode";
+import { socratesModeExtension, withModeSelection } from "./extensions/socrates-mode";
 import { SOCRATES_THINKING_LEVEL } from "./profiles";
 import { withoutReplyLanguage } from "./prompts/assemble";
 import type { Lang } from "@socrates/contract";
@@ -95,14 +96,15 @@ export type DialogueCredentialScope =
   | { readonly kind: "owner"; readonly ownerId: string | null }
   | { readonly kind: "platform_only" };
 
-export type DialoguePromptMode = "legacy" | "modes";
+export type { DialoguePromptMode };
 
 export function socratesExtensionFor(
-  promptMode: DialoguePromptMode,
+  promptMode: DialogueEnv["SOCRATES_PROMPT_MODE"],
   langOf: LangSource,
   topicOf: TopicSource,
 ): Extension {
-  return promptMode === "modes" ? socratesModeExtension(langOf, topicOf) : socratesExtension(langOf, topicOf);
+  const mode = DialoguePromptModeSchema.parse(promptMode);
+  return mode === "legacy" ? socratesExtension(langOf, topicOf) : socratesModeExtension(langOf, topicOf);
 }
 
 export interface DialogueHarnessConfig {
@@ -150,17 +152,18 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
   if (config.getLang !== undefined && guardSettings === null) {
     console.warn("[language-guard] disabled: invalid LANGUAGE_GUARD_* configuration");
   }
-  const models =
+  const guarded =
     config.getLang !== undefined && guardSettings !== null
       ? withLanguageGuard(endpoint.models, { langOf: config.getLang, settings: guardSettings })
       : endpoint.models;
 
+  const models = withModeSelection(guarded);
   const harness = new PiHarness({
     harness: ({ storage, context, onWake }) => {
       const oneShot = endpoint.oneShot;
       const langOf = config.getLang ?? (async () => "zh" as const);
       const topicOf = config.getTopic ?? (async () => null);
-      registry.install(socratesExtensionFor(config.promptMode ?? "legacy", langOf, topicOf));
+      registry.install(socratesExtensionFor(config.promptMode ?? env.SOCRATES_PROMPT_MODE, langOf, topicOf));
       registry.install(createAvatarExtension(classifierFor(oneShot, "emotion")));
       registry.install(
         createJudgmentExtension(
