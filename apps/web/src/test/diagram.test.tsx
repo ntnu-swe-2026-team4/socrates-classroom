@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, test } from "vitest";
 import { Diagram } from "@/components/Diagram";
@@ -218,5 +220,36 @@ describe("Diagram rendering (#434)", () => {
     if (!diagram) throw new Error("the sanitizer rejected a valid diagram");
     const { container } = render(<Diagram diagram={diagram} />);
     expect(container.querySelector("svg")?.getAttribute("aria-label")).toBe("示意圖");
+  });
+
+  test("renders a transparent diagram inside an explicit light surface in dark mode (#1026)", () => {
+    const transparent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+      <title>透明示意圖</title>
+      <line x1="0" y1="0" x2="640" y2="400" stroke="#1a1a1a" stroke-width="4"/>
+      <text x="20" y="40" fill="#1a1a1a" font-family="sans-serif">立場 A</text>
+    </svg>`;
+    const diagram = sanitizedDiagramOf(transparent, PREFIX);
+    if (!diagram) throw new Error("the sanitizer rejected a valid diagram");
+    const { container } = render(<Diagram diagram={diagram} />);
+    const surface = container.firstElementChild;
+    expect(surface?.tagName).toBe("DIV");
+    const classes = surface?.getAttribute("class")?.split(/\s+/) ?? [];
+    expect(classes).toContain("bg-comic-paper");
+    expect(classes).toContain("text-comic-ink");
+    expect(classes).toContain("p-card");
+    expect(classes).toContain("[color-scheme:light]");
+    expect(classes).not.toContain("bg-card");
+    expect(surface?.innerHTML).not.toContain("<rect");
+    const svg = surface?.querySelector("svg");
+    expect(svg?.querySelector("line")?.getAttribute("stroke")).toBe("#1a1a1a");
+    expect(svg?.querySelector("text")?.getAttribute("fill")).toBe("#1a1a1a");
+  });
+
+  test("keeps the static comic paper surface outside the dark theme overrides (#1026)", () => {
+    const css = readFileSync(join(import.meta.dirname, "../index.css"), "utf8");
+    const dark = css.match(/\[data-theme="dark"\]\s*\{[\s\S]*?\n\}/)?.[0] ?? "";
+    expect(css).toContain("--color-comic-paper: #ffffff;");
+    expect(dark).not.toContain("--color-comic-paper");
+    expect(dark).toMatch(/--color-card:\s*#[0-9a-f]{6};/i);
   });
 });

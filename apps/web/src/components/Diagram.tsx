@@ -5,7 +5,7 @@ import type { DiagramElement, SanitizedDiagram } from "@/lib/diagram";
 export function Diagram({ diagram }: { diagram: SanitizedDiagram }) {
   const t = useT();
   return (
-    <div className="my-3 w-full max-w-[26rem] overflow-hidden rounded-xl border border-line bg-card p-3">
+    <div className="my-stack w-full max-w-[26rem] overflow-hidden rounded-xl border border-comic-graphite/30 bg-comic-paper p-card text-comic-ink [color-scheme:light]">
       {createElement(
         "svg",
         {

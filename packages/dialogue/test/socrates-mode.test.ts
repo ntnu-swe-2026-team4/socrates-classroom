@@ -247,6 +247,13 @@ describe("supportive challenges and safe diagrams (#824, #844)", () => {
     ja: "「学生が理由を説明できないと認めたとき」",
   };
 
+  const proactiveDiagram = {
+    zh: "主動使用 SVG 示意圖",
+    en: "Use SVG diagrams proactively",
+    es: "Usa diagramas SVG de forma proactiva",
+    ja: "積極的に SVG の図を使います",
+  };
+
   for (const lang of LANGS) {
     const rules = voice[lang];
     it(`affirms concrete progress, guides and makes reductio optional in ${lang}`, () => {
@@ -273,7 +280,14 @@ describe("supportive challenges and safe diagrams (#824, #844)", () => {
       const expected = diagram(SOCRATES_PROMPTS[lang]);
       expect(expected).toContain("<script>");
       expect(expected).toContain("viewBox");
+      expect(expected).toContain('<rect x="0" y="0" width="640" height="400" fill="#ffffff"/>');
+      expect(expected).toContain("#1a1a1a");
       expect(diagram(MODE_ROOTS[lang])).toBe(expected);
+    });
+
+    it(`proactively encourages diagrams with a light background in ${lang} (#1025, #1026)`, () => {
+      expect(SOCRATES_PROMPTS[lang]).toContain(proactiveDiagram[lang]);
+      expect(MODE_ROOTS[lang]).toContain(proactiveDiagram[lang]);
     });
 
     it(`links the diagram rules to the reply limits and off-topic instructions in ${lang}`, () => {

@@ -93,6 +93,33 @@ test("guest trial renders an svg diagram attached to the faux reply (#434)", asy
   await expect(svg.locator("use")).toHaveAttribute("href", `#${symbolId}`);
 });
 
+test("guest trial renders a transparent svg diagram on a light surface in dark mode (#1026)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addInitScript(() => {
+    window.localStorage.setItem("theme", "dark");
+  });
+  await goto(page, "/try");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const composer = page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
+  await expect(composer).toBeEnabled();
+  await composer.fill("請畫一張示意圖");
+  await composer.press("Enter");
+  const svg = page.getByRole("img", { name: "兩種立場的對比" });
+  await expect(svg).toBeVisible({ timeout: 30_000 });
+  const surface = await svg.evaluate((element) => {
+    const parent = element.parentElement;
+    if (!parent) return null;
+    const style = getComputedStyle(parent);
+    return { backgroundColor: style.backgroundColor, color: style.color };
+  });
+  expect(surface?.backgroundColor).toBe("rgb(255, 255, 255)");
+  expect(surface?.color).toBe("rgb(11, 11, 11)");
+  const bodyBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(bodyBackground).not.toBe("rgb(255, 255, 255)");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  expect(overflow).toBe(false);
+});
+
 test("guest restart mints a fresh trial thread", async ({ page }) => {
   await goto(page, "/try");
   await sendAndAwaitReply(page, GUEST_MESSAGE);
