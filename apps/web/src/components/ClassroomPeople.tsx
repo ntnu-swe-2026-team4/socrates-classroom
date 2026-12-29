@@ -7,9 +7,11 @@ import { apiErrorMessage } from "@/api/errors";
 import { classroomMembersOptions, classroomsScopeOptions } from "@/api/queries";
 import { LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { JoinCodeModal } from "@/components/JoinCodeModal";
+import { ProfileAvatar } from "@/components/ProfileCard";
 import { QrBlock, absoluteUrl } from "@/components/QrBlock";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { useFormatDate, useT } from "@/i18n";
+import { profileFrom } from "@/lib/profile";
 
 export function ClassroomPeople({
   id,
@@ -60,22 +62,28 @@ export function ClassroomPeople({
         <div className="overflow-hidden rounded-xl border border-line bg-paper">
           <div className="flex flex-wrap items-center justify-between gap-inline border-b border-line bg-card p-card">
             <span className="text-sm font-medium text-ink-soft">{t("room_members_teacher")}</span>
-            <span className="min-w-0 break-words text-sm font-semibold text-ink">{owner.name}</span>
+            <span className="flex min-w-0 items-center gap-inline">
+              <ProfileAvatar profile={profileFrom(owner.id, owner)} />
+              <span className="min-w-0 break-words text-sm font-semibold text-ink">{owner.name}</span>
+            </span>
           </div>
           {members.length > 0 ? (
             <ul className="divide-y divide-line">
               {members.map((member) => (
                 <li key={member.id} className="flex min-w-0 flex-wrap items-center justify-between gap-stack p-card">
-                  <div className="min-w-0 flex-[1_1_10rem]">
-                    <p className="break-words text-sm text-ink">
-                      {member.name}
-                      {member.id === viewerId && (
-                        <span className="ml-2 text-xs text-ink-soft">{t("room_members_you")}</span>
-                      )}
-                    </p>
-                    <p className="mt-1 text-xs text-ink-soft">
-                      {t("room_members_joined", { date: formatDate(member.joinedAt) })}
-                    </p>
+                  <div className="flex min-w-0 flex-[1_1_10rem] items-center gap-inline">
+                    <ProfileAvatar profile={profileFrom(member.id, member)} />
+                    <div className="min-w-0">
+                      <p className="break-words text-sm text-ink">
+                        {member.name}
+                        {member.id === viewerId && (
+                          <span className="ml-2 text-xs text-ink-soft">{t("room_members_you")}</span>
+                        )}
+                      </p>
+                      <p className="mt-1 text-xs text-ink-soft">
+                        {t("room_members_joined", { date: formatDate(member.joinedAt) })}
+                      </p>
+                    </div>
                   </div>
                   {teacher && (
                     <Button

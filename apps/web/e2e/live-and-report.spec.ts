@@ -1,4 +1,4 @@
-import { ReportRetryResultSchema } from "@socrates/contract";
+import { ReportRetryResultSchema, type ReportStatusResponse } from "@socrates/contract";
 import { expect, test } from "./utils/fixtures";
 import {
   activityLive,
@@ -576,6 +576,82 @@ test("teacher can finish a live activity and read the async class report (#674, 
   await expect(teacher.page.getByRole("button", { name: /王小明/ })).toBeVisible();
   await expect(teacher.page.getByText(uiText("report_engagement")).first()).toBeVisible();
   await closeSessions([teacher]);
+});
+
+test("long stance labels stay inside the chart and student names clear the axis on desktop and mobile (#1005)", async ({
+  browser,
+  request,
+}) => {
+  const teacher = await openSessionAs(browser, request, "teacher", "/home");
+  const { page } = teacher;
+  const low = "優先保障每個人自由選擇的權利";
+  const high = "優先考量整體社會的長期利益";
+  const response: ReportStatusResponse = {
+    status: "ready",
+    report: {
+      role: "teacher",
+      topicTitle: "如何分配有限資源？",
+      engagementVisibility: { classReport: false, student: false },
+      students: [],
+      classReport: {
+        overview: ["同學對分配原則有不同看法。"],
+        students: [],
+        unstated: [],
+        axes: [],
+        emergentAxes: [
+          {
+            name: "分配原則",
+            low,
+            high,
+            why: "討論涉及個人與社會的取捨。",
+            positions: ["學生1", "學生2", "學生3"].map((id) => ({
+              id,
+              turns: [1],
+              view: "兩者兼顧",
+              end: "middle",
+              at: 50,
+            })),
+          },
+        ],
+      },
+    },
+  };
+  try {
+    await page.route("**/api/activities/stance-labels/report", (route) => route.fulfill({ json: response }));
+    await goto(page, "/report/stance-labels");
+    const chart = page.getByRole("group", { name: uiText("stance_stage_label", { n: 3, axes: 1 }) });
+    await expect(chart).toBeVisible();
+    await expect(page.getByRole("button", { name: "分配原則" })).toContainText(`${low} ↔ ${high}`);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect
+        .poll(() =>
+          chart.evaluate(async (svg) => {
+            await document.fonts.ready;
+            if (!(svg instanceof SVGSVGElement)) throw new Error("Missing chart");
+            const view = svg.viewBox.baseVal;
+            const ends = [...svg.querySelectorAll<SVGTextElement>("[data-stance-end]")];
+            const points = [...svg.querySelectorAll<SVGGElement>("[data-stance-point]")];
+            const centers = points.map((point) => point.getScreenCTM()?.f);
+            const names = [...svg.querySelectorAll("[data-stance-point] text")];
+            return {
+              chartWidth: view.width,
+              visibleEnds: ends.filter((end) => {
+                const box = end.getBBox();
+                return box.width > 0 && box.x >= view.x && box.x + box.width <= view.x + view.width;
+              }).length,
+              clearNames: names.filter((name) => {
+                const { top, bottom } = name.getBoundingClientRect();
+                return centers.every((y) => y !== undefined && (y < top || y > bottom));
+              }).length,
+            };
+          }),
+        )
+        .toEqual({ chartWidth: width === 390 ? 360 : 640, visibleEnds: 2, clearNames: 3 });
+    }
+  } finally {
+    await closeSessions([teacher]);
+  }
 });
 
 test("report page shows a generation progress bar while generating (#435)", async ({

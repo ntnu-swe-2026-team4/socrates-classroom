@@ -6,7 +6,7 @@ import { client } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { ProfileAvatar, ProfileCard } from "@/components/ProfileCard";
 import { setLocale } from "@/i18n";
-import { avatarUrl, focusCrop, profileFrom, squareCrop, useProfile } from "@/lib/profile";
+import { DEFAULT_CROP, avatarUrl, focusCrop, panCrop, profileFrom, squareCrop, useProfile } from "@/lib/profile";
 import type { Lang, User } from "@socrates/contract";
 
 const user: User = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true };
@@ -73,6 +73,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 test("the profile starts from the account and settles on the server profile", async () => {
@@ -112,6 +113,52 @@ test("a stored picture replaces the colour choices and can be removed", async ()
   expect(screen.getByRole("button", { name: "Ochre" }).getAttribute("aria-pressed")).toBe("false");
 });
 
+test("a saved avatar can be re-cropped or discarded without replacing it", async () => {
+  server = { ...server, avatar: "image:0123456789abcdef" };
+  const bitmap = { width: 128, height: 128, close: vi.fn() };
+  vi.stubGlobal("createImageBitmap", async () => bitmap);
+  vi.stubGlobal(
+    "Image",
+    class {
+      decode = async () => {};
+    },
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  mount();
+  fireEvent.click(await screen.findByRole("button", { name: "Re-crop" }));
+  const zoom = await screen.findByRole("slider", { name: "Zoom" });
+  const left = screen.getByRole<HTMLButtonElement>("button", { name: "Move image left" });
+  expect(left.disabled).toBe(true);
+  fireEvent.change(zoom, { target: { value: "2" } });
+  expect(left.disabled).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Discard image" }));
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);
+  expect(screen.getByRole("button", { name: "Re-crop" })).toBeDefined();
+  expect(bitmap.close).toHaveBeenCalledTimes(1);
+});
+
+test("only the captured pointer moves a crop, and cancelling it leaves the arrows usable", async () => {
+  vi.stubGlobal("createImageBitmap", async () => ({ width: 320, height: 160, close: vi.fn() }));
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  mount();
+  fireEvent.change(screen.getByLabelText("Upload image"), { target: { files: [new File([], "wide.png")] } });
+  const preview = await screen.findByLabelText<HTMLCanvasElement>("Avatar crop preview");
+  preview.setPointerCapture = vi.fn();
+  vi.spyOn(preview, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 120, 120));
+  const right = screen.getByRole<HTMLButtonElement>("button", { name: "Move image right" });
+  fireEvent.pointerDown(preview, { pointerId: 1, clientX: 20 });
+  fireEvent.pointerDown(preview, { pointerId: 2, clientX: 40 });
+  fireEvent.pointerMove(preview, { pointerId: 2, clientX: 110 });
+  expect(right.disabled).toBe(false);
+  fireEvent.pointerMove(preview, { pointerId: 1, clientX: 80 });
+  expect(right.disabled).toBe(true);
+  fireEvent.pointerCancel(preview, { pointerId: 1 });
+  fireEvent.pointerMove(preview, { pointerId: 1, clientX: 30 });
+  expect(right.disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Move image left" }));
+  expect(right.disabled).toBe(false);
+});
+
 test("the avatar shows the picture when there is one and the initial otherwise", () => {
   const { container, rerender } = render(
     <ProfileAvatar profile={{ name: "Teacher", avatar: "ink", image: avatarUrl("u1", "0123456789abcdef") }} />,
@@ -143,6 +190,26 @@ test("crop windows are centred by default and follow the focus point when zoomed
   expect(focusCrop(400, 200, { focusX: 0.25, focusY: 0.5, zoom: 2 })).toEqual({ x: 50, y: 50, side: 100 });
   expect(focusCrop(400, 200, { focusX: 0, focusY: 0, zoom: 2 })).toEqual({ x: 0, y: 0, side: 100 });
   expect(focusCrop(400, 200, { focusX: 1, focusY: 1, zoom: 2 })).toEqual({ x: 300, y: 100, side: 100 });
+});
+
+test("dragging moves the image by the same fraction of the preview on both axes", () => {
+  const zoomed = { ...DEFAULT_CROP, zoom: 2 };
+  const offset = { dx: 40, dy: -32, previewSize: 160 };
+  const wide = panCrop({ width: 400, height: 200 }, zoomed, offset);
+  const tall = panCrop({ width: 200, height: 400 }, zoomed, offset);
+  expect(focusCrop(400, 200, wide)).toEqual({ x: 125, y: 70, side: 100 });
+  expect(focusCrop(200, 400, tall)).toEqual({ x: 25, y: 170, side: 100 });
+});
+
+test("overshooting an edge leaves the next drag at the visible crop, including after zooming out", () => {
+  const image = { width: 400, height: 200 };
+  const edge = panCrop(image, { ...DEFAULT_CROP, zoom: 2 }, { dx: 500, dy: -500, previewSize: 160 });
+  expect(focusCrop(400, 200, edge)).toEqual({ x: 0, y: 100, side: 100 });
+  const back = panCrop(image, edge, { dx: -16, dy: 16, previewSize: 160 });
+  expect(focusCrop(400, 200, back)).toEqual({ x: 10, y: 90, side: 100 });
+  const fit = panCrop(image, { ...edge, zoom: 1 }, { dx: -16, dy: 16, previewSize: 160 });
+  expect(focusCrop(400, 200, fit)).toEqual({ x: 20, y: 0, side: 200 });
+  expect(fit.focusY).toBe(0.5);
 });
 
 test("uploading an avatar sends the image bytes in the request body", async () => {

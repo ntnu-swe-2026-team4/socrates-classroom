@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { StanceConstellation } from "@/components/StanceConstellation";
 import { readFileSync } from "node:fs";
 import { setLocale, type MessageKey } from "@/i18n";
@@ -43,7 +43,65 @@ function pointOf(id: string): SVGGElement {
 }
 
 beforeEach(() => setLocale("zh-TW"));
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+test("wraps a long stance into the available space without shortening a wider vertical label", () => {
+  const low = "優先保障每個人自由選擇的權利";
+  const high = "優先考量整體社會的長期利益";
+  render(
+    <StanceConstellation
+      axes={[
+        { ...axis("後果", { 學生1: 50 }), low, high },
+        { ...axis("手段", { 學生1: 50 }), low, high },
+      ]}
+    />,
+  );
+  const ends = [...stage().querySelectorAll("[data-stance-end]")];
+  expect(ends).toHaveLength(4);
+  for (const end of ends) {
+    const full = end.querySelector("title")?.textContent;
+    expect([low, high]).toContain(full);
+    const lines = end.querySelectorAll("tspan");
+    expect([...lines].map((line) => line.textContent).join("")).toBe(full);
+    if (end.getAttribute("data-stance-end") === "手段") expect(lines).toHaveLength(1);
+    else expect(lines.length).toBeGreaterThan(1);
+  }
+});
+
+test("an overlong endpoint keeps whole graphemes and a visible ellipsis while its card keeps the original", () => {
+  const low = "👩‍🏫".repeat(40);
+  render(<StanceConstellation axes={[{ ...axis("教育", { 學生1: 50 }), low }]} />);
+  const end = stage().querySelector("[data-stance-end]");
+  const visible = [...(end?.querySelectorAll("tspan") ?? [])].map((line) => line.textContent).join("");
+  expect(visible).toMatch(/^(?:👩‍🏫)+…$/u);
+  expect(end?.querySelector("title")?.textContent).toBe(low);
+  expect(screen.getByRole("button", { name: /教育/ }).textContent).toContain(low);
+});
+
+test("rotating three axes keeps long labels on one line with the full stance in the title", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  const low = "優先保障每個人自由選擇的權利".repeat(3);
+  render(<StanceConstellation axes={axes.map((entry) => ({ ...entry, low }))} />);
+  fireEvent.click(screen.getByRole("button", { name: /責任/ }));
+  fireEvent.keyDown(stage(), { key: "ArrowRight" });
+  const ends = [...stage().querySelectorAll("[data-stance-end]")];
+  expect(ends).toHaveLength(6);
+  for (const end of ends.filter((end) => end.querySelector("title")?.textContent === low)) {
+    expect(end.querySelectorAll("tspan")).toHaveLength(1);
+    expect(end.querySelector("tspan")?.textContent).toMatch(/…$/);
+  }
+});
+
+test("on a single axis student names point away from the line, including students sharing a position", () => {
+  render(<StanceConstellation axes={[axis("後果", { 學生1: 10, 學生2: 50, 學生3: 50 })]} />);
+  const nameY = (id: string) => Number(pointOf(id).querySelector("text")?.getAttribute("y"));
+  expect(nameY("學生1")).toBeLessThan(0);
+  expect(nameY("學生2")).toBeLessThan(0);
+  expect(nameY("學生3")).toBeGreaterThan(0);
+});
 
 test("opens on the first two axes with every student who sits on one of them", () => {
   render(<StanceConstellation axes={axes} />);

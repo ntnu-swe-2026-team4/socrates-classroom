@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AvatarTokenSchema } from "./avatar";
 import { withLifecycle } from "./lifecycle";
 
 export const ClassroomContentInputSchema = z.object({ body: z.string().trim().min(1).max(4000) });
@@ -69,14 +70,16 @@ export function stringCursorPage<T extends z.ZodType>(item: T) {
   return z.object({ items: z.array(item), nextCursor: z.string().nullable() });
 }
 
-export const RosterMemberSchema = z.object({
+const RosterPersonSchema = z.object({
   id: z.string(),
   name: z.string(),
-  joinedAt: z.string(),
+  avatar: AvatarTokenSchema.nullable(),
 });
 
+export const RosterMemberSchema = RosterPersonSchema.extend({ joinedAt: z.string() });
+
 export const MembersPageSchema = z.object({
-  teacher: z.object({ id: z.string(), name: z.string() }),
+  teacher: RosterPersonSchema,
   items: z.array(RosterMemberSchema),
   nextCursor: z.string().nullable(),
 });

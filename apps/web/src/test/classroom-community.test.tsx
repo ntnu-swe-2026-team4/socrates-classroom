@@ -35,6 +35,7 @@ const post = (body: string) => ({
   id: "post",
   authorId: student.id,
   authorName: student.name,
+  authorAvatar: null,
   createdAt: timestamp,
   body,
 });
@@ -345,6 +346,51 @@ test("deep-links to announcements and hides publishing controls for students", a
   await waitFor(() => expect(router.state.location.searchStr).toBe("?tab=board"));
 });
 
+test("#1040: broken photos fall back to the author's initial and a new version loads on refresh", async () => {
+  let version = "0123456789abcdef";
+  mount("/classrooms/room?tab=board", (url) => {
+    if (url.pathname.endsWith("/posts")) {
+      return Response.json(
+        page([
+          { ...post("My point"), authorId: "other", authorName: "林同學", authorAvatar: `image:${version}` },
+          { ...post("Earlier point"), id: "old", authorId: null, authorName: null },
+        ]),
+      );
+    }
+  });
+  const thread = must((await screen.findByText("My point")).closest("article"), "thread");
+  const image = must(thread.querySelector("img"), "author photo");
+  expect(image.getAttribute("src")).toBe(`/api/avatars/other/${version}`);
+  expect(image.getAttribute("alt")).toBe("");
+  fireEvent.error(image);
+  expect(thread.querySelector("img")).toBeNull();
+  expect(within(thread).getByText("林").getAttribute("aria-hidden")).toBe("true");
+  const deleted = must(screen.getByText("Deleted account").closest("article"), "deleted author");
+  expect(deleted.querySelector("img")).toBeNull();
+  expect(within(deleted).getByText("D")).toBeTruthy();
+  version = "abcdef0123456789";
+  act(() =>
+    sockets[0]?.dispatchEvent(
+      new MessageEvent("message", { data: JSON.stringify({ type: "classroom.changed", resource: "posts" }) }),
+    ),
+  );
+  await waitFor(() => expect(thread.querySelector("img")?.getAttribute("src")).toBe(`/api/avatars/other/${version}`));
+});
+
+test("#1040: replies display the selected color and keep Unicode initials intact", async () => {
+  mount("/classrooms/room?tab=board", (url) => {
+    if (url.pathname.endsWith("/posts")) return Response.json(page([post("What do you think?")]));
+    if (url.pathname.endsWith("/replies"))
+      return Response.json(
+        page([{ ...post("My answer"), id: "reply", authorName: "🌳 Lin", authorAvatar: "color:moss" }]),
+      );
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Reply" }));
+  const reply = must((await screen.findByText("My answer")).closest("article"), "reply");
+  expect(within(reply).getByText("🌳").classList.contains("bg-moss")).toBe(true);
+  expect(reply.querySelector("img")).toBeNull();
+});
+
 test("#486: any reply can be answered from inside its thread, carrying an @mention", async () => {
   const sent: string[] = [];
   let replies = [
@@ -584,7 +630,7 @@ test("#459 #569: the teacher can share the class join code and project it before
     if (url.pathname === "/api/topics") return Response.json([]);
     if (url.pathname.endsWith("/topics")) return Response.json([]);
     if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+      return Response.json({ teacher: { id: student.id, name: "Socrates", avatar: null }, ...page([]) });
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
   });
   expect(await screen.findAllByText("abc234")).toHaveLength(2);
@@ -625,7 +671,7 @@ test("#459 #569: the early enrollment note is hidden during a live activity and 
   mount("/classrooms/room?tab=members", (url) => {
     if (url.pathname === "/api/classrooms") return Response.json([activeTeacherRoom]);
     if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+      return Response.json({ teacher: { id: student.id, name: "Socrates", avatar: null }, ...page([]) });
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
   });
   expect(await screen.findByRole("heading", { name: "Class join code" })).toBeTruthy();
@@ -635,7 +681,7 @@ test("#459 #569: the early enrollment note is hidden during a live activity and 
   mount("/classrooms/room?tab=members", (url) => {
     if (url.pathname === "/api/classrooms") return Response.json([{ ...room, code: null, url: null }]);
     if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: "t", name: "Socrates" }, ...page([]) });
+      return Response.json({ teacher: { id: "t", name: "Socrates", avatar: null }, ...page([]) });
   });
   expect(await screen.findByText("Socrates")).toBeTruthy();
   expect(screen.queryByRole("heading", { name: "Class join code" })).toBeNull();
@@ -654,7 +700,7 @@ test("#569: the teacher disables and re-enables the classroom invite code from t
   mount("/classrooms/room?tab=members", async (url, init) => {
     if (url.pathname === "/api/classrooms") return Response.json([teacherRoom()]);
     if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+      return Response.json({ teacher: { id: student.id, name: "Socrates", avatar: null }, ...page([]) });
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
     if (url.pathname === "/api/classrooms/room/join-code" && init?.method === "PUT") {
       const body: unknown = JSON.parse(typeof init.body === "string" ? init.body : "{}");
@@ -686,7 +732,7 @@ test("#569: the teacher resets the classroom invite code after confirmation", as
   mount("/classrooms/room?tab=members", async (url, init) => {
     if (url.pathname === "/api/classrooms") return Response.json([teacherRoom()]);
     if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+      return Response.json({ teacher: { id: student.id, name: "Socrates", avatar: null }, ...page([]) });
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
     if (url.pathname === "/api/classrooms/room/join-code/reset" && init?.method === "POST") {
       const raw = typeof init.body === "string" ? init.body : "";
@@ -726,7 +772,7 @@ test("#459: header and members invite code copy buttons surface an alert when cl
   mount("/classrooms/room?tab=members", (url) => {
     if (url.pathname === "/api/classrooms") return Response.json([teacherRoom]);
     if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+      return Response.json({ teacher: { id: student.id, name: "Socrates", avatar: null }, ...page([]) });
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
   });
   const copyButtons = await screen.findAllByRole("button", { name: "Copy code" });

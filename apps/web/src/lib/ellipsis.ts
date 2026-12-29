@@ -83,6 +83,37 @@ function measuringContext(): OffscreenCanvasRenderingContext2D | null {
   return context;
 }
 
+export function fitSvgLines(text: string, width: number, maxLines: number, fontSize: number) {
+  const ctx = measuringContext();
+  if (ctx) {
+    ctx.font = `${fontSize}px "Noto Sans TC Variable", sans-serif`;
+    ctx.letterSpacing = "0px";
+  }
+  const measure = (value: string) => ctx?.measureText(value).width ?? splitGraphemes(value).length * fontSize;
+  const fits = (value: string) => measure(value) <= width;
+  const lines: { text: string; width: number; start: number }[] = [];
+  const parts = splitGraphemes(text.trim().replace(/\s+/gu, " "));
+  let start = 0;
+  while (start < parts.length) {
+    const rest = parts.slice(start);
+    let line = rest.join("");
+    if (!fits(line)) {
+      if (lines.length === maxLines - 1) {
+        line = fitEnd(rest, fits);
+      } else {
+        const count = largest(rest.length, (n) => fits(head(rest, n)));
+        const space = rest.lastIndexOf(" ", count);
+        line = head(rest, space > 0 ? space : Math.max(1, count));
+      }
+    }
+    lines.push({ text: line, width: Math.min(width, measure(line)), start });
+    if (lines.length === maxLines) break;
+    start += splitGraphemes(line).length;
+    if (parts[start] === " ") start++;
+  }
+  return lines;
+}
+
 export function observeEllipsis(
   host: HTMLElement,
   full: HTMLElement,

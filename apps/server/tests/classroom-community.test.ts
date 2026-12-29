@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, expect, inject, it } from "vitest";
 import { z } from "zod";
-import { ReportStatusResponseSchema } from "@socrates/contract";
+import { ProfileSchema, ReportStatusResponseSchema } from "@socrates/contract";
 import {
   routeAgentRequest,
   call,
@@ -180,6 +180,55 @@ it("restricts classroom announcements and hides test activities from students", 
   expect(pageSchema.parse(await (await request(activities, owner)).json()).items).toEqual(
     expect.arrayContaining([{ id: test.activityId }, { id: activityId }]),
   );
+});
+
+it("returns current author avatars on posts, replies, announcements and the roster (#1040)", async () => {
+  const { classroomId, code } = await classroomWithActivity(owner, "Author avatars", topicId);
+  const student = await registerStudent(code, "Author");
+  const room = `/classrooms/${classroomId}`;
+  const posts = `${room}/posts`;
+  const first = await request(posts, student.cookie, "POST", { body: "Question" });
+  const post = await first.json();
+  expect(post).toMatchObject({ authorId: student.userId, authorAvatar: null });
+  const replies = `${posts}/${idSchema.parse(post).id}/replies`;
+  const upload = await call("/api/me/avatar", {
+    method: "POST",
+    headers: { "Content-Type": "image/jpeg", Cookie: student.cookie },
+    body: new Uint8Array([0xff, 0xd8, 0xff, 0x11, 0xff, 0xd9]),
+  });
+  expect(upload.status).toBe(200);
+  const { avatar } = ProfileSchema.parse(await upload.json());
+  expect(avatar).toMatch(/^image:/);
+  const reply = await request(replies, student.cookie, "POST", { body: "Follow-up" });
+  expect(await reply.json()).toMatchObject({ authorId: student.userId, authorAvatar: avatar });
+  for (const path of [posts, replies]) {
+    expect(await (await request(path, owner)).json()).toMatchObject({
+      items: [{ authorId: student.userId, authorAvatar: avatar }],
+    });
+  }
+  expect((await request("/me", owner, "PATCH", { avatar: "color:moss" })).status).toBe(200);
+  const announcement = await request(`${room}/announcements`, owner, "POST", { body: "News" });
+  expect(await announcement.json()).toMatchObject({ authorAvatar: "color:moss" });
+  expect(await (await request(`${room}/members`, student.cookie)).json()).toMatchObject({
+    teacher: { avatar: "color:moss" },
+    items: [{ id: student.userId, avatar }],
+  });
+});
+
+it("keeps posts readable for invalid avatar tokens and deleted authors (#1040)", async () => {
+  const { classroomId, code } = await classroomWithActivity(owner, "Avatar fallback", topicId);
+  const student = await registerStudent(code, "Author");
+  const posts = `/classrooms/${classroomId}/posts`;
+  await run(env.DB, "UPDATE users SET avatar = 'image:broken' WHERE id = $id", { id: student.userId });
+  const post = await request(posts, student.cookie, "POST", { body: "Question" });
+  expect(await post.json()).toMatchObject({ authorName: "Author", authorAvatar: null });
+  expect(await (await request(`/classrooms/${classroomId}/members`, owner)).json()).toMatchObject({
+    items: [{ id: student.userId, avatar: null }],
+  });
+  await run(env.DB, "DELETE FROM users WHERE id = $id", { id: student.userId });
+  expect(await (await request(posts, owner)).json()).toMatchObject({
+    items: [{ body: "Question", authorId: null, authorName: null, authorAvatar: null }],
+  });
 });
 
 it("paginates root posts, deduplicates creates, and cascades replies", async () => {
