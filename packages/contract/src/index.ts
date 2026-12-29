@@ -848,6 +848,21 @@ export const TopicCopyInputSchema = z.object({
   axes: TopicAxesInputSchema.optional(),
   axesLang: LangSchema.optional(),
 });
+export const TOPIC_BATCH_MAX = 100;
+export const TopicListQuerySchema = z.object({
+  scope: z.enum(["system", "personal"]).optional(),
+});
+export type TopicListQuery = z.input<typeof TopicListQuerySchema>;
+export const TopicBatchCopyInputSchema = z.object({
+  classroomId: z.string().min(1),
+  topicIds: z.array(z.string().min(1)).min(1).max(TOPIC_BATCH_MAX),
+});
+export type TopicBatchCopyInput = z.input<typeof TopicBatchCopyInputSchema>;
+export const TopicBatchCopyResultSchema = z.object({
+  topics: z.array(TopicSchema),
+  created: z.number().int().nonnegative(),
+});
+export type TopicBatchCopyResult = z.infer<typeof TopicBatchCopyResultSchema>;
 export const ActivityStartInputSchema = z.object({
   topicId: z.string().min(1),
   mode: ActivityModeSchema.default("live"),
