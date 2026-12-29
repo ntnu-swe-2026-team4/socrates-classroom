@@ -88,6 +88,13 @@ describe("i18n", () => {
     }
   });
 
+  it("translates the user guide link label in every locale", () => {
+    expect(translate("zh-TW", "nav_user_guide")).toBe("操作指南");
+    expect(translate("en", "nav_user_guide")).toBe("User guide");
+    expect(translate("es", "nav_user_guide")).toBe("Guía de uso");
+    expect(translate("ja", "nav_user_guide")).toBe("利用ガイド");
+  });
+
   it("substitutes {n} style placeholders", () => {
     expect(translate("zh-TW", "report_turn_ref", { turns: 3 })).toContain("3");
     expect(translate("ja", "live_page", { page: 2, total: 5 })).toBe("5 ページ中 2 ページ");

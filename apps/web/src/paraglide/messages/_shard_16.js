@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Privacy_Access_StudentsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Other students: only display names within the classroom and the de-identified (pseudonymous) class report." |
+**/
+const privacy_access_students = /** @type {__ParaglideOptionalMessage<Privacy_Access_StudentsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_access_students", () => /** @type {LocalizedString} */ (`其他同學：僅看得到教室內的顯示名稱與去識別化（假名）的群體報告。`), () => /** @type {LocalizedString} */ (`Other students: only display names within the classroom and the de-identified (pseudonymous) class report.`), () => /** @type {LocalizedString} */ (`El resto del alumnado: solo los nombres visibles dentro del aula y el informe de grupo seudonimizado.`), () => /** @type {LocalizedString} */ (`他の学生：教室内の表示名と、匿名化（仮名）されたクラスレポートのみ閲覧できます。`)));
+export { privacy_access_students as "privacy_access_students" };
+
 /** @typedef {{}} Privacy_Access_TeacherInputs */
 
 /**
@@ -517,13 +527,3 @@ export { profile_avatar_error as "profile_avatar_error" };
 **/
 const profile_avatar_graphite = /** @type {__ParaglideOptionalMessage<Profile_Avatar_GraphiteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_graphite", () => /** @type {LocalizedString} */ (`石墨灰`), () => /** @type {LocalizedString} */ (`Graphite`), () => /** @type {LocalizedString} */ (`Grafito`), () => /** @type {LocalizedString} */ (`石墨`)));
 export { profile_avatar_graphite as "profile_avatar_graphite" };
-
-/** @typedef {{}} Profile_Avatar_InkInputs */
-
-/**
-* | output |
-* | --- |
-* | "Ink black" |
-**/
-const profile_avatar_ink = /** @type {__ParaglideOptionalMessage<Profile_Avatar_InkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_ink", () => /** @type {LocalizedString} */ (`墨黑`), () => /** @type {LocalizedString} */ (`Ink black`), () => /** @type {LocalizedString} */ (`Negro tinta`), () => /** @type {LocalizedString} */ (`墨黒`)));
-export { profile_avatar_ink as "profile_avatar_ink" };

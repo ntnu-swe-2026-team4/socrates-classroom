@@ -742,6 +742,7 @@
   "nav_live": "即時面板",
   "nav_manage_site": "管理網站",
   "nav_setup": "開課",
+  "nav_user_guide": "操作指南",
   "notify_admin_desc": "發送後，所有帳號都會在鈴鐺裡看到。",
   "notify_bell": "通知",
   "notify_bell_unread": "通知，{n} 則未讀",

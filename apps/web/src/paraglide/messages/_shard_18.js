@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Report_Pdf_PersonInputs */
+
+/**
+* | output |
+* | --- |
+* | "Download student report PDF" |
+**/
+const report_pdf_person = /** @type {__ParaglideOptionalMessage<Report_Pdf_PersonInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_person", () => /** @type {LocalizedString} */ (`下載個人報告 PDF`), () => /** @type {LocalizedString} */ (`Download student report PDF`), () => /** @type {LocalizedString} */ (`Descargar PDF del informe individual`), () => /** @type {LocalizedString} */ (`学生レポート PDF をダウンロード`)));
+export { report_pdf_person as "report_pdf_person" };
+
 /** @typedef {{}} Report_Pdf_Title_AllInputs */
 
 /**
@@ -517,13 +527,3 @@ export { room_invite_classroom as "room_invite_classroom" };
 **/
 const room_invite_classroom_activity = /** @type {__ParaglideOptionalMessage<Room_Invite_Classroom_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_classroom_activity", () => /** @type {LocalizedString} */ (`加入班級與活動`), () => /** @type {LocalizedString} */ (`Join the classroom and activity`), () => /** @type {LocalizedString} */ (`Unirse a la clase y a la actividad`), () => /** @type {LocalizedString} */ (`教室とアクティビティに参加`)));
 export { room_invite_classroom_activity as "room_invite_classroom_activity" };
-
-/** @typedef {{}} Room_Invite_ExpiredInputs */
-
-/**
-* | output |
-* | --- |
-* | "Expired" |
-**/
-const room_invite_expired = /** @type {__ParaglideOptionalMessage<Room_Invite_ExpiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_expired", () => /** @type {LocalizedString} */ (`已到期`), () => /** @type {LocalizedString} */ (`Expired`), () => /** @type {LocalizedString} */ (`Caducada`), () => /** @type {LocalizedString} */ (`期限切れ`)));
-export { room_invite_expired as "room_invite_expired" };

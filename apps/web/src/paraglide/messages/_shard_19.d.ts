@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Expired" |
+*
+*/
+export const room_invite_expired: __ParaglideOptionalMessage<Room_Invite_ExpiredInputs>;
+/**
+* | output |
+* | --- |
 * | "Expires {date}" |
 *
 */
@@ -328,14 +335,8 @@ export const settings_keys_add_provider: __ParaglideOptionalMessage<Settings_Key
 *
 */
 export const settings_keys_add_title: __ParaglideOptionalMessage<Settings_Keys_Add_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "key saved" |
-*
-*/
-export const settings_keys_added: __ParaglideOptionalMessage<Settings_Keys_AddedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Invite_ExpiredInputs = {};
 export type Room_Invite_ExpiresInputs = { date: NonNullable<unknown> };
 export type Room_Invite_GuestInputs = {};
 export type Room_Invite_No_ActivityInputs = {};
@@ -383,4 +384,3 @@ export type Settings_Keys_AddInputs = {};
 export type Settings_Keys_Add_ModelInputs = {};
 export type Settings_Keys_Add_ProviderInputs = {};
 export type Settings_Keys_Add_TitleInputs = {};
-export type Settings_Keys_AddedInputs = {};

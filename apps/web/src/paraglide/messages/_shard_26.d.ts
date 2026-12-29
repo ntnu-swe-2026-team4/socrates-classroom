@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Breakdown" |
+*
+*/
+export const usage_dimension_label: __ParaglideOptionalMessage<Usage_Dimension_LabelInputs>;
+/**
+* | output |
+* | --- |
 * | "Model" |
 *
 */
@@ -328,14 +335,8 @@ export const verify_bind_hint: __ParaglideOptionalMessage<Verify_Bind_HintInputs
 *
 */
 export const verify_bind_submit: __ParaglideOptionalMessage<Verify_Bind_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Confirm linking this email" |
-*
-*/
-export const verify_bind_title: __ParaglideOptionalMessage<Verify_Bind_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Dimension_LabelInputs = {};
 export type Usage_Dimension_ModelInputs = {};
 export type Usage_Dimension_ProviderInputs = {};
 export type Usage_Email_OffInputs = {};
@@ -383,4 +384,3 @@ export type Verify_Account_WarningInputs = {};
 export type Verify_Bind_DoneInputs = {};
 export type Verify_Bind_HintInputs = {};
 export type Verify_Bind_SubmitInputs = {};
-export type Verify_Bind_TitleInputs = {};

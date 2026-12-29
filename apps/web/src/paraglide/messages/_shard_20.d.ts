@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "key saved" |
+*
+*/
+export const settings_keys_added: __ParaglideOptionalMessage<Settings_Keys_AddedInputs>;
+/**
+* | output |
+* | --- |
 * | "{name} is already added — open it" |
 *
 */
@@ -328,14 +335,8 @@ export const settings_keys_quota_none: __ParaglideOptionalMessage<Settings_Keys_
 *
 */
 export const settings_keys_quota_save: __ParaglideOptionalMessage<Settings_Keys_Quota_SaveInputs>;
-/**
-* | output |
-* | --- |
-* | "Quota window" |
-*
-*/
-export const settings_keys_quota_window: __ParaglideOptionalMessage<Settings_Keys_Quota_WindowInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_AddedInputs = {};
 export type Settings_Keys_Added_OpenInputs = { name: NonNullable<unknown> };
 export type Settings_Keys_BackInputs = {};
 export type Settings_Keys_CancelInputs = {};
@@ -383,4 +384,3 @@ export type Settings_Keys_Quota_EditInputs = {};
 export type Settings_Keys_Quota_InvalidInputs = {};
 export type Settings_Keys_Quota_NoneInputs = {};
 export type Settings_Keys_Quota_SaveInputs = {};
-export type Settings_Keys_Quota_WindowInputs = {};

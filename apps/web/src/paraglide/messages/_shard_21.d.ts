@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Quota window" |
+*
+*/
+export const settings_keys_quota_window: __ParaglideOptionalMessage<Settings_Keys_Quota_WindowInputs>;
+/**
+* | output |
+* | --- |
 * | "Remove model" |
 *
 */
@@ -328,14 +335,8 @@ export const settings_routing_confirm_delete_message: __ParaglideOptionalMessage
 *
 */
 export const settings_routing_confirm_delete_title: __ParaglideMessage<Settings_Routing_Confirm_Delete_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete group" |
-*
-*/
-export const settings_routing_delete: __ParaglideOptionalMessage<Settings_Routing_DeleteInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Quota_WindowInputs = {};
 export type Settings_Keys_Remove_ModelInputs = {};
 export type Settings_Keys_ReplaceInputs = {};
 export type Settings_Keys_Replace_KeyInputs = {};
@@ -383,4 +384,3 @@ export type Settings_Routing_Class_InteractiveInputs = {};
 export type Settings_Routing_Class_JudgmentInputs = {};
 export type Settings_Routing_Confirm_Delete_MessageInputs = {};
 export type Settings_Routing_Confirm_Delete_TitleInputs = { name: NonNullable<unknown> };
-export type Settings_Routing_DeleteInputs = {};

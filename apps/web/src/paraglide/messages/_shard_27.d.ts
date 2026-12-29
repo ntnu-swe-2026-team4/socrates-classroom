@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Confirm linking this email" |
+*
+*/
+export const verify_bind_title: __ParaglideOptionalMessage<Verify_Bind_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Verifying this link…" |
 *
 */
@@ -210,8 +217,8 @@ export { $$4e0b$$4e00$$5e55$ as "下一幕" };
 * | "He never gives the answer outright." |
 *
 */
-declare const $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$: __ParaglideOptionalMessage<Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs>;
-export { $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$ as "他從不直接給答案。" };
+declare const _________: __ParaglideOptionalMessage<_________Inputs>;
+export { _________ as "他從不直接給答案。" };
 /**
 * | output |
 * | --- |
@@ -348,15 +355,8 @@ export { $$8b93$$554f$$984c$$88ab$$807d$$898b$ as "讓問題被聽見" };
 */
 declare const $$8df3$$904e$: __ParaglideOptionalMessage<Message$$8df3$$904e$Inputs>;
 export { $$8df3$$904e$ as "跳過" };
-/**
-* | output |
-* | --- |
-* | "Skip the story and go to sign-in" |
-*
-*/
-declare const $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$: __ParaglideOptionalMessage<Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs>;
-export { $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$ as "跳過故事，前往登入" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Verify_Bind_TitleInputs = {};
 export type Verify_BusyInputs = {};
 export type Verify_Cancel_DoneInputs = {};
 export type Verify_Cancel_HintInputs = {};
@@ -386,7 +386,7 @@ export type Voice_FailedInputs = {};
 export type Voice_UnsupportedInputs = {};
 export type __________________________________Inputs = {};
 export type Message$$4e0b$$4e00$$5e55$Inputs = {};
-export type Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs = {};
+export type _________Inputs = {};
 export type ______________________________Inputs = {};
 export type Message$$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$Inputs = {};
 export type Message$$5df2$$66ab$$505c$Inputs = {};
@@ -404,4 +404,3 @@ export type Message$$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$Inputs = {};
 export type ______________Inputs = {};
 export type Message$$8b93$$554f$$984c$$88ab$$807d$$898b$Inputs = {};
 export type Message$$8df3$$904e$Inputs = {};
-export type Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs = {};

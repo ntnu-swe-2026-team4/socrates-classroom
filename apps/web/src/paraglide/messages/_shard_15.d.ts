@@ -156,6 +156,13 @@ export const nav_setup: __ParaglideOptionalMessage<Nav_SetupInputs>;
 /**
 * | output |
 * | --- |
+* | "User guide" |
+*
+*/
+export const nav_user_guide: __ParaglideOptionalMessage<Nav_User_GuideInputs>;
+/**
+* | output |
+* | --- |
 * | "Once sent, every account sees it under the bell." |
 *
 */
@@ -328,13 +335,6 @@ export const privacy_access_admin: __ParaglideOptionalMessage<Privacy_Access_Adm
 *
 */
 export const privacy_access_intro: __ParaglideOptionalMessage<Privacy_Access_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "Other students: only display names within the classroom and the de-identified (pseudonymous) class report." |
-*
-*/
-export const privacy_access_students: __ParaglideOptionalMessage<Privacy_Access_StudentsInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Login_OrInputs = {};
 export type Login_PasswordInputs = {};
@@ -358,6 +358,7 @@ export type Nav_LearningInputs = {};
 export type Nav_LiveInputs = {};
 export type Nav_Manage_SiteInputs = {};
 export type Nav_SetupInputs = {};
+export type Nav_User_GuideInputs = {};
 export type Notify_Admin_DescInputs = {};
 export type Notify_BellInputs = {};
 export type Notify_Bell_UnreadInputs = { n: NonNullable<unknown> };
@@ -383,4 +384,3 @@ export type Password_ShowInputs = {};
 export type Password_TitleInputs = {};
 export type Privacy_Access_AdminInputs = {};
 export type Privacy_Access_IntroInputs = {};
-export type Privacy_Access_StudentsInputs = {};

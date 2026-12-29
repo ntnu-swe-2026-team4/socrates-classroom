@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Verify_Bind_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Confirm linking this email" |
+**/
+const verify_bind_title = /** @type {__ParaglideOptionalMessage<Verify_Bind_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_bind_title", () => /** @type {LocalizedString} */ (`確認綁定信箱`), () => /** @type {LocalizedString} */ (`Confirm linking this email`), () => /** @type {LocalizedString} */ (`Confirmar la vinculación del correo`), () => /** @type {LocalizedString} */ (`メールアドレスの紐付けを確認`)));
+export { verify_bind_title as "verify_bind_title" };
+
 /** @typedef {{}} Verify_BusyInputs */
 
 /**
@@ -338,15 +348,15 @@ export { __________________________________ as "一群工程師，在漫長的�
 const $$4e0b$$4e00$$5e55$ = /** @type {__ParaglideOptionalMessage<Message$$4e0b$$4e00$$5e55$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$4e0b$$4e00$$5e55$", () => /** @type {LocalizedString} */ (`下一幕`), () => /** @type {LocalizedString} */ (`Next scene`), () => /** @type {LocalizedString} */ (`Siguiente escena`), () => /** @type {LocalizedString} */ (`次のシーン`)));
 export { $$4e0b$$4e00$$5e55$ as "下一幕" };
 
-/** @typedef {{}} Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs */
+/** @typedef {{}} _________Inputs */
 
 /**
 * | output |
 * | --- |
 * | "He never gives the answer outright." |
 **/
-const $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$ = /** @type {__ParaglideOptionalMessage<Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$", () => /** @type {LocalizedString} */ (`他從不直接給答案。`), () => /** @type {LocalizedString} */ (`He never gives the answer outright.`), () => /** @type {LocalizedString} */ (`Él nunca da la respuesta directa.`), () => /** @type {LocalizedString} */ (`彼は決して答えを直接与えません。`)));
-export { $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$ as "他從不直接給答案。" };
+const _________ = /** @type {__ParaglideOptionalMessage<_________Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("_________", () => /** @type {LocalizedString} */ (`他從不直接給答案。`), () => /** @type {LocalizedString} */ (`He never gives the answer outright.`), () => /** @type {LocalizedString} */ (`Él nunca da la respuesta directa.`), () => /** @type {LocalizedString} */ (`彼は決して答えを直接与えません。`)));
+export { _________ as "他從不直接給答案。" };
 
 /** @typedef {{}} ______________________________Inputs */
 
@@ -517,13 +527,3 @@ export { $$8b93$$554f$$984c$$88ab$$807d$$898b$ as "讓問題被聽見" };
 **/
 const $$8df3$$904e$ = /** @type {__ParaglideOptionalMessage<Message$$8df3$$904e$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$8df3$$904e$", () => /** @type {LocalizedString} */ (`跳過`), () => /** @type {LocalizedString} */ (`Skip`), () => /** @type {LocalizedString} */ (`Saltar`), () => /** @type {LocalizedString} */ (`スキップ`)));
 export { $$8df3$$904e$ as "跳過" };
-
-/** @typedef {{}} Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Skip the story and go to sign-in" |
-**/
-const $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$ = /** @type {__ParaglideOptionalMessage<Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$", () => /** @type {LocalizedString} */ (`跳過故事，前往登入`), () => /** @type {LocalizedString} */ (`Skip the story and go to sign-in`), () => /** @type {LocalizedString} */ (`Saltar la historia e ir al acceso`), () => /** @type {LocalizedString} */ (`ストーリーを飛ばしてサインインへ`)));
-export { $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$ as "跳過故事，前往登入" };

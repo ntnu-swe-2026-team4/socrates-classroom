@@ -231,3 +231,12 @@ test("the landing page shows the legal links", async () => {
   );
   expect(screen.getByRole("link", { name: "Privacy Policy" }).getAttribute("href")).toBe("/privacy");
 });
+
+test("the landing footer links to the external user guide in a new tab", async () => {
+  await mountRoute("/");
+
+  const guide = await screen.findByRole("link", { name: "User guide" });
+  expect(guide.getAttribute("href")).toBe("https://ntnu-swe-2026-team4.github.io/enji-info-site/");
+  expect(guide.getAttribute("target")).toBe("_blank");
+  expect(guide.getAttribute("rel")).toBe("noopener noreferrer");
+});

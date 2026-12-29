@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Delete group" |
+*
+*/
+export const settings_routing_delete: __ParaglideOptionalMessage<Settings_Routing_DeleteInputs>;
+/**
+* | output |
+* | --- |
 * | "Group the model slots of your API keys and bind one group per traffic class (interactive / judgment / batch). Members are tried in order: the first one that ..." |
 *
 */
@@ -328,14 +335,8 @@ export const setup_axes_mode_ai: __ParaglideOptionalMessage<Setup_Axes_Mode_AiIn
 *
 */
 export const setup_axes_mode_teacher: __ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "This topic has no value axes yet. Add 1–3 axes in the topic editor first." |
-*
-*/
-export const setup_axes_needed: __ParaglideOptionalMessage<Setup_Axes_NeededInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Routing_DeleteInputs = {};
 export type Settings_Routing_DescInputs = {};
 export type Settings_Routing_EmptyInputs = {};
 export type Settings_Routing_Group_NameInputs = {};
@@ -383,4 +384,3 @@ export type Setup_Axes_LanguageInputs = {};
 export type Setup_Axes_ModeInputs = {};
 export type Setup_Axes_Mode_AiInputs = {};
 export type Setup_Axes_Mode_TeacherInputs = {};
-export type Setup_Axes_NeededInputs = {};

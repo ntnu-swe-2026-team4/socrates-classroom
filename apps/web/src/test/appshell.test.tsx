@@ -260,6 +260,19 @@ test("the rail lists home and classrooms, and admins get the manage-site link", 
   }
 });
 
+test("the rail links to the external user guide in a new tab", () => {
+  const client = mountShell(teacher, "/home");
+  try {
+    const guide = screen.getByRole("link", { name: "User guide" });
+    expect(guide.getAttribute("href")).toBe("https://ntnu-swe-2026-team4.github.io/enji-info-site/");
+    expect(guide.getAttribute("target")).toBe("_blank");
+    expect(guide.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(guide.className).toContain("touch-target");
+  } finally {
+    client.clear();
+  }
+});
+
 test("the classrooms button expands and collapses its two destinations in place", () => {
   const client = mountShell(teacher, "/home");
   try {

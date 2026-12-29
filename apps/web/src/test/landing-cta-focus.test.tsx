@@ -72,7 +72,7 @@ test("every control in the vermilion CTA section carries a surface-visible focus
   expect(section.className).toContain("bg-vermilion");
 
   const controls = [...section.querySelectorAll<HTMLElement>("a, button, input")];
-  expect(controls.length).toBe(6);
+  expect(controls.length).toBe(7);
   expect(controls.map((control) => control.textContent || control.tagName)).toEqual([
     "Try now — no sign-up →",
     "Sign in to start →",
@@ -80,6 +80,7 @@ test("every control in the vermilion CTA section carries a surface-visible focus
     "Go",
     "Terms of Service",
     "Privacy Policy",
+    "User guide",
   ]);
 
   for (const control of controls) {

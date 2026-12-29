@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Usage_Dimension_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Breakdown" |
+**/
+const usage_dimension_label = /** @type {__ParaglideOptionalMessage<Usage_Dimension_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_dimension_label", () => /** @type {LocalizedString} */ (`分組維度`), () => /** @type {LocalizedString} */ (`Breakdown`), () => /** @type {LocalizedString} */ (`Desglose`), () => /** @type {LocalizedString} */ (`グループ化軸`)));
+export { usage_dimension_label as "usage_dimension_label" };
+
 /** @typedef {{}} Usage_Dimension_ModelInputs */
 
 /**
@@ -517,13 +527,3 @@ export { verify_bind_hint as "verify_bind_hint" };
 **/
 const verify_bind_submit = /** @type {__ParaglideOptionalMessage<Verify_Bind_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_bind_submit", () => /** @type {LocalizedString} */ (`完成綁定`), () => /** @type {LocalizedString} */ (`Finish linking`), () => /** @type {LocalizedString} */ (`Terminar la vinculación`), () => /** @type {LocalizedString} */ (`紐付けを完了`)));
 export { verify_bind_submit as "verify_bind_submit" };
-
-/** @typedef {{}} Verify_Bind_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Confirm linking this email" |
-**/
-const verify_bind_title = /** @type {__ParaglideOptionalMessage<Verify_Bind_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_bind_title", () => /** @type {LocalizedString} */ (`確認綁定信箱`), () => /** @type {LocalizedString} */ (`Confirm linking this email`), () => /** @type {LocalizedString} */ (`Confirmar la vinculación del correo`), () => /** @type {LocalizedString} */ (`メールアドレスの紐付けを確認`)));
-export { verify_bind_title as "verify_bind_title" };

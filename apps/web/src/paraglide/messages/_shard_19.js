@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Room_Invite_ExpiredInputs */
+
+/**
+* | output |
+* | --- |
+* | "Expired" |
+**/
+const room_invite_expired = /** @type {__ParaglideOptionalMessage<Room_Invite_ExpiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_expired", () => /** @type {LocalizedString} */ (`已到期`), () => /** @type {LocalizedString} */ (`Expired`), () => /** @type {LocalizedString} */ (`Caducada`), () => /** @type {LocalizedString} */ (`期限切れ`)));
+export { room_invite_expired as "room_invite_expired" };
+
 /** @typedef {{ date: NonNullable<unknown> }} Room_Invite_ExpiresInputs */
 
 /**
@@ -517,13 +527,3 @@ export { settings_keys_add_provider as "settings_keys_add_provider" };
 **/
 const settings_keys_add_title = /** @type {__ParaglideOptionalMessage<Settings_Keys_Add_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add_title", () => /** @type {LocalizedString} */ (`新增 provider`), () => /** @type {LocalizedString} */ (`Add a provider`), () => /** @type {LocalizedString} */ (`Añadir proveedor`), () => /** @type {LocalizedString} */ (`プロバイダーを追加`)));
 export { settings_keys_add_title as "settings_keys_add_title" };
-
-/** @typedef {{}} Settings_Keys_AddedInputs */
-
-/**
-* | output |
-* | --- |
-* | "key saved" |
-**/
-const settings_keys_added = /** @type {__ParaglideOptionalMessage<Settings_Keys_AddedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_added", () => /** @type {LocalizedString} */ (`已儲存金鑰`), () => /** @type {LocalizedString} */ (`key saved`), () => /** @type {LocalizedString} */ (`clave guardada`), () => /** @type {LocalizedString} */ (`キーを保存しました`)));
-export { settings_keys_added as "settings_keys_added" };

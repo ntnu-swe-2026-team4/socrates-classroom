@@ -28,6 +28,7 @@ import { emailVerifyTargetOptions, meQueryOptions, preferencesQueryOptions, prof
 import { SESSION_SIGNAL_KEY } from "@/api/session";
 import { AUTH_BOX, AUTH_FOCUS, AuthPage } from "@/components/AuthPage";
 import { NotificationBell } from "@/components/Notifications";
+import { USER_GUIDE_REL, USER_GUIDE_URL } from "@/components/UserGuideLink";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import { HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopover, Truncate } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
@@ -453,6 +454,16 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             {taskBadgeKey && <span className="sr-only">{t(taskBadgeKey)}</span>}
           </Link>
         )}
+        <a
+          href={USER_GUIDE_URL}
+          target="_blank"
+          rel={USER_GUIDE_REL}
+          data-rail="user-guide"
+          className={cn(NAV_BTN, "touch-target")}
+        >
+          <BookOpen className="size-[19px]" />
+          <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_user_guide")}</span>
+        </a>
       </div>
 
       <div className="flex-1" />

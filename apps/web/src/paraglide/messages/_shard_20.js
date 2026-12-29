@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Keys_AddedInputs */
+
+/**
+* | output |
+* | --- |
+* | "key saved" |
+**/
+const settings_keys_added = /** @type {__ParaglideOptionalMessage<Settings_Keys_AddedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_added", () => /** @type {LocalizedString} */ (`已儲存金鑰`), () => /** @type {LocalizedString} */ (`key saved`), () => /** @type {LocalizedString} */ (`clave guardada`), () => /** @type {LocalizedString} */ (`キーを保存しました`)));
+export { settings_keys_added as "settings_keys_added" };
+
 /** @typedef {{ name: NonNullable<unknown> }} Settings_Keys_Added_OpenInputs */
 
 /**
@@ -517,13 +527,3 @@ export { settings_keys_quota_none as "settings_keys_quota_none" };
 **/
 const settings_keys_quota_save = /** @type {__ParaglideOptionalMessage<Settings_Keys_Quota_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_quota_save", () => /** @type {LocalizedString} */ (`儲存額度`), () => /** @type {LocalizedString} */ (`Save the quota`), () => /** @type {LocalizedString} */ (`Guardar la cuota`), () => /** @type {LocalizedString} */ (`クォータを保存`)));
 export { settings_keys_quota_save as "settings_keys_quota_save" };
-
-/** @typedef {{}} Settings_Keys_Quota_WindowInputs */
-
-/**
-* | output |
-* | --- |
-* | "Quota window" |
-**/
-const settings_keys_quota_window = /** @type {__ParaglideOptionalMessage<Settings_Keys_Quota_WindowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_quota_window", () => /** @type {LocalizedString} */ (`額度窗口`), () => /** @type {LocalizedString} */ (`Quota window`), () => /** @type {LocalizedString} */ (`Ventana de cuota`), () => /** @type {LocalizedString} */ (`クォータウィンドウ`)));
-export { settings_keys_quota_window as "settings_keys_quota_window" };

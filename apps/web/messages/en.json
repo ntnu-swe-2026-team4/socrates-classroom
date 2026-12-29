@@ -742,6 +742,7 @@
   "nav_live": "Live dashboard",
   "nav_manage_site": "Manage site",
   "nav_setup": "New class",
+  "nav_user_guide": "User guide",
   "notify_admin_desc": "Once sent, every account sees it under the bell.",
   "notify_bell": "Notifications",
   "notify_bell_unread": "Notifications, {n} unread",

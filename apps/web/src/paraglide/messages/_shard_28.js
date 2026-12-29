@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} _________Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Skip the story and go to sign-in" |
+**/
+const _________ = /** @type {__ParaglideOptionalMessage<_________Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("_________", () => /** @type {LocalizedString} */ (`跳過故事，前往登入`), () => /** @type {LocalizedString} */ (`Skip the story and go to sign-in`), () => /** @type {LocalizedString} */ (`Saltar la historia e ir al acceso`), () => /** @type {LocalizedString} */ (`ストーリーを飛ばしてサインインへ`)));
+export { _________ as "跳過故事，前往登入" };
+
 /** @typedef {{}} Message$$8f09$$5165$$6545$$4e8b$Inputs */
 
 /**

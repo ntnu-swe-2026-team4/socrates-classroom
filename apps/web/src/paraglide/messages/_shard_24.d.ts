@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Stance map: {n} students across {axes} axes" |
+*
+*/
+export const stance_stage_label: __ParaglideMessage<Stance_Stage_LabelInputs>;
+/**
+* | output |
+* | --- |
 * | "Stance map" |
 *
 */
@@ -328,14 +335,8 @@ export const thinking_s2_name: __ParaglideOptionalMessage<Thinking_S2_NameInputs
 *
 */
 export const thinking_title: __ParaglideOptionalMessage<Thinking_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit topic" |
-*
-*/
-export const topic_edit_action: __ParaglideOptionalMessage<Topic_Edit_ActionInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Stance_Stage_LabelInputs = { n: NonNullable<unknown>, axes: NonNullable<unknown> };
 export type Stance_TitleInputs = {};
 export type Story_End_TitleInputs = {};
 export type Student_Profile_HintInputs = {};
@@ -383,4 +384,3 @@ export type Thinking_S1_NameInputs = {};
 export type Thinking_S2_CriterionInputs = {};
 export type Thinking_S2_NameInputs = {};
 export type Thinking_TitleInputs = {};
-export type Topic_Edit_ActionInputs = {};

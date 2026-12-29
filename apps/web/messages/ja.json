@@ -742,6 +742,7 @@
   "nav_live": "ライブパネル",
   "nav_manage_site": "サイトを管理",
   "nav_setup": "授業を開く",
+  "nav_user_guide": "利用ガイド",
   "notify_admin_desc": "送信すると、全アカウントがベルの中にこれを見ます。",
   "notify_bell": "通知",
   "notify_bell_unread": "通知、未読 {n} 件",

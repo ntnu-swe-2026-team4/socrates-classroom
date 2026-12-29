@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This topic has no value axes yet. Add 1–3 axes in the topic editor first." |
+*
+*/
+export const setup_axes_needed: __ParaglideOptionalMessage<Setup_Axes_NeededInputs>;
+/**
+* | output |
+* | --- |
 * | "The value-axis setting changed. Review the current mode before starting again." |
 *
 */
@@ -328,14 +335,8 @@ export const stance_select_hint: __ParaglideOptionalMessage<Stance_Select_HintIn
 *
 */
 export const stance_selected: __ParaglideOptionalMessage<Stance_SelectedInputs>;
-/**
-* | output |
-* | --- |
-* | "Stance map: {n} students across {axes} axes" |
-*
-*/
-export const stance_stage_label: __ParaglideMessage<Stance_Stage_LabelInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Setup_Axes_NeededInputs = {};
 export type Setup_Axes_Policy_ChangedInputs = {};
 export type Setup_Axis_AddInputs = {};
 export type Setup_Axis_DuplicateInputs = {};
@@ -383,4 +384,3 @@ export type Stance_Reset_ViewInputs = {};
 export type Stance_Rotate_HintInputs = {};
 export type Stance_Select_HintInputs = {};
 export type Stance_SelectedInputs = {};
-export type Stance_Stage_LabelInputs = { n: NonNullable<unknown>, axes: NonNullable<unknown> };

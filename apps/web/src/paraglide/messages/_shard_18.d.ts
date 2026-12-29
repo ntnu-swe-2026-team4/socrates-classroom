@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Download student report PDF" |
+*
+*/
+export const report_pdf_person: __ParaglideOptionalMessage<Report_Pdf_PersonInputs>;
+/**
+* | output |
+* | --- |
 * | "All student reports" |
 *
 */
@@ -328,14 +335,8 @@ export const room_invite_classroom: __ParaglideOptionalMessage<Room_Invite_Class
 *
 */
 export const room_invite_classroom_activity: __ParaglideOptionalMessage<Room_Invite_Classroom_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "Expired" |
-*
-*/
-export const room_invite_expired: __ParaglideOptionalMessage<Room_Invite_ExpiredInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Report_Pdf_PersonInputs = {};
 export type Report_Pdf_Title_AllInputs = {};
 export type Report_Pdf_Title_GroupInputs = {};
 export type Report_Pdf_Title_PersonInputs = {};
@@ -383,4 +384,3 @@ export type Room_Invite_Accept_CombinedInputs = {};
 export type Room_Invite_ActivityInputs = {};
 export type Room_Invite_ClassroomInputs = {};
 export type Room_Invite_Classroom_ActivityInputs = {};
-export type Room_Invite_ExpiredInputs = {};

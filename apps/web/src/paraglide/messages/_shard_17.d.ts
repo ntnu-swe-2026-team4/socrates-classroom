@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Ink black" |
+*
+*/
+export const profile_avatar_ink: __ParaglideOptionalMessage<Profile_Avatar_InkInputs>;
+/**
+* | output |
+* | --- |
 * | "Moss green" |
 *
 */
@@ -328,14 +335,8 @@ export const report_pdf_group: __ParaglideOptionalMessage<Report_Pdf_GroupInputs
 *
 */
 export const report_pdf_page: __ParaglideMessage<Report_Pdf_PageInputs>;
-/**
-* | output |
-* | --- |
-* | "Download student report PDF" |
-*
-*/
-export const report_pdf_person: __ParaglideOptionalMessage<Report_Pdf_PersonInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Profile_Avatar_InkInputs = {};
 export type Profile_Avatar_MossInputs = {};
 export type Profile_Avatar_OchreInputs = {};
 export type Profile_Avatar_PreviewInputs = {};
@@ -383,4 +384,3 @@ export type Report_Pdf_ErrorInputs = {};
 export type Report_Pdf_GeneratingInputs = {};
 export type Report_Pdf_GroupInputs = {};
 export type Report_Pdf_PageInputs = { page: NonNullable<unknown>, pages: NonNullable<unknown> };
-export type Report_Pdf_PersonInputs = {};

@@ -268,6 +268,16 @@ export { nav_manage_site as "nav_manage_site" };
 const nav_setup = /** @type {__ParaglideOptionalMessage<Nav_SetupInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_setup", () => /** @type {LocalizedString} */ (`開課`), () => /** @type {LocalizedString} */ (`New class`), () => /** @type {LocalizedString} */ (`Nueva clase`), () => /** @type {LocalizedString} */ (`授業を開く`)));
 export { nav_setup as "nav_setup" };
 
+/** @typedef {{}} Nav_User_GuideInputs */
+
+/**
+* | output |
+* | --- |
+* | "User guide" |
+**/
+const nav_user_guide = /** @type {__ParaglideOptionalMessage<Nav_User_GuideInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_user_guide", () => /** @type {LocalizedString} */ (`操作指南`), () => /** @type {LocalizedString} */ (`User guide`), () => /** @type {LocalizedString} */ (`Guía de uso`), () => /** @type {LocalizedString} */ (`利用ガイド`)));
+export { nav_user_guide as "nav_user_guide" };
+
 /** @typedef {{}} Notify_Admin_DescInputs */
 
 /**
@@ -517,13 +527,3 @@ export { privacy_access_admin as "privacy_access_admin" };
 **/
 const privacy_access_intro = /** @type {__ParaglideOptionalMessage<Privacy_Access_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_access_intro", () => /** @type {LocalizedString} */ (`誰看得到你的資料：`), () => /** @type {LocalizedString} */ (`Who can see your data:`), () => /** @type {LocalizedString} */ (`Quién puede ver tus datos:`), () => /** @type {LocalizedString} */ (`あなたのデータを閲覧できるのは：`)));
 export { privacy_access_intro as "privacy_access_intro" };
-
-/** @typedef {{}} Privacy_Access_StudentsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Other students: only display names within the classroom and the de-identified (pseudonymous) class report." |
-**/
-const privacy_access_students = /** @type {__ParaglideOptionalMessage<Privacy_Access_StudentsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_access_students", () => /** @type {LocalizedString} */ (`其他同學：僅看得到教室內的顯示名稱與去識別化（假名）的群體報告。`), () => /** @type {LocalizedString} */ (`Other students: only display names within the classroom and the de-identified (pseudonymous) class report.`), () => /** @type {LocalizedString} */ (`El resto del alumnado: solo los nombres visibles dentro del aula y el informe de grupo seudonimizado.`), () => /** @type {LocalizedString} */ (`他の学生：教室内の表示名と、匿名化（仮名）されたクラスレポートのみ閲覧できます。`)));
-export { privacy_access_students as "privacy_access_students" };

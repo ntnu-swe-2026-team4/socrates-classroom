@@ -3,6 +3,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { cn, Truncate, useHoverPopover } from "@/components/ui";
 import { LegalLinks } from "@/components/Legal";
+import { UserGuideLink } from "@/components/UserGuideLink";
 import { useDomEvent } from "@/hooks/useSubscription";
 import { LANGS, LANG_SHORT, useI18n, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
@@ -2189,10 +2190,11 @@ function ComicLanding() {
                   {t("login_code_go")}
                 </button>
               </form>
-              <LegalLinks
-                className="text-[12px] text-comic-paper"
-                linkClassName="underline underline-offset-4 hover:text-comic-paper"
-              />
+              <div className="flex flex-wrap items-center gap-inline text-[12px] text-comic-paper">
+                <LegalLinks linkClassName="underline underline-offset-4 hover:text-comic-paper" />
+                <span aria-hidden>·</span>
+                <UserGuideLink className="touch-target inline-flex items-center underline underline-offset-4 hover:text-comic-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-comic-paper focus-visible:ring-2 focus-visible:ring-comic-ink" />
+              </div>
             </div>
           </div>
           <Panel src="end" ratio="1400 / 875" />
