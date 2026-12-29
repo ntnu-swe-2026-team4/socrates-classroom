@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { z } from "zod";
 import { createApp } from "../src/app";
 import { seedFixture } from "../src/seed";
-import { SoloReportStateSchema, SoloThreadSchema } from "@socrates/contract";
+import { BackgroundTaskSchema, SoloReportStateSchema, SoloThreadSchema } from "@socrates/contract";
 import { agentUpgrade, frames, latestView, upgradedWebSocket } from "./helpers";
 
 const migrations = inject("d1Migrations");
@@ -73,6 +73,20 @@ function createReport(threadId: string, as = cookie): Promise<Response> {
   return call(`/api/solo/threads/${threadId}/report`, { method: "POST", headers: { Cookie: as } });
 }
 
+async function soloTask(threadId: string, as = cookie) {
+  const response = await call("/api/background-tasks", { headers: { Cookie: as } });
+  const tasks = z.array(BackgroundTaskSchema).parse(await response.json());
+  return tasks.find((task) => task.kind === "solo_report" && task.id === threadId);
+}
+
+function retryTask(threadId: string, as = cookie): Promise<Response> {
+  return call("/api/background-tasks/retry", {
+    method: "POST",
+    headers: { "content-type": "application/json", Cookie: as },
+    body: JSON.stringify({ kind: "solo_report", id: threadId }),
+  });
+}
+
 beforeAll(async () => {
   await applyD1Migrations(env.DB, migrations);
   await seedFixture(env.DB);
@@ -108,6 +122,8 @@ describe("solo report API (#1021)", () => {
     await markConcluded(threadId);
     const started = await createReport(threadId);
     expect(started.status).toBe(200);
+    const first = SoloReportStateSchema.parse(await started.json());
+    if (first.status === "pending" || first.status === "generating") expect(first.turns).toBe(0);
     const state = await vi.waitFor(
       async () => {
         const current = await reportState(threadId);
@@ -116,7 +132,7 @@ describe("solo report API (#1021)", () => {
       },
       { timeout: 15000, interval: 100 },
     );
-    expect(state).toEqual({ status: "ready", content: { sufficient: false }, lines: [] });
+    expect(state).toEqual({ status: "ready", content: { sufficient: false }, excerpts: [] });
   });
 
   it("reviews what the person actually said and returns those lines", async () => {
@@ -132,6 +148,33 @@ describe("solo report API (#1021)", () => {
       },
       { timeout: 15000, interval: 100 },
     );
-    expect(state).toMatchObject({ content: { sufficient: true }, lines: [{ turn: 1, text: said }] });
+    expect(state).toMatchObject({
+      content: { sufficient: true },
+      excerpts: [{ turn: 1, assistant: null, student: said }],
+    });
+  });
+
+  it("lists the report as the owner's background task and retries a timed out one", async () => {
+    const threadId = await newThread();
+    await markConcluded(threadId);
+    await createReport(threadId);
+    await vi.waitFor(async () => expect((await soloTask(threadId))?.status).toBe("ready"), {
+      timeout: 15000,
+      interval: 100,
+    });
+    expect(await soloTask(threadId)).toMatchObject({ threadId, title: "朋友作弊該不該講", progress: 100 });
+    expect(await soloTask(threadId, otherCookie)).toBeUndefined();
+    expect((await retryTask(threadId)).status).toBe(409);
+
+    await env.DB.prepare("UPDATE solo_reports SET status = 'generating', updated_at = ?2 WHERE thread_id = ?1")
+      .bind(threadId, "2000-01-01T00:00:00.000Z")
+      .run();
+    expect(await soloTask(threadId)).toMatchObject({ status: "failed", error: { code: "generation_timeout" } });
+    expect((await retryTask(threadId, otherCookie)).status).toBe(404);
+    expect((await retryTask(threadId)).status).toBe(200);
+    await vi.waitFor(async () => expect((await soloTask(threadId))?.status).toBe("ready"), {
+      timeout: 15000,
+      interval: 100,
+    });
   });
 });

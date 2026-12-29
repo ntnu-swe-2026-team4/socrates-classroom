@@ -1318,6 +1318,63 @@
           },
           {
             "$ref": "#/components/schemas/TopicGenerationBackgroundTask"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "createdAt": {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "code": {
+                        "enum": ["generation_failed", "generation_timeout", "corrupted_report", "llm_unavailable"],
+                        "type": "string"
+                      }
+                    },
+                    "required": ["code"],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "const": "solo_report",
+                "type": "string"
+              },
+              "progress": {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "enum": ["pending", "running", "ready", "failed"],
+                "type": "string"
+              },
+              "threadId": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "type": "string"
+              }
+            },
+            "required": ["id", "status", "progress", "title", "createdAt", "updatedAt", "error", "kind", "threadId"],
+            "type": "object"
           }
         ]
       },
@@ -10215,7 +10272,7 @@
                     "type": "string"
                   },
                   "kind": {
-                    "enum": ["report_generation", "topic_generation"],
+                    "enum": ["report_generation", "topic_generation", "solo_report"],
                     "type": "string"
                   }
                 },
@@ -15010,11 +15067,175 @@
                       "additionalProperties": false,
                       "properties": {
                         "status": {
-                          "enum": ["none", "pending", "generating"],
+                          "const": "none",
                           "type": "string"
                         }
                       },
                       "required": ["status"],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "draft": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "currentPosition": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "framing": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "turns": {
+                                      "items": {
+                                        "maximum": 9007199254740991,
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "minItems": 1,
+                                      "type": "array"
+                                    }
+                                  },
+                                  "required": ["text", "turns"],
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "journey": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "prompt": {
+                                    "anyOf": [
+                                      {
+                                        "minLength": 1,
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "stance": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "turn": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": ["turn", "stance", "prompt"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "openQuestions": {
+                              "items": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "maxItems": 2,
+                              "type": "array"
+                            },
+                            "question": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "reasons": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "minItems": 1,
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["text", "turns"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "settledTurn": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            "sufficient": {
+                              "const": true,
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "sufficient",
+                            "question",
+                            "settledTurn",
+                            "framing",
+                            "journey",
+                            "reasons",
+                            "openQuestions"
+                          ],
+                          "type": "object"
+                        },
+                        "excerpts": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "assistant": {
+                                "type": ["string", "null"]
+                              },
+                              "student": {
+                                "type": "string"
+                              },
+                              "turn": {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              }
+                            },
+                            "required": ["turn", "assistant", "student"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "status": {
+                          "enum": ["pending", "generating"],
+                          "type": "string"
+                        },
+                        "turns": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["status", "turns"],
                       "type": "object"
                     },
                     {
@@ -15036,6 +15257,17 @@
                             {
                               "additionalProperties": false,
                               "properties": {
+                                "currentPosition": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "framing": {
                                   "anyOf": [
                                     {
@@ -15291,20 +15523,23 @@
                             }
                           ]
                         },
-                        "lines": {
+                        "excerpts": {
                           "items": {
                             "additionalProperties": false,
                             "properties": {
-                              "text": {
+                              "assistant": {
+                                "type": ["string", "null"]
+                              },
+                              "student": {
                                 "type": "string"
                               },
                               "turn": {
+                                "exclusiveMinimum": 0,
                                 "maximum": 9007199254740991,
-                                "minimum": 1,
                                 "type": "integer"
                               }
                             },
-                            "required": ["turn", "text"],
+                            "required": ["turn", "assistant", "student"],
                             "type": "object"
                           },
                           "type": "array"
@@ -15314,7 +15549,7 @@
                           "type": "string"
                         }
                       },
-                      "required": ["status", "content", "lines"],
+                      "required": ["status", "content", "excerpts"],
                       "type": "object"
                     },
                     {
@@ -15387,11 +15622,175 @@
                       "additionalProperties": false,
                       "properties": {
                         "status": {
-                          "enum": ["none", "pending", "generating"],
+                          "const": "none",
                           "type": "string"
                         }
                       },
                       "required": ["status"],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "draft": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "currentPosition": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "framing": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "text": {
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "turns": {
+                                      "items": {
+                                        "maximum": 9007199254740991,
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      },
+                                      "minItems": 1,
+                                      "type": "array"
+                                    }
+                                  },
+                                  "required": ["text", "turns"],
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "journey": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "prompt": {
+                                    "anyOf": [
+                                      {
+                                        "minLength": 1,
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "stance": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "turn": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": ["turn", "stance", "prompt"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "openQuestions": {
+                              "items": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "maxItems": 2,
+                              "type": "array"
+                            },
+                            "question": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "reasons": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "turns": {
+                                    "items": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": 1,
+                                      "type": "integer"
+                                    },
+                                    "minItems": 1,
+                                    "type": "array"
+                                  }
+                                },
+                                "required": ["text", "turns"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "settledTurn": {
+                              "maximum": 9007199254740991,
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            "sufficient": {
+                              "const": true,
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "sufficient",
+                            "question",
+                            "settledTurn",
+                            "framing",
+                            "journey",
+                            "reasons",
+                            "openQuestions"
+                          ],
+                          "type": "object"
+                        },
+                        "excerpts": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "assistant": {
+                                "type": ["string", "null"]
+                              },
+                              "student": {
+                                "type": "string"
+                              },
+                              "turn": {
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991,
+                                "type": "integer"
+                              }
+                            },
+                            "required": ["turn", "assistant", "student"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "status": {
+                          "enum": ["pending", "generating"],
+                          "type": "string"
+                        },
+                        "turns": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": ["status", "turns"],
                       "type": "object"
                     },
                     {
@@ -15413,6 +15812,17 @@
                             {
                               "additionalProperties": false,
                               "properties": {
+                                "currentPosition": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "framing": {
                                   "anyOf": [
                                     {
@@ -15668,20 +16078,23 @@
                             }
                           ]
                         },
-                        "lines": {
+                        "excerpts": {
                           "items": {
                             "additionalProperties": false,
                             "properties": {
-                              "text": {
+                              "assistant": {
+                                "type": ["string", "null"]
+                              },
+                              "student": {
                                 "type": "string"
                               },
                               "turn": {
+                                "exclusiveMinimum": 0,
                                 "maximum": 9007199254740991,
-                                "minimum": 1,
                                 "type": "integer"
                               }
                             },
-                            "required": ["turn", "text"],
+                            "required": ["turn", "assistant", "student"],
                             "type": "object"
                           },
                           "type": "array"
@@ -15691,7 +16104,7 @@
                           "type": "string"
                         }
                       },
-                      "required": ["status", "content", "lines"],
+                      "required": ["status", "content", "excerpts"],
                       "type": "object"
                     },
                     {

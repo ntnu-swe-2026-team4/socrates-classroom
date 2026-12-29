@@ -2,6 +2,13 @@ import { z } from "zod";
 
 const turns = z.array(z.number().int().min(1)).min(1);
 
+export const ReportExcerptSchema = z.object({
+  turn: z.number().int().positive(),
+  assistant: z.string().nullable(),
+  student: z.string(),
+});
+export type ReportExcerpt = z.infer<typeof ReportExcerptSchema>;
+
 const position = z.object({
   id: z.string(),
   turns,
@@ -193,6 +200,7 @@ export const SoloJourneySchema = z.union([
     ),
     reasons: z.array(z.object({ text: z.string().min(1), turns })),
     openQuestions: z.array(z.string().min(1)).max(2),
+    currentPosition: z.string().min(1).nullable().optional(),
   }),
 ]);
 
@@ -207,12 +215,21 @@ export const SoloReportContentSchema = z.union([
 
 export type SoloReportContent = z.infer<typeof SoloReportContentSchema>;
 
+export const SoloReportDraftSchema = SoloJourneySchema.options[1];
+export type SoloReportDraft = z.infer<typeof SoloReportDraftSchema>;
+
 export const SoloReportStateSchema = z.union([
-  z.object({ status: z.enum(["none", "pending", "generating"]) }),
+  z.object({ status: z.literal("none") }),
+  z.object({
+    status: z.enum(["pending", "generating"]),
+    turns: z.number().int().nonnegative(),
+    draft: SoloReportDraftSchema.optional(),
+    excerpts: z.array(ReportExcerptSchema).optional(),
+  }),
   z.object({
     status: z.literal("ready"),
     content: SoloReportContentSchema,
-    lines: z.array(z.object({ turn: z.number().int().min(1), text: z.string() })),
+    excerpts: z.array(ReportExcerptSchema),
   }),
   z.object({
     status: z.literal("failed"),

@@ -181,3 +181,31 @@ test("guest cannot open protected apps: platform-only BYOK guardrail bounces to 
   await goto(page, "/chat");
   await expect(page).toHaveURL(/\/login/);
 });
+
+test("an ended solo discussion can produce a personal report (#1021)", async ({ browser, request }) => {
+  const student = await openSessionAs(browser, request, "student", "/chat");
+  const question = `朋友之間要守約嗎，我說完了 ${uniqueName("report")}`;
+  await student.page.getByLabel(uiText("chat_start_placeholder")).fill(question);
+  await student.page.getByRole("button", { name: uiText("common_send") }).click();
+  await student.page.getByRole("button", { name: uiText("dlg_conclude") }).click();
+  await student.page.getByRole("button", { name: uiText("solo_report_generate") }).click();
+
+  await expect(student.page).toHaveURL(/\/chat\/[^/]+\/report$/);
+  await expect(student.page.getByRole("heading", { name: uiText("solo_report_title") })).toBeVisible();
+  await expect(student.page.getByRole("heading", { name: uiText("solo_report_question") })).toBeVisible({
+    timeout: 30_000,
+  });
+
+  await student.page.getByRole("link", { name: uiText("solo_report_back") }).click();
+  await student.page.getByRole("button", { name: uiText("solo_report_view") }).click();
+  await expect(student.page.getByRole("heading", { name: uiText("solo_report_question") })).toBeVisible();
+
+  await student.page.getByRole("link", { name: uiText("bg_tasks_title") }).click();
+  await expect(student.page.getByText(uiText("bg_task_solo_report")).first()).toBeVisible();
+  await student.page
+    .getByRole("link", { name: uiText("classroom_view_report") })
+    .first()
+    .click();
+  await expect(student.page).toHaveURL(/\/chat\/[^/]+\/report$/);
+  await closeSession(student);
+});

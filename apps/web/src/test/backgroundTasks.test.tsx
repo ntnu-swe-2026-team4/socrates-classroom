@@ -176,3 +176,38 @@ test("badge prefers unseen completed tasks over running tasks", () => {
   expect(backgroundTaskBadge([ready], seen)).toBeNull();
   expect(backgroundTaskBadge([running, ready], seen)).toBe("running");
 });
+
+test("separates classroom tasks from solo reviews in collapsible sections", async () => {
+  const at = new Date().toISOString();
+  mocks.list.mockResolvedValue([
+    reportTask(),
+    {
+      id: "solo_1",
+      kind: "solo_report",
+      status: "failed",
+      progress: 0,
+      title: "Promises",
+      threadId: "solo_1",
+      createdAt: at,
+      updatedAt: at,
+      error: { code: "generation_timeout" },
+    } satisfies BackgroundTask,
+  ]);
+  mount();
+  const toggle = await screen.findByRole("button", { name: /^Solo chats/ });
+  expect(screen.getByRole("button", { name: /^Classroom/ }).getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByText("Solo thinking review")).toBeTruthy();
+  expect(toggle.textContent).not.toContain("1 failed");
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  expect(toggle.textContent).toContain("1 failed");
+  expect(screen.getByText("Promises").closest("ul")?.hidden).toBe(true);
+  expect(screen.getByText("Trolley problem").closest("ul")?.hidden).toBe(false);
+});
+
+test("shows no section headings when only one kind of task exists", async () => {
+  mocks.list.mockResolvedValue([reportTask()]);
+  mount();
+  expect(await screen.findByText("Trolley problem")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Classroom/ })).toBeNull();
+});

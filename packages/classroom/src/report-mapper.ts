@@ -54,6 +54,23 @@ export function toApiStudentReport(
   };
 }
 
+export function excerptsOf(
+  messages: ReadonlyArray<{ role: "user" | "assistant"; turn: number; text: string }>,
+  cited: Set<number>,
+): ReportExcerpt[] {
+  const excerpts: ReportExcerpt[] = [];
+  let assistant: string | null = null;
+  for (const message of messages) {
+    if (message.role === "assistant") {
+      if (message.text.trim()) assistant = message.text;
+      continue;
+    }
+    if (cited.delete(message.turn)) excerpts.push({ turn: message.turn, assistant, student: message.text });
+    assistant = null;
+  }
+  return excerpts;
+}
+
 function studentDetails(
   own: StoredStudentReports[string],
   transcript: StoredTranscript | undefined,
@@ -73,16 +90,7 @@ function studentDetails(
     ...Object.values(indicators ?? {}).flatMap((item) => item.turns),
     ...Object.values(engagement.visibility === "shown" ? (engagement.value ?? {}) : {}).flatMap((item) => item.turns),
   ]);
-  const excerpts: ReportExcerpt[] = [];
-  let assistant: string | null = null;
-  for (const message of transcript?.messages ?? []) {
-    if (message.role === "assistant") {
-      if (message.text.trim()) assistant = message.text;
-      continue;
-    }
-    if (cited.delete(message.turn)) excerpts.push({ turn: message.turn, assistant, student: message.text });
-    assistant = null;
-  }
+  const excerpts = excerptsOf(transcript?.messages ?? [], cited);
   return {
     participantName: own.participantName,
     pseudonym: own.pseudonym,

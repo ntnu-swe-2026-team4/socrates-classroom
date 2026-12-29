@@ -551,3 +551,12 @@ export function adminUsageDetailOptions(query: AdminUsageDetailQuery) {
     getNextPageParam: (last) => last.nextCursor,
   });
 }
+
+export function soloReportOptions(userId: string, id: string) {
+  return queryOptions({
+    queryKey: [...soloThreadsOptions(userId).queryKey, id, "report"],
+    queryFn: () => client.soloReport.get({ id }),
+    refetchInterval: ({ state }) =>
+      state.data?.status === "pending" || state.data?.status === "generating" ? 2_000 : false,
+  });
+}

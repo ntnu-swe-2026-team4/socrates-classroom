@@ -7,7 +7,7 @@ import type { ClassroomEnv, SoloReportWorkflowParams } from "../env";
 import { ReportExecution, reportFailureCode } from "../report-execution";
 import { reportStepConfig } from "../report-workflow";
 import { soloReportOf } from "./generate";
-import { completeSoloReport, failSoloReport, markSoloReportGenerating } from "./store";
+import { completeSoloReport, failSoloReport, markSoloReportGenerating, saveSoloReportDraft } from "./store";
 
 export class SoloReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, SoloReportWorkflowParams> {
   async run(event: Readonly<WorkflowEvent<SoloReportWorkflowParams>>, step: WorkflowStep): Promise<void> {
@@ -30,7 +30,7 @@ export class SoloReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, SoloRep
           const { messages } = await this.env.SoloChat.getByName(`${userId}:${threadId}`).reviewSource();
           const generated = await soloReportOf(
             { endpoint: createEndpoint(portsOf(this.env)), execution },
-            { messages, userId, lang },
+            { messages, userId, lang, onDraft: (draft) => saveSoloReportDraft(db, threadId, episode, draft) },
           );
           if (generated.kind === "failed") throw new Error("solo_report_invalid");
           return generated.content;

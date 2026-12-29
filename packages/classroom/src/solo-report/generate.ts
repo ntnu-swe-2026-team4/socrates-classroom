@@ -1,10 +1,4 @@
-import {
-  type Lang,
-  type SoloJourney,
-  SoloJourneySchema,
-  type SoloReportContent,
-  ThinkingIndicatorsSchema,
-} from "@socrates/contract";
+import { type Lang, type SoloReportContent, type SoloReportDraft, ThinkingIndicatorsSchema } from "@socrates/contract";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { z } from "zod";
 import { studentReportInput } from "../prompts/inputs";
@@ -15,6 +9,7 @@ import {
   renderTranscript,
   structuredAttempt,
 } from "../report-pipeline";
+import { type SoloReview, SoloReviewSchema, coversEveryTurn, journeyOf } from "./review";
 
 export interface SoloMessage {
   role: "user" | "assistant";
@@ -26,6 +21,7 @@ export interface SoloReportRequest {
   userId: string;
   lang: Lang;
   signal?: AbortSignal;
+  onDraft?: (draft: SoloReportDraft) => Promise<void>;
 }
 
 export type SoloReportGeneration = { kind: "ok"; content: SoloReportContent } | { kind: "failed" };
@@ -46,13 +42,12 @@ function rendered(messages: NumberedMessage[], turns: number): string {
   return renderTranscript("學生", { messages, turns, violations: [] }, new Map()).text;
 }
 
-function citesOnlySpoken(journey: SoloJourney, spoken: number): boolean {
-  if (!journey.sufficient) return true;
+function citesOnlySpoken(review: SoloReview, spoken: number): boolean {
+  if (!review.sufficient) return true;
   const cited = [
-    journey.settledTurn,
-    ...(journey.framing?.turns ?? []),
-    ...journey.journey.map((step) => step.turn),
-    ...journey.reasons.flatMap((reason) => reason.turns),
+    review.settledTurn,
+    ...(review.framing?.turns ?? []),
+    ...review.reasons.flatMap((reason) => reason.turns),
   ];
   return cited.every((turn) => turn <= spoken);
 }
@@ -79,20 +74,24 @@ export async function soloReportOf(deps: ReportModelDeps, request: SoloReportReq
   const spoken = messages.at(-1)?.turn ?? 0;
   if (spoken === 0) return { kind: "ok", content: { sufficient: false } };
 
-  const journey = await attempts(
+  const reviewed = await attempts(
     deps,
     "solo-report",
     `## Conversation\n${rendered(messages, spoken)}`,
     request,
     (payload) => {
-      const parsed = z.object({ report: SoloJourneySchema }).parse(payload).report;
+      const parsed = z.object({ report: SoloReviewSchema }).parse(payload).report;
       if (!citesOnlySpoken(parsed, spoken)) throw new Error("report_turn_not_spoken");
+      if (parsed.sufficient && !coversEveryTurn(parsed.turns, spoken)) throw new Error("report_turns_incomplete");
       return parsed;
     },
   );
-  if (!journey) return { kind: "failed" };
-  const review = journey.value;
+  if (!reviewed) return { kind: "failed" };
+  const review = reviewed.value;
   if (!review.sufficient) return { kind: "ok", content: review };
+  const { turns, ...rest } = review;
+  const draft = { ...rest, journey: journeyOf(turns, messages) };
+  await request.onDraft?.(draft);
 
   const discussed = messages.filter((message) => message.turn >= review.settledTurn);
   const judged = await attempts(
@@ -107,5 +106,5 @@ export async function soloReportOf(deps: ReportModelDeps, request: SoloReportReq
     },
   );
   if (!judged) return { kind: "failed" };
-  return { kind: "ok", content: { ...review, indicators: judged.value } };
+  return { kind: "ok", content: { ...draft, indicators: judged.value } };
 }

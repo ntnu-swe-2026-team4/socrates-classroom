@@ -1,9 +1,11 @@
 import type { ReportExcerpt } from "@socrates/contract";
 import { ChevronDown } from "lucide-react";
 import { createContext, useContext, useId, useState } from "react";
-import { useT } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 
 export const ReportExcerpts = createContext<ReadonlyMap<number, ReportExcerpt>>(new Map());
+
+export const ReportSpeakerLabel = createContext<MessageKey>("report_turn_student");
 
 const PREVIEW_LIMIT = 3;
 const toggleClass =
@@ -13,6 +15,7 @@ export function ReportTurns({ turns }: { turns: readonly number[] }) {
   const t = useT();
   const id = useId();
   const excerpts = useContext(ReportExcerpts);
+  const speakerLabel = useContext(ReportSpeakerLabel);
   const [view, setView] = useState<"closed" | "preview" | "all">("closed");
   if (!turns.length) return null;
   const unique = [...new Set(turns)].sort((a, b) => a - b);
@@ -41,7 +44,7 @@ export function ReportTurns({ turns }: { turns: readonly number[] }) {
                 <dd className="whitespace-pre-wrap text-ink-soft">{excerpt.assistant}</dd>
               </>
             )}
-            <dt className="font-medium">{t("report_turn_student")}</dt>
+            <dt className="font-medium">{t(speakerLabel)}</dt>
             <dd className="whitespace-pre-wrap">{excerpt.student}</dd>
           </dl>
         ) : (

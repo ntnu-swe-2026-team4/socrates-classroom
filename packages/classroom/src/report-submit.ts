@@ -6,10 +6,10 @@ import {
   EMERGENT_AXES_MAX,
   EngagementSchema,
   ReportAxisSubmissionSchema,
-  SoloJourneySchema,
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
 } from "@socrates/contract";
+import { SoloReviewSchema } from "./solo-report/review";
 
 export const SUBMIT_STUDENT_ANALYSIS = "submit_student_analysis";
 export const SUBMIT_CLASS_REPORT = "submit_class_report";
@@ -84,8 +84,8 @@ export const submitStudentEngagement: Tool = submitTool(
 
 export const submitSoloReport: Tool = submitTool(
   SUBMIT_SOLO_REPORT,
-  "Submit the review of one person's thinking as your final action. The shape is this tool's schema: sufficient false alone, or sufficient true with question, settledTurn, framing, journey, reasons and openQuestions. Calling it ends the turn; do not also write the review as text.",
-  z.toJSONSchema(z.object({ report: SoloJourneySchema })),
+  "Submit the review of one person's thinking as your final action. The shape is this tool's schema: sufficient false alone, or sufficient true with question, settledTurn, framing, turns, reasons and openQuestions. Calling it ends the turn; do not also write the review as text.",
+  z.toJSONSchema(z.object({ report: SoloReviewSchema })),
 );
 
 export const submitSoloIndicators: Tool = submitTool(

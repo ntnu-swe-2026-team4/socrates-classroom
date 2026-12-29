@@ -1,7 +1,8 @@
-import type { Lang, SoloReportState } from "@socrates/contract";
-import { fail, nowIso, one } from "@socrates/lib";
-import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
-import { beginSoloReport, failSoloReport, findSoloReport } from "../solo-report/store";
+import type { SoloReportState } from "@socrates/contract";
+import { fail, one } from "@socrates/lib";
+import { excerptsOf } from "../report-mapper";
+import { launchSoloReport } from "../solo-report/launch";
+import { findSoloReport } from "../solo-report/store";
 import { type ClassroomContext, type ClassroomImplementer, requireUserOf } from "./ports";
 
 const FAILURE_CODES = ["generation_failed", "generation_timeout", "corrupted_report"] as const;
@@ -28,31 +29,13 @@ async function stateOf(context: ClassroomContext, userId: string, threadId: stri
     const code = FAILURE_CODES.find((candidate) => candidate === record.failureCode) ?? "generation_failed";
     return { status: "failed", error: { code } };
   }
-  if (record.status !== "ready") return { status: record.status };
   const { messages } = await reviewSourceOf(context, userId, threadId);
-  const lines = messages.filter((message) => message.role === "user").map(({ turn, text }) => ({ turn, text }));
-  return { status: "ready", content: record.content, lines };
-}
-
-async function launch(context: ClassroomContext, userId: string, threadId: string, lang: Lang): Promise<void> {
-  const { db, llm } = context.classroomPorts;
-  const begun = await beginSoloReport(db, threadId, nowIso());
-  if (begun.status === "unchanged") return;
-  try {
-    await llm.SOLO_REPORT_WORKFLOW.create({
-      id: `${threadId}-${begun.episode}`,
-      params: {
-        threadId,
-        userId,
-        episode: begun.episode,
-        lang,
-        deadlineAt: Date.now() + gatewayConfig.report.runTimeoutMs,
-      },
-    });
-  } catch (error) {
-    console.error("[solo-report] launch failed", error instanceof Error ? error.name : typeof error);
-    await failSoloReport(db, threadId, begun.episode, "generation_failed", nowIso());
+  const spoken = new Set(messages.filter((message) => message.role === "user").map((message) => message.turn));
+  if (record.status !== "ready") {
+    const running = { status: record.status, turns: spoken.size };
+    return record.draft ? { ...running, draft: record.draft, excerpts: excerptsOf(messages, spoken) } : running;
   }
+  return { status: "ready", content: record.content, excerpts: excerptsOf(messages, spoken) };
 }
 
 export function registerSoloReport(implementer: ClassroomImplementer) {
@@ -65,7 +48,7 @@ export function registerSoloReport(implementer: ClassroomImplementer) {
     const { userId } = await ownedThread(context, input.id);
     const { concluded } = await reviewSourceOf(context, userId, input.id);
     if (!concluded) fail(409, "conflict");
-    await launch(context, userId, input.id, context.lang);
+    await launchSoloReport(context.classroomPorts, userId, input.id, context.lang);
     return stateOf(context, userId, input.id);
   });
 

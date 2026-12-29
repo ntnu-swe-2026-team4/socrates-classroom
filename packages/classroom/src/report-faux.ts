@@ -45,6 +45,11 @@ function textOf(content: string | readonly unknown[]): string {
   return parts.join("");
 }
 
+function spokenTurns(context: TranscriptContext): number[] {
+  const said = JSON.stringify(context.messages.filter((message) => message.role === "user"));
+  return [...new Set([...said.matchAll(/學生（(\d+)）/gu)].map((match) => Number(match[1])))];
+}
+
 export function fauxReportScript(context: TranscriptContext): AssistantMessage {
   const users = context.messages.filter((message) => message.role === "user");
   const prompt = textOf(users[0]?.content ?? "");
@@ -60,9 +65,13 @@ export function fauxReportScript(context: TranscriptContext): AssistantMessage {
             question: "契約一定要遵守嗎？",
             settledTurn: 1,
             framing: null,
-            journey: [{ turn: 1, stance: "你認為契約應該被遵守", prompt: null }],
+            turns: spokenTurns(context).map((turn) => ({
+              turn,
+              change: turn === 1 ? { before: null, after: "你認為契約應該被遵守", prompt: null } : null,
+            })),
             reasons: [{ text: "雙方事先同意", turns: [1] }],
             openQuestions: [],
+            currentPosition: "你認為契約應該被遵守",
           },
         }),
       ],

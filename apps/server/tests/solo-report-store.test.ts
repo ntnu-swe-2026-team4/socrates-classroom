@@ -9,6 +9,7 @@ import {
   failSoloReport,
   findSoloReport,
   markSoloReportGenerating,
+  saveSoloReportDraft,
 } from "@socrates/classroom/solo-report/store";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 
@@ -56,6 +57,26 @@ describe("solo report store (#1021)", () => {
     expect(await beginSoloReport(env.DB, id, later(gatewayConfig.report.runTimeoutMs * 2))).toEqual({
       status: "unchanged",
     });
+  });
+
+  it("shows the first batch while the rest is still generating", async () => {
+    const id = await thread("solo_draft");
+    const draft = {
+      sufficient: true as const,
+      question: "該不該講",
+      settledTurn: 1,
+      framing: null,
+      journey: [],
+      reasons: [],
+      openQuestions: [],
+    };
+    await beginSoloReport(env.DB, id, AT);
+    await markSoloReportGenerating(env.DB, id, 1, AT);
+    await saveSoloReportDraft(env.DB, id, 1, draft);
+    expect(await findSoloReport(env.DB, id)).toEqual({ status: "generating", draft });
+    await failSoloReport(env.DB, id, 1, "generation_failed", AT);
+    await beginSoloReport(env.DB, id, AT);
+    expect(await findSoloReport(env.DB, id)).toEqual({ status: "pending" });
   });
 
   it("retries a failed run and ignores writes from the old episode", async () => {

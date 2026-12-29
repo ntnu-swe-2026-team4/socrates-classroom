@@ -65,7 +65,11 @@ const goals = [
 ] as const;
 const levelKeys: MessageKey[] = ["thinking_level_0", "thinking_level_1", "thinking_level_2", "thinking_level_3"];
 
-function thinkingSvg(person: Person, locale: Locale, colors: ReportPdfPalette): string | null {
+export function thinkingSvg(
+  person: Pick<Person, "indicators">,
+  locale: Locale,
+  colors: ReportPdfPalette,
+): string | null {
   if (!person.indicators) return null;
   const values = indicatorsToGoals(person.indicators);
   const rings = [0.22, 0.48, 0.74, 1].map((reach) => {
@@ -589,12 +593,14 @@ export function reportChartSvg(container: Element, colors: ReportPdfPalette = re
   return { svg: new XMLSerializer().serializeToString(copy), notes };
 }
 
-export async function downloadReportPdf(selection: ExportSelection, locale: Locale): Promise<void> {
+export async function downloadPdf(definition: TDocumentDefinitions, filename: string): Promise<void> {
   const pdfMake = (await import("pdfmake/build/pdfmake")).default;
   const font = new URL(reportFontUrl, window.location.origin).href;
   const headingFont = new URL(reportHeadingFontUrl, window.location.origin).href;
   pdfMake.addFonts({ NotoSansTC: { normal: font }, GenSenRounded: { normal: headingFont } });
-  await pdfMake
-    .createPdf(reportPdfDefinition(selection, locale, reportPdfPalette()))
-    .download(`socrates-${selection.kind}.pdf`);
+  await pdfMake.createPdf(definition).download(filename);
+}
+
+export async function downloadReportPdf(selection: ExportSelection, locale: Locale): Promise<void> {
+  await downloadPdf(reportPdfDefinition(selection, locale, reportPdfPalette()), `socrates-${selection.kind}.pdf`);
 }

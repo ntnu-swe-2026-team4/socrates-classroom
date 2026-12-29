@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/api";
 import { soloThreadOptions, soloThreadsOptions } from "@/api/queries";
 import { DialogueView } from "@/components/DialogueView";
+import { SoloReportEntry } from "@/components/SoloReportEntry";
 import { Pending } from "@/components/ui";
 import { useT } from "@/i18n";
 
@@ -51,6 +52,7 @@ function ChatPage() {
       autoSend={question?.text}
       autoSendOperationId={question?.operationId}
       initialVoiceMode={question?.voiceMode}
+      concludedAction={<SoloReportEntry userId={soloUserId} threadId={chatId} />}
       onAutoSent={(receipt) => {
         if (receipt && !receipt.accepted) return;
         if (question && router.state.location.state.soloQuestion?.operationId === question.operationId) {
