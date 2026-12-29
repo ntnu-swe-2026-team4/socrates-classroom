@@ -4,12 +4,13 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { beforeAll, expect, inject, it, vi } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
-import { ActivityLiveSchema } from "@socrates/contract";
+import { ActivityInfoSchema, ActivityLiveSchema } from "@socrates/contract";
 import { seedFixture } from "../src/seed";
 import {
   call,
   classroomWithActivity,
   cookieOf,
+  createClassroom,
   field,
   joinGuest,
   must,
@@ -18,6 +19,7 @@ import {
   rows,
   speak,
   str,
+  systemTopicId,
 } from "./helpers";
 
 let teacher: string;
@@ -486,3 +488,86 @@ it("surfaces a persistently failing teacher key, hides other teachers' cooldowns
   const recovered = await live(activityId, teacher);
   expect(field(await recovered.json(), "systemHealth")).toEqual({ kind: "healthy" });
 }, 30_000);
+
+it("defaults the idle threshold to 5 minutes and stores a custom value at creation", async () => {
+  const fallback = await classroomWithActivity(teacher, "Default idle threshold");
+  const fallbackInfo = await call(`/api/activities/${fallback.activityId}`, { headers: { Cookie: teacher } });
+  expect(fallbackInfo.status).toBe(200);
+  expect(ActivityInfoSchema.parse(await fallbackInfo.json()).idleThresholdMinutes).toBe(5);
+  const fallbackBoard = ActivityLiveSchema.parse(await (await live(fallback.activityId, teacher)).json());
+  expect(fallbackBoard.idleThresholdMinutes).toBe(5);
+
+  const classroom = await createClassroom(teacher, "Custom idle threshold");
+  const topicId = await systemTopicId(teacher);
+  const started = await call(`/api/classrooms/${classroom.classroomId}/activities`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: teacher },
+    body: JSON.stringify({ topicId, mode: "live", idleThresholdMinutes: 12 }),
+  });
+  expect(started.status).toBe(201);
+  const activityId = str(await started.json(), "activityId");
+  const info = await call(`/api/activities/${activityId}`, { headers: { Cookie: teacher } });
+  expect(ActivityInfoSchema.parse(await info.json()).idleThresholdMinutes).toBe(12);
+  const board = ActivityLiveSchema.parse(await (await live(activityId, teacher)).json());
+  expect(board.idleThresholdMinutes).toBe(12);
+
+  const rejected = await call(`/api/classrooms/${classroom.classroomId}/activities`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: teacher },
+    body: JSON.stringify({ topicId, mode: "live", idleThresholdMinutes: 0 }),
+  });
+  expect(rejected.status).toBe(422);
+});
+
+it("computes student idle status from the activity's own threshold and allows teacher adjustment", async () => {
+  const classroom = await createClassroom(teacher, "Threshold projection");
+  const topicId = await systemTopicId(teacher);
+  const started = await call(`/api/classrooms/${classroom.classroomId}/activities`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: teacher },
+    body: JSON.stringify({ topicId, mode: "live", idleThresholdMinutes: 3 }),
+  });
+  expect(started.status).toBe(201);
+  const activityId = str(await started.json(), "activityId");
+  const guest = await joinGuest(classroom.code, "Threshold guest");
+  const lastActiveAt = Date.now() - 4 * 60_000;
+  await run(
+    env.DB,
+    `INSERT INTO chat_turn_events
+      (activity_id, participant_id, entry_id, event_version, kind, turn, role, text, occurred_at)
+     VALUES ($aid, $pid, 1, 1, 'message', 1, 'user', 'hello', $at)`,
+    { aid: activityId, pid: guest.participantId, at: lastActiveAt },
+  );
+  const tight = ActivityLiveSchema.parse(await (await live(activityId, teacher)).json());
+  expect(tight).toMatchObject({
+    idleThresholdMinutes: 3,
+    students: [expect.objectContaining({ id: guest.participantId, status: "idle", rounds: 1 })],
+  });
+
+  const saved = await call(`/api/activities/${activityId}/idle-threshold`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Cookie: teacher },
+    body: JSON.stringify({ idleThresholdMinutes: 10 }),
+  });
+  expect(saved.status).toBe(200);
+  expect(await saved.json()).toEqual({ idleThresholdMinutes: 10 });
+  const relaxed = ActivityLiveSchema.parse(await (await live(activityId, teacher)).json());
+  expect(relaxed).toMatchObject({
+    idleThresholdMinutes: 10,
+    students: [expect.objectContaining({ id: guest.participantId, status: "active", rounds: 1 })],
+  });
+
+  const outsider = await registerStudent(classroom.code, "Threshold outsider");
+  const forbidden = await call(`/api/activities/${activityId}/idle-threshold`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Cookie: outsider.cookie },
+    body: JSON.stringify({ idleThresholdMinutes: 6 }),
+  });
+  expect(forbidden.status).toBe(403);
+  const invalid = await call(`/api/activities/${activityId}/idle-threshold`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Cookie: teacher },
+    body: JSON.stringify({ idleThresholdMinutes: 121 }),
+  });
+  expect(invalid.status).toBe(422);
+});

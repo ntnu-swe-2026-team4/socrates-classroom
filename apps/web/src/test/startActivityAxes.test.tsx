@@ -119,6 +119,7 @@ describe("StartActivity: value axes come from the topic", () => {
       topicId: "t_axes",
       mode: "live",
       reportAxes: "teacher",
+      idleThresholdMinutes: 5,
     });
   });
 
@@ -166,6 +167,7 @@ describe("StartActivity when the model sets the axes (report.axes = ai)", () => 
       topicId: "t_legacy",
       mode: "live",
       reportAxes: "ai",
+      idleThresholdMinutes: 5,
     });
   });
 });
@@ -191,6 +193,7 @@ describe("StartActivity when the backend lets the teacher choose (report axes = 
       topicId: "t_legacy",
       mode: "live",
       reportAxes: "ai",
+      idleThresholdMinutes: 5,
     });
   });
 
@@ -221,6 +224,40 @@ describe("StartActivity when the backend lets the teacher choose (report axes = 
     fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
     expect(screen.queryByRole("radio", { name: "Set by me" })).toBeNull();
     expect(screen.queryByRole("textbox", { name: "What this axis asks 1" })).toBeNull();
+  });
+});
+
+describe("StartActivity: idle threshold setting", () => {
+  it("shows the 5-minute default and sends a custom whole-minute threshold", async () => {
+    startActivity.mockResolvedValue({ status: 201, body: started });
+    renderStart();
+    fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
+    const input = screen.getByRole("spinbutton", { name: "Idle threshold (minutes)" });
+    expect(input).toHaveProperty("value", "5");
+    fireEvent.change(input, { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
+    await navigateToPanel();
+    expect(startActivity).toHaveBeenCalledWith({
+      id: "c1",
+      topicId: "t_axes",
+      mode: "live",
+      reportAxes: "teacher",
+      idleThresholdMinutes: 12,
+    });
+  });
+
+  it("rejects out-of-range and non-integer thresholds with inline guidance", async () => {
+    renderStart();
+    fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
+    const input = screen.getByRole("spinbutton", { name: "Idle threshold (minutes)" });
+    for (const bad of ["0", "121", "2.5", ""]) {
+      fireEvent.change(input, { target: { value: bad } });
+      expect(screen.getByRole("button", { name: "Start activity" })).toHaveProperty("disabled", true);
+      expect((await screen.findByRole("alert")).textContent).toContain("Enter a whole number from 1 to 120.");
+    }
+    fireEvent.change(input, { target: { value: "1" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Start activity" })).toHaveProperty("disabled", false);
   });
 });
 
@@ -398,6 +435,7 @@ describe("StartActivity: the calendar page follows a started activity", () => {
       topicId: "t_axes",
       mode: "live",
       reportAxes: "teacher",
+      idleThresholdMinutes: 5,
       calendarEventId: "event",
     });
     expect(client.getQueryState(events)?.isInvalidated).toBe(true);
@@ -434,6 +472,7 @@ describe("StartActivity: a started activity always opens its panel", () => {
       topicId: "t_axes",
       mode: "test",
       reportAxes: "teacher",
+      idleThresholdMinutes: 5,
     });
   });
 });

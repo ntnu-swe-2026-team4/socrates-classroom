@@ -1184,8 +1184,15 @@ describe("activity-live single status derivation", () => {
     expect(studentLiveStatusOf(null, null, null, NOW)).toBe("unknown");
     expect(studentLiveStatusOf(0, null, null, NOW)).toBe("not_started");
     expect(studentLiveStatusOf(3, NOW - 60_000, null, NOW)).toBe("active");
-    expect(studentLiveStatusOf(3, NOW - 180_000, null, NOW)).toBe("idle");
+    expect(studentLiveStatusOf(3, NOW - 300_000, null, NOW)).toBe("idle");
     expect(studentLiveStatusOf(3, null, null, NOW)).toBe("unknown");
+  });
+
+  it("studentLiveStatusOf: uses the activity's custom threshold in minutes", () => {
+    expect(studentLiveStatusOf(3, NOW - 90_000, null, NOW, 1)).toBe("idle");
+    expect(studentLiveStatusOf(3, NOW - 90_000, null, NOW, 2)).toBe("active");
+    expect(studentLiveStatusOf(3, NOW - 599_999, null, NOW, 10)).toBe("active");
+    expect(studentLiveStatusOf(3, NOW - 600_000, null, NOW, 9)).toBe("idle");
   });
 
   it("studentLiveStatusOf: a concluded discussion wins over every other state", () => {

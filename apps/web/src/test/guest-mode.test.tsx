@@ -210,6 +210,7 @@ test("/dialogue shows the guest mode banner for classroom guests and hides it fo
         participantId: "p_guest",
         participantKind: "guest",
         mode: "live",
+        idleThresholdMinutes: 5,
         topic,
         status: "active",
         finishedAt: null,
@@ -235,6 +236,7 @@ test("/dialogue shows the guest mode banner for classroom guests and hides it fo
         participantId: "p_member",
         participantKind: "member",
         mode: "live",
+        idleThresholdMinutes: 5,
         topic,
         status: "active",
         finishedAt: null,
@@ -277,6 +279,7 @@ test("teacher live board and teacher report mark guest participants distinctly f
         participantId: null,
         participantKind: null,
         mode: "live",
+        idleThresholdMinutes: 5,
         topic,
         status: "active",
         finishedAt: null,
@@ -285,6 +288,7 @@ test("teacher live board and teacher report mark guest participants distinctly f
     if (pathname === "/api/activities/act-1/live") {
       return Response.json({
         activityId: "act-1",
+        idleThresholdMinutes: 5,
         status: "active",
         finishedAt: null,
         asOf,

@@ -2,6 +2,41 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Set by me" |
+*
+*/
+export const setup_axes_mode_teacher: __ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "This topic has no value axes yet. Add 1–3 axes in the topic editor first." |
+*
+*/
+export const setup_axes_needed: __ParaglideOptionalMessage<Setup_Axes_NeededInputs>;
+/**
+* | output |
+* | --- |
+* | "The value-axis setting changed. Review the current mode before starting again." |
+*
+*/
+export const setup_axes_policy_changed: __ParaglideOptionalMessage<Setup_Axes_Policy_ChangedInputs>;
+/**
+* | output |
+* | --- |
+* | "Add an axis" |
+*
+*/
+export const setup_axis_add: __ParaglideOptionalMessage<Setup_Axis_AddInputs>;
+/**
+* | output |
+* | --- |
+* | "Axis names must differ." |
+*
+*/
+export const setup_axis_duplicate: __ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>;
+/**
+* | output |
+* | --- |
 * | "Left end" |
 *
 */
@@ -62,6 +97,27 @@ export const setup_copy: __ParaglideOptionalMessage<Setup_CopyInputs>;
 *
 */
 export const setup_create: __ParaglideOptionalMessage<Setup_CreateInputs>;
+/**
+* | output |
+* | --- |
+* | "Idle threshold (minutes)" |
+*
+*/
+export const setup_idle_threshold: __ParaglideOptionalMessage<Setup_Idle_ThresholdInputs>;
+/**
+* | output |
+* | --- |
+* | "A student who has not sent a message for this long is marked idle." |
+*
+*/
+export const setup_idle_threshold_hint: __ParaglideOptionalMessage<Setup_Idle_Threshold_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter a whole number from {min} to {max}." |
+*
+*/
+export const setup_idle_threshold_invalid: __ParaglideMessage<Setup_Idle_Threshold_InvalidInputs>;
 /**
 * | output |
 * | --- |
@@ -279,63 +335,12 @@ export const stance_partial_note: __ParaglideOptionalMessage<Stance_Partial_Note
 *
 */
 export const stance_pick_axes: __ParaglideOptionalMessage<Stance_Pick_AxesInputs>;
-/**
-* | output |
-* | --- |
-* | "Reset view" |
-*
-*/
-export const stance_reset_view: __ParaglideOptionalMessage<Stance_Reset_ViewInputs>;
-/**
-* | output |
-* | --- |
-* | "Drag or use the arrow keys to turn" |
-*
-*/
-export const stance_rotate_hint: __ParaglideOptionalMessage<Stance_Rotate_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Pick a dot to read that student's thinking on each axis." |
-*
-*/
-export const stance_select_hint: __ParaglideOptionalMessage<Stance_Select_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Selected student" |
-*
-*/
-export const stance_selected: __ParaglideOptionalMessage<Stance_SelectedInputs>;
-/**
-* | output |
-* | --- |
-* | "Stance map: {n} students across {axes} axes" |
-*
-*/
-export const stance_stage_label: __ParaglideMessage<Stance_Stage_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Stance map" |
-*
-*/
-export const stance_title: __ParaglideOptionalMessage<Stance_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Ready to be questioned?" |
-*
-*/
-export const story_end_title: __ParaglideOptionalMessage<Story_End_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Your teacher manages your name and password — ask them to reset it if you forget." |
-*
-*/
-export const student_profile_hint: __ParaglideOptionalMessage<Student_Profile_HintInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Setup_Axes_Mode_TeacherInputs = {};
+export type Setup_Axes_NeededInputs = {};
+export type Setup_Axes_Policy_ChangedInputs = {};
+export type Setup_Axis_AddInputs = {};
+export type Setup_Axis_DuplicateInputs = {};
 export type Setup_Axis_LeftInputs = {};
 export type Setup_Axis_NameInputs = {};
 export type Setup_Axis_RemoveInputs = {};
@@ -345,6 +350,9 @@ export type Setup_Class_PlaceholderInputs = {};
 export type Setup_CopiedInputs = {};
 export type Setup_CopyInputs = {};
 export type Setup_CreateInputs = {};
+export type Setup_Idle_ThresholdInputs = {};
+export type Setup_Idle_Threshold_HintInputs = {};
+export type Setup_Idle_Threshold_InvalidInputs = { min: NonNullable<unknown>, max: NonNullable<unknown> };
 export type Setup_TitleInputs = {};
 export type Setup_Topic_AddInputs = {};
 export type Setup_Topic_AddedInputs = {};
@@ -376,11 +384,3 @@ export type Stance_HintInputs = { max: NonNullable<unknown> };
 export type Stance_Not_On_AxisInputs = {};
 export type Stance_Partial_NoteInputs = {};
 export type Stance_Pick_AxesInputs = {};
-export type Stance_Reset_ViewInputs = {};
-export type Stance_Rotate_HintInputs = {};
-export type Stance_Select_HintInputs = {};
-export type Stance_SelectedInputs = {};
-export type Stance_Stage_LabelInputs = { n: NonNullable<unknown>, axes: NonNullable<unknown> };
-export type Stance_TitleInputs = {};
-export type Story_End_TitleInputs = {};
-export type Student_Profile_HintInputs = {};

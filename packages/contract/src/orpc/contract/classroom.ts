@@ -23,6 +23,7 @@ import {
   ClassroomSummarySchema,
   EngagementVisibilitySchema,
   GenerateTopicsInputSchema,
+  IdleThresholdMinutesSchema,
   InviteInfoSchema,
   InviteJoinInputSchema,
   InviteJoinedSchema,
@@ -548,6 +549,16 @@ export const classroomContract = {
           body: z.object({ status: z.string() }),
         }),
       ),
+    setIdleThreshold: userOc(noLimit("teacher-gated activity setting"))
+      .route({
+        method: "PUT",
+        path: "/activities/{id}/idle-threshold",
+        summary: "Set the idle threshold for a live activity (classroom owner)",
+        tags: ["activity"],
+        successDescription: "Updated idle threshold",
+      })
+      .input(z.object({ id: z.string(), idleThresholdMinutes: IdleThresholdMinutesSchema }))
+      .output(z.object({ idleThresholdMinutes: IdleThresholdMinutesSchema })),
     setEngagementVisibility: userOc(noLimit("teacher-gated toggle"))
       .route({
         method: "PUT",

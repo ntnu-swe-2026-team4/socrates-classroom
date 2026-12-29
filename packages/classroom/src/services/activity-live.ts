@@ -1,11 +1,11 @@
 import {
   type ActivityLive,
   CHAT_PROJECTOR_VERSION,
+  DEFAULT_IDLE_THRESHOLD_MINUTES,
   LiveFlagSchema,
   type LiveFlag,
   LiveToneSchema,
   type LiveTone,
-  LIVE_ACTIVE_WINDOW_MS,
   SOCRATIC_MODES,
   type SocraticMode,
   type StudentLive,
@@ -92,12 +92,13 @@ export function studentLiveStatusOf(
   lastActiveAt: number | null,
   concludedAt: number | null,
   now: number,
+  idleThresholdMinutes = DEFAULT_IDLE_THRESHOLD_MINUTES,
 ): StudentLiveStatus {
   if (concludedAt !== null) return "concluded";
   if (rounds === null) return "unknown";
   if (rounds === 0) return "not_started";
   if (lastActiveAt === null) return "unknown";
-  return now - lastActiveAt < LIVE_ACTIVE_WINDOW_MS ? "active" : "idle";
+  return now - lastActiveAt < idleThresholdMinutes * 60_000 ? "active" : "idle";
 }
 
 export function backfillTargets<T>(pending: readonly T[], bucket: number, limit: number): T[] {
@@ -182,6 +183,7 @@ interface SnapshotRow extends EventRow {
   participant_kind: string | null;
   finished_at: string | null;
   live_projection_legacy: number;
+  idle_threshold_minutes: number;
 }
 
 export type ActivityLiveRoster = ActivityLive extends infer T
@@ -199,7 +201,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   const rows = await all<SnapshotRow>(
     db,
     `SELECT p.id AS participant_id, p.display_name, p.kind AS participant_kind, a.finished_at, a.live_projection_legacy,
-            c.last_entry_id AS checkpoint, c.projector_version,
+            a.idle_threshold_minutes, c.last_entry_id AS checkpoint, c.projector_version,
             e.entry_id, e.kind, e.role, e.emotion, e.violation_type, e.mode, e.occurred_at
      FROM activities a
      LEFT JOIN activity_participants p ON p.activity_id = a.id AND p.kind != 'teacher'
@@ -213,6 +215,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   const first = rows[0];
   const asOf = new Date(now).toISOString();
   const finishedAt = first?.finished_at ?? null;
+  const idleThresholdMinutes = first?.idle_threshold_minutes ?? DEFAULT_IDLE_THRESHOLD_MINUTES;
   const students: StudentLive[] = [];
   const grouped = new Map<
     string,
@@ -267,7 +270,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
       id: participantId,
       name: entry.name,
       kind: entry.kind,
-      status: studentLiveStatusOf(derived.rounds, derived.lastActiveAt, derived.concludedAt, now),
+      status: studentLiveStatusOf(derived.rounds, derived.lastActiveAt, derived.concludedAt, now, idleThresholdMinutes),
       rounds: derived.rounds,
       lastActiveAt: derived.lastActiveAt === null ? null : new Date(derived.lastActiveAt).toISOString(),
       concludedAt: derived.concludedAt === null ? null : new Date(derived.concludedAt).toISOString(),
@@ -279,7 +282,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   }
   const live: ActivityLiveRoster =
     finishedAt === null
-      ? { activityId, status: "active", finishedAt: null, asOf, students }
-      : { activityId, status: "finished", finishedAt, asOf, students };
+      ? { activityId, idleThresholdMinutes, status: "active", finishedAt: null, asOf, students }
+      : { activityId, idleThresholdMinutes, status: "finished", finishedAt, asOf, students };
   return { live, reproject };
 }

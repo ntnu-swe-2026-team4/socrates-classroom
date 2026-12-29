@@ -166,3 +166,24 @@ describe("StudentLive shape", () => {
     expect(student.mode).toBe("thinking");
   });
 });
+
+describe("studentLiveStatusOf threshold configuration", () => {
+  it("defaults to a five-minute idle threshold", () => {
+    expect(studentLiveStatusOf(3, NOW - 4 * 60_000 - 59_999, null, NOW)).toBe("active");
+    expect(studentLiveStatusOf(3, NOW - 5 * 60_000, null, NOW)).toBe("idle");
+  });
+
+  it("uses the activity's configured threshold in whole minutes", () => {
+    expect(studentLiveStatusOf(3, NOW - 59_999, null, NOW, 1)).toBe("active");
+    expect(studentLiveStatusOf(3, NOW - 60_000, null, NOW, 1)).toBe("idle");
+    expect(studentLiveStatusOf(3, NOW - 30 * 60_000, null, NOW, 45)).toBe("active");
+    expect(studentLiveStatusOf(3, NOW - 45 * 60_000, null, NOW, 45)).toBe("idle");
+  });
+
+  it("keeps concluded and unknown states ahead of the idle threshold", () => {
+    expect(studentLiveStatusOf(3, NOW - 120 * 60_000, NOW - 60_000, NOW, 1)).toBe("concluded");
+    expect(studentLiveStatusOf(0, null, null, NOW, 1)).toBe("not_started");
+    expect(studentLiveStatusOf(3, null, null, NOW, 1)).toBe("unknown");
+    expect(studentLiveStatusOf(null, null, null, NOW, 1)).toBe("unknown");
+  });
+});

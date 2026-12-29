@@ -18,6 +18,11 @@
               "id": {
                 "type": "string"
               },
+              "idleThresholdMinutes": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
+              },
               "mode": {
                 "enum": ["live", "test"],
                 "type": "string"
@@ -52,6 +57,7 @@
               "participantKind",
               "mode",
               "topic",
+              "idleThresholdMinutes",
               "status",
               "finishedAt"
             ],
@@ -73,6 +79,11 @@
               },
               "id": {
                 "type": "string"
+              },
+              "idleThresholdMinutes": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
               },
               "mode": {
                 "enum": ["live", "test"],
@@ -108,6 +119,7 @@
               "participantKind",
               "mode",
               "topic",
+              "idleThresholdMinutes",
               "status",
               "finishedAt"
             ],
@@ -215,6 +227,11 @@
               "finishedAt": {
                 "type": "null"
               },
+              "idleThresholdMinutes": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
+              },
               "status": {
                 "const": "active",
                 "type": "string"
@@ -390,7 +407,16 @@
                 ]
               }
             },
-            "required": ["activityId", "asOf", "systemHealth", "byokQuota", "students", "status", "finishedAt"],
+            "required": [
+              "activityId",
+              "asOf",
+              "idleThresholdMinutes",
+              "systemHealth",
+              "byokQuota",
+              "students",
+              "status",
+              "finishedAt"
+            ],
             "type": "object"
           },
           {
@@ -470,6 +496,11 @@
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                 "type": "string"
+              },
+              "idleThresholdMinutes": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
               },
               "status": {
                 "const": "finished",
@@ -646,7 +677,16 @@
                 ]
               }
             },
-            "required": ["activityId", "asOf", "systemHealth", "byokQuota", "students", "status", "finishedAt"],
+            "required": [
+              "activityId",
+              "asOf",
+              "idleThresholdMinutes",
+              "systemHealth",
+              "byokQuota",
+              "students",
+              "status",
+              "finishedAt"
+            ],
             "type": "object"
           }
         ]
@@ -717,6 +757,11 @@
           },
           "code": {
             "type": "string"
+          },
+          "idleThresholdMinutes": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer"
           },
           "mode": {
             "enum": ["live", "test"],
@@ -5553,6 +5598,78 @@
         "x-socrates-auth": "user"
       }
     },
+    "/api/activities/{id}/idle-threshold": {
+      "put": {
+        "operationId": "activity.setIdleThreshold",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "idleThresholdMinutes": {
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": ["idleThresholdMinutes"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "idleThresholdMinutes": {
+                      "maximum": 120,
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "required": ["idleThresholdMinutes"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Updated idle threshold"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Set the idle threshold for a live activity (classroom owner)",
+        "tags": ["activity"],
+        "x-socrates-auth": "user"
+      }
+    },
     "/api/activities/{id}/invites": {
       "post": {
         "operationId": "invites.create",
@@ -9971,6 +10088,12 @@
                   "calendarEventId": {
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "idleThresholdMinutes": {
+                    "default": 5,
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
                   },
                   "mode": {
                     "default": "live",

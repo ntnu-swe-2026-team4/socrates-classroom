@@ -81,6 +81,7 @@ async function createActivity(
   mode: ActivityMode,
   reportAxes: ReportAxes,
   topicAxes: string,
+  idleThresholdMinutes: number,
   condition: SqlEntry,
   eventId?: string,
 ): Promise<string | null> {
@@ -89,9 +90,19 @@ async function createActivity(
   const entries: Array<NamedSqlEntry & { name: ActivityCreationStep }> = [
     {
       name: "insert_activity",
-      sql: `INSERT INTO activities (id, classroom_id, topic_id, mode, report_axes, topic_axes, created_at)
-        SELECT $id, $cid, $tid, $mode, $axes, $topicAxes, $at WHERE ${condition.sql}`,
-      params: { ...condition.params, id, cid: classroomId, tid: topicId, mode, axes: reportAxes, topicAxes, at },
+      sql: `INSERT INTO activities (id, classroom_id, topic_id, mode, report_axes, topic_axes, idle_threshold_minutes, created_at)
+        SELECT $id, $cid, $tid, $mode, $axes, $topicAxes, $idleThresholdMinutes, $at WHERE ${condition.sql}`,
+      params: {
+        ...condition.params,
+        id,
+        cid: classroomId,
+        tid: topicId,
+        mode,
+        axes: reportAxes,
+        topicAxes,
+        idleThresholdMinutes,
+        at,
+      },
     },
   ];
   if (eventId) {
@@ -315,6 +326,7 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
       rest.mode,
       reportAxes,
       topic.axes,
+      rest.idleThresholdMinutes,
       condition,
       eventId,
     );

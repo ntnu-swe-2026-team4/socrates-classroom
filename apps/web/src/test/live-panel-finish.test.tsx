@@ -27,6 +27,7 @@ const activeActivity = {
   participantId: null,
   participantKind: null,
   mode: "live",
+  idleThresholdMinutes: 5,
   topic,
   status: "active",
   finishedAt: null,
@@ -35,6 +36,7 @@ const activeActivity = {
 const activeBoard = {
   activityId: "activity-1",
   asOf: "2026-01-01T01:00:00.000Z",
+  idleThresholdMinutes: 5,
   systemHealth: { kind: "healthy" },
   byokQuota: { kind: "unused" },
   students: [],

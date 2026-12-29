@@ -1,6 +1,7 @@
 import { ReportRetryResultSchema } from "@socrates/contract";
 import { expect, test } from "./utils/fixtures";
 import {
+  activityLive,
   createClassroom,
   createSlots,
   createTopic,
@@ -390,6 +391,29 @@ test("classroom dialogue opens with student-facing guidance and quoted topic mat
   await expect(student.page.getByText(uiText("dlg_intro_statement_label"), { exact: true })).toBeVisible();
 
   await closeSessions([student]);
+});
+
+test("live board updates the activity idle threshold and its status legend (#982)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("live-threshold"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "即時門檻題",
+    statement: "即時面板可調整閒置門檻",
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
+  const threshold = teacher.page.getByLabel(uiText("live_idle_threshold_label"));
+  await expect(threshold).toHaveValue("5");
+  await expect(teacher.page.getByText(uiText("live_legend_active", { minutes: 5 }))).toBeVisible();
+  await threshold.fill("8");
+  await teacher.page.getByRole("button", { name: uiText("live_idle_threshold_save") }).click();
+  await expect(teacher.page.getByText(uiText("live_idle_threshold_saved"))).toBeVisible({ timeout: 15_000 });
+  await expect(teacher.page.getByText(uiText("live_legend_active", { minutes: 8 }))).toBeVisible();
+  expect((await activityLive(teacherApi, started.activityId)).idleThresholdMinutes).toBe(8);
+  await closeSessions([teacher]);
 });
 
 test("live panel finish action is danger styled and confirms before ending (#929)", async ({

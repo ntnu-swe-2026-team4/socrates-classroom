@@ -48,6 +48,86 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Verify_Account_WarningInputs */
+
+/**
+* | output |
+* | --- |
+* | "If you did not register this account, do not verify it." |
+**/
+const verify_account_warning = /** @type {__ParaglideOptionalMessage<Verify_Account_WarningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_account_warning", () => /** @type {LocalizedString} */ (`如果這個帳號不是你註冊的，請不要按驗證。`), () => /** @type {LocalizedString} */ (`If you did not register this account, do not verify it.`), () => /** @type {LocalizedString} */ (`Si no registraste esta cuenta, no la verifiques.`), () => /** @type {LocalizedString} */ (`このアカウントを登録した覚えがない場合は、認証しないでください。`)));
+export { verify_account_warning as "verify_account_warning" };
+
+/** @typedef {{}} Verify_BusyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Verifying this link…" |
+**/
+const verify_busy = /** @type {__ParaglideOptionalMessage<Verify_BusyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_busy", () => /** @type {LocalizedString} */ (`正在驗證這個連結…`), () => /** @type {LocalizedString} */ (`Verifying this link…`), () => /** @type {LocalizedString} */ (`Verificando este enlace…`), () => /** @type {LocalizedString} */ (`このリンクを確認中…`)));
+export { verify_busy as "verify_busy" };
+
+/** @typedef {{}} Verify_Cancel_DoneInputs */
+
+/**
+* | output |
+* | --- |
+* | "The email change has been cancelled." |
+**/
+const verify_cancel_done = /** @type {__ParaglideOptionalMessage<Verify_Cancel_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_cancel_done", () => /** @type {LocalizedString} */ (`信箱變更已取消。`), () => /** @type {LocalizedString} */ (`The email change has been cancelled.`), () => /** @type {LocalizedString} */ (`El cambio de correo se ha cancelado.`), () => /** @type {LocalizedString} */ (`メール変更は取り消されました。`)));
+export { verify_cancel_done as "verify_cancel_done" };
+
+/** @typedef {{}} Verify_Cancel_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "This link cancels the requested email change." |
+**/
+const verify_cancel_hint = /** @type {__ParaglideOptionalMessage<Verify_Cancel_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_cancel_hint", () => /** @type {LocalizedString} */ (`這個連結會取消申請中的信箱變更。`), () => /** @type {LocalizedString} */ (`This link cancels the requested email change.`), () => /** @type {LocalizedString} */ (`Este enlace cancela el cambio de correo solicitado.`), () => /** @type {LocalizedString} */ (`このリンクは申請中のメール変更を取り消します。`)));
+export { verify_cancel_hint as "verify_cancel_hint" };
+
+/** @typedef {{}} Verify_Cancel_SubmitInputs */
+
+/**
+* | output |
+* | --- |
+* | "Cancel the change" |
+**/
+const verify_cancel_submit = /** @type {__ParaglideOptionalMessage<Verify_Cancel_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_cancel_submit", () => /** @type {LocalizedString} */ (`取消變更`), () => /** @type {LocalizedString} */ (`Cancel the change`), () => /** @type {LocalizedString} */ (`Cancelar el cambio`), () => /** @type {LocalizedString} */ (`変更を取り消す`)));
+export { verify_cancel_submit as "verify_cancel_submit" };
+
+/** @typedef {{}} Verify_Cancel_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Cancel the email change" |
+**/
+const verify_cancel_title = /** @type {__ParaglideOptionalMessage<Verify_Cancel_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_cancel_title", () => /** @type {LocalizedString} */ (`取消信箱變更`), () => /** @type {LocalizedString} */ (`Cancel the email change`), () => /** @type {LocalizedString} */ (`Cancelar el cambio de correo`), () => /** @type {LocalizedString} */ (`メール変更の取り消し`)));
+export { verify_cancel_title as "verify_cancel_title" };
+
+/** @typedef {{}} Verify_Change_DoneInputs */
+
+/**
+* | output |
+* | --- |
+* | "The sign-in email has been updated." |
+**/
+const verify_change_done = /** @type {__ParaglideOptionalMessage<Verify_Change_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_change_done", () => /** @type {LocalizedString} */ (`登入信箱已更新。`), () => /** @type {LocalizedString} */ (`The sign-in email has been updated.`), () => /** @type {LocalizedString} */ (`El correo de acceso se ha actualizado.`), () => /** @type {LocalizedString} */ (`サインイン用メールアドレスを更新しました。`)));
+export { verify_change_done as "verify_change_done" };
+
+/** @typedef {{}} Verify_Change_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "This link switches the account sign-in email to this address." |
+**/
+const verify_change_hint = /** @type {__ParaglideOptionalMessage<Verify_Change_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_change_hint", () => /** @type {LocalizedString} */ (`這個連結會把帳號的登入信箱換成這個地址。`), () => /** @type {LocalizedString} */ (`This link switches the account sign-in email to this address.`), () => /** @type {LocalizedString} */ (`Este enlace cambia el correo de acceso de la cuenta a esta dirección.`), () => /** @type {LocalizedString} */ (`このリンクは、アカウントのサインイン用メールアドレスをこのアドレスに切り替えます。`)));
+export { verify_change_hint as "verify_change_hint" };
+
 /** @typedef {{}} Verify_Change_SubmitInputs */
 
 /**
@@ -268,15 +348,15 @@ export { __________________________________ as "一群工程師，在漫長的�
 const $$4e0b$$4e00$$5e55$ = /** @type {__ParaglideOptionalMessage<Message$$4e0b$$4e00$$5e55$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$4e0b$$4e00$$5e55$", () => /** @type {LocalizedString} */ (`下一幕`), () => /** @type {LocalizedString} */ (`Next scene`), () => /** @type {LocalizedString} */ (`Siguiente escena`), () => /** @type {LocalizedString} */ (`次のシーン`)));
 export { $$4e0b$$4e00$$5e55$ as "下一幕" };
 
-/** @typedef {{}} Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs */
+/** @typedef {{}} _________Inputs */
 
 /**
 * | output |
 * | --- |
 * | "He never gives the answer outright." |
 **/
-const $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$ = /** @type {__ParaglideOptionalMessage<Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$", () => /** @type {LocalizedString} */ (`他從不直接給答案。`), () => /** @type {LocalizedString} */ (`He never gives the answer outright.`), () => /** @type {LocalizedString} */ (`Él nunca da la respuesta directa.`), () => /** @type {LocalizedString} */ (`彼は決して答えを直接与えません。`)));
-export { $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$ as "他從不直接給答案。" };
+const _________ = /** @type {__ParaglideOptionalMessage<_________Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("_________", () => /** @type {LocalizedString} */ (`他從不直接給答案。`), () => /** @type {LocalizedString} */ (`He never gives the answer outright.`), () => /** @type {LocalizedString} */ (`Él nunca da la respuesta directa.`), () => /** @type {LocalizedString} */ (`彼は決して答えを直接与えません。`)));
+export { _________ as "他從不直接給答案。" };
 
 /** @typedef {{}} ______________________________Inputs */
 
@@ -447,43 +527,3 @@ export { $$8b93$$554f$$984c$$88ab$$807d$$898b$ as "讓問題被聽見" };
 **/
 const $$8df3$$904e$ = /** @type {__ParaglideOptionalMessage<Message$$8df3$$904e$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$8df3$$904e$", () => /** @type {LocalizedString} */ (`跳過`), () => /** @type {LocalizedString} */ (`Skip`), () => /** @type {LocalizedString} */ (`Saltar`), () => /** @type {LocalizedString} */ (`スキップ`)));
 export { $$8df3$$904e$ as "跳過" };
-
-/** @typedef {{}} Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Skip the story and go to sign-in" |
-**/
-const $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$ = /** @type {__ParaglideOptionalMessage<Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$", () => /** @type {LocalizedString} */ (`跳過故事，前往登入`), () => /** @type {LocalizedString} */ (`Skip the story and go to sign-in`), () => /** @type {LocalizedString} */ (`Saltar la historia e ir al acceso`), () => /** @type {LocalizedString} */ (`ストーリーを飛ばしてサインインへ`)));
-export { $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$ as "跳過故事，前往登入" };
-
-/** @typedef {{}} Message$$8f09$$5165$$6545$$4e8b$Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Loading story" |
-**/
-const $$8f09$$5165$$6545$$4e8b$ = /** @type {__ParaglideOptionalMessage<Message$$8f09$$5165$$6545$$4e8b$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$8f09$$5165$$6545$$4e8b$", () => /** @type {LocalizedString} */ (`載入故事`), () => /** @type {LocalizedString} */ (`Loading story`), () => /** @type {LocalizedString} */ (`Cargando la historia`), () => /** @type {LocalizedString} */ (`ストーリーを読み込み中`)));
-export { $$8f09$$5165$$6545$$4e8b$ as "載入故事" };
-
-/** @typedef {{}} Message$$9032$$5165$$6559$$5ba4$Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Enter the classroom" |
-**/
-const $$9032$$5165$$6559$$5ba4$ = /** @type {__ParaglideOptionalMessage<Message$$9032$$5165$$6559$$5ba4$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$9032$$5165$$6559$$5ba4$", () => /** @type {LocalizedString} */ (`進入教室`), () => /** @type {LocalizedString} */ (`Enter the classroom`), () => /** @type {LocalizedString} */ (`Entrar al aula`), () => /** @type {LocalizedString} */ (`教室に入る`)));
-export { $$9032$$5165$$6559$$5ba4$ as "進入教室" };
-
-/** @typedef {{ label: NonNullable<unknown> }} ____Label_____Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Replay the “{label}” illustration" |
-**/
-const ____label_____ = /** @type {__ParaglideMessage<____Label_____Inputs>} */ (/* @__PURE__ */ __paraglideMessage("____label_____", i => /** @type {LocalizedString} */ (`重播「${i?.label}」的插畫`), i => /** @type {LocalizedString} */ (`Replay the “${i?.label}” illustration`), i => /** @type {LocalizedString} */ (`Repetir la ilustración «${i?.label}»`), i => /** @type {LocalizedString} */ (`「${i?.label}」のイラストを再生`)));
-export { ____label_____ as "重播「{label}」的插畫" };

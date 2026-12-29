@@ -1,13 +1,17 @@
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import {
   type ActivityLive,
-  LIVE_ACTIVE_WINDOW_MS,
+  IDLE_THRESHOLD_MINUTES_MAX,
+  IDLE_THRESHOLD_MINUTES_MIN,
   type LiveFlag,
   type LiveTone,
   type StudentLive,
 } from "@socrates/contract";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleHelp, Flag, TriangleAlert } from "lucide-react";
-import { Button, Card, Field, Input, cn } from "@/components/ui";
+import { client } from "@/api";
+import { activityLiveOptions } from "@/api/queries";
+import { Button, Card, Field, Input, Spinner, cn } from "@/components/ui";
 import { type MessageKey, useI18n } from "@/i18n";
 
 const PAGE_SIZE = 50;
@@ -46,7 +50,89 @@ const legend = [
 ] as const satisfies readonly (readonly [MessageKey, MessageKey])[];
 
 const MINUTE_MS = 60_000;
-const activeWindowMinutes = LIVE_ACTIVE_WINDOW_MS / MINUTE_MS;
+
+function parseIdleThreshold(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed < IDLE_THRESHOLD_MINUTES_MIN || parsed > IDLE_THRESHOLD_MINUTES_MAX)
+    return null;
+  return parsed;
+}
+
+function IdleThresholdForm({ activityId, current }: { activityId: string; current: number }) {
+  const { t } = useI18n();
+  const queryClient = useQueryClient();
+  const hintId = useId();
+  const [draft, setDraft] = useState(String(current));
+  const [lastCurrent, setLastCurrent] = useState(current);
+  if (lastCurrent !== current) {
+    setLastCurrent(current);
+    setDraft(String(current));
+  }
+  const parsed = parseIdleThreshold(draft);
+  const save = useMutation({
+    mutationFn: (idleThresholdMinutes: number) =>
+      client.activity.setIdleThreshold({ id: activityId, idleThresholdMinutes }),
+    onSuccess: (saved) => {
+      queryClient.setQueryData<ActivityLive>(activityLiveOptions(activityId).queryKey, (previous) =>
+        previous ? { ...previous, idleThresholdMinutes: saved.idleThresholdMinutes } : previous,
+      );
+    },
+  });
+  const dirty = parsed !== null && parsed !== current;
+  const invalid = parsed === null;
+  const message = invalid
+    ? t("live_idle_threshold_invalid", {
+        min: IDLE_THRESHOLD_MINUTES_MIN,
+        max: IDLE_THRESHOLD_MINUTES_MAX,
+      })
+    : save.isError
+      ? t("common_error")
+      : save.isSuccess
+        ? t("live_idle_threshold_saved")
+        : t("live_idle_threshold_hint");
+  return (
+    <form
+      noValidate
+      className="flex flex-wrap items-end gap-x-3 gap-y-2 border-t border-line px-4 py-3 sm:px-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (parsed !== null && dirty && !save.isPending) save.mutate(parsed);
+      }}
+    >
+      <div className="w-36 max-w-full">
+        <Field label={t("live_idle_threshold_label")}>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={IDLE_THRESHOLD_MINUTES_MIN}
+            max={IDLE_THRESHOLD_MINUTES_MAX}
+            step={1}
+            value={draft}
+            disabled={save.isPending}
+            aria-invalid={invalid || undefined}
+            aria-describedby={hintId}
+            onChange={(event) => {
+              if (save.isError || save.isSuccess) save.reset();
+              setDraft(event.currentTarget.value);
+            }}
+          />
+        </Field>
+      </div>
+      <Button type="submit" variant="outline" size="sm" disabled={invalid || !dirty || save.isPending}>
+        {save.isPending ? <Spinner /> : t("live_idle_threshold_save")}
+      </Button>
+      <p
+        id={hintId}
+        role={invalid || save.isError ? "alert" : "status"}
+        className={cn("text-[12.5px]", invalid || save.isError ? "text-flag" : "text-ink-faint")}
+      >
+        {message}
+      </p>
+    </form>
+  );
+}
 
 function lastSpoke(lastActiveAt: string, asOf: string, locale: string): [MessageKey, Record<string, number | string>] {
   const minutes = Math.floor((Date.parse(asOf) - Date.parse(lastActiveAt)) / MINUTE_MS);
@@ -134,7 +220,7 @@ export function LiveBoard({
   onRetry: () => void;
 }) {
   const { t, locale } = useI18n();
-  const { students, asOf, status: lifecycle } = snapshot;
+  const { students, asOf, idleThresholdMinutes, status: lifecycle } = snapshot;
   const heading = useRef<HTMLHeadingElement>(null);
   const [search, setSearch] = useState("");
   const [flaggedOnly, setFlaggedOnly] = useState(false);
@@ -226,11 +312,13 @@ export function LiveBoard({
           {legend.map(([label, description]) => (
             <div key={label} className="contents">
               <dt className="font-medium text-ink">{t(label)}</dt>
-              <dd className="mb-1.5 text-ink-soft sm:mb-0">{t(description, { minutes: activeWindowMinutes })}</dd>
+              <dd className="mb-1.5 text-ink-soft sm:mb-0">{t(description, { minutes: idleThresholdMinutes })}</dd>
             </div>
           ))}
         </dl>
       </details>
+
+      {lifecycle === "active" && <IdleThresholdForm activityId={snapshot.activityId} current={idleThresholdMinutes} />}
 
       <HealthNotice snapshot={snapshot} />
 

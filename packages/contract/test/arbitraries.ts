@@ -307,6 +307,7 @@ export const activityInfoArb: fc.Arbitrary<z.infer<typeof ActivityInfoSchema>> =
     participantKind: fc.option(fc.constantFrom("member", "guest", "teacher"), { nil: null }),
     mode: fc.constantFrom("live", "test"),
     topic: topicArb,
+    idleThresholdMinutes: fc.integer({ min: 1, max: 120 }),
   }),
 ) as fc.Arbitrary<z.infer<typeof ActivityInfoSchema>>;
 
@@ -359,6 +360,7 @@ export const activityLiveArb: fc.Arbitrary<z.infer<typeof ActivityLiveSchema>> =
   fc.record({
     activityId: idArb,
     asOf: isoArb,
+    idleThresholdMinutes: fc.integer({ min: 1, max: 120 }),
     systemHealth: systemHealthArb,
     byokQuota: byokQuotaArb,
     students: fc.array(studentLiveArb, { maxLength: 4 }),

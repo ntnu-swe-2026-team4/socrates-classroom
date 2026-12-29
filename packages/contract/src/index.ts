@@ -109,12 +109,23 @@ export const ClassroomCreatedSchema = z.object({
 });
 export type ClassroomCreated = z.infer<typeof ClassroomCreatedSchema>;
 
+export const DEFAULT_IDLE_THRESHOLD_MINUTES = 5;
+export const IDLE_THRESHOLD_MINUTES_MIN = 1;
+export const IDLE_THRESHOLD_MINUTES_MAX = 120;
+export const IdleThresholdMinutesSchema = z
+  .number()
+  .int()
+  .min(IDLE_THRESHOLD_MINUTES_MIN)
+  .max(IDLE_THRESHOLD_MINUTES_MAX);
+export type IdleThresholdMinutes = z.infer<typeof IdleThresholdMinutesSchema>;
+
 export const ActivityStartedSchema = z.object({
   classroomId: z.string(),
   code: z.string(),
   url: z.string(),
   activityId: z.string(),
   mode: ActivityModeSchema,
+  idleThresholdMinutes: IdleThresholdMinutesSchema.optional(),
 });
 export type ActivityStarted = z.infer<typeof ActivityStartedSchema>;
 
@@ -168,6 +179,7 @@ export const ActivityInfoSchema = withLifecycle({
   participantKind: ParticipantKindSchema.nullable(),
   mode: ActivityModeSchema,
   topic: TopicSchema,
+  idleThresholdMinutes: IdleThresholdMinutesSchema,
 });
 export type ActivityInfo = z.infer<typeof ActivityInfoSchema>;
 
@@ -191,8 +203,6 @@ export type ActivitySlots = z.infer<typeof ActivitySlotsSchema>;
 export const ActivitySlotCreateInputSchema = z.object({
   count: z.number().int().min(1).max(ACTIVITY_SLOT_MAX),
 });
-
-export const LIVE_ACTIVE_WINDOW_MS = 120_000;
 
 export const LIVE_HEALTH_SCOPES = ["teacher", "platform"] as const;
 export type LiveHealthScope = (typeof LIVE_HEALTH_SCOPES)[number];
@@ -239,6 +249,7 @@ export type StudentLive = z.infer<typeof StudentLiveSchema>;
 export const ActivityLiveSchema = withLifecycle({
   activityId: z.string(),
   asOf: z.iso.datetime(),
+  idleThresholdMinutes: IdleThresholdMinutesSchema,
   systemHealth: SystemHealthSchema,
   byokQuota: ByokQuotaStateSchema,
   students: z.array(StudentLiveSchema),
@@ -811,6 +822,7 @@ export const ActivityStartInputSchema = z.object({
   mode: ActivityModeSchema.default("live"),
   calendarEventId: z.string().min(1).optional(),
   reportAxes: ReportAxesSchema.optional(),
+  idleThresholdMinutes: IdleThresholdMinutesSchema.default(DEFAULT_IDLE_THRESHOLD_MINUTES),
 });
 export const DialogueInputSchema = z.object({ text: z.string().trim().min(1).max(2000) });
 

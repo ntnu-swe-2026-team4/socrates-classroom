@@ -46,6 +46,7 @@ const activityBody = (topic: Record<string, unknown>) => ({
   participantId: null,
   participantKind: null,
   mode: "live",
+  idleThresholdMinutes: 5,
   topic: { id: "ethics", classroomId: "room", prompts: [], axes: [], ...topic },
   status: "active",
   finishedAt: null,
@@ -81,6 +82,7 @@ function mount(
           participantId: null,
           participantKind: "member",
           mode: "live",
+          idleThresholdMinutes: 5,
           topic: {
             id: "ethics",
             classroomId: "room",

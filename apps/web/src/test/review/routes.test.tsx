@@ -95,6 +95,7 @@ beforeEach(() => {
             participantId: "p_1",
             participantKind: "member",
             mode: "live",
+            idleThresholdMinutes: 5,
             topic,
             status: "active",
             finishedAt: null,
@@ -121,6 +122,7 @@ const liveActivity = {
   participantId: "p_1",
   participantKind: "member",
   mode: "live",
+  idleThresholdMinutes: 5,
   topic,
   status: "active",
   finishedAt: null,
@@ -1401,6 +1403,7 @@ test("F01c: a signed-in join posts without a name", async () => {
             participantId: "p_2",
             participantKind: "member",
             mode: "live",
+            idleThresholdMinutes: 5,
             topic,
             status: "active",
             finishedAt: null,
@@ -1510,6 +1513,7 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
             participantId: null,
             participantKind: "member",
             mode: "live",
+            idleThresholdMinutes: 5,
             topic: topicB,
             status: "active",
             finishedAt: null,
@@ -1705,6 +1709,7 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/live": {
             activityId: "activity-1",
+            idleThresholdMinutes: 5,
             status: "active",
             finishedAt: null,
             asOf,
@@ -1777,6 +1782,7 @@ async function mountLiveRoster(students: unknown[]) {
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/live": {
             activityId: "activity-1",
+            idleThresholdMinutes: 5,
             asOf: LIVE_ASOF,
             status: "active",
             finishedAt: null,
@@ -1861,8 +1867,8 @@ test("#620: the summary counts idle students and explains how each status is dec
     expect(stat("Idle")).toBe("2");
     expect(stat("Not started")).toBe("1");
     const legend = screen.getByText("How is status decided?").closest("details");
-    expect(legend?.textContent).toContain("Sent a message in the last 2 minutes.");
-    expect(legend?.textContent).toContain("Has spoken, but not in the last 2 minutes.");
+    expect(legend?.textContent).toContain("Sent a message in the last 5 minutes.");
+    expect(legend?.textContent).toContain("Has spoken, but not in the last 5 minutes.");
   } finally {
     dispose();
   }
@@ -1943,6 +1949,7 @@ function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished"
           }
           return Response.json({
             activityId: "activity-1",
+            idleThresholdMinutes: 5,
             asOf: LIVE_ASOF,
             status: state.lifecycle,
             finishedAt: state.lifecycle === "finished" ? LIVE_ASOF : null,
@@ -2126,6 +2133,7 @@ test("#182: announces only new flags and hides the roster after permission is re
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/live": {
             activityId: "activity-1",
+            idleThresholdMinutes: 5,
             asOf,
             status: "active",
             finishedAt: null,
@@ -3549,6 +3557,7 @@ function finishedActivity(participantId: string | null) {
     participantId,
     participantKind: participantId ? "member" : null,
     mode: "live",
+    idleThresholdMinutes: 5,
     topic,
     status: "finished",
     finishedAt: "2026-12-01T00:00:00.000Z",

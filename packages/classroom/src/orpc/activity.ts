@@ -121,6 +121,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
       participantKind: self?.kind ?? null,
       mode: activity.mode,
       topic,
+      idleThresholdMinutes: activity.idle_threshold_minutes,
     };
     return activity.finished_at === null
       ? { ...base, status: "active" as const, finishedAt: null }
@@ -255,6 +256,18 @@ export function registerActivity(implementer: ClassroomImplementer) {
       context.resHeaders.set("Retry-After", REPORT_RETRY_AFTER_SECONDS);
     }
     return { status: 202 as const, body: { status: result } };
+  });
+
+  const setIdleThreshold = implementer.activity.setIdleThreshold.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const user = requireUserOf(context);
+    const { activity, classroom } = await activityAccess(ports.db, input.id, { user, participant: null });
+    if (classroom.teacher_id !== user.id) fail(403, "forbidden");
+    await run(ports.db, "UPDATE activities SET idle_threshold_minutes = $minutes WHERE id = $id", {
+      id: activity.id,
+      minutes: input.idleThresholdMinutes,
+    });
+    return { idleThresholdMinutes: input.idleThresholdMinutes };
   });
 
   const setEngagementVisibility = implementer.activity.setEngagementVisibility.handler(async ({ input, context }) => {
@@ -409,5 +422,5 @@ export function registerActivity(implementer: ClassroomImplementer) {
     return { status: "ready" as const, report: toApiStudentReport(own.id, students, reportContext) };
   });
 
-  return { info, live, slots, createSlots, finish, retry, setEngagementVisibility, report, mine };
+  return { info, live, slots, createSlots, finish, retry, setIdleThreshold, setEngagementVisibility, report, mine };
 }

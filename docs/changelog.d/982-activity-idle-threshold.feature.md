@@ -1,0 +1,1 @@
+- Teachers can configure each activity's idle threshold in minutes (default 5), and the live roster marks students idle from that activity setting instead of a fixed global window

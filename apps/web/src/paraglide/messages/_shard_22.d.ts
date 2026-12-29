@@ -2,6 +2,41 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Delete routing group \"{name}\"?" |
+*
+*/
+export const settings_routing_confirm_delete_title: __ParaglideMessage<Settings_Routing_Confirm_Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete group" |
+*
+*/
+export const settings_routing_delete: __ParaglideOptionalMessage<Settings_Routing_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "Group the model slots of your API keys and bind one group per traffic class (interactive / judgment / batch). Members are tried in order: the first one that ..." |
+*
+*/
+export const settings_routing_desc: __ParaglideOptionalMessage<Settings_Routing_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "No routing groups yet." |
+*
+*/
+export const settings_routing_empty: __ParaglideOptionalMessage<Settings_Routing_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Group name" |
+*
+*/
+export const settings_routing_group_name: __ParaglideOptionalMessage<Settings_Routing_Group_NameInputs>;
+/**
+* | output |
+* | --- |
 * | "e.g. Primary chain" |
 *
 */
@@ -300,42 +335,12 @@ export const setup_axes_mode: __ParaglideOptionalMessage<Setup_Axes_ModeInputs>;
 *
 */
 export const setup_axes_mode_ai: __ParaglideOptionalMessage<Setup_Axes_Mode_AiInputs>;
-/**
-* | output |
-* | --- |
-* | "Set by me" |
-*
-*/
-export const setup_axes_mode_teacher: __ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "This topic has no value axes yet. Add 1–3 axes in the topic editor first." |
-*
-*/
-export const setup_axes_needed: __ParaglideOptionalMessage<Setup_Axes_NeededInputs>;
-/**
-* | output |
-* | --- |
-* | "The value-axis setting changed. Review the current mode before starting again." |
-*
-*/
-export const setup_axes_policy_changed: __ParaglideOptionalMessage<Setup_Axes_Policy_ChangedInputs>;
-/**
-* | output |
-* | --- |
-* | "Add an axis" |
-*
-*/
-export const setup_axis_add: __ParaglideOptionalMessage<Setup_Axis_AddInputs>;
-/**
-* | output |
-* | --- |
-* | "Axis names must differ." |
-*
-*/
-export const setup_axis_duplicate: __ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Routing_Confirm_Delete_TitleInputs = { name: NonNullable<unknown> };
+export type Settings_Routing_DeleteInputs = {};
+export type Settings_Routing_DescInputs = {};
+export type Settings_Routing_EmptyInputs = {};
+export type Settings_Routing_Group_NameInputs = {};
 export type Settings_Routing_Group_Name_PlaceholderInputs = {};
 export type Settings_Routing_Member_ModelInputs = {};
 export type Settings_Routing_Member_ProviderInputs = {};
@@ -379,8 +384,3 @@ export type Setup_Axes_LabelInputs = {};
 export type Setup_Axes_LanguageInputs = {};
 export type Setup_Axes_ModeInputs = {};
 export type Setup_Axes_Mode_AiInputs = {};
-export type Setup_Axes_Mode_TeacherInputs = {};
-export type Setup_Axes_NeededInputs = {};
-export type Setup_Axes_Policy_ChangedInputs = {};
-export type Setup_Axis_AddInputs = {};
-export type Setup_Axis_DuplicateInputs = {};

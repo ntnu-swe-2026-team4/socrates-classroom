@@ -2,6 +2,62 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "No requests in this bucket." |
+*
+*/
+export const usage_detail_empty: __ParaglideOptionalMessage<Usage_Detail_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Request detail" |
+*
+*/
+export const usage_detail_title: __ParaglideOptionalMessage<Usage_Detail_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "{input} in · {output} out · {total} tokens" |
+*
+*/
+export const usage_detail_tokens: __ParaglideMessage<Usage_Detail_TokensInputs>;
+/**
+* | output |
+* | --- |
+* | "Owner" |
+*
+*/
+export const usage_dimension_credential: __ParaglideOptionalMessage<Usage_Dimension_CredentialInputs>;
+/**
+* | output |
+* | --- |
+* | "Breakdown" |
+*
+*/
+export const usage_dimension_label: __ParaglideOptionalMessage<Usage_Dimension_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Model" |
+*
+*/
+export const usage_dimension_model: __ParaglideOptionalMessage<Usage_Dimension_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "Provider" |
+*
+*/
+export const usage_dimension_provider: __ParaglideOptionalMessage<Usage_Dimension_ProviderInputs>;
+/**
+* | output |
+* | --- |
+* | "Email delivery is not switched on yet, so alerts only show here and in the admin console for now." |
+*
+*/
+export const usage_email_off: __ParaglideOptionalMessage<Usage_Email_OffInputs>;
+/**
+* | output |
+* | --- |
 * | "No usage in this range yet." |
 *
 */
@@ -279,63 +335,15 @@ export const usage_tokens: __ParaglideMessage<Usage_TokensInputs>;
 *
 */
 export const verify_account_caption: __ParaglideOptionalMessage<Verify_Account_CaptionInputs>;
-/**
-* | output |
-* | --- |
-* | "If you did not register this account, do not verify it." |
-*
-*/
-export const verify_account_warning: __ParaglideOptionalMessage<Verify_Account_WarningInputs>;
-/**
-* | output |
-* | --- |
-* | "Verifying this link…" |
-*
-*/
-export const verify_busy: __ParaglideOptionalMessage<Verify_BusyInputs>;
-/**
-* | output |
-* | --- |
-* | "The email change has been cancelled." |
-*
-*/
-export const verify_cancel_done: __ParaglideOptionalMessage<Verify_Cancel_DoneInputs>;
-/**
-* | output |
-* | --- |
-* | "This link cancels the requested email change." |
-*
-*/
-export const verify_cancel_hint: __ParaglideOptionalMessage<Verify_Cancel_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel the change" |
-*
-*/
-export const verify_cancel_submit: __ParaglideOptionalMessage<Verify_Cancel_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel the email change" |
-*
-*/
-export const verify_cancel_title: __ParaglideOptionalMessage<Verify_Cancel_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "The sign-in email has been updated." |
-*
-*/
-export const verify_change_done: __ParaglideOptionalMessage<Verify_Change_DoneInputs>;
-/**
-* | output |
-* | --- |
-* | "This link switches the account sign-in email to this address." |
-*
-*/
-export const verify_change_hint: __ParaglideOptionalMessage<Verify_Change_HintInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Detail_EmptyInputs = {};
+export type Usage_Detail_TitleInputs = {};
+export type Usage_Detail_TokensInputs = { input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> };
+export type Usage_Dimension_CredentialInputs = {};
+export type Usage_Dimension_LabelInputs = {};
+export type Usage_Dimension_ModelInputs = {};
+export type Usage_Dimension_ProviderInputs = {};
+export type Usage_Email_OffInputs = {};
 export type Usage_EmptyInputs = {};
 export type Usage_ErrorInputs = {};
 export type Usage_Load_MoreInputs = {};
@@ -376,11 +384,3 @@ export type Usage_Threshold_WaitingInputs = {};
 export type Usage_TitleInputs = {};
 export type Usage_TokensInputs = { tokens: NonNullable<unknown>, requests: NonNullable<unknown> };
 export type Verify_Account_CaptionInputs = {};
-export type Verify_Account_WarningInputs = {};
-export type Verify_BusyInputs = {};
-export type Verify_Cancel_DoneInputs = {};
-export type Verify_Cancel_HintInputs = {};
-export type Verify_Cancel_SubmitInputs = {};
-export type Verify_Cancel_TitleInputs = {};
-export type Verify_Change_DoneInputs = {};
-export type Verify_Change_HintInputs = {};

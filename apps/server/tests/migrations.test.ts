@@ -816,3 +816,54 @@ describe("migration 040: chat projector version (#704)", () => {
     expect(columns).toEqual([{ name: "projector_version", notnull: 1, dflt_value: "1" }]);
   });
 });
+
+describe("migration 053: activity idle threshold (#982)", () => {
+  it("adds a 5-minute default for existing activities and rejects out-of-range thresholds", async () => {
+    const base = migrations.filter((migration) => migration.name < "053");
+    const threshold = migrations.filter((migration) => migration.name.startsWith("053"));
+    expect(threshold).toHaveLength(1);
+    await applyD1Migrations(env.DB, base);
+
+    const at = "2026-12-29T00:00:00.000Z";
+    await run(
+      env.DB,
+      `INSERT INTO users (id, name, email, password_hash, lang, created_at)
+       VALUES ('u_t52', '門檻老師', 't52@example.com', 'x', 'zh', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO classrooms (id, name, teacher_id, join_code, created_at)
+       VALUES ('c_t52', '門檻班', 'u_t52', 't52code', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO topics (id, owner_id, classroom_id, title, statement, prompts, axes, created_at)
+       VALUES ('t_t52', 'u_t52', 'c_t52', '門檻題', '閒置門檻', '[]', '[]', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO activities (id, classroom_id, topic_id, mode, created_at)
+       VALUES ('a_t52', 'c_t52', 't_t52', 'live', $at)`,
+      { at },
+    );
+
+    await applyD1Migrations(env.DB, threshold);
+
+    const existing = await one<{ idle_threshold_minutes: number }>(
+      env.DB,
+      "SELECT idle_threshold_minutes FROM activities WHERE id = 'a_t52'",
+    );
+    expect(existing).toEqual({ idle_threshold_minutes: 5 });
+    await expect(
+      run(
+        env.DB,
+        `INSERT INTO activities (id, classroom_id, topic_id, mode, idle_threshold_minutes, created_at)
+         VALUES ('a_t52_low', 'c_t52', 't_t52', 'live', 0, $at)`,
+        { at },
+      ),
+    ).rejects.toThrow();
+  });
+});

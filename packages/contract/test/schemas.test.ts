@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   ActivityInfoSchema,
+  ActivityStartInputSchema,
   BackgroundTaskSchema,
   ChatTurnEventSchema,
   ActivityLiveSchema,
@@ -19,6 +20,7 @@ import {
   GuestSoloSessionSchema,
   GuestSoloStartInputSchema,
   IdentitySummarySchema,
+  IdleThresholdMinutesSchema,
   InviteInfoSchema,
   JoinResultSchema,
   LoginInputSchema,
@@ -567,6 +569,7 @@ describe("lifecycle applied across the wire types", () => {
         participantKind: null,
         mode: "live",
         topic,
+        idleThresholdMinutes: 5,
         status: "active",
         finishedAt: null,
       }).success,
@@ -574,6 +577,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleThresholdMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -585,6 +589,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleThresholdMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -596,6 +601,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleThresholdMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -607,6 +613,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleThresholdMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -618,12 +625,24 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleThresholdMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
         students: [],
       }).success,
     ).toBe(false);
+  });
+
+  it("idle thresholds are whole minutes from 1 to 120 and start activities at the 5-minute default", () => {
+    expect(IdleThresholdMinutesSchema.safeParse(1).success).toBe(true);
+    expect(IdleThresholdMinutesSchema.safeParse(120).success).toBe(true);
+    expect(IdleThresholdMinutesSchema.safeParse(0).success).toBe(false);
+    expect(IdleThresholdMinutesSchema.safeParse(121).success).toBe(false);
+    expect(IdleThresholdMinutesSchema.safeParse(2.5).success).toBe(false);
+    expect(ActivityStartInputSchema.parse({ topicId: "t_1" }).idleThresholdMinutes).toBe(5);
+    expect(ActivityStartInputSchema.parse({ topicId: "t_1", idleThresholdMinutes: 15 }).idleThresholdMinutes).toBe(15);
+    expect(ActivityStartInputSchema.safeParse({ topicId: "t_1", idleThresholdMinutes: 0 }).success).toBe(false);
   });
 
   it("CalendarEventSchema.activity carries the lifecycle and ClassroomSummarySchema lists active activities", () => {

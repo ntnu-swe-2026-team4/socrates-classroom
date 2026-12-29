@@ -2,6 +2,62 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Reset view" |
+*
+*/
+export const stance_reset_view: __ParaglideOptionalMessage<Stance_Reset_ViewInputs>;
+/**
+* | output |
+* | --- |
+* | "Drag or use the arrow keys to turn" |
+*
+*/
+export const stance_rotate_hint: __ParaglideOptionalMessage<Stance_Rotate_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Pick a dot to read that student's thinking on each axis." |
+*
+*/
+export const stance_select_hint: __ParaglideOptionalMessage<Stance_Select_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Selected student" |
+*
+*/
+export const stance_selected: __ParaglideOptionalMessage<Stance_SelectedInputs>;
+/**
+* | output |
+* | --- |
+* | "Stance map: {n} students across {axes} axes" |
+*
+*/
+export const stance_stage_label: __ParaglideMessage<Stance_Stage_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Stance map" |
+*
+*/
+export const stance_title: __ParaglideOptionalMessage<Stance_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Ready to be questioned?" |
+*
+*/
+export const story_end_title: __ParaglideOptionalMessage<Story_End_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Your teacher manages your name and password — ask them to reset it if you forget." |
+*
+*/
+export const student_profile_hint: __ParaglideOptionalMessage<Student_Profile_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "Back to" |
 *
 */
@@ -279,63 +335,15 @@ export const thinking_level_3: __ParaglideOptionalMessage<Thinking_Level_3Inputs
 *
 */
 export const thinking_s1_criterion: __ParaglideOptionalMessage<Thinking_S1_CriterionInputs>;
-/**
-* | output |
-* | --- |
-* | "General principle" |
-*
-*/
-export const thinking_s1_name: __ParaglideOptionalMessage<Thinking_S1_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Gives reasons for the judgement that point to the consequences, duties or rights involved." |
-*
-*/
-export const thinking_s2_criterion: __ParaglideOptionalMessage<Thinking_S2_CriterionInputs>;
-/**
-* | output |
-* | --- |
-* | "Reasons" |
-*
-*/
-export const thinking_s2_name: __ParaglideOptionalMessage<Thinking_S2_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Thinking in this dialogue" |
-*
-*/
-export const thinking_title: __ParaglideOptionalMessage<Thinking_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit topic" |
-*
-*/
-export const topic_edit_action: __ParaglideOptionalMessage<Topic_Edit_ActionInputs>;
-/**
-* | output |
-* | --- |
-* | "Add prompt" |
-*
-*/
-export const topic_edit_add_prompt: __ParaglideOptionalMessage<Topic_Edit_Add_PromptInputs>;
-/**
-* | output |
-* | --- |
-* | "Detect automatically" |
-*
-*/
-export const topic_edit_auto_language: __ParaglideOptionalMessage<Topic_Edit_Auto_LanguageInputs>;
-/**
-* | output |
-* | --- |
-* | "Value axes (optional)" |
-*
-*/
-export const topic_edit_axes: __ParaglideOptionalMessage<Topic_Edit_AxesInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Stance_Reset_ViewInputs = {};
+export type Stance_Rotate_HintInputs = {};
+export type Stance_Select_HintInputs = {};
+export type Stance_SelectedInputs = {};
+export type Stance_Stage_LabelInputs = { n: NonNullable<unknown>, axes: NonNullable<unknown> };
+export type Stance_TitleInputs = {};
+export type Story_End_TitleInputs = {};
+export type Student_Profile_HintInputs = {};
 export type Term_Back_ToInputs = {};
 export type Term_HintInputs = {};
 export type Term_HistoryInputs = {};
@@ -376,11 +384,3 @@ export type Thinking_Level_1Inputs = {};
 export type Thinking_Level_2Inputs = {};
 export type Thinking_Level_3Inputs = {};
 export type Thinking_S1_CriterionInputs = {};
-export type Thinking_S1_NameInputs = {};
-export type Thinking_S2_CriterionInputs = {};
-export type Thinking_S2_NameInputs = {};
-export type Thinking_TitleInputs = {};
-export type Topic_Edit_ActionInputs = {};
-export type Topic_Edit_Add_PromptInputs = {};
-export type Topic_Edit_Auto_LanguageInputs = {};
-export type Topic_Edit_AxesInputs = {};

@@ -268,6 +268,41 @@ export const live_health_teacher_key: __ParaglideMessage<Live_Health_Teacher_Key
 /**
 * | output |
 * | --- |
+* | "Students are marked idle after this many minutes without a message." |
+*
+*/
+export const live_idle_threshold_hint: __ParaglideOptionalMessage<Live_Idle_Threshold_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter a whole number from {min} to {max}." |
+*
+*/
+export const live_idle_threshold_invalid: __ParaglideMessage<Live_Idle_Threshold_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "Idle threshold (minutes)" |
+*
+*/
+export const live_idle_threshold_label: __ParaglideOptionalMessage<Live_Idle_Threshold_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Save threshold" |
+*
+*/
+export const live_idle_threshold_save: __ParaglideOptionalMessage<Live_Idle_Threshold_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "Idle threshold updated." |
+*
+*/
+export const live_idle_threshold_saved: __ParaglideOptionalMessage<Live_Idle_Threshold_SavedInputs>;
+/**
+* | output |
+* | --- |
 * | "Spoke at {time}" |
 *
 */
@@ -300,41 +335,6 @@ export const live_last_never: __ParaglideOptionalMessage<Live_Last_NeverInputs>;
 *
 */
 export const live_legend_active: __ParaglideMessage<Live_Legend_ActiveInputs>;
-/**
-* | output |
-* | --- |
-* | "The student ended this discussion." |
-*
-*/
-export const live_legend_concluded: __ParaglideOptionalMessage<Live_Legend_ConcludedInputs>;
-/**
-* | output |
-* | --- |
-* | "Has spoken, but not in the last {minutes} minutes." |
-*
-*/
-export const live_legend_idle: __ParaglideMessage<Live_Legend_IdleInputs>;
-/**
-* | output |
-* | --- |
-* | "The dialogue proposed to end and is waiting for the student to confirm." |
-*
-*/
-export const live_legend_proposed: __ParaglideOptionalMessage<Live_Legend_ProposedInputs>;
-/**
-* | output |
-* | --- |
-* | "Joined but has not sent a message yet." |
-*
-*/
-export const live_legend_silent: __ParaglideOptionalMessage<Live_Legend_SilentInputs>;
-/**
-* | output |
-* | --- |
-* | "How is status decided?" |
-*
-*/
-export const live_legend_toggle: __ParaglideOptionalMessage<Live_Legend_ToggleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Join_TosInputs = {};
 export type Join_Unavailable_TitleInputs = {};
@@ -374,13 +374,13 @@ export type Live_Health_Byok_WarningInputs = { providers: NonNullable<unknown> }
 export type Live_Health_PlatformInputs = { providers: NonNullable<unknown> };
 export type Live_Health_RetryInputs = { time: NonNullable<unknown> };
 export type Live_Health_Teacher_KeyInputs = { providers: NonNullable<unknown> };
+export type Live_Idle_Threshold_HintInputs = {};
+export type Live_Idle_Threshold_InvalidInputs = { min: NonNullable<unknown>, max: NonNullable<unknown> };
+export type Live_Idle_Threshold_LabelInputs = {};
+export type Live_Idle_Threshold_SaveInputs = {};
+export type Live_Idle_Threshold_SavedInputs = {};
 export type Live_Last_AtInputs = { time: NonNullable<unknown> };
 export type Live_Last_Just_NowInputs = {};
 export type Live_Last_MinutesInputs = { n: NonNullable<unknown> };
 export type Live_Last_NeverInputs = {};
 export type Live_Legend_ActiveInputs = { minutes: NonNullable<unknown> };
-export type Live_Legend_ConcludedInputs = {};
-export type Live_Legend_IdleInputs = { minutes: NonNullable<unknown> };
-export type Live_Legend_ProposedInputs = {};
-export type Live_Legend_SilentInputs = {};
-export type Live_Legend_ToggleInputs = {};

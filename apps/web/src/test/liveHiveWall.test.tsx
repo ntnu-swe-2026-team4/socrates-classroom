@@ -24,6 +24,7 @@ const student = (id: string, over: Partial<StudentLive> = {}): StudentLive => ({
 const snapshot = (students: StudentLive[]): ActivityLive => ({
   activityId: "a1",
   asOf: "2025-01-01T00:00:00Z",
+  idleThresholdMinutes: 5,
   status: "active",
   finishedAt: null,
   systemHealth: { kind: "healthy" },

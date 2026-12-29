@@ -338,6 +338,17 @@ describe("oRPC client contract (browser-side actual code)", () => {
     ).rejects.toMatchObject({ code: "email_taken" });
   });
 
+  test("setIdleThreshold: PUT the activity threshold and read back the saved minutes", async () => {
+    handler.mockReturnValue(json({ idleThresholdMinutes: 12 }));
+    await expect(client.activity.setIdleThreshold({ id: "a_1", idleThresholdMinutes: 12 })).resolves.toEqual({
+      idleThresholdMinutes: 12,
+    });
+    const [path, init] = lastCall();
+    expect(path).toBe("/api/activities/a_1/idle-threshold");
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(String(init.body))).toEqual({ idleThresholdMinutes: 12 });
+  });
+
   test("teacher key model delete resolves on a 204 with an empty body", async () => {
     handler.mockReturnValue(new Response(null, { status: 204 }));
     await expect(client.teacherKeys.modelRemove({ provider: "openai", model: "gpt-4o" })).resolves.toBeUndefined();
@@ -361,6 +372,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
         participantId: null,
         participantKind: null,
         mode: "live",
+        idleThresholdMinutes: 5,
         topic: { id: "t_1", title: "T", statement: "S", prompts: [], axes: [], classroomId: null },
         status: "active",
         finishedAt: null,

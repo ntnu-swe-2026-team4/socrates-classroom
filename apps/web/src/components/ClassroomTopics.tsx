@@ -13,14 +13,17 @@ import {
 } from "@/api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import type {
-  ActivityMode,
-  BackgroundTask,
-  BackgroundTaskErrorCode,
-  ClassroomSummary,
-  Lang,
-  ReportAxes,
-  Topic,
+import {
+  type ActivityMode,
+  type BackgroundTask,
+  type BackgroundTaskErrorCode,
+  type ClassroomSummary,
+  DEFAULT_IDLE_THRESHOLD_MINUTES,
+  IDLE_THRESHOLD_MINUTES_MAX,
+  IDLE_THRESHOLD_MINUTES_MIN,
+  type Lang,
+  type ReportAxes,
+  type Topic,
 } from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
@@ -428,6 +431,15 @@ function isAxesPolicyError(error: unknown): boolean {
   return error != null && error instanceof ApiError && error.code === "report_axes_not_allowed";
 }
 
+function parseIdleThreshold(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed < IDLE_THRESHOLD_MINUTES_MIN || parsed > IDLE_THRESHOLD_MINUTES_MAX)
+    return null;
+  return parsed;
+}
+
 export function StartActivity({
   classroomId,
   allowTest,
@@ -447,6 +459,9 @@ export function StartActivity({
   const [picked, setPicked] = useState<string | null>(null);
   const [testMode, setTestMode] = useState(false);
   const [chosen, setChosen] = useState<ReportAxes>("teacher");
+  const [idleThresholdInput, setIdleThresholdInput] = useState(String(DEFAULT_IDLE_THRESHOLD_MINUTES));
+  const idleThresholdName = useId();
+  const idleThreshold = parseIdleThreshold(idleThresholdInput);
   const reportAxesName = useId();
   const policy = config.data?.reportAxes;
   const reportAxes = policy === "both" ? chosen : policy;
@@ -458,12 +473,18 @@ export function StartActivity({
   const sourceAxes = pickedTopic?.sourceAxes ?? pickedTopic?.axes ?? [];
   const pickedAxesValid = axesValid(draftsOf(sourceAxes));
   const start = useMutation({
-    mutationFn: (input: { topicId: string; mode: ActivityMode; reportAxes: ReportAxes }) =>
+    mutationFn: (input: {
+      topicId: string;
+      mode: ActivityMode;
+      reportAxes: ReportAxes;
+      idleThresholdMinutes: number;
+    }) =>
       client.classrooms.startActivity({
         id: classroomId,
         topicId: input.topicId,
         mode: input.mode,
         reportAxes: input.reportAxes,
+        idleThresholdMinutes: input.idleThresholdMinutes,
         ...(scheduled?.id && { calendarEventId: scheduled.id }),
       }),
     onSuccess: async (started) => {
@@ -546,6 +567,27 @@ export function StartActivity({
           )}
         </div>
       )}
+      <div className="max-w-48">
+        <Field label={t("setup_idle_threshold")} hint={t("setup_idle_threshold_hint")}>
+          <Input
+            id={idleThresholdName}
+            type="number"
+            inputMode="numeric"
+            min={IDLE_THRESHOLD_MINUTES_MIN}
+            max={IDLE_THRESHOLD_MINUTES_MAX}
+            step={1}
+            value={idleThresholdInput}
+            disabled={start.isPending}
+            aria-invalid={idleThreshold === null || undefined}
+            onChange={(event) => setIdleThresholdInput(event.target.value)}
+          />
+        </Field>
+      </div>
+      {idleThreshold === null && (
+        <p role="alert" className="text-[12.5px] text-flag">
+          {t("setup_idle_threshold_invalid", { min: IDLE_THRESHOLD_MINUTES_MIN, max: IDLE_THRESHOLD_MINUTES_MAX })}
+        </p>
+      )}
       <div className="flex items-center justify-between gap-3">
         {start.isError ? (
           <p role="alert" className="text-[12.5px] text-flag">
@@ -573,11 +615,21 @@ export function StartActivity({
         )}
         <Button
           disabled={
-            !pickedTopic || !reportAxes || start.isPending || needsPolicyRefresh || (teacherAxes && !pickedAxesValid)
+            !pickedTopic ||
+            !reportAxes ||
+            idleThreshold === null ||
+            start.isPending ||
+            needsPolicyRefresh ||
+            (teacherAxes && !pickedAxesValid)
           }
           onClick={() => {
-            if (pickedTopic && reportAxes)
-              start.mutate({ topicId: pickedTopic.id, mode: testMode ? "test" : "live", reportAxes });
+            if (pickedTopic && reportAxes && idleThreshold !== null)
+              start.mutate({
+                topicId: pickedTopic.id,
+                mode: testMode ? "test" : "live",
+                reportAxes,
+                idleThresholdMinutes: idleThreshold,
+              });
           }}
         >
           {start.isPending ? <Spinner /> : testMode ? t("classroom_start_test") : t("setup_activity_start")}

@@ -27,6 +27,7 @@ const activity = {
   participantId: "p_1",
   participantKind: "member",
   mode: "live",
+  idleThresholdMinutes: 5,
   topic,
   status: "finished",
   finishedAt: "2026-01-01T01:00:00.000Z",

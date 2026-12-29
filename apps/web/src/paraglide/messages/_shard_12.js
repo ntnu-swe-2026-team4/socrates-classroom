@@ -428,6 +428,56 @@ export { live_health_retry as "live_health_retry" };
 const live_health_teacher_key = /** @type {__ParaglideMessage<Live_Health_Teacher_KeyInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_health_teacher_key", i => /** @type {LocalizedString} */ (`你設定的 AI 金鑰（${i?.providers}）暫時無法使用，對話可能改由其他金鑰或平台備援接手。`), i => /** @type {LocalizedString} */ (`Your AI key (${i?.providers}) is temporarily unavailable; conversations may fall back to another key or the platform pool.`), i => /** @type {LocalizedString} */ (`Tu clave de IA (${i?.providers}) no está disponible temporalmente; las conversaciones pueden usar otra clave o la reserva de la plataforma.`), i => /** @type {LocalizedString} */ (`設定した AI キー（${i?.providers}）が一時的に利用できません。会話は他のキーまたはプラットフォームの予備に切り替わることがあります。`)));
 export { live_health_teacher_key as "live_health_teacher_key" };
 
+/** @typedef {{}} Live_Idle_Threshold_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Students are marked idle after this many minutes without a message." |
+**/
+const live_idle_threshold_hint = /** @type {__ParaglideOptionalMessage<Live_Idle_Threshold_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_idle_threshold_hint", () => /** @type {LocalizedString} */ (`學生超過這段時間沒有發言，就會標記為閒置。`), () => /** @type {LocalizedString} */ (`Students are marked idle after this many minutes without a message.`), () => /** @type {LocalizedString} */ (`Los estudiantes se marcan como inactivos tras estos minutos sin enviar un mensaje.`), () => /** @type {LocalizedString} */ (`この分数メッセージがない学生は停滞として表示されます。`)));
+export { live_idle_threshold_hint as "live_idle_threshold_hint" };
+
+/** @typedef {{ min: NonNullable<unknown>, max: NonNullable<unknown> }} Live_Idle_Threshold_InvalidInputs */
+
+/**
+* | output |
+* | --- |
+* | "Enter a whole number from {min} to {max}." |
+**/
+const live_idle_threshold_invalid = /** @type {__ParaglideMessage<Live_Idle_Threshold_InvalidInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_idle_threshold_invalid", i => /** @type {LocalizedString} */ (`請輸入 ${i?.min} 到 ${i?.max} 之間的整數。`), i => /** @type {LocalizedString} */ (`Enter a whole number from ${i?.min} to ${i?.max}.`), i => /** @type {LocalizedString} */ (`Introduce un número entero entre ${i?.min} y ${i?.max}.`), i => /** @type {LocalizedString} */ (`${i?.min}〜${i?.max} の整数を入力してください。`)));
+export { live_idle_threshold_invalid as "live_idle_threshold_invalid" };
+
+/** @typedef {{}} Live_Idle_Threshold_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Idle threshold (minutes)" |
+**/
+const live_idle_threshold_label = /** @type {__ParaglideOptionalMessage<Live_Idle_Threshold_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_idle_threshold_label", () => /** @type {LocalizedString} */ (`閒置門檻（分鐘）`), () => /** @type {LocalizedString} */ (`Idle threshold (minutes)`), () => /** @type {LocalizedString} */ (`Umbral de inactividad (minutos)`), () => /** @type {LocalizedString} */ (`停滞判定のしきい値（分）`)));
+export { live_idle_threshold_label as "live_idle_threshold_label" };
+
+/** @typedef {{}} Live_Idle_Threshold_SaveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Save threshold" |
+**/
+const live_idle_threshold_save = /** @type {__ParaglideOptionalMessage<Live_Idle_Threshold_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_idle_threshold_save", () => /** @type {LocalizedString} */ (`儲存門檻`), () => /** @type {LocalizedString} */ (`Save threshold`), () => /** @type {LocalizedString} */ (`Guardar umbral`), () => /** @type {LocalizedString} */ (`しきい値を保存`)));
+export { live_idle_threshold_save as "live_idle_threshold_save" };
+
+/** @typedef {{}} Live_Idle_Threshold_SavedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Idle threshold updated." |
+**/
+const live_idle_threshold_saved = /** @type {__ParaglideOptionalMessage<Live_Idle_Threshold_SavedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_idle_threshold_saved", () => /** @type {LocalizedString} */ (`已更新閒置門檻。`), () => /** @type {LocalizedString} */ (`Idle threshold updated.`), () => /** @type {LocalizedString} */ (`Umbral de inactividad actualizado.`), () => /** @type {LocalizedString} */ (`停滞判定のしきい値を更新しました。`)));
+export { live_idle_threshold_saved as "live_idle_threshold_saved" };
+
 /** @typedef {{ time: NonNullable<unknown> }} Live_Last_AtInputs */
 
 /**
@@ -477,53 +527,3 @@ export { live_last_never as "live_last_never" };
 **/
 const live_legend_active = /** @type {__ParaglideMessage<Live_Legend_ActiveInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_legend_active", i => /** @type {LocalizedString} */ (`最近 ${i?.minutes} 分鐘內有發言。`), i => /** @type {LocalizedString} */ (`Sent a message in the last ${i?.minutes} minutes.`), i => /** @type {LocalizedString} */ (`Envió un mensaje en los últimos ${i?.minutes} minutos.`), i => /** @type {LocalizedString} */ (`直近 ${i?.minutes} 分以内に発言しました。`)));
 export { live_legend_active as "live_legend_active" };
-
-/** @typedef {{}} Live_Legend_ConcludedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The student ended this discussion." |
-**/
-const live_legend_concluded = /** @type {__ParaglideOptionalMessage<Live_Legend_ConcludedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_concluded", () => /** @type {LocalizedString} */ (`學生已結束這場討論。`), () => /** @type {LocalizedString} */ (`The student ended this discussion.`), () => /** @type {LocalizedString} */ (`El estudiante terminó esta discusión.`), () => /** @type {LocalizedString} */ (`学生がこの議論を終了しました。`)));
-export { live_legend_concluded as "live_legend_concluded" };
-
-/** @typedef {{ minutes: NonNullable<unknown> }} Live_Legend_IdleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Has spoken, but not in the last {minutes} minutes." |
-**/
-const live_legend_idle = /** @type {__ParaglideMessage<Live_Legend_IdleInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_legend_idle", i => /** @type {LocalizedString} */ (`發過言，但已超過 ${i?.minutes} 分鐘沒有再發言。`), i => /** @type {LocalizedString} */ (`Has spoken, but not in the last ${i?.minutes} minutes.`), i => /** @type {LocalizedString} */ (`Ya habló, pero no en los últimos ${i?.minutes} minutos.`), i => /** @type {LocalizedString} */ (`発言はありましたが、直近 ${i?.minutes} 分以内にはありません。`)));
-export { live_legend_idle as "live_legend_idle" };
-
-/** @typedef {{}} Live_Legend_ProposedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The dialogue proposed to end and is waiting for the student to confirm." |
-**/
-const live_legend_proposed = /** @type {__ParaglideOptionalMessage<Live_Legend_ProposedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_proposed", () => /** @type {LocalizedString} */ (`對話已提議結束，等學生確認。`), () => /** @type {LocalizedString} */ (`The dialogue proposed to end and is waiting for the student to confirm.`), () => /** @type {LocalizedString} */ (`El diálogo propuso terminar y espera la confirmación del estudiante.`), () => /** @type {LocalizedString} */ (`対話側が終了を提案しており、学生の確認待ちです。`)));
-export { live_legend_proposed as "live_legend_proposed" };
-
-/** @typedef {{}} Live_Legend_SilentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Joined but has not sent a message yet." |
-**/
-const live_legend_silent = /** @type {__ParaglideOptionalMessage<Live_Legend_SilentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_silent", () => /** @type {LocalizedString} */ (`已加入，但還沒送出任何發言。`), () => /** @type {LocalizedString} */ (`Joined but has not sent a message yet.`), () => /** @type {LocalizedString} */ (`Se unió, pero aún no ha enviado ningún mensaje.`), () => /** @type {LocalizedString} */ (`参加済みですが、まだ発言していません。`)));
-export { live_legend_silent as "live_legend_silent" };
-
-/** @typedef {{}} Live_Legend_ToggleInputs */
-
-/**
-* | output |
-* | --- |
-* | "How is status decided?" |
-**/
-const live_legend_toggle = /** @type {__ParaglideOptionalMessage<Live_Legend_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_toggle", () => /** @type {LocalizedString} */ (`狀態怎麼判斷？`), () => /** @type {LocalizedString} */ (`How is status decided?`), () => /** @type {LocalizedString} */ (`¿Cómo se decide el estado?`), () => /** @type {LocalizedString} */ (`状態はどう判定されますか？`)));
-export { live_legend_toggle as "live_legend_toggle" };

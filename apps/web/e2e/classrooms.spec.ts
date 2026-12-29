@@ -1,4 +1,4 @@
-import { createClassroom, createTopic, finishActivity, startActivity } from "./utils/api";
+import { activityLive, createClassroom, createTopic, finishActivity, startActivity } from "./utils/api";
 import { expect, test } from "./utils/fixtures";
 import { uiText } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
@@ -125,6 +125,33 @@ test("teacher starts a live activity from a picked topic and enters the live boa
   await expect(teacher.page).toHaveURL(/\/t\/live\//);
   await expect(teacher.page.getByRole("heading", { name: uiText("live_roster_title") })).toBeVisible();
   await expect(teacher.page.getByText(uiText("live_empty"))).toBeVisible();
+  await closeSession(teacher);
+});
+
+test("teacher configures each activity's idle threshold when starting it (#982)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("idle-threshold"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "閒置門檻題",
+    statement: "可調整閒置判定門檻的討論",
+  });
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
+  const startSection = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_new_topic"), exact: true }) });
+  await startSection.getByRole("button", { name: topic.title }).click();
+  const threshold = startSection.getByLabel(uiText("setup_idle_threshold"));
+  await expect(threshold).toHaveValue("5");
+  await threshold.fill("9");
+  await teacher.page.getByRole("button", { name: uiText("setup_activity_start") }).click();
+  await expect(teacher.page).toHaveURL(/\/t\/live\//);
+  await expect(teacher.page.getByLabel(uiText("live_idle_threshold_label"))).toHaveValue("9");
+  const activityId = new URL(teacher.page.url()).pathname.split("/").at(-1) ?? "";
+  const live = await activityLive(teacherApi, activityId);
+  expect(live.idleThresholdMinutes).toBe(9);
   await closeSession(teacher);
 });
 

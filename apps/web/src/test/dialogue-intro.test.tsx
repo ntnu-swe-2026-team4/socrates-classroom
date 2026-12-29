@@ -117,6 +117,7 @@ function dialogueHandler(pathname: string): Response {
       participantId: "p_member",
       participantKind: "member",
       mode: "live",
+      idleThresholdMinutes: 5,
       topic,
       status: "active",
       finishedAt: null,
