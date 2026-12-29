@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Keys_Quota_InvalidInputs */
+
+/**
+* | output |
+* | --- |
+* | "Enter a positive amount in USD, or leave it empty" |
+**/
+const settings_keys_quota_invalid = /** @type {__ParaglideOptionalMessage<Settings_Keys_Quota_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_quota_invalid", () => /** @type {LocalizedString} */ (`需為正數金額（USD），或留空`), () => /** @type {LocalizedString} */ (`Enter a positive amount in USD, or leave it empty`), () => /** @type {LocalizedString} */ (`Introduce un importe positivo en USD, o déjalo vacío`), () => /** @type {LocalizedString} */ (`正の金額（USD）を入力するか、空欄にしてください`)));
+export { settings_keys_quota_invalid as "settings_keys_quota_invalid" };
+
+/** @typedef {{}} Settings_Keys_Quota_NoneInputs */
+
+/**
+* | output |
+* | --- |
+* | "No quota" |
+**/
+const settings_keys_quota_none = /** @type {__ParaglideOptionalMessage<Settings_Keys_Quota_NoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_quota_none", () => /** @type {LocalizedString} */ (`無額度`), () => /** @type {LocalizedString} */ (`No quota`), () => /** @type {LocalizedString} */ (`Sin cuota`), () => /** @type {LocalizedString} */ (`クォータなし`)));
+export { settings_keys_quota_none as "settings_keys_quota_none" };
+
+/** @typedef {{}} Settings_Keys_Quota_SaveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Save the quota" |
+**/
+const settings_keys_quota_save = /** @type {__ParaglideOptionalMessage<Settings_Keys_Quota_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_quota_save", () => /** @type {LocalizedString} */ (`儲存額度`), () => /** @type {LocalizedString} */ (`Save the quota`), () => /** @type {LocalizedString} */ (`Guardar la cuota`), () => /** @type {LocalizedString} */ (`クォータを保存`)));
+export { settings_keys_quota_save as "settings_keys_quota_save" };
+
 /** @typedef {{}} Settings_Keys_Quota_WindowInputs */
 
 /**
@@ -497,33 +527,3 @@ export { settings_routing_class_batch as "settings_routing_class_batch" };
 **/
 const settings_routing_class_interactive = /** @type {__ParaglideOptionalMessage<Settings_Routing_Class_InteractiveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_class_interactive", () => /** @type {LocalizedString} */ (`互動（interactive）`), () => /** @type {LocalizedString} */ (`Interactive`), () => /** @type {LocalizedString} */ (`Interactiva`), () => /** @type {LocalizedString} */ (`インタラクティブ（interactive）`)));
 export { settings_routing_class_interactive as "settings_routing_class_interactive" };
-
-/** @typedef {{}} Settings_Routing_Class_JudgmentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Judgment" |
-**/
-const settings_routing_class_judgment = /** @type {__ParaglideOptionalMessage<Settings_Routing_Class_JudgmentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_class_judgment", () => /** @type {LocalizedString} */ (`判斷（judgment）`), () => /** @type {LocalizedString} */ (`Judgment`), () => /** @type {LocalizedString} */ (`Juicio`), () => /** @type {LocalizedString} */ (`判定（judgment）`)));
-export { settings_routing_class_judgment as "settings_routing_class_judgment" };
-
-/** @typedef {{}} Settings_Routing_Confirm_Delete_MessageInputs */
-
-/**
-* | output |
-* | --- |
-* | "The group's members and traffic class bindings are removed too; affected traffic classes fall back to the key order on the API keys page." |
-**/
-const settings_routing_confirm_delete_message = /** @type {__ParaglideOptionalMessage<Settings_Routing_Confirm_Delete_MessageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_confirm_delete_message", () => /** @type {LocalizedString} */ (`群組成員與其 traffic class 綁定會一併移除；受影響的流量類別將改用 API keys 頁的 key 順序。`), () => /** @type {LocalizedString} */ (`The group's members and traffic class bindings are removed too; affected traffic classes fall back to the key order on the API keys page.`), () => /** @type {LocalizedString} */ (`Los miembros del grupo y sus vínculos de clase de tráfico también se eliminan; las clases afectadas vuelven al orden de claves de la página de claves API.`), () => /** @type {LocalizedString} */ (`グループのメンバーとトラフィッククラスの割り当ても削除されます。影響を受けるトラフィッククラスは API keys ページのキー順に戻ります。`)));
-export { settings_routing_confirm_delete_message as "settings_routing_confirm_delete_message" };
-
-/** @typedef {{ name: NonNullable<unknown> }} Settings_Routing_Confirm_Delete_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete routing group \"{name}\"?" |
-**/
-const settings_routing_confirm_delete_title = /** @type {__ParaglideMessage<Settings_Routing_Confirm_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_routing_confirm_delete_title", i => /** @type {LocalizedString} */ (`刪除路由群組「${i?.name}」？`), i => /** @type {LocalizedString} */ (`Delete routing group "${i?.name}"?`), i => /** @type {LocalizedString} */ (`¿Eliminar el grupo de enrutamiento «${i?.name}»?`), i => /** @type {LocalizedString} */ (`ルーティンググループ「${i?.name}」を削除しますか？`)));
-export { settings_routing_confirm_delete_title as "settings_routing_confirm_delete_title" };

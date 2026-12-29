@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Login_Notice_CloseInputs */
+
+/**
+* | output |
+* | --- |
+* | "Close announcements" |
+**/
+const login_notice_close = /** @type {__ParaglideOptionalMessage<Login_Notice_CloseInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_notice_close", () => /** @type {LocalizedString} */ (`關閉公告`), () => /** @type {LocalizedString} */ (`Close announcements`), () => /** @type {LocalizedString} */ (`Cerrar avisos`), () => /** @type {LocalizedString} */ (`お知らせを閉じる`)));
+export { login_notice_close as "login_notice_close" };
+
+/** @typedef {{}} Login_Notice_LessInputs */
+
+/**
+* | output |
+* | --- |
+* | "Less" |
+**/
+const login_notice_less = /** @type {__ParaglideOptionalMessage<Login_Notice_LessInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_notice_less", () => /** @type {LocalizedString} */ (`收合`), () => /** @type {LocalizedString} */ (`Less`), () => /** @type {LocalizedString} */ (`Menos`), () => /** @type {LocalizedString} */ (`折りたたむ`)));
+export { login_notice_less as "login_notice_less" };
+
+/** @typedef {{}} Login_Notice_MegaphoneInputs */
+
+/**
+* | output |
+* | --- |
+* | "System announcements" |
+**/
+const login_notice_megaphone = /** @type {__ParaglideOptionalMessage<Login_Notice_MegaphoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_notice_megaphone", () => /** @type {LocalizedString} */ (`系統公告`), () => /** @type {LocalizedString} */ (`System announcements`), () => /** @type {LocalizedString} */ (`Avisos del sistema`), () => /** @type {LocalizedString} */ (`システムからのお知らせ`)));
+export { login_notice_megaphone as "login_notice_megaphone" };
+
 /** @typedef {{}} Login_OrInputs */
 
 /**
@@ -497,33 +527,3 @@ export { password_new as "password_new" };
 **/
 const password_show = /** @type {__ParaglideOptionalMessage<Password_ShowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("password_show", () => /** @type {LocalizedString} */ (`顯示`), () => /** @type {LocalizedString} */ (`Show`), () => /** @type {LocalizedString} */ (`Mostrar`), () => /** @type {LocalizedString} */ (`表示`)));
 export { password_show as "password_show" };
-
-/** @typedef {{}} Password_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Password" |
-**/
-const password_title = /** @type {__ParaglideOptionalMessage<Password_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("password_title", () => /** @type {LocalizedString} */ (`密碼`), () => /** @type {LocalizedString} */ (`Password`), () => /** @type {LocalizedString} */ (`Contraseña`), () => /** @type {LocalizedString} */ (`パスワード`)));
-export { password_title as "password_title" };
-
-/** @typedef {{}} Privacy_Access_AdminInputs */
-
-/**
-* | output |
-* | --- |
-* | "Administrators: when needed for operation, security and abuse prevention." |
-**/
-const privacy_access_admin = /** @type {__ParaglideOptionalMessage<Privacy_Access_AdminInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_access_admin", () => /** @type {LocalizedString} */ (`管理員：為營運、安全與濫用防護所需時。`), () => /** @type {LocalizedString} */ (`Administrators: when needed for operation, security and abuse prevention.`), () => /** @type {LocalizedString} */ (`Los administradores: cuando sea necesario para operar, la seguridad y la prevención de abusos.`), () => /** @type {LocalizedString} */ (`管理者：運営、セキュリティ、不正利用防止のために必要な場合。`)));
-export { privacy_access_admin as "privacy_access_admin" };
-
-/** @typedef {{}} Privacy_Access_IntroInputs */
-
-/**
-* | output |
-* | --- |
-* | "Who can see your data:" |
-**/
-const privacy_access_intro = /** @type {__ParaglideOptionalMessage<Privacy_Access_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_access_intro", () => /** @type {LocalizedString} */ (`誰看得到你的資料：`), () => /** @type {LocalizedString} */ (`Who can see your data:`), () => /** @type {LocalizedString} */ (`Quién puede ver tus datos:`), () => /** @type {LocalizedString} */ (`あなたのデータを閲覧できるのは：`)));
-export { privacy_access_intro as "privacy_access_intro" };

@@ -31,6 +31,7 @@ import {
   Truncate,
 } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useI18n, useT } from "@/i18n";
+import { InviteStudentsButton } from "@/components/InviteStudentsDialog";
 import { LiveHiveWall } from "@/components/LiveHiveWall";
 import { LiveBoard } from "@/components/LiveBoard";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
@@ -63,6 +64,8 @@ function LivePage() {
   const sessionExpired = board.error instanceof ApiError && board.error.code === "unauthorized";
   const finished = board.data?.status === "finished" || activity.data?.status === "finished";
   const report = useQuery({ ...reportOptions(id, apiLangOf(locale)), enabled: finished });
+  const rooms = useQuery(classroomsOptions(apiLangOf(locale)));
+  const room = rooms.data?.find((entry) => entry.id === activity.data?.classroomId);
   const reportProgress = report.data?.status === "generating" ? report.data.progress : 0;
   const [confirming, setConfirming] = useState<string | null>(null);
   const finish = useMutation({
@@ -101,6 +104,14 @@ function LivePage() {
               >
                 {t("classroom_back_to_room")}
               </Link>
+            )}
+            {!finished && activity.data?.mode === "live" && room?.code && room.url && (
+              <InviteStudentsButton
+                code={room.code}
+                url={room.url}
+                activityTitle={activity.data.topic.title}
+                onOpen={() => void rooms.refetch()}
+              />
             )}
             {finished ? (
               <Link to="/report/$id" params={{ id }} className={buttonStyles({ variant: "outline", size: "sm" })}>

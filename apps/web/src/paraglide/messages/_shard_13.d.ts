@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Sent a message in the last {minutes} minutes." |
+*
+*/
+export const live_legend_active: __ParaglideMessage<Live_Legend_ActiveInputs>;
+/**
+* | output |
+* | --- |
+* | "The student ended this discussion." |
+*
+*/
+export const live_legend_concluded: __ParaglideOptionalMessage<Live_Legend_ConcludedInputs>;
+/**
+* | output |
+* | --- |
+* | "Has spoken, but not in the last {minutes} minutes." |
+*
+*/
+export const live_legend_idle: __ParaglideMessage<Live_Legend_IdleInputs>;
+/**
+* | output |
+* | --- |
 * | "The dialogue proposed to end and is waiting for the student to confirm." |
 *
 */
@@ -314,28 +335,10 @@ export const live_stat_silent: __ParaglideOptionalMessage<Live_Stat_SilentInputs
 *
 */
 export const live_stat_total: __ParaglideOptionalMessage<Live_Stat_TotalInputs>;
-/**
-* | output |
-* | --- |
-* | "Recently active" |
-*
-*/
-export const live_status_active: __ParaglideOptionalMessage<Live_Status_ActiveInputs>;
-/**
-* | output |
-* | --- |
-* | "Ended" |
-*
-*/
-export const live_status_concluded: __ParaglideOptionalMessage<Live_Status_ConcludedInputs>;
-/**
-* | output |
-* | --- |
-* | "Idle" |
-*
-*/
-export const live_status_idle: __ParaglideOptionalMessage<Live_Status_IdleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Legend_ActiveInputs = { minutes: NonNullable<unknown> };
+export type Live_Legend_ConcludedInputs = {};
+export type Live_Legend_IdleInputs = { minutes: NonNullable<unknown> };
 export type Live_Legend_ProposedInputs = {};
 export type Live_Legend_SilentInputs = {};
 export type Live_Legend_ToggleInputs = {};
@@ -381,6 +384,3 @@ export type Live_Stat_FlaggedInputs = {};
 export type Live_Stat_IdleInputs = {};
 export type Live_Stat_SilentInputs = {};
 export type Live_Stat_TotalInputs = {};
-export type Live_Status_ActiveInputs = {};
-export type Live_Status_ConcludedInputs = {};
-export type Live_Status_IdleInputs = {};

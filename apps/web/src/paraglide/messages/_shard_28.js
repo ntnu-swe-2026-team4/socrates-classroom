@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} ______________Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Socrates took every question —" |
+**/
+const ______________ = /** @type {__ParaglideOptionalMessage<______________Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("______________", () => /** @type {LocalizedString} */ (`蘇格拉底接受了每一個問題——`), () => /** @type {LocalizedString} */ (`Socrates took every question —`), () => /** @type {LocalizedString} */ (`Sócrates aceptaba cada pregunta:`), () => /** @type {LocalizedString} */ (`ソクラテスはすべての問いを受け止めました——`)));
+export { ______________ as "蘇格拉底接受了每一個問題——" };
+
+/** @typedef {{}} ______Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Let the question be heard" |
+**/
+const ______ = /** @type {__ParaglideOptionalMessage<______Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("______", () => /** @type {LocalizedString} */ (`讓問題被聽見`), () => /** @type {LocalizedString} */ (`Let the question be heard`), () => /** @type {LocalizedString} */ (`Deja que la pregunta se escuche`), () => /** @type {LocalizedString} */ (`問いを聴かせる`)));
+export { ______ as "讓問題被聽見" };
+
+/** @typedef {{}} __Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Skip" |
+**/
+const __ = /** @type {__ParaglideOptionalMessage<__Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("__", () => /** @type {LocalizedString} */ (`跳過`), () => /** @type {LocalizedString} */ (`Skip`), () => /** @type {LocalizedString} */ (`Saltar`), () => /** @type {LocalizedString} */ (`スキップ`)));
+export { __ as "跳過" };
+
 /** @typedef {{}} _________Inputs */
 
 /**

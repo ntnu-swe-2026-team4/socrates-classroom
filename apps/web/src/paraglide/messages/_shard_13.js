@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{ minutes: NonNullable<unknown> }} Live_Legend_ActiveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Sent a message in the last {minutes} minutes." |
+**/
+const live_legend_active = /** @type {__ParaglideMessage<Live_Legend_ActiveInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_legend_active", i => /** @type {LocalizedString} */ (`最近 ${i?.minutes} 分鐘內有發言。`), i => /** @type {LocalizedString} */ (`Sent a message in the last ${i?.minutes} minutes.`), i => /** @type {LocalizedString} */ (`Envió un mensaje en los últimos ${i?.minutes} minutos.`), i => /** @type {LocalizedString} */ (`直近 ${i?.minutes} 分以内に発言しました。`)));
+export { live_legend_active as "live_legend_active" };
+
+/** @typedef {{}} Live_Legend_ConcludedInputs */
+
+/**
+* | output |
+* | --- |
+* | "The student ended this discussion." |
+**/
+const live_legend_concluded = /** @type {__ParaglideOptionalMessage<Live_Legend_ConcludedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_concluded", () => /** @type {LocalizedString} */ (`學生已結束這場討論。`), () => /** @type {LocalizedString} */ (`The student ended this discussion.`), () => /** @type {LocalizedString} */ (`El estudiante terminó esta discusión.`), () => /** @type {LocalizedString} */ (`学生がこの議論を終了しました。`)));
+export { live_legend_concluded as "live_legend_concluded" };
+
+/** @typedef {{ minutes: NonNullable<unknown> }} Live_Legend_IdleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Has spoken, but not in the last {minutes} minutes." |
+**/
+const live_legend_idle = /** @type {__ParaglideMessage<Live_Legend_IdleInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_legend_idle", i => /** @type {LocalizedString} */ (`發過言，但已超過 ${i?.minutes} 分鐘沒有再發言。`), i => /** @type {LocalizedString} */ (`Has spoken, but not in the last ${i?.minutes} minutes.`), i => /** @type {LocalizedString} */ (`Ya habló, pero no en los últimos ${i?.minutes} minutos.`), i => /** @type {LocalizedString} */ (`発言はありましたが、直近 ${i?.minutes} 分以内にはありません。`)));
+export { live_legend_idle as "live_legend_idle" };
+
 /** @typedef {{}} Live_Legend_ProposedInputs */
 
 /**
@@ -497,33 +527,3 @@ export { live_stat_silent as "live_stat_silent" };
 **/
 const live_stat_total = /** @type {__ParaglideOptionalMessage<Live_Stat_TotalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_stat_total", () => /** @type {LocalizedString} */ (`學生人數`), () => /** @type {LocalizedString} */ (`Students`), () => /** @type {LocalizedString} */ (`Estudiantes`), () => /** @type {LocalizedString} */ (`学生数`)));
 export { live_stat_total as "live_stat_total" };
-
-/** @typedef {{}} Live_Status_ActiveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Recently active" |
-**/
-const live_status_active = /** @type {__ParaglideOptionalMessage<Live_Status_ActiveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_active", () => /** @type {LocalizedString} */ (`近期有發言`), () => /** @type {LocalizedString} */ (`Recently active`), () => /** @type {LocalizedString} */ (`Actividad reciente`), () => /** @type {LocalizedString} */ (`直近に発言`)));
-export { live_status_active as "live_status_active" };
-
-/** @typedef {{}} Live_Status_ConcludedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Ended" |
-**/
-const live_status_concluded = /** @type {__ParaglideOptionalMessage<Live_Status_ConcludedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_concluded", () => /** @type {LocalizedString} */ (`已結束`), () => /** @type {LocalizedString} */ (`Ended`), () => /** @type {LocalizedString} */ (`Finalizado`), () => /** @type {LocalizedString} */ (`終了`)));
-export { live_status_concluded as "live_status_concluded" };
-
-/** @typedef {{}} Live_Status_IdleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Idle" |
-**/
-const live_status_idle = /** @type {__ParaglideOptionalMessage<Live_Status_IdleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_status_idle", () => /** @type {LocalizedString} */ (`閒置`), () => /** @type {LocalizedString} */ (`Idle`), () => /** @type {LocalizedString} */ (`Inactivo`), () => /** @type {LocalizedString} */ (`停滞`)));
-export { live_status_idle as "live_status_idle" };

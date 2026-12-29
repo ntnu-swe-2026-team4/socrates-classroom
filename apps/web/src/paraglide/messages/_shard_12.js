@@ -458,6 +458,36 @@ export { live_health_retry as "live_health_retry" };
 const live_health_teacher_key = /** @type {__ParaglideMessage<Live_Health_Teacher_KeyInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_health_teacher_key", i => /** @type {LocalizedString} */ (`你設定的 AI 金鑰（${i?.providers}）暫時無法使用，對話可能改由其他金鑰或平台備援接手。`), i => /** @type {LocalizedString} */ (`Your AI key (${i?.providers}) is temporarily unavailable; conversations may fall back to another key or the platform pool.`), i => /** @type {LocalizedString} */ (`Tu clave de IA (${i?.providers}) no está disponible temporalmente; las conversaciones pueden usar otra clave o la reserva de la plataforma.`), i => /** @type {LocalizedString} */ (`設定した AI キー（${i?.providers}）が一時的に利用できません。会話は他のキーまたはプラットフォームの予備に切り替わることがあります。`)));
 export { live_health_teacher_key as "live_health_teacher_key" };
 
+/** @typedef {{}} Live_InviteInputs */
+
+/**
+* | output |
+* | --- |
+* | "Invite students" |
+**/
+const live_invite = /** @type {__ParaglideOptionalMessage<Live_InviteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_invite", () => /** @type {LocalizedString} */ (`邀請學生`), () => /** @type {LocalizedString} */ (`Invite students`), () => /** @type {LocalizedString} */ (`Invitar estudiantes`), () => /** @type {LocalizedString} */ (`生徒を招待`)));
+export { live_invite as "live_invite" };
+
+/** @typedef {{}} Live_Invite_CloseInputs */
+
+/**
+* | output |
+* | --- |
+* | "Close" |
+**/
+const live_invite_close = /** @type {__ParaglideOptionalMessage<Live_Invite_CloseInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_invite_close", () => /** @type {LocalizedString} */ (`關閉`), () => /** @type {LocalizedString} */ (`Close`), () => /** @type {LocalizedString} */ (`Cerrar`), () => /** @type {LocalizedString} */ (`閉じる`)));
+export { live_invite_close as "live_invite_close" };
+
+/** @typedef {{}} Live_Invite_ShareInputs */
+
+/**
+* | output |
+* | --- |
+* | "Share join link" |
+**/
+const live_invite_share = /** @type {__ParaglideOptionalMessage<Live_Invite_ShareInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_invite_share", () => /** @type {LocalizedString} */ (`分享加入連結`), () => /** @type {LocalizedString} */ (`Share join link`), () => /** @type {LocalizedString} */ (`Compartir enlace de acceso`), () => /** @type {LocalizedString} */ (`参加リンクを共有`)));
+export { live_invite_share as "live_invite_share" };
+
 /** @typedef {{ time: NonNullable<unknown> }} Live_Last_AtInputs */
 
 /**
@@ -497,33 +527,3 @@ export { live_last_minutes as "live_last_minutes" };
 **/
 const live_last_never = /** @type {__ParaglideOptionalMessage<Live_Last_NeverInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_last_never", () => /** @type {LocalizedString} */ (`尚未發言`), () => /** @type {LocalizedString} */ (`No messages yet`), () => /** @type {LocalizedString} */ (`Aún sin mensajes`), () => /** @type {LocalizedString} */ (`発言はまだありません`)));
 export { live_last_never as "live_last_never" };
-
-/** @typedef {{ minutes: NonNullable<unknown> }} Live_Legend_ActiveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Sent a message in the last {minutes} minutes." |
-**/
-const live_legend_active = /** @type {__ParaglideMessage<Live_Legend_ActiveInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_legend_active", i => /** @type {LocalizedString} */ (`最近 ${i?.minutes} 分鐘內有發言。`), i => /** @type {LocalizedString} */ (`Sent a message in the last ${i?.minutes} minutes.`), i => /** @type {LocalizedString} */ (`Envió un mensaje en los últimos ${i?.minutes} minutos.`), i => /** @type {LocalizedString} */ (`直近 ${i?.minutes} 分以内に発言しました。`)));
-export { live_legend_active as "live_legend_active" };
-
-/** @typedef {{}} Live_Legend_ConcludedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The student ended this discussion." |
-**/
-const live_legend_concluded = /** @type {__ParaglideOptionalMessage<Live_Legend_ConcludedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_concluded", () => /** @type {LocalizedString} */ (`學生已結束這場討論。`), () => /** @type {LocalizedString} */ (`The student ended this discussion.`), () => /** @type {LocalizedString} */ (`El estudiante terminó esta discusión.`), () => /** @type {LocalizedString} */ (`学生がこの議論を終了しました。`)));
-export { live_legend_concluded as "live_legend_concluded" };
-
-/** @typedef {{ minutes: NonNullable<unknown> }} Live_Legend_IdleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Has spoken, but not in the last {minutes} minutes." |
-**/
-const live_legend_idle = /** @type {__ParaglideMessage<Live_Legend_IdleInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_legend_idle", i => /** @type {LocalizedString} */ (`發過言，但已超過 ${i?.minutes} 分鐘沒有再發言。`), i => /** @type {LocalizedString} */ (`Has spoken, but not in the last ${i?.minutes} minutes.`), i => /** @type {LocalizedString} */ (`Ya habló, pero no en los últimos ${i?.minutes} minutos.`), i => /** @type {LocalizedString} */ (`発言はありましたが、直近 ${i?.minutes} 分以内にはありません。`)));
-export { live_legend_idle as "live_legend_idle" };

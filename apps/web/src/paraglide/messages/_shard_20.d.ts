@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Add model entry" |
+*
+*/
+export const settings_keys_add_model: __ParaglideOptionalMessage<Settings_Keys_Add_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "+ Add a provider" |
+*
+*/
+export const settings_keys_add_provider: __ParaglideOptionalMessage<Settings_Keys_Add_ProviderInputs>;
+/**
+* | output |
+* | --- |
+* | "Add a provider" |
+*
+*/
+export const settings_keys_add_title: __ParaglideOptionalMessage<Settings_Keys_Add_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "key saved" |
 *
 */
@@ -314,28 +335,10 @@ export const settings_keys_quota: __ParaglideMessage<Settings_Keys_QuotaInputs>;
 *
 */
 export const settings_keys_quota_edit: __ParaglideOptionalMessage<Settings_Keys_Quota_EditInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter a positive amount in USD, or leave it empty" |
-*
-*/
-export const settings_keys_quota_invalid: __ParaglideOptionalMessage<Settings_Keys_Quota_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "No quota" |
-*
-*/
-export const settings_keys_quota_none: __ParaglideOptionalMessage<Settings_Keys_Quota_NoneInputs>;
-/**
-* | output |
-* | --- |
-* | "Save the quota" |
-*
-*/
-export const settings_keys_quota_save: __ParaglideOptionalMessage<Settings_Keys_Quota_SaveInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Add_ModelInputs = {};
+export type Settings_Keys_Add_ProviderInputs = {};
+export type Settings_Keys_Add_TitleInputs = {};
 export type Settings_Keys_AddedInputs = {};
 export type Settings_Keys_Added_OpenInputs = { name: NonNullable<unknown> };
 export type Settings_Keys_BackInputs = {};
@@ -381,6 +384,3 @@ export type Settings_Keys_Provider_Limit_NoneInputs = {};
 export type Settings_Keys_Provider_Limit_SaveInputs = {};
 export type Settings_Keys_QuotaInputs = { n: NonNullable<unknown> };
 export type Settings_Keys_Quota_EditInputs = {};
-export type Settings_Keys_Quota_InvalidInputs = {};
-export type Settings_Keys_Quota_NoneInputs = {};
-export type Settings_Keys_Quota_SaveInputs = {};

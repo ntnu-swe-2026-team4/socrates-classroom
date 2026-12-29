@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Room_Invite_ActivityInputs */
+
+/**
+* | output |
+* | --- |
+* | "Activity" |
+**/
+const room_invite_activity = /** @type {__ParaglideOptionalMessage<Room_Invite_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_activity", () => /** @type {LocalizedString} */ (`活動`), () => /** @type {LocalizedString} */ (`Activity`), () => /** @type {LocalizedString} */ (`Actividad`), () => /** @type {LocalizedString} */ (`アクティビティ`)));
+export { room_invite_activity as "room_invite_activity" };
+
+/** @typedef {{}} Room_Invite_ClassroomInputs */
+
+/**
+* | output |
+* | --- |
+* | "Join the classroom" |
+**/
+const room_invite_classroom = /** @type {__ParaglideOptionalMessage<Room_Invite_ClassroomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_classroom", () => /** @type {LocalizedString} */ (`加入班級`), () => /** @type {LocalizedString} */ (`Join the classroom`), () => /** @type {LocalizedString} */ (`Unirse a la clase`), () => /** @type {LocalizedString} */ (`教室に参加`)));
+export { room_invite_classroom as "room_invite_classroom" };
+
+/** @typedef {{}} Room_Invite_Classroom_ActivityInputs */
+
+/**
+* | output |
+* | --- |
+* | "Join the classroom and activity" |
+**/
+const room_invite_classroom_activity = /** @type {__ParaglideOptionalMessage<Room_Invite_Classroom_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_classroom_activity", () => /** @type {LocalizedString} */ (`加入班級與活動`), () => /** @type {LocalizedString} */ (`Join the classroom and activity`), () => /** @type {LocalizedString} */ (`Unirse a la clase y a la actividad`), () => /** @type {LocalizedString} */ (`教室とアクティビティに参加`)));
+export { room_invite_classroom_activity as "room_invite_classroom_activity" };
+
 /** @typedef {{}} Room_Invite_ExpiredInputs */
 
 /**
@@ -497,33 +527,3 @@ export { settings_changelog_title as "settings_changelog_title" };
 **/
 const settings_keys_add = /** @type {__ParaglideOptionalMessage<Settings_Keys_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add", () => /** @type {LocalizedString} */ (`新增金鑰或模型`), () => /** @type {LocalizedString} */ (`Add a key or model`), () => /** @type {LocalizedString} */ (`Añadir clave o modelo`), () => /** @type {LocalizedString} */ (`キーまたはモデルを追加`)));
 export { settings_keys_add as "settings_keys_add" };
-
-/** @typedef {{}} Settings_Keys_Add_ModelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add model entry" |
-**/
-const settings_keys_add_model = /** @type {__ParaglideOptionalMessage<Settings_Keys_Add_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add_model", () => /** @type {LocalizedString} */ (`新增模型腳位`), () => /** @type {LocalizedString} */ (`Add model entry`), () => /** @type {LocalizedString} */ (`Añadir modelo`), () => /** @type {LocalizedString} */ (`モデルエントリーを追加`)));
-export { settings_keys_add_model as "settings_keys_add_model" };
-
-/** @typedef {{}} Settings_Keys_Add_ProviderInputs */
-
-/**
-* | output |
-* | --- |
-* | "+ Add a provider" |
-**/
-const settings_keys_add_provider = /** @type {__ParaglideOptionalMessage<Settings_Keys_Add_ProviderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add_provider", () => /** @type {LocalizedString} */ (`＋ 新增 provider`), () => /** @type {LocalizedString} */ (`+ Add a provider`), () => /** @type {LocalizedString} */ (`+ Añadir proveedor`), () => /** @type {LocalizedString} */ (`+ プロバイダーを追加`)));
-export { settings_keys_add_provider as "settings_keys_add_provider" };
-
-/** @typedef {{}} Settings_Keys_Add_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add a provider" |
-**/
-const settings_keys_add_title = /** @type {__ParaglideOptionalMessage<Settings_Keys_Add_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add_title", () => /** @type {LocalizedString} */ (`新增 provider`), () => /** @type {LocalizedString} */ (`Add a provider`), () => /** @type {LocalizedString} */ (`Añadir proveedor`), () => /** @type {LocalizedString} */ (`プロバイダーを追加`)));
-export { settings_keys_add_title as "settings_keys_add_title" };

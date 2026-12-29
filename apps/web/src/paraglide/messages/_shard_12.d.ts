@@ -289,6 +289,27 @@ export const live_health_teacher_key: __ParaglideMessage<Live_Health_Teacher_Key
 /**
 * | output |
 * | --- |
+* | "Invite students" |
+*
+*/
+export const live_invite: __ParaglideOptionalMessage<Live_InviteInputs>;
+/**
+* | output |
+* | --- |
+* | "Close" |
+*
+*/
+export const live_invite_close: __ParaglideOptionalMessage<Live_Invite_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "Share join link" |
+*
+*/
+export const live_invite_share: __ParaglideOptionalMessage<Live_Invite_ShareInputs>;
+/**
+* | output |
+* | --- |
 * | "Spoke at {time}" |
 *
 */
@@ -314,27 +335,6 @@ export const live_last_minutes: __ParaglideMessage<Live_Last_MinutesInputs>;
 *
 */
 export const live_last_never: __ParaglideOptionalMessage<Live_Last_NeverInputs>;
-/**
-* | output |
-* | --- |
-* | "Sent a message in the last {minutes} minutes." |
-*
-*/
-export const live_legend_active: __ParaglideMessage<Live_Legend_ActiveInputs>;
-/**
-* | output |
-* | --- |
-* | "The student ended this discussion." |
-*
-*/
-export const live_legend_concluded: __ParaglideOptionalMessage<Live_Legend_ConcludedInputs>;
-/**
-* | output |
-* | --- |
-* | "Has spoken, but not in the last {minutes} minutes." |
-*
-*/
-export const live_legend_idle: __ParaglideMessage<Live_Legend_IdleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Join_Teacher_HintInputs = {};
 export type Join_Teacher_TitleInputs = {};
@@ -377,10 +377,10 @@ export type Live_Health_Byok_WarningInputs = { providers: NonNullable<unknown> }
 export type Live_Health_PlatformInputs = { providers: NonNullable<unknown> };
 export type Live_Health_RetryInputs = { time: NonNullable<unknown> };
 export type Live_Health_Teacher_KeyInputs = { providers: NonNullable<unknown> };
+export type Live_InviteInputs = {};
+export type Live_Invite_CloseInputs = {};
+export type Live_Invite_ShareInputs = {};
 export type Live_Last_AtInputs = { time: NonNullable<unknown> };
 export type Live_Last_Just_NowInputs = {};
 export type Live_Last_MinutesInputs = { n: NonNullable<unknown> };
 export type Live_Last_NeverInputs = {};
-export type Live_Legend_ActiveInputs = { minutes: NonNullable<unknown> };
-export type Live_Legend_ConcludedInputs = {};
-export type Live_Legend_IdleInputs = { minutes: NonNullable<unknown> };

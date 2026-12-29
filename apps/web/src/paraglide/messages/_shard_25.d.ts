@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Gives reasons for the judgement that point to the consequences, duties or rights involved." |
+*
+*/
+export const thinking_s2_criterion: __ParaglideOptionalMessage<Thinking_S2_CriterionInputs>;
+/**
+* | output |
+* | --- |
+* | "Reasons" |
+*
+*/
+export const thinking_s2_name: __ParaglideOptionalMessage<Thinking_S2_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Thinking in this dialogue" |
+*
+*/
+export const thinking_title: __ParaglideOptionalMessage<Thinking_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Edit topic" |
 *
 */
@@ -314,28 +335,10 @@ export const usage_detail_clear: __ParaglideOptionalMessage<Usage_Detail_ClearIn
 *
 */
 export const usage_detail_empty: __ParaglideOptionalMessage<Usage_Detail_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Request detail" |
-*
-*/
-export const usage_detail_title: __ParaglideOptionalMessage<Usage_Detail_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "{input} in · {output} out · {total} tokens" |
-*
-*/
-export const usage_detail_tokens: __ParaglideMessage<Usage_Detail_TokensInputs>;
-/**
-* | output |
-* | --- |
-* | "Owner" |
-*
-*/
-export const usage_dimension_credential: __ParaglideOptionalMessage<Usage_Dimension_CredentialInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Thinking_S2_CriterionInputs = {};
+export type Thinking_S2_NameInputs = {};
+export type Thinking_TitleInputs = {};
 export type Topic_Edit_ActionInputs = {};
 export type Topic_Edit_Add_PromptInputs = {};
 export type Topic_Edit_Auto_LanguageInputs = {};
@@ -381,6 +384,3 @@ export type Usage_Chart_LabelInputs = {};
 export type Usage_DescInputs = {};
 export type Usage_Detail_ClearInputs = {};
 export type Usage_Detail_EmptyInputs = {};
-export type Usage_Detail_TitleInputs = {};
-export type Usage_Detail_TokensInputs = { input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> };
-export type Usage_Dimension_CredentialInputs = {};

@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Usage_Detail_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Request detail" |
+**/
+const usage_detail_title = /** @type {__ParaglideOptionalMessage<Usage_Detail_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_detail_title", () => /** @type {LocalizedString} */ (`單筆請求`), () => /** @type {LocalizedString} */ (`Request detail`), () => /** @type {LocalizedString} */ (`Detalle de solicitudes`), () => /** @type {LocalizedString} */ (`リクエスト詳細`)));
+export { usage_detail_title as "usage_detail_title" };
+
+/** @typedef {{ input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> }} Usage_Detail_TokensInputs */
+
+/**
+* | output |
+* | --- |
+* | "{input} in · {output} out · {total} tokens" |
+**/
+const usage_detail_tokens = /** @type {__ParaglideMessage<Usage_Detail_TokensInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_detail_tokens", i => /** @type {LocalizedString} */ (`輸入 ${i?.input} · 輸出 ${i?.output} · 共 ${i?.total} tokens`), i => /** @type {LocalizedString} */ (`${i?.input} in · ${i?.output} out · ${i?.total} tokens`), i => /** @type {LocalizedString} */ (`${i?.input} de entrada · ${i?.output} de salida · ${i?.total} tokens`), i => /** @type {LocalizedString} */ (`入力 ${i?.input} · 出力 ${i?.output} · 合計 ${i?.total} トークン`)));
+export { usage_detail_tokens as "usage_detail_tokens" };
+
+/** @typedef {{}} Usage_Dimension_CredentialInputs */
+
+/**
+* | output |
+* | --- |
+* | "Owner" |
+**/
+const usage_dimension_credential = /** @type {__ParaglideOptionalMessage<Usage_Dimension_CredentialInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_dimension_credential", () => /** @type {LocalizedString} */ (`歸屬對象`), () => /** @type {LocalizedString} */ (`Owner`), () => /** @type {LocalizedString} */ (`Propietario`), () => /** @type {LocalizedString} */ (`所有者`)));
+export { usage_dimension_credential as "usage_dimension_credential" };
+
 /** @typedef {{}} Usage_Dimension_LabelInputs */
 
 /**
@@ -497,33 +527,3 @@ export { verify_account_caption as "verify_account_caption" };
 **/
 const verify_account_warning = /** @type {__ParaglideOptionalMessage<Verify_Account_WarningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_account_warning", () => /** @type {LocalizedString} */ (`如果這個帳號不是你註冊的，請不要按驗證。`), () => /** @type {LocalizedString} */ (`If you did not register this account, do not verify it.`), () => /** @type {LocalizedString} */ (`Si no registraste esta cuenta, no la verifiques.`), () => /** @type {LocalizedString} */ (`このアカウントを登録した覚えがない場合は、認証しないでください。`)));
 export { verify_account_warning as "verify_account_warning" };
-
-/** @typedef {{}} Verify_Bind_DoneInputs */
-
-/**
-* | output |
-* | --- |
-* | "This email is linked. You can now sign in with email and password." |
-**/
-const verify_bind_done = /** @type {__ParaglideOptionalMessage<Verify_Bind_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_bind_done", () => /** @type {LocalizedString} */ (`這個信箱已綁定，之後可以用 Email＋密碼登入。`), () => /** @type {LocalizedString} */ (`This email is linked. You can now sign in with email and password.`), () => /** @type {LocalizedString} */ (`Este correo quedó vinculado. Ya puedes iniciar sesión con correo y contraseña.`), () => /** @type {LocalizedString} */ (`このメールアドレスを紐付けました。メールアドレス＋パスワードでサインインできるようになります。`)));
-export { verify_bind_done as "verify_bind_done" };
-
-/** @typedef {{}} Verify_Bind_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "This link adds this address as the account sign-in email. If you did not request it, just close this page." |
-**/
-const verify_bind_hint = /** @type {__ParaglideOptionalMessage<Verify_Bind_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_bind_hint", () => /** @type {LocalizedString} */ (`這個連結會把這個地址加為帳號的登入信箱。如果不是你申請的，請直接關閉這個頁面。`), () => /** @type {LocalizedString} */ (`This link adds this address as the account sign-in email. If you did not request it, just close this page.`), () => /** @type {LocalizedString} */ (`Este enlace añade esta dirección como correo de acceso de la cuenta. Si no lo solicitaste, cierra esta página.`), () => /** @type {LocalizedString} */ (`このリンクを開くと、このアドレスがアカウントのサインイン用メールアドレスとして追加されます。心当たりがない場合は、このページを閉じてください。`)));
-export { verify_bind_hint as "verify_bind_hint" };
-
-/** @typedef {{}} Verify_Bind_SubmitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Finish linking" |
-**/
-const verify_bind_submit = /** @type {__ParaglideOptionalMessage<Verify_Bind_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_bind_submit", () => /** @type {LocalizedString} */ (`完成綁定`), () => /** @type {LocalizedString} */ (`Finish linking`), () => /** @type {LocalizedString} */ (`Terminar la vinculación`), () => /** @type {LocalizedString} */ (`紐付けを完了`)));
-export { verify_bind_submit as "verify_bind_submit" };

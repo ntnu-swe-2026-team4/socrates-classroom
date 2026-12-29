@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Password" |
+*
+*/
+export const password_title: __ParaglideOptionalMessage<Password_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Administrators: when needed for operation, security and abuse prevention." |
+*
+*/
+export const privacy_access_admin: __ParaglideOptionalMessage<Privacy_Access_AdminInputs>;
+/**
+* | output |
+* | --- |
+* | "Who can see your data:" |
+*
+*/
+export const privacy_access_intro: __ParaglideOptionalMessage<Privacy_Access_IntroInputs>;
+/**
+* | output |
+* | --- |
 * | "Other students: only display names within the classroom and the de-identified (pseudonymous) class report." |
 *
 */
@@ -314,28 +335,10 @@ export const profile_avatar: __ParaglideOptionalMessage<Profile_AvatarInputs>;
 *
 */
 export const profile_avatar_apply: __ParaglideOptionalMessage<Profile_Avatar_ApplyInputs>;
-/**
-* | output |
-* | --- |
-* | "Discard image" |
-*
-*/
-export const profile_avatar_discard: __ParaglideOptionalMessage<Profile_Avatar_DiscardInputs>;
-/**
-* | output |
-* | --- |
-* | "This image could not be read. Try another one." |
-*
-*/
-export const profile_avatar_error: __ParaglideOptionalMessage<Profile_Avatar_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Graphite" |
-*
-*/
-export const profile_avatar_graphite: __ParaglideOptionalMessage<Profile_Avatar_GraphiteInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Password_TitleInputs = {};
+export type Privacy_Access_AdminInputs = {};
+export type Privacy_Access_IntroInputs = {};
 export type Privacy_Access_StudentsInputs = {};
 export type Privacy_Access_TeacherInputs = {};
 export type Privacy_Changes_BodyInputs = {};
@@ -381,6 +384,3 @@ export type Privacy_Tp_Teacher_KeysInputs = {};
 export type Privacy_Tp_VoiceInputs = {};
 export type Profile_AvatarInputs = {};
 export type Profile_Avatar_ApplyInputs = {};
-export type Profile_Avatar_DiscardInputs = {};
-export type Profile_Avatar_ErrorInputs = {};
-export type Profile_Avatar_GraphiteInputs = {};

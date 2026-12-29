@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Verify_Bind_DoneInputs */
+
+/**
+* | output |
+* | --- |
+* | "This email is linked. You can now sign in with email and password." |
+**/
+const verify_bind_done = /** @type {__ParaglideOptionalMessage<Verify_Bind_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_bind_done", () => /** @type {LocalizedString} */ (`這個信箱已綁定，之後可以用 Email＋密碼登入。`), () => /** @type {LocalizedString} */ (`This email is linked. You can now sign in with email and password.`), () => /** @type {LocalizedString} */ (`Este correo quedó vinculado. Ya puedes iniciar sesión con correo y contraseña.`), () => /** @type {LocalizedString} */ (`このメールアドレスを紐付けました。メールアドレス＋パスワードでサインインできるようになります。`)));
+export { verify_bind_done as "verify_bind_done" };
+
+/** @typedef {{}} Verify_Bind_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "This link adds this address as the account sign-in email. If you did not request it, just close this page." |
+**/
+const verify_bind_hint = /** @type {__ParaglideOptionalMessage<Verify_Bind_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_bind_hint", () => /** @type {LocalizedString} */ (`這個連結會把這個地址加為帳號的登入信箱。如果不是你申請的，請直接關閉這個頁面。`), () => /** @type {LocalizedString} */ (`This link adds this address as the account sign-in email. If you did not request it, just close this page.`), () => /** @type {LocalizedString} */ (`Este enlace añade esta dirección como correo de acceso de la cuenta. Si no lo solicitaste, cierra esta página.`), () => /** @type {LocalizedString} */ (`このリンクを開くと、このアドレスがアカウントのサインイン用メールアドレスとして追加されます。心当たりがない場合は、このページを閉じてください。`)));
+export { verify_bind_hint as "verify_bind_hint" };
+
+/** @typedef {{}} Verify_Bind_SubmitInputs */
+
+/**
+* | output |
+* | --- |
+* | "Finish linking" |
+**/
+const verify_bind_submit = /** @type {__ParaglideOptionalMessage<Verify_Bind_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_bind_submit", () => /** @type {LocalizedString} */ (`完成綁定`), () => /** @type {LocalizedString} */ (`Finish linking`), () => /** @type {LocalizedString} */ (`Terminar la vinculación`), () => /** @type {LocalizedString} */ (`紐付けを完了`)));
+export { verify_bind_submit as "verify_bind_submit" };
+
 /** @typedef {{}} Verify_Bind_TitleInputs */
 
 /**
@@ -428,15 +458,15 @@ export { $$63d2$$756b$$8f09$$5165$$4e2d$$2026$ as "插畫載入中…" };
 const $$6545$$4e8b$$64ad$$653e$$63a7$$5236$ = /** @type {__ParaglideOptionalMessage<Message$$6545$$4e8b$$64ad$$653e$$63a7$$5236$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$6545$$4e8b$$64ad$$653e$$63a7$$5236$", () => /** @type {LocalizedString} */ (`故事播放控制`), () => /** @type {LocalizedString} */ (`Story playback controls`), () => /** @type {LocalizedString} */ (`Controles de reproducción de la historia`), () => /** @type {LocalizedString} */ (`ストーリー再生コントロール`)));
 export { $$6545$$4e8b$$64ad$$653e$$63a7$$5236$ as "故事播放控制" };
 
-/** @typedef {{}} Message$$66ab$$505c$Inputs */
+/** @typedef {{}} __Inputs */
 
 /**
 * | output |
 * | --- |
 * | "Pause" |
 **/
-const $$66ab$$505c$ = /** @type {__ParaglideOptionalMessage<Message$$66ab$$505c$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$66ab$$505c$", () => /** @type {LocalizedString} */ (`暫停`), () => /** @type {LocalizedString} */ (`Pause`), () => /** @type {LocalizedString} */ (`Pausar`), () => /** @type {LocalizedString} */ (`一時停止`)));
-export { $$66ab$$505c$ as "暫停" };
+const __ = /** @type {__ParaglideOptionalMessage<__Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("__", () => /** @type {LocalizedString} */ (`暫停`), () => /** @type {LocalizedString} */ (`Pause`), () => /** @type {LocalizedString} */ (`Pausar`), () => /** @type {LocalizedString} */ (`一時停止`)));
+export { __ as "暫停" };
 
 /** @typedef {{}} Message$$66ab$$505c$$6545$$4e8b$Inputs */
 
@@ -497,33 +527,3 @@ export { $$7e7c$$7e8c$$64ad$$653e$ as "繼續播放" };
 **/
 const $$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$ = /** @type {__ParaglideOptionalMessage<Message$$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$", () => /** @type {LocalizedString} */ (`繼續播放故事`), () => /** @type {LocalizedString} */ (`Resume the story`), () => /** @type {LocalizedString} */ (`Reanudar la historia`), () => /** @type {LocalizedString} */ (`ストーリーを再開`)));
 export { $$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$ as "繼續播放故事" };
-
-/** @typedef {{}} ______________Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Socrates took every question —" |
-**/
-const ______________ = /** @type {__ParaglideOptionalMessage<______________Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("______________", () => /** @type {LocalizedString} */ (`蘇格拉底接受了每一個問題——`), () => /** @type {LocalizedString} */ (`Socrates took every question —`), () => /** @type {LocalizedString} */ (`Sócrates aceptaba cada pregunta:`), () => /** @type {LocalizedString} */ (`ソクラテスはすべての問いを受け止めました——`)));
-export { ______________ as "蘇格拉底接受了每一個問題——" };
-
-/** @typedef {{}} Message$$8b93$$554f$$984c$$88ab$$807d$$898b$Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Let the question be heard" |
-**/
-const $$8b93$$554f$$984c$$88ab$$807d$$898b$ = /** @type {__ParaglideOptionalMessage<Message$$8b93$$554f$$984c$$88ab$$807d$$898b$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$8b93$$554f$$984c$$88ab$$807d$$898b$", () => /** @type {LocalizedString} */ (`讓問題被聽見`), () => /** @type {LocalizedString} */ (`Let the question be heard`), () => /** @type {LocalizedString} */ (`Deja que la pregunta se escuche`), () => /** @type {LocalizedString} */ (`問いを聴かせる`)));
-export { $$8b93$$554f$$984c$$88ab$$807d$$898b$ as "讓問題被聽見" };
-
-/** @typedef {{}} Message$$8df3$$904e$Inputs */
-
-/**
-* | output |
-* | --- |
-* | "Skip" |
-**/
-const $$8df3$$904e$ = /** @type {__ParaglideOptionalMessage<Message$$8df3$$904e$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$8df3$$904e$", () => /** @type {LocalizedString} */ (`跳過`), () => /** @type {LocalizedString} */ (`Skip`), () => /** @type {LocalizedString} */ (`Saltar`), () => /** @type {LocalizedString} */ (`スキップ`)));
-export { $$8df3$$904e$ as "跳過" };

@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This email is linked. You can now sign in with email and password." |
+*
+*/
+export const verify_bind_done: __ParaglideOptionalMessage<Verify_Bind_DoneInputs>;
+/**
+* | output |
+* | --- |
+* | "This link adds this address as the account sign-in email. If you did not request it, just close this page." |
+*
+*/
+export const verify_bind_hint: __ParaglideOptionalMessage<Verify_Bind_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Finish linking" |
+*
+*/
+export const verify_bind_submit: __ParaglideOptionalMessage<Verify_Bind_SubmitInputs>;
+/**
+* | output |
+* | --- |
 * | "Confirm linking this email" |
 *
 */
@@ -281,8 +302,8 @@ export { $$6545$$4e8b$$64ad$$653e$$63a7$$5236$ as "故事播放控制" };
 * | "Pause" |
 *
 */
-declare const $$66ab$$505c$: __ParaglideOptionalMessage<Message$$66ab$$505c$Inputs>;
-export { $$66ab$$505c$ as "暫停" };
+declare const __: __ParaglideOptionalMessage<__Inputs>;
+export { __ as "暫停" };
 /**
 * | output |
 * | --- |
@@ -331,31 +352,10 @@ export { $$7e7c$$7e8c$$64ad$$653e$ as "繼續播放" };
 */
 declare const $$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$: __ParaglideOptionalMessage<Message$$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$Inputs>;
 export { $$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$ as "繼續播放故事" };
-/**
-* | output |
-* | --- |
-* | "Socrates took every question —" |
-*
-*/
-declare const ______________: __ParaglideOptionalMessage<______________Inputs>;
-export { ______________ as "蘇格拉底接受了每一個問題——" };
-/**
-* | output |
-* | --- |
-* | "Let the question be heard" |
-*
-*/
-declare const $$8b93$$554f$$984c$$88ab$$807d$$898b$: __ParaglideOptionalMessage<Message$$8b93$$554f$$984c$$88ab$$807d$$898b$Inputs>;
-export { $$8b93$$554f$$984c$$88ab$$807d$$898b$ as "讓問題被聽見" };
-/**
-* | output |
-* | --- |
-* | "Skip" |
-*
-*/
-declare const $$8df3$$904e$: __ParaglideOptionalMessage<Message$$8df3$$904e$Inputs>;
-export { $$8df3$$904e$ as "跳過" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Verify_Bind_DoneInputs = {};
+export type Verify_Bind_HintInputs = {};
+export type Verify_Bind_SubmitInputs = {};
 export type Verify_Bind_TitleInputs = {};
 export type Verify_BusyInputs = {};
 export type Verify_Cancel_DoneInputs = {};
@@ -394,13 +394,10 @@ export type _______Inputs = {};
 export type Message$$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$Inputs = {};
 export type Message$$63d2$$756b$$8f09$$5165$$4e2d$$2026$Inputs = {};
 export type Message$$6545$$4e8b$$64ad$$653e$$63a7$$5236$Inputs = {};
-export type Message$$66ab$$505c$Inputs = {};
+export type __Inputs = {};
 export type Message$$66ab$$505c$$6545$$4e8b$Inputs = {};
 export type Message$$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$Inputs = {};
 export type ___________________________________Inputs = {};
 export type ___N______4___Inputs = { n: NonNullable<unknown> };
 export type Message$$7e7c$$7e8c$$64ad$$653e$Inputs = {};
 export type Message$$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$Inputs = {};
-export type ______________Inputs = {};
-export type Message$$8b93$$554f$$984c$$88ab$$807d$$898b$Inputs = {};
-export type Message$$8df3$$904e$Inputs = {};

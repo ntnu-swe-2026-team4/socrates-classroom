@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Recently active" |
+*
+*/
+export const live_status_active: __ParaglideOptionalMessage<Live_Status_ActiveInputs>;
+/**
+* | output |
+* | --- |
+* | "Ended" |
+*
+*/
+export const live_status_concluded: __ParaglideOptionalMessage<Live_Status_ConcludedInputs>;
+/**
+* | output |
+* | --- |
+* | "Idle" |
+*
+*/
+export const live_status_idle: __ParaglideOptionalMessage<Live_Status_IdleInputs>;
+/**
+* | output |
+* | --- |
 * | "Proposed to end" |
 *
 */
@@ -314,28 +335,10 @@ export const login_identifier_placeholder: __ParaglideOptionalMessage<Login_Iden
 *
 */
 export const login_notice_all: __ParaglideOptionalMessage<Login_Notice_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "Close announcements" |
-*
-*/
-export const login_notice_close: __ParaglideOptionalMessage<Login_Notice_CloseInputs>;
-/**
-* | output |
-* | --- |
-* | "Less" |
-*
-*/
-export const login_notice_less: __ParaglideOptionalMessage<Login_Notice_LessInputs>;
-/**
-* | output |
-* | --- |
-* | "System announcements" |
-*
-*/
-export const login_notice_megaphone: __ParaglideOptionalMessage<Login_Notice_MegaphoneInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Status_ActiveInputs = {};
+export type Live_Status_ConcludedInputs = {};
+export type Live_Status_IdleInputs = {};
 export type Live_Status_ProposedInputs = {};
 export type Live_Status_SilentInputs = {};
 export type Live_Status_UnknownInputs = {};
@@ -381,6 +384,3 @@ export type Login_HintInputs = {};
 export type Login_IdentifierInputs = {};
 export type Login_Identifier_PlaceholderInputs = {};
 export type Login_Notice_AllInputs = {};
-export type Login_Notice_CloseInputs = {};
-export type Login_Notice_LessInputs = {};
-export type Login_Notice_MegaphoneInputs = {};
