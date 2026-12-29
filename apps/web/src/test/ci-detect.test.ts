@@ -56,18 +56,27 @@ function makeRepo(changed: readonly string[]): Repo {
   return { dir, base, head: git(dir, ["rev-parse", "HEAD"]) };
 }
 
-type Outputs = Record<"server" | "web" | "e2e", string>;
+type Areas = Record<"server" | "web" | "e2e" | "formal", string>;
 
-function requiredOutput(outputs: Record<string, string>, key: keyof Outputs): string {
+function requiredOutput(outputs: Record<string, string>, key: string): string {
   const value = outputs[key];
   if (value === undefined) throw new Error(`ci-detect.sh produced no ${key} output`);
   return value;
 }
 
-function runDetect(
+function areasOf(outputs: Record<string, string>): Areas {
+  return {
+    server: requiredOutput(outputs, "server"),
+    web: requiredOutput(outputs, "web"),
+    e2e: requiredOutput(outputs, "e2e"),
+    formal: requiredOutput(outputs, "formal"),
+  };
+}
+
+function runDetectOutputs(
   repo: { dir: string; base: string; head: string },
   options: { eventName?: string; force?: string; baseRef?: string } = {},
-): Outputs {
+): Record<string, string> {
   const outDir = mkdtempSync(join(tmpdir(), "ci-detect-out-"));
   tempDirs.push(outDir);
   const outputPath = join(outDir, "github-output");
@@ -87,16 +96,41 @@ function runDetect(
     const [key, value] = line.split("=", 2);
     if (key !== undefined && value !== undefined) outputs[key] = value;
   }
-  return {
-    server: requiredOutput(outputs, "server"),
-    web: requiredOutput(outputs, "web"),
-    e2e: requiredOutput(outputs, "e2e"),
-  };
+  return outputs;
 }
 
-const allOn = { server: "true", web: "true", e2e: "true" };
-const allOff = { server: "false", web: "false", e2e: "false" };
-const webE2eOnly = { server: "false", web: "true", e2e: "true" };
+function runDetect(
+  repo: { dir: string; base: string; head: string },
+  options: { eventName?: string; force?: string; baseRef?: string } = {},
+): Areas {
+  return areasOf(runDetectOutputs(repo, options));
+}
+
+const allOn = { server: "true", web: "true", e2e: "true", formal: "true" };
+const allOff = { server: "false", web: "false", e2e: "false", formal: "false" };
+const webE2eOnly = { server: "false", web: "true", e2e: "true", formal: "false" };
+const formalOnly = { server: "false", web: "false", e2e: "false", formal: "true" };
+const runtimeWithoutFormal = { server: "true", web: "true", e2e: "true", formal: "false" };
+const prMatrix = {
+  include: [
+    { browser: "chromium", shard: 1, total: 2 },
+    { browser: "chromium", shard: 2, total: 2 },
+  ],
+};
+const fullMatrix = {
+  include: [
+    { browser: "chromium", shard: 1, total: 3 },
+    { browser: "chromium", shard: 2, total: 3 },
+    { browser: "chromium", shard: 3, total: 3 },
+    { browser: "firefox", shard: 1, total: 3 },
+    { browser: "firefox", shard: 2, total: 3 },
+    { browser: "firefox", shard: 3, total: 3 },
+    { browser: "webkit", shard: 1, total: 4 },
+    { browser: "webkit", shard: 2, total: 4 },
+    { browser: "webkit", shard: 3, total: 4 },
+    { browser: "webkit", shard: 4, total: 4 },
+  ],
+};
 
 describe("scripts/ci-detect.sh", () => {
   it("skips every runtime job for docs-only changes", () => {
@@ -111,6 +145,21 @@ describe("scripts/ci-detect.sh", () => {
     expect(
       runDetect(makeRepo([".agents/skills/new-skill/SKILL.md", ".agents/skills/new-skill/model/spec.tla"])),
     ).toEqual(allOff);
+  });
+
+  it("runs formal verification when a verify skill changes", () => {
+    expect(
+      runDetect(
+        makeRepo([
+          ".agents/skills/verify-report-lifecycle/SKILL.md",
+          ".agents/skills/verify-routing-ledger/model/RoutingLedger.tla",
+        ]),
+      ),
+    ).toEqual(formalOnly);
+  });
+
+  it("runs formal verification when the formal check script changes", () => {
+    expect(runDetect(makeRepo(["scripts/check-formal.ts"]))).toEqual(formalOnly);
   });
 
   it("skips every runtime job for AGENTS.md changes at any depth", () => {
@@ -138,12 +187,18 @@ describe("scripts/ci-detect.sh", () => {
     expect(runDetect(makeRepo(["apps/web/src/app.tsx", "apps/web/vite.config.ts"]))).toEqual(webE2eOnly);
   });
 
-  it("runs every runtime job for apps/server-only changes", () => {
-    expect(runDetect(makeRepo(["apps/server/src/app.ts"]))).toEqual(allOn);
+  it("runs runtime jobs without formal for apps/server-only changes", () => {
+    expect(runDetect(makeRepo(["apps/server/src/app.ts"]))).toEqual(runtimeWithoutFormal);
   });
 
-  it("runs every runtime job for packages changes", () => {
-    expect(runDetect(makeRepo(["packages/lib/src/d1.ts"]))).toEqual(allOn);
+  it("runs runtime jobs without formal for packages changes", () => {
+    expect(runDetect(makeRepo(["packages/lib/src/d1.ts"]))).toEqual(runtimeWithoutFormal);
+  });
+
+  it("runs formal verification for routing and report source changes", () => {
+    expect(runDetect(makeRepo(["packages/gateway/src/routing-ledger.ts"]))).toEqual(allOn);
+    expect(runDetect(makeRepo(["packages/classroom/src/report-workflow.ts"]))).toEqual(allOn);
+    expect(runDetect(makeRepo(["apps/server/src/workflows/report-runner.ts"]))).toEqual(allOn);
   });
 
   it("keeps web and e2e but skips server integration for mixed docs and apps/web changes", () => {
@@ -152,10 +207,10 @@ describe("scripts/ci-detect.sh", () => {
     ).toEqual(webE2eOnly);
   });
 
-  it("runs every runtime job for mixed docs and apps/server changes", () => {
+  it("runs runtime jobs for mixed docs and apps/server changes", () => {
     expect(
       runDetect(makeRepo(["docs/changelog.d/ci-speed-e2e-stability.enhancement.md", "apps/server/src/app.ts"])),
-    ).toEqual(allOn);
+    ).toEqual(runtimeWithoutFormal);
   });
 
   it("runs every runtime job for mixed skills and workflow changes", () => {
@@ -192,5 +247,16 @@ describe("scripts/ci-detect.sh", () => {
     const marker = join(repo.dir, "pwned.txt");
     expect(runDetect(repo, { baseRef: "main; touch pwned.txt" })).toEqual(allOn);
     expect(() => readFileSync(marker)).toThrow();
+  });
+
+  it("emits only Chromium e2e shards for pull requests", () => {
+    const outputs = runDetectOutputs(makeRepo(["apps/web/src/app.tsx"]));
+    expect(JSON.parse(requiredOutput(outputs, "e2e_matrix"))).toEqual(prMatrix);
+  });
+
+  it("emits the full cross-browser e2e matrix for main pushes and forced runs", () => {
+    const repo = makeRepo(["docs/changelog.d/ci-speed-e2e-stability.enhancement.md"]);
+    expect(JSON.parse(requiredOutput(runDetectOutputs(repo, { eventName: "push" }), "e2e_matrix"))).toEqual(fullMatrix);
+    expect(JSON.parse(requiredOutput(runDetectOutputs(repo, { force: "true" }), "e2e_matrix"))).toEqual(fullMatrix);
   });
 });
