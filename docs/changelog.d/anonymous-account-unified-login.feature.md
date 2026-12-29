@@ -1,0 +1,1 @@
+- Anonymous temporary accounts with seamless claim and unified login entry (#979)
