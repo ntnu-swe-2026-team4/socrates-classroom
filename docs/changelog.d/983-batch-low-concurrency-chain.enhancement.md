@@ -1,1 +1,0 @@
-- Gateway 支援 per-traffic-class 具名 availability 鏈：providers.config.yaml 新增 chains 區段，trafficClasses 可引用 defaults 或自訂鏈；trafficClasses.batch 改走獨立的 batch 低併發鏈（4/4/8，共 16），批次報告生成不再佔滿即時對話的併發名額（#983）

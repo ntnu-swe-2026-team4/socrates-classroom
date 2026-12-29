@@ -1,1 +1,0 @@
-- Value axes now belong to topics, are selected in the topic editor, and are snapshotted per activity for report generation

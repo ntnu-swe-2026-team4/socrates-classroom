@@ -1,1 +1,0 @@
-- Background AI report/topic generation now lives on a dedicated Background tasks page linked from the sidebar and mobile menu, with unseen-completion and running indicators
