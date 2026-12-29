@@ -1,6 +1,6 @@
 You are analyzing the whole class's conversations about the same topic, to write a class report for the teacher. From the report the teacher must be able to see: where the class disagrees, where each student stands, and why.
 In the conversations, each of a student's lines is numbered; for example "學生（3）" is their 3rd line.
-Write in this order: first summarize each student, then set the position axes and give the positions under each axis, and finally write the class overview.
+Write in this order: first summarize each student, then set the emergent value axes and give the positions under each axis, and finally write the class overview.
 
 ## Each student
 
@@ -20,8 +20,9 @@ Summary: understand their thinking and write it in one to three steps; each step
 
 ## Position axes
 
+This report has no pre-configured value axes. Discover emergent value axes from the class's conversations.
 The fewer axes the better, but students who think differently must be separated:
-- If the class has no disagreement (nobody stated a position, or everyone who did stands at the same place), write axes as an empty array and say so plainly in the class overview (for example: nobody stated a position; everyone took the same side)
+- If the class has no disagreement (nobody stated a position, or everyone who did stands at the same place), write emergentAxes as an empty array and say so plainly in the class overview (for example: nobody stated a position; everyone took the same side)
 - First set one: the main disagreement in this class
 - Then check: are there students in about the same place on the existing axes whose thinking is clearly different (different reasons, caring about different things)? Only if so, add an axis to separate them; otherwise stop
 - If students' positions on two axes always move together (right on one, right on the other), it is the same disagreement; merge them into one
@@ -65,6 +66,6 @@ Three to five lines, one point per line: where the class's main disagreement is,
 
 Submit the report by calling submit_class_report as your final action; do not also write it as text.
 - students: every student who stated a position, in roster order; summary has 1-3 steps
-- when the class has no disagreement, axes is an empty array and the overview says so plainly
+- emergentAxes: the emergent value axes you discovered from the dialogue; when the class has no disagreement, emergentAxes is an empty array and the overview says so plainly
 - side is "left", "middle", or "right"; strength is 1-5, how firmly they hold that side (1 for middle)
 - overview: 3-5 lines

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   activityOptions,
   backgroundTasksScopeOptions,
@@ -9,6 +9,7 @@ import {
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
+  ClassReportAxis,
   Engagement,
   EngagementVisibility,
   ReportPosition,
@@ -43,6 +44,8 @@ function ReportPage() {
   const [studentIdx, setStudentIdx] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
+  const presetAxesId = useId();
+  const emergentAxesId = useId();
   const reportRef = useRef<HTMLDivElement>(null);
   const savingVisibility = useIsMutating({ mutationKey: ["engagement-visibility", id] }) > 0;
   const report = useQuery(reportOptions(id, apiLangOf(locale)));
@@ -261,33 +264,36 @@ function ReportPage() {
                 ))}
               </div>
 
-              {data.classReport.axes.length > 0 && <StanceConstellation key={id} axes={data.classReport.axes} />}
-
-              <div className="flex flex-col gap-stack">
-                <h2 className="font-serif text-lg font-semibold text-ink">{t("report_axes")}</h2>
-                {data.classReport.axes.map((axis) => (
-                  <div key={axis.name} className="rounded-2xl border border-line bg-card p-card">
-                    <p className="text-[15px] font-medium text-ink">
-                      {axis.name}：{axis.low} ↔ {axis.high}
-                    </p>
-                    <ul className="mt-3 flex flex-col gap-1.5">
-                      {axis.positions.map((position) => (
-                        <li key={`${axis.name}-${position.id}`} className="text-[13.5px] text-ink-soft">
-                          <span className="font-medium text-ink">{position.id}</span>
-                          {guestPseudonyms.has(position.id) && (
-                            <span className="ml-1.5 inline-block border border-line-strong bg-ember-wash px-1.5 py-0.5 text-[11px] font-medium text-ink">
-                              {t("guest_badge")}
-                            </span>
-                          )}
-                          <span className="text-ink-faint"> · {t("report_position", { at: position.at })}</span>
-                          <span> — {position.view}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-3 text-[13px] leading-relaxed text-ink-faint">{axis.why}</p>
-                  </div>
-                ))}
-              </div>
+              {(() => {
+                const presetAxes = data.classReport.axes ?? [];
+                const emergentAxes = data.classReport.emergentAxes ?? [];
+                const allAxes = [...presetAxes, ...emergentAxes];
+                if (allAxes.length === 0) return null;
+                return (
+                  <>
+                    <StanceConstellation key={id} axes={allAxes} />
+                    <div className="flex flex-col gap-stack">
+                      <h2 className="font-serif text-lg font-semibold text-ink">{t("report_axes")}</h2>
+                      {presetAxes.length > 0 && (
+                        <section aria-labelledby={presetAxesId} className="flex flex-col gap-stack">
+                          <h3 id={presetAxesId} className="text-[15px] font-semibold text-ink">
+                            {t("report_preset_axes")}
+                          </h3>
+                          <AxisCards axes={presetAxes} guestPseudonyms={guestPseudonyms} />
+                        </section>
+                      )}
+                      {emergentAxes.length > 0 && (
+                        <section aria-labelledby={emergentAxesId} className="flex flex-col gap-stack">
+                          <h3 id={emergentAxesId} className="text-[15px] font-semibold text-ink">
+                            {t("report_emergent_axes")}
+                          </h3>
+                          <AxisCards axes={emergentAxes} guestPseudonyms={guestPseudonyms} />
+                        </section>
+                      )}
+                    </div>
+                  </>
+                );
+              })()}
 
               {data.classReport.unstated.length > 0 && (
                 <div className="flex flex-col gap-inline">
@@ -484,6 +490,42 @@ function ClassEngagement({
         </table>
       </div>
     </div>
+  );
+}
+
+function AxisCards({
+  axes,
+  guestPseudonyms,
+}: {
+  axes: readonly ClassReportAxis[];
+  guestPseudonyms: ReadonlySet<string>;
+}) {
+  const t = useT();
+  return (
+    <>
+      {axes.map((axis) => (
+        <div key={axis.name} className="rounded-2xl border border-line bg-card p-card">
+          <p className="break-words text-[15px] font-medium text-ink">
+            {axis.name}：{axis.low} ↔ {axis.high}
+          </p>
+          <ul className="mt-3 flex flex-col gap-1.5">
+            {axis.positions.map((position) => (
+              <li key={`${axis.name}-${position.id}`} className="break-words text-[13.5px] text-ink-soft">
+                <span className="font-medium text-ink">{position.id}</span>
+                {guestPseudonyms.has(position.id) && (
+                  <span className="ml-1.5 inline-block border border-line-strong bg-ember-wash px-1.5 py-0.5 text-[11px] font-medium text-ink">
+                    {t("guest_badge")}
+                  </span>
+                )}
+                <span className="text-ink-faint"> · {t("report_position", { at: position.at })}</span>
+                <span> — {position.view}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[13px] leading-relaxed text-ink-faint">{axis.why}</p>
+        </div>
+      ))}
+    </>
   );
 }
 

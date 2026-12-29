@@ -117,6 +117,14 @@ export const classPositionArb = fc.record({
   at: fc.integer({ min: 0, max: 100 }),
 });
 
+const classAxisArb = fc.record({
+  name: textArb,
+  low: textArb,
+  high: textArb,
+  positions: fc.array(classPositionArb, { minLength: 1, maxLength: 4 }),
+  why: fc.string({ maxLength: 60 }),
+});
+
 export const classReportArb: fc.Arbitrary<z.infer<typeof ClassReportSchema>> = fc.record({
   students: fc.array(
     fc.record({
@@ -126,16 +134,8 @@ export const classReportArb: fc.Arbitrary<z.infer<typeof ClassReportSchema>> = f
     { maxLength: 4 },
   ),
   unstated: fc.array(fc.string({ maxLength: 40 }), { maxLength: 4 }),
-  axes: fc.array(
-    fc.record({
-      name: textArb,
-      low: textArb,
-      high: textArb,
-      positions: fc.array(classPositionArb, { minLength: 1, maxLength: 4 }),
-      why: fc.string({ maxLength: 60 }),
-    }),
-    { maxLength: 3 },
-  ),
+  axes: fc.array(classAxisArb, { maxLength: 3 }),
+  emergentAxes: fc.array(classAxisArb, { maxLength: 3 }),
   overview: fc.array(textArb, { minLength: 1, maxLength: 4 }),
 });
 

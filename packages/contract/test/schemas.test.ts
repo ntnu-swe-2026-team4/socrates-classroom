@@ -540,7 +540,7 @@ describe("report response schemas", () => {
         report: {
           role: "teacher",
           topicTitle: "t",
-          classReport: { students: [], unstated: [], axes: [], overview: ["o"] },
+          classReport: { students: [], unstated: [], axes: [], emergentAxes: [], overview: ["o"] },
           engagementVisibility: { classReport: false, student: false },
           students: [],
         },
@@ -577,7 +577,7 @@ describe("report response schemas", () => {
 });
 
 describe("Stored* codecs", () => {
-  it("StoredTeacherReportCodec parses bare legacy JSON and enveloped v1 JSON", () => {
+  it("StoredTeacherReportCodec parses bare legacy JSON, enveloped v1 JSON, and current v2 JSON", () => {
     expect(StoredTeacherReportCodec.decode({ topicTitle: "t", classReport: null })).toEqual({
       topicTitle: "t",
       classReport: null,
@@ -586,10 +586,14 @@ describe("Stored* codecs", () => {
       topicTitle: "t",
       classReport: null,
     });
-    expect(() => StoredTeacherReportCodec.decode({ v: 2, data: { topicTitle: "t", classReport: null } })).toThrow();
+    expect(StoredTeacherReportCodec.decode({ v: 2, data: { topicTitle: "t", classReport: null } })).toEqual({
+      topicTitle: "t",
+      classReport: null,
+    });
+    expect(() => StoredTeacherReportCodec.decode({ v: 3, data: { topicTitle: "t", classReport: null } })).toThrow();
     expect(() => StoredTeacherReportCodec.decode({ topicTitle: "t" })).toThrow();
     expect(StoredTeacherReportCodec.encode({ topicTitle: "t", classReport: null })).toEqual({
-      v: 1,
+      v: 2,
       data: { topicTitle: "t", classReport: null },
     });
   });

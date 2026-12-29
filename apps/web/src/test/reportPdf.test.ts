@@ -73,6 +73,15 @@ const report: TeacherReport = {
         positions: [{ id: "Student 1", turns: [1], view: "Perhaps", end: "middle", at: 50 }],
       },
     ],
+    emergentAxes: [
+      {
+        name: "Emerging axis",
+        low: "Individual",
+        high: "Community",
+        why: "Surfaced in the dialogue",
+        positions: [{ id: "Student 2", turns: [1], view: "Leans community", end: "high", at: 80 }],
+      },
+    ],
   },
   engagementVisibility: { classReport: false, student: false },
   students: [
@@ -268,7 +277,7 @@ test("multipage class engagement tables repeat column headings and retain every 
   const expanded: TeacherReport = {
     ...report,
     engagementVisibility: { classReport: true, student: false },
-    classReport: { overview: ["Overview"], students: [], unstated: [], axes: [] },
+    classReport: { overview: ["Overview"], students: [], unstated: [], axes: [], emergentAxes: [] },
     students: Array.from({ length: 60 }, (_, i) => ({ ...student, pseudonym: `Student ${i + 1}` })),
   };
   const pages = await readPdfPages(reportPdfDefinition({ kind: "group", report: expanded, chart: null }, "en"));
@@ -400,6 +409,14 @@ test("PDF section headings remain on the same page as the following content", as
   }
   expect(orphans).toEqual([]);
 }, 30_000);
+
+test("group PDF separates preset and emergent value axes", () => {
+  const document = JSON.stringify(reportPdfDefinition({ kind: "group", report, chart: null }, "en"));
+  expect(document).toContain("Pre-configured value axes");
+  expect(document).toContain("Emerging value axes");
+  expect(document).toContain("Choice");
+  expect(document).toContain("Emerging axis");
+});
 
 test("the generated student report is a PDF with embedded Chinese font and thinking chart", async () => {
   const pdfMake = await pdfEngine();
