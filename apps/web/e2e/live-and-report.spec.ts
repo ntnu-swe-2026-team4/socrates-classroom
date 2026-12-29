@@ -225,6 +225,8 @@ test("live board replaces the empty tone state with the tone label once a signal
         activityId: started.activityId,
         status: "active",
         finishedAt: null,
+        joinCode: started.joinCode,
+        joinUrl: started.joinUrl,
         asOf,
         systemHealth: { kind: "healthy" },
         byokQuota: { kind: "unused" },
