@@ -105,13 +105,13 @@ test("mobile menu shows unseen completed background work until the page is viewe
   const teacher = await openSessionAs(browser, request, "teacher", "/home");
   await teacher.page.setViewportSize({ width: 390, height: 844 });
   const unseenMenu = teacher.page.getByRole("button", {
-    name: new RegExp(`${escapeRegExp(uiText("menu_open"))}.*${escapeRegExp(uiText("bg_tasks_unseen"))}`),
+    name: new RegExp(`${escapeRegExp(uiText("nav_more"))}.*${escapeRegExp(uiText("bg_tasks_unseen"))}`),
   });
   await expect(unseenMenu).toBeVisible({ timeout: 30_000 });
   await unseenMenu.click();
   await teacher.page.getByRole("link", { name: new RegExp(escapeRegExp(uiText("bg_tasks_title"))) }).click();
   await expect(teacher.page).toHaveURL(/\/background-tasks$/);
   await expect(teacher.page.getByRole("region", { name: uiText("bg_tasks_title") })).toContainText(direction);
-  await expect(teacher.page.getByRole("button", { name: uiText("menu_open"), exact: true })).toBeVisible();
+  await expect(teacher.page.getByRole("button", { name: uiText("nav_more"), exact: true })).toBeVisible();
   await closeSession(teacher);
 });

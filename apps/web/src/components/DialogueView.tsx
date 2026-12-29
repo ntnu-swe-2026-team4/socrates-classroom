@@ -1,7 +1,7 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { Keyboard, MessageCircleQuestionMark, Mic, Send, Square, TextSearch } from "lucide-react";
 import { BtwPanel, type BtwPanelHandle } from "@/components/BtwPanel";
-import { SidebarToggle, useSidebarOverlay } from "@/components/ChatLayout";
+import { PhoneBack, type PhoneBackTarget, SidebarToggle, useSidebarOverlay } from "@/components/ChatLayout";
 import { Diagram } from "@/components/Diagram";
 import { DotMatrixLoader } from "@/components/DotMatrixLoader";
 import { SocratesWindow } from "@/components/SocratesCompanion";
@@ -44,6 +44,7 @@ export interface DialogueViewProps {
   agent?: DialogueAgent;
   title: string;
   subtitle?: string;
+  backTo?: PhoneBackTarget;
   intro?: DialogueIntro;
   prompts?: string[];
   autoSend?: string;
@@ -68,6 +69,7 @@ export function DialogueView({
   agent,
   title,
   subtitle,
+  backTo,
   intro,
   prompts = [],
   autoSend,
@@ -281,8 +283,9 @@ export function DialogueView({
           sidePanel && "@max-3xl/dialogue:hidden",
         )}
       >
-        <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-inline border-b border-line bg-paper py-1 pr-3 pl-14 md:pl-stack">
-          <SidebarToggle />
+        <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-inline border-b border-line bg-paper py-1 pr-3 pl-stack">
+          {backTo && <PhoneBack to={backTo} />}
+          <SidebarToggle className="max-md:order-last" />
           <div className="min-w-0 flex-1 pl-1">
             <h1 className="truncate text-[14.5px] font-medium text-ink">
               <Truncate text={title} kind="title" />

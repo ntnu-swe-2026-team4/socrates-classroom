@@ -58,7 +58,7 @@ function GuestTrialPage() {
     <ChatLayout>
       <div
         role="status"
-        className="flex shrink-0 flex-wrap items-center justify-between gap-inline border-b border-line bg-ember-wash pr-gutter py-2 pl-14 text-[12.5px] wrap-anywhere text-ink md:pl-gutter"
+        className="flex shrink-0 flex-wrap items-center justify-between gap-inline border-b border-line bg-ember-wash pr-gutter py-2 pl-gutter text-[12.5px] wrap-anywhere text-ink"
       >
         <div className="flex min-w-0 items-center gap-inline">
           <span className="shrink-0 border border-line-strong bg-paper px-2 py-0.5 text-[11px] font-bold tracking-wider text-ink">
@@ -75,6 +75,7 @@ function GuestTrialPage() {
         </Link>
       </div>
       <DialogueView
+        backTo="/"
         key={`${owner}:${current.threadId}`}
         threadId={current.threadId}
         userId={owner}

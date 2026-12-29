@@ -14,7 +14,6 @@ import {
   GraduationCap,
   LogIn,
   LogOut,
-  Menu,
   MessageCircle,
   Moon,
   MoreHorizontal,
@@ -29,20 +28,14 @@ import { client, logout as sessionLogout, type User } from "@/api";
 import { emailVerifyTargetOptions, meQueryOptions, preferencesQueryOptions, profileQueryOptions } from "@/api/me";
 import { SESSION_SIGNAL_KEY } from "@/api/session";
 import { AUTH_BOX, AUTH_FOCUS, AuthPage } from "@/components/AuthPage";
+import { CompactMenu, CompactNav, useCompactNav, type CompactNavItem } from "@/components/CompactNav";
+import { NAV_ACTIVE, POPUP_ITEM, RAIL_FOCUS, RoleSwitch } from "@/components/navStyle";
 import { NotificationDialog, useNotificationFeed } from "@/components/Notifications";
 import { USER_GUIDE_REL, USER_GUIDE_URL } from "@/components/UserGuideLink";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
-import {
-  BrandMark,
-  HoverPopoverPanel,
-  Initial,
-  POPUP_SURFACE,
-  TrapDialog,
-  cn,
-  useHoverPopover,
-  Truncate,
-} from "@/components/ui";
+import { BrandMark, HoverPopoverPanel, Initial, POPUP_SURFACE, cn, useHoverPopover, Truncate } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
+import { useViewpointSwipe } from "@/hooks/useViewpointSwipe";
 import { useSound } from "@/hooks/useSound";
 import { SoundToggleButton } from "@/components/SoundToggleButton";
 import { ADMIN_SECTIONS } from "@/lib/adminSections";
@@ -57,6 +50,7 @@ import {
   useChangelogModal,
 } from "@/lib/changelog";
 import { adoptAccountPreferences } from "@/lib/accountPreferences";
+import { PAGE_PAN } from "@/lib/pagePan";
 import { tourRequested, useTourActive } from "@/lib/tour";
 import { writeViewpoint } from "@/lib/viewpoint";
 import { toggleTheme, useTheme } from "@/theme";
@@ -116,19 +110,14 @@ const BARE_ROUTES = [
   /^\/(verify-email|forgot-password|reset-password)\/?$/,
 ];
 
-const RAIL_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember";
 const NAV_BTN = cn(
-  "comic-sink flex w-[76px] cursor-pointer flex-col items-center gap-1 border-[1.5px] border-transparent py-2.25 text-[11.5px] text-ht-soft hover:border-ht-line hover:bg-ht-hover hover:text-ht-ink",
+  "comic-press flex w-[76px] cursor-pointer flex-col items-center gap-1 border-[1.5px] border-transparent py-2.25 text-[11.5px] text-ht-soft hover:border-ht-line hover:bg-ht-hover hover:text-ht-ink",
   RAIL_FOCUS,
 );
-const NAV_ACTIVE =
-  "border-ht-accent-line bg-ht-accent font-bold text-ht-on-accent hover:bg-ht-accent hover:text-ht-on-accent";
 const RAIL_SQUARE_BTN = cn(
-  "comic-sink touch-target flex size-10 cursor-pointer items-center justify-center rounded-none border-[1.5px] border-ht-line bg-ht-surface text-ht-ink hover:border-ht-line hover:bg-ht-hover hover:text-ht-ink",
+  "comic-press touch-target flex size-10 cursor-pointer items-center justify-center rounded-none border-[1.5px] border-ht-line bg-ht-surface text-ht-ink hover:border-ht-line hover:bg-ht-hover hover:text-ht-ink",
   RAIL_FOCUS,
 );
-const POPUP_ITEM =
-  "touch-target flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left text-[13.5px] text-ink transition-colors hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-ember";
 
 type RailRole = "student" | "teacher" | "admin";
 
@@ -144,6 +133,8 @@ function roleForLocation(pathname: string, classroomsView: string | undefined, i
   if ((pathname === "/classrooms" && classroomsView === "teaching") || pathname.startsWith("/t/")) return "teacher";
   return "student";
 }
+
+const TOP_LEVEL_PAGES = ["/classrooms", "/reports", "/chat", "/topics", "/admin"];
 
 function TaskBadgeDot({ state, className }: { state: BackgroundTaskBadgeState; className?: string }) {
   if (!state) return null;
@@ -314,12 +305,17 @@ function VerifyGate() {
 function RailShell({ pathname, children }: { pathname: string; children: React.ReactNode }) {
   const { t } = useI18n();
   const theme = useTheme();
+  const { compact, phone } = useCompactNav();
   const { enabled: soundEnabled, setEnabled: setSoundEnabled } = useSound();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const account = useHoverPopover();
+  const closeMenus = () => {
+    account.close();
+    setDrawerOpen(false);
+  };
   const classroomsView = useRouterState({
     select: (state) => {
       const search: unknown = state.location.search;
@@ -337,6 +333,8 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
 
   const me = useQuery(meQueryOptions);
   const isAdmin = Boolean(me.data?.isAdmin);
+  const swipeable = compact && Boolean(me.data) && pathname === "/classrooms";
+  const viewpointSwipe = useViewpointSwipe(swipeable ? me.data?.id : undefined, classroomsView);
   const seenTasks = useSeenTaskKeys(me.data?.id);
   const backgroundTasks = useQuery({ ...backgroundTasksOptions(), enabled: Boolean(me.data) });
   const taskBadge = backgroundTaskBadge(backgroundTasks.data ?? [], seenTasks);
@@ -347,7 +345,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   const logout = useMutation({
     mutationFn: () => sessionLogout(),
     onSuccess: async () => {
-      account.close();
+      closeMenus();
       setNotificationsOpen(false);
       queryClient.clear();
       queryClient.setQueryData(meQueryOptions.queryKey, null);
@@ -359,7 +357,8 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   const [prevAccountRequest, setPrevAccountRequest] = useState(accountRequest);
   if (accountRequest !== prevAccountRequest) {
     setPrevAccountRequest(accountRequest);
-    account.pin();
+    if (compact) setDrawerOpen(true);
+    else account.pin();
   }
 
   const locationKey = `${pathname}|${classroomsView ?? ""}|${adminTab ?? ""}`;
@@ -390,15 +389,16 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   const topicsActive = pathname.startsWith("/topics");
   const currentAdminTab = adminTab ?? "overview";
 
+  const pan = compact ? { viewTransition: PAGE_PAN } : {};
   const selectRole = (role: RailRole) => {
     if (role === "student") {
       if (me.data) writeViewpoint(me.data.id, "enrolled");
-      void navigate({ to: "/classrooms", search: { view: "enrolled" } });
+      void navigate({ to: "/classrooms", search: { view: "enrolled" }, ...pan });
     } else if (role === "teacher") {
       if (me.data) writeViewpoint(me.data.id, "teaching");
-      void navigate({ to: "/classrooms", search: { view: "teaching" } });
+      void navigate({ to: "/classrooms", search: { view: "teaching" }, ...pan });
     } else if (isAdmin) {
-      void navigate({ to: "/admin", search: {} });
+      void navigate({ to: "/admin", search: {}, ...pan });
     }
   };
 
@@ -414,7 +414,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
     }
   };
 
-  const rail = () => (
+  const rail = (
     <nav className="flex h-full w-fit shrink-0 flex-col overflow-x-hidden overflow-y-auto border-r-[1.5px] border-ht-line bg-ht-surface font-comic-sans">
       <div className="sticky top-0 z-10 flex w-[88px] shrink-0 flex-col items-center bg-ht-surface px-1.5 pt-4 pb-3">
         <Link
@@ -428,26 +428,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
           {t("brand_name")}
         </span>
         <i aria-hidden className="my-3.5 block w-11 shrink-0 border-t-2 border-dotted border-ht-dotted" />
-        {me.data && (
-          <fieldset aria-label={t("rail_role_label")} className="role-switch-group w-[76px] shrink-0">
-            {visibleRoles.map((option) => {
-              const pressed = railRole === option.role;
-              return (
-                <button
-                  key={option.role}
-                  type="button"
-                  data-rail-role={option.role}
-                  aria-pressed={pressed}
-                  onClick={() => selectRole(option.role)}
-                  className={cn("role-switch-key touch-target", RAIL_FOCUS)}
-                >
-                  <span aria-hidden className="role-switch-pip" />
-                  <span>{t(option.label)}</span>
-                </button>
-              );
-            })}
-          </fieldset>
-        )}
+        {me.data && <RoleSwitch layout="rail" roles={visibleRoles} role={railRole} onRole={selectRole} />}
       </div>
 
       {me.data ? (
@@ -597,10 +578,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             <button
               type="button"
               {...account.hoverProps}
-              onClick={() => {
-                setDrawerOpen(false);
-                account.pin();
-              }}
+              onClick={account.pin}
               aria-haspopup="dialog"
               aria-expanded={account.open}
               data-tour="account"
@@ -643,10 +621,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             <button
               type="button"
               {...account.hoverProps}
-              onClick={() => {
-                setDrawerOpen(false);
-                account.pin();
-              }}
+              onClick={account.pin}
               aria-label={t("rail_more_menu")}
               aria-haspopup="dialog"
               aria-expanded={account.open}
@@ -673,45 +648,235 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
     </nav>
   );
 
+  const accountPanel = (
+    <>
+      {me.data && (
+        <>
+          <Link
+            to="/settings"
+            data-menu="settings"
+            title={t("settings_title")}
+            onClick={() => closeMenus()}
+            className="touch-target flex w-full cursor-pointer items-center gap-3 px-2.5 py-2.5 text-left text-ink transition-colors hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-ember"
+          >
+            <ProfileAvatar profile={profile} className="size-9 text-[14px]" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[14px] font-medium text-ink">
+                <Truncate text={profile.name} kind="title" />
+              </div>
+            </div>
+            <Settings className="size-4 shrink-0 text-ink-soft" aria-hidden />
+            <span className="sr-only">{t("settings_title")}</span>
+          </Link>
+          <div className="my-1 h-px bg-line" aria-hidden />
+          <button
+            type="button"
+            data-menu="notifications"
+            aria-label={
+              notifications.unread > 0 ? t("notify_bell_unread", { n: notifications.unread }) : t("notify_bell")
+            }
+            onClick={() => {
+              closeMenus();
+              setNotificationsOpen(true);
+              notifications.markSeen();
+            }}
+            className={POPUP_ITEM}
+          >
+            <Bell className="size-4 text-ink-soft" aria-hidden />
+            <span className="flex-1">{t("notify_bell")}</span>
+            {notifications.unread > 0 && (
+              <span className="rounded-full bg-vermilion px-1.5 py-0.5 font-mono text-[11px] font-bold text-comic-paper tabular-nums">
+                {notifications.unread}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            data-menu="changelog"
+            onClick={() => {
+              closeMenus();
+              openChangelog();
+            }}
+            className={POPUP_ITEM}
+          >
+            <Sparkles className="size-4 text-ink-soft" aria-hidden />
+            <span className="flex-1">{t("changelog_history_title")}</span>
+            <span className="rounded-full border border-line-strong bg-paper-deep px-2 py-0.5 font-mono text-[11px] text-ink-soft">
+              v{CURRENT_VERSION}
+            </span>
+          </button>
+        </>
+      )}
+      <button
+        type="button"
+        data-menu="sound"
+        data-sound-toggle="true"
+        aria-label={soundEnabled ? t("sound_off") : t("sound_on")}
+        onClick={toggleSound}
+        className={POPUP_ITEM}
+      >
+        {soundEnabled ? (
+          <Volume2 className="size-4 text-ink-soft" aria-hidden />
+        ) : (
+          <VolumeX className="size-4 text-ink-soft" aria-hidden />
+        )}
+        <span className="flex-1">{t("sound_label")}</span>
+        <span className="text-[12px] text-ink-soft">{t(soundEnabled ? "sound_state_on" : "sound_state_off")}</span>
+      </button>
+      <button
+        type="button"
+        data-menu="theme"
+        aria-label={t("theme_toggle")}
+        onClick={toggleTheme}
+        className={POPUP_ITEM}
+      >
+        {theme === "dark" ? (
+          <Moon className="size-4 text-ink-soft" aria-hidden />
+        ) : (
+          <Sun className="size-4 text-ink-soft" aria-hidden />
+        )}
+        <span className="flex-1">{t("theme_toggle")}</span>
+        <span className="text-[12px] text-ink-soft">
+          {t(theme === "dark" ? "theme_state_dark" : "theme_state_light")}
+        </span>
+      </button>
+      {me.data && (
+        <>
+          <div className="my-1 h-px bg-line" aria-hidden />
+          <button
+            type="button"
+            data-menu="logout"
+            onClick={() => logout.mutate()}
+            disabled={logout.isPending}
+            className={cn(POPUP_ITEM, "text-flag hover:bg-flag-wash")}
+          >
+            <LogOut className="size-4" aria-hidden />
+            {t("account_logout")}
+          </button>
+        </>
+      )}
+    </>
+  );
+
+  const roleSwitch = me.data ? (
+    <RoleSwitch layout={phone ? "phone" : "tablet"} roles={visibleRoles} role={railRole} onRole={selectRole} />
+  ) : null;
+  const compactItems = compactNavItems();
+
+  function compactNavItems(): CompactNavItem[] {
+    if (!me.data) {
+      return [
+        {
+          key: "try",
+          link: { to: "/try" },
+          label: "guest_try_short",
+          icon: MessageCircle,
+          active: pathname.startsWith("/try"),
+        },
+        {
+          key: "classrooms",
+          link: { to: "/classrooms" },
+          label: "nav_classrooms",
+          icon: GraduationCap,
+          active: ["/classrooms", "/join", "/dialogue", "/report"].some((prefix) => pathname.startsWith(prefix)),
+        },
+      ];
+    }
+    const userId = me.data.id;
+    if (railRole === "admin") {
+      return ADMIN_SECTIONS.map((section) => ({
+        key: section.tab,
+        link: { to: "/admin", search: section.tab === "overview" ? {} : { tab: section.tab } },
+        label: section.label,
+        icon: section.icon,
+        active: currentAdminTab === section.tab,
+      }));
+    }
+    if (railRole === "teacher") {
+      return [
+        {
+          key: "teaching",
+          link: { to: "/classrooms", search: { view: "teaching" } },
+          label: "nav_classrooms_manage",
+          icon: Presentation,
+          active: teachingActive,
+          onSelect: () => writeViewpoint(userId, "teaching"),
+        },
+        { key: "topics", link: { to: "/topics" }, label: "nav_topic_library", icon: BookMarked, active: topicsActive },
+      ];
+    }
+    return [
+      {
+        key: "enrolled",
+        link: { to: "/classrooms", search: { view: "enrolled" } },
+        label: "nav_classrooms_enrolled",
+        icon: BookOpen,
+        active: enrolledActive,
+        tour: "classrooms",
+        onSelect: () => writeViewpoint(userId, "enrolled"),
+      },
+      {
+        key: "reports",
+        link: { to: "/reports" },
+        label: "room_my_reports",
+        icon: ChartNoAxesColumn,
+        active: reportsActive,
+        tour: "reports",
+      },
+      { key: "chat", link: { to: "/chat" }, label: "nav_chat", icon: MessageCircle, active: chatActive, tour: "chat" },
+    ];
+  }
+
   return (
-    <div className={cn("flex h-dvh bg-paper text-ink", !gateRequired && "[--font-serif:var(--font-sans)]")}>
+    <div
+      className={cn(
+        "group/shell flex h-dvh bg-paper text-ink max-lg:flex-col",
+        !gateRequired && "[--font-serif:var(--font-sans)]",
+      )}
+    >
       {gateRequired ? (
         <VerifyGate />
       ) : (
         <>
-          <aside
-            {...{ [TOUR_RAIL_ATTR]: "" }}
-            className={cn(
-              "relative hidden h-dvh shrink-0 md:block",
-              touring && "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:block",
-            )}
-          >
-            {rail()}
-          </aside>
-
-          <button
-            type="button"
-            aria-label={taskBadgeKey ? `${t("menu_open")} · ${t(taskBadgeKey)}` : t("menu_open")}
-            onClick={() => setDrawerOpen(true)}
-            className="fixed top-1.5 left-1.5 z-30 flex size-11 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-card text-ink-soft md:hidden"
-          >
-            <Menu className="size-[17px]" />
-            <TaskBadgeDot state={taskBadge} className="top-0 right-0 border-card" />
-          </button>
-
-          {drawerOpen && !touring && (
-            <TrapDialog className="absolute inset-y-0 left-0" onClose={() => setDrawerOpen(false)}>
-              {rail()}
-            </TrapDialog>
+          {compact ? (
+            <CompactNav
+              items={compactItems}
+              roleSwitch={phone ? null : roleSwitch}
+              signedOut={me.isSuccess && !me.data}
+              taskLabel={taskBadgeKey && t(taskBadgeKey)}
+              unread={notifications.unread}
+              open={drawerOpen}
+              onOpen={() => setDrawerOpen(true)}
+            />
+          ) : (
+            <aside {...{ [TOUR_RAIL_ATTR]: "" }} className="relative h-dvh shrink-0">
+              {rail}
+            </aside>
           )}
 
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {compact && drawerOpen && !touring && (
+            <CompactMenu
+              items={compactItems}
+              signedIn={Boolean(me.data)}
+              tasksActive={pathname.startsWith("/background-tasks")}
+              taskLabel={taskBadgeKey && t(taskBadgeKey)}
+              account={accountPanel}
+              onClose={() => setDrawerOpen(false)}
+            />
+          )}
+
+          <div
+            className={cn("flex min-h-0 min-w-0 flex-1 flex-col", swipeable && "touch-pan-y touch-pinch-zoom")}
+            {...viewpointSwipe}
+          >
             <RouteProgress />
+            {phone && TOP_LEVEL_PAGES.includes(pathname) && roleSwitch}
             <main
               key={pathname.split("/")[1] ?? ""}
               data-route-content
               className={cn(
-                "anim-route relative min-h-0 min-w-0 flex-1 overflow-y-auto max-md:has-[[data-page-shell]]:mt-14",
+                "anim-route relative min-h-0 min-w-0 flex-1 overflow-y-auto",
+                swipeable && "touch-pan-y touch-pinch-zoom overflow-x-hidden",
                 halftone && "ht-theme",
               )}
             >
@@ -773,119 +938,13 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             ariaLabelledBy="account-title"
             className={cn(
               POPUP_SURFACE,
-              "anim-rise absolute bottom-3 left-3 flex w-64 flex-col border border-line bg-paper p-1.5 md:left-24",
+              "anim-rise absolute bottom-3 left-3 flex w-64 flex-col border border-line bg-paper p-1.5 lg:left-24",
             )}
           >
             <h2 id="account-title" className="sr-only">
               {me.data ? t("account_title") : t("rail_more_menu")}
             </h2>
-            {me.data && (
-              <>
-                <Link
-                  to="/settings"
-                  data-menu="settings"
-                  title={t("settings_title")}
-                  onClick={() => account.close()}
-                  className="touch-target flex w-full cursor-pointer items-center gap-3 px-2.5 py-2.5 text-left text-ink transition-colors hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-ember"
-                >
-                  <ProfileAvatar profile={profile} className="size-9 text-[14px]" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[14px] font-medium text-ink">
-                      <Truncate text={profile.name} kind="title" />
-                    </div>
-                  </div>
-                  <Settings className="size-4 shrink-0 text-ink-soft" aria-hidden />
-                  <span className="sr-only">{t("settings_title")}</span>
-                </Link>
-                <div className="my-1 h-px bg-line" aria-hidden />
-                <button
-                  type="button"
-                  data-menu="notifications"
-                  aria-label={
-                    notifications.unread > 0 ? t("notify_bell_unread", { n: notifications.unread }) : t("notify_bell")
-                  }
-                  onClick={() => {
-                    account.close();
-                    setNotificationsOpen(true);
-                    notifications.markSeen();
-                  }}
-                  className={POPUP_ITEM}
-                >
-                  <Bell className="size-4 text-ink-soft" aria-hidden />
-                  <span className="flex-1">{t("notify_bell")}</span>
-                  {notifications.unread > 0 && (
-                    <span className="rounded-full bg-vermilion px-1.5 py-0.5 font-mono text-[11px] font-bold text-comic-paper tabular-nums">
-                      {notifications.unread}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  data-menu="changelog"
-                  onClick={() => {
-                    account.close();
-                    openChangelog();
-                  }}
-                  className={POPUP_ITEM}
-                >
-                  <Sparkles className="size-4 text-ink-soft" aria-hidden />
-                  <span className="flex-1">{t("changelog_history_title")}</span>
-                  <span className="rounded-full border border-line-strong bg-paper-deep px-2 py-0.5 font-mono text-[11px] text-ink-soft">
-                    v{CURRENT_VERSION}
-                  </span>
-                </button>
-              </>
-            )}
-            <button
-              type="button"
-              data-menu="sound"
-              data-sound-toggle="true"
-              aria-label={soundEnabled ? t("sound_off") : t("sound_on")}
-              onClick={toggleSound}
-              className={POPUP_ITEM}
-            >
-              {soundEnabled ? (
-                <Volume2 className="size-4 text-ink-soft" aria-hidden />
-              ) : (
-                <VolumeX className="size-4 text-ink-soft" aria-hidden />
-              )}
-              <span className="flex-1">{t("sound_label")}</span>
-              <span className="text-[12px] text-ink-soft">
-                {t(soundEnabled ? "sound_state_on" : "sound_state_off")}
-              </span>
-            </button>
-            <button
-              type="button"
-              data-menu="theme"
-              aria-label={t("theme_toggle")}
-              onClick={toggleTheme}
-              className={POPUP_ITEM}
-            >
-              {theme === "dark" ? (
-                <Moon className="size-4 text-ink-soft" aria-hidden />
-              ) : (
-                <Sun className="size-4 text-ink-soft" aria-hidden />
-              )}
-              <span className="flex-1">{t("theme_toggle")}</span>
-              <span className="text-[12px] text-ink-soft">
-                {t(theme === "dark" ? "theme_state_dark" : "theme_state_light")}
-              </span>
-            </button>
-            {me.data && (
-              <>
-                <div className="my-1 h-px bg-line" aria-hidden />
-                <button
-                  type="button"
-                  data-menu="logout"
-                  onClick={() => logout.mutate()}
-                  disabled={logout.isPending}
-                  className={cn(POPUP_ITEM, "text-flag hover:bg-flag-wash")}
-                >
-                  <LogOut className="size-4" aria-hidden />
-                  {t("account_logout")}
-                </button>
-              </>
-            )}
+            {accountPanel}
           </HoverPopoverPanel>
 
           {me.data && (

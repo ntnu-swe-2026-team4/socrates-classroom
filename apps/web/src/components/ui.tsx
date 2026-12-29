@@ -324,7 +324,7 @@ export function PageShell({ className, ...props }: React.ComponentProps<"div">) 
     <div
       data-page-shell
       className={cn(
-        "mx-auto flex min-h-full w-full min-w-0 max-w-page flex-col gap-section px-gutter pt-inline pb-section wrap-anywhere md:pt-section",
+        "mx-auto flex min-h-full w-full min-w-0 max-w-page flex-col gap-section px-gutter py-section wrap-anywhere",
         className,
       )}
       {...props}

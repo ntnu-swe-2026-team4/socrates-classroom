@@ -12,6 +12,7 @@ import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Button, Field, FormDialog, Input, PageHeader, PageShell, Truncate } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useI18n, useT } from "@/i18n";
 import { parseJoinTarget } from "@/lib/joinCode";
+import { PAGE_PAN } from "@/lib/pagePan";
 import {
   defaultViewpoint,
   isClassroomsViewpoint,
@@ -34,6 +35,7 @@ export const Route = createFileRoute("/classrooms/")({
         to: "/classrooms",
         search: { view: readViewpoint(me.id) ?? defaultViewpoint(rooms) },
         replace: true,
+        viewTransition: PAGE_PAN,
       });
     }
   },
