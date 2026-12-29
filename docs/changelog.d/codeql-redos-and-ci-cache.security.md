@@ -1,0 +1,1 @@
+- 修補剩餘 CodeQL 高嚴重性警報：語言守衛改用線性 trimEnd 去除尾隨空白、間距檢查 CSS 屬性正則改為線性且無災難性回溯、CI checkout 改用事件提交 SHA 並移除可注入任意 ref 的 workflow_dispatch 輸入以消除快取投毒風險（Refs #965）
