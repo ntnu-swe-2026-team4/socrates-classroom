@@ -115,6 +115,64 @@ describe("scripts/install-playwright-deps.sh", () => {
     expect(result.cacheFiles).toEqual(["fresh.deb"]);
   });
 
+  it("installs the browser binary when system packages hit the cache but the browser cache misses", () => {
+    const result = runInstall({
+      browser: "chromium",
+      browserCacheHit: false,
+      depsCacheHit: true,
+      cachedDebs: ["libfoo.deb", "libbar.deb"],
+    });
+    expect(result.calls).toEqual([
+      expect.stringMatching(/^sudo dpkg --auto-deconfigure --unpack .*libbar\.deb.*libfoo\.deb$/),
+      "sudo dpkg --configure -a",
+      "pnpm exec playwright install chromium",
+    ]);
+    expect(result.cacheFiles).toEqual(["libbar.deb", "libfoo.deb"]);
+  });
+
+  it.each([
+    {
+      browserCacheHit: true,
+      depsCacheHit: true,
+      expected: [
+        expect.stringMatching(/^sudo dpkg --auto-deconfigure --unpack .*cached\.deb$/),
+        "sudo dpkg --configure -a",
+      ],
+    },
+    {
+      browserCacheHit: true,
+      depsCacheHit: false,
+      expected: (prepareCalls: string[]) => [...prepareCalls, "pnpm exec playwright install-deps chromium"],
+    },
+    {
+      browserCacheHit: false,
+      depsCacheHit: true,
+      expected: [
+        expect.stringMatching(/^sudo dpkg --auto-deconfigure --unpack .*cached\.deb$/),
+        "sudo dpkg --configure -a",
+        "pnpm exec playwright install chromium",
+      ],
+    },
+    {
+      browserCacheHit: false,
+      depsCacheHit: false,
+      expected: (prepareCalls: string[]) => [...prepareCalls, "pnpm exec playwright install --with-deps chromium"],
+    },
+  ])(
+    "browser cache hit=$browserCacheHit and deps cache hit=$depsCacheHit installs the right pieces",
+    ({ browserCacheHit, depsCacheHit, expected }) => {
+      const result = runInstall({
+        browserCacheHit,
+        depsCacheHit,
+        cachedDebs: ["cached.deb"],
+        archivedDebs: ["fresh.deb"],
+      });
+      const resolved = typeof expected === "function" ? expected(result.prepareCalls) : expected;
+      expect(result.calls).toEqual(resolved);
+      expect(result.cacheFiles).toEqual(depsCacheHit ? ["cached.deb"] : ["fresh.deb"]);
+    },
+  );
+
   it("refreshes cached system packages when the dependency cache misses", () => {
     const result = runInstall({
       browser: "webkit",
