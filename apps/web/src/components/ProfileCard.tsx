@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Crop, ImageUp, Trash2 } from "lucide-react";
 import { meQueryOptions, profileQueryOptions } from "@/api/me";
 import { client } from "@/api";
+import { classroomScopeOptions, classroomsScopeOptions } from "@/api/queries";
 import { Button, Card, Field, Initial, Input, cn } from "@/components/ui";
 import { useT, type MessageKey } from "@/i18n";
 import {
@@ -180,8 +181,12 @@ export function ProfileCard() {
         await client.me.avatar.remove();
       }
       await client.me.update({ name: trimmed, avatar: chosen ? undefined : `color:${avatar}` });
-      await queryClient.invalidateQueries({ queryKey: profileQueryOptions.queryKey });
-      await queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: profileQueryOptions.queryKey }),
+        queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey }),
+        queryClient.invalidateQueries({ queryKey: classroomScopeOptions.queryKey }),
+        queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey }),
+      ]);
       setName(trimmed);
       setChosen((current) => (current ? { src: current.src, blob: null } : null));
       setSaved(true);

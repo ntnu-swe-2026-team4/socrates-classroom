@@ -39,6 +39,8 @@ export const clientConfigOptions = queryOptions({
 
 export const classroomsScopeOptions = queryOptions({ queryKey: ["classrooms"] });
 
+export const classroomScopeOptions = queryOptions({ queryKey: ["classroom"] });
+
 const REPORT_REFRESH_MS = 4_000;
 const TRANSLATION_REFRESH_MS = 15_000;
 const FAILED_TRANSLATION_REFRESH_MS = 5 * 60_000;
