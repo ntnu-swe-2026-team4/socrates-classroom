@@ -20,7 +20,6 @@ if [ "$deps_cache_hit" = "true" ] && [ "${#cached_debs[@]}" -gt 0 ]; then
     exit 0
   fi
   echo "Cached Playwright system packages failed to install; falling back to install-deps" >&2
-  browser_cache_hit=true
   sudo apt-get update
   sudo apt-get install -y --fix-broken
 fi
