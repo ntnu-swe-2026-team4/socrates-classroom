@@ -11,7 +11,7 @@ import { client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
 import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
-import { Button, Field, FormDialog, Input, PageHeader, PageShell, cn, Truncate } from "@/components/ui";
+import { Button, Field, FormDialog, HalftoneFade, Input, PageHeader, PageShell, cn, Truncate } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useFormatDate, useI18n, useT } from "@/i18n";
 import { parseJoinTarget } from "@/lib/joinCode";
 import {
@@ -172,7 +172,8 @@ function ClassroomCard({ room }: { room: ClassroomSummary }) {
       params={{ classroomId: room.id }}
       className="group flex flex-col overflow-hidden comic-lift rounded-3xl border border-line bg-card hover:border-ember-deep"
     >
-      <div className="bg-gradient-to-br from-ember-wash via-ember-wash/60 to-transparent px-card pt-card pb-stack">
+      <div className="relative isolate border-b border-line bg-paper-deep px-card pt-card pb-stack">
+        <HalftoneFade className="-z-10 opacity-35" />
         <h3 className="truncate font-serif text-[19px] leading-snug text-ink">
           <Truncate text={room.name} kind="title" />
         </h3>

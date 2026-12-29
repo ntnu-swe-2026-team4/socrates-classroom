@@ -42,6 +42,8 @@ import {
   Waypoints,
 } from "lucide-react";
 import { useOnUnmount } from "@/hooks/useSubscription";
+import { BUTTON_TONES, type ButtonTone } from "@socrates/contract";
+import { setButtonTone, useButtonTone } from "@/theme";
 
 const SECTIONS = [
   { id: "account", label: "settings_nav_account", icon: ShieldCheck },
@@ -215,6 +217,7 @@ function SettingsPage() {
                 </div>
               </Card>
             )}
+            {section === "general" && <ButtonToneCard />}
             {section === "general" && <ViewpointCard />}
             {section === "general" && <SoundCard />}
             {section === "general" && (
@@ -269,6 +272,28 @@ function SettingsPage() {
         </div>
       </PageShell>
     </div>
+  );
+}
+
+const BUTTON_TONE_LABELS = {
+  neutral: "settings_button_tone_neutral",
+  gold: "settings_button_tone_gold",
+} as const satisfies Record<ButtonTone, MessageKey>;
+
+function ButtonToneCard() {
+  const t = useT();
+  const tone = useButtonTone();
+  return (
+    <Card className="flex flex-col gap-stack">
+      <p className="font-serif text-[15.5px] text-ink">{t("settings_button_tone")}</p>
+      <Segmented
+        value={tone}
+        onChange={setButtonTone}
+        items={BUTTON_TONES.map((value) => ({ value, label: t(BUTTON_TONE_LABELS[value]) }))}
+        label={t("settings_button_tone")}
+      />
+      <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_button_tone_desc")}</p>
+    </Card>
   );
 }
 

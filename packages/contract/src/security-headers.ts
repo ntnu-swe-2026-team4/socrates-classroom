@@ -1,4 +1,4 @@
-const THEME_SCRIPT_HASH = "sha256-SGUfWZwtoah07VUA6N+gSfHhw7gFX6F5is3q7Kk9mQg=";
+const THEME_SCRIPT_HASH = "sha256-XNg6k7jlN27Ir/A4m0SdlWZVn+B4tGY7Ev0n6wPa8VU=";
 
 const CSP_DIRECTIVES = {
   "default-src": "'self'",

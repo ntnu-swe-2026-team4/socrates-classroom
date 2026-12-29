@@ -2415,6 +2415,10 @@
       "Preferences": {
         "additionalProperties": false,
         "properties": {
+          "buttonTone": {
+            "enum": ["neutral", "gold"],
+            "type": "string"
+          },
           "changelogSeen": {
             "maxLength": 32,
             "minLength": 1,
@@ -2488,6 +2492,10 @@
       "PreferencesPatch": {
         "additionalProperties": false,
         "properties": {
+          "buttonTone": {
+            "enum": ["neutral", "gold"],
+            "type": "string"
+          },
           "changelogSeen": {
             "maxLength": 32,
             "minLength": 1,

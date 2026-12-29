@@ -46,6 +46,21 @@ test("#678: a guest's settings stay in this browser and never reach an account",
   expect(calls.update).not.toHaveBeenCalled();
 });
 
+test("the button color follows the account and can be changed from this browser", async () => {
+  const m = await load();
+  expect(document.documentElement.dataset.tone).toBe("neutral");
+  expect(m.adoptAccountPreferences("u1", { buttonTone: "gold" })).toBe(true);
+  expect(m.buttonToneSnapshot()).toBe("gold");
+  expect(document.documentElement.dataset.tone).toBe("gold");
+  expect(localStorage.getItem("button-tone")).toBe("gold");
+  await settleWrites();
+  expect(calls.update).not.toHaveBeenCalled();
+  m.setButtonTone("neutral");
+  await settleWrites();
+  expect(document.documentElement.dataset.tone).toBe("neutral");
+  expect(calls.update).toHaveBeenCalledWith({ buttonTone: "neutral" });
+});
+
 test("#678: signing in applies the account's settings to this browser without writing them back", async () => {
   localStorage.setItem("theme", "light");
   localStorage.setItem("socrates_voice_volume", "0.3");

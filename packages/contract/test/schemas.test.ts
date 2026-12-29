@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
+  BUTTON_TONES,
   ActivityInfoSchema,
   BackgroundTaskSchema,
   ChatTurnEventSchema,
@@ -791,9 +792,16 @@ describe("PreferencesSchema", () => {
     expect(PreferencesSchema.parse({})).toEqual({});
   });
 
+  it("accepts each button tone the settings page offers", () => {
+    for (const buttonTone of BUTTON_TONES) {
+      expect(PreferencesSchema.parse({ buttonTone })).toEqual({ buttonTone });
+    }
+  });
+
   it("rejects out-of-range values", () => {
     expect(PreferencesSchema.safeParse({ voiceVolume: 1.5 }).success).toBe(false);
     expect(PreferencesSchema.safeParse({ theme: "sepia" }).success).toBe(false);
+    expect(PreferencesSchema.safeParse({ buttonTone: "purple" }).success).toBe(false);
     expect(
       PreferencesSchema.safeParse({
         termHistory: Array.from({ length: 31 }, () => ({ term: "x", at: "2026-12-01T00:00:00.000Z" })),

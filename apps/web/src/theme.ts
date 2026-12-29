@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
+import { ButtonToneSchema, DEFAULT_BUTTON_TONE, type ButtonTone } from "@socrates/contract";
 import { pushPreference } from "@/lib/preferences";
-import { bootstrapTheme } from "@/lib/bootstrapPreferences";
+import { bootstrapButtonTone, bootstrapTheme } from "@/lib/bootstrapPreferences";
 
 export type Theme = "light" | "dark";
 
@@ -72,4 +73,54 @@ export function themeSnapshot(): Theme {
 
 export function useTheme(): Theme {
   return useSyncExternalStore(subscribeTheme, themeSnapshot);
+}
+
+const TONE_KEY = "button-tone";
+const toneListeners = new Set<() => void>();
+
+export function explicitButtonTone(): ButtonTone | undefined {
+  try {
+    const parsed = ButtonToneSchema.safeParse(localStorage.getItem(TONE_KEY));
+    if (parsed.success) return parsed.data;
+  } catch {}
+  return undefined;
+}
+
+let currentTone: ButtonTone = bootstrapButtonTone() ?? explicitButtonTone() ?? DEFAULT_BUTTON_TONE;
+
+function applyTone() {
+  document.documentElement.dataset.tone = currentTone;
+  for (const notify of toneListeners) notify();
+}
+
+applyTone();
+
+export function setButtonTone(tone: ButtonTone) {
+  currentTone = tone;
+  try {
+    localStorage.setItem(TONE_KEY, tone);
+  } catch {}
+  applyTone();
+  pushPreference({ buttonTone: tone });
+}
+
+export function resetButtonTone() {
+  try {
+    localStorage.removeItem(TONE_KEY);
+  } catch {}
+  currentTone = DEFAULT_BUTTON_TONE;
+  applyTone();
+}
+
+function subscribeButtonTone(notify: () => void) {
+  toneListeners.add(notify);
+  return () => toneListeners.delete(notify);
+}
+
+export function buttonToneSnapshot(): ButtonTone {
+  return currentTone;
+}
+
+export function useButtonTone(): ButtonTone {
+  return useSyncExternalStore(subscribeButtonTone, buttonToneSnapshot);
 }

@@ -10,6 +10,7 @@
       var __prefs;
       var __prefsTheme;
       var __accountTheme = null;
+      var __tone;
       try {
         __prefs = JSON.parse(document.getElementById("bootstrap-prefs")?.textContent ?? "");
         __prefsTheme = __prefs?.preferences;
@@ -20,6 +21,10 @@
         if (__theme !== "light" && __theme !== "dark")
           __theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         document.documentElement.dataset.theme = __theme;
+      } catch {}
+      try {
+        __tone = __prefsTheme && "buttonTone" in __prefsTheme ? __prefsTheme.buttonTone : localStorage.getItem("button-tone");
+        document.documentElement.dataset.tone = __tone === "gold" ? "gold" : "neutral";
       } catch {}
     </script>
     <meta name="description" content="大班課堂的蘇格拉底對話教室——語音提問、即時詰問、班級立場報告。" />

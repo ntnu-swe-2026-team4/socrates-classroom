@@ -645,9 +645,14 @@ export const VOICE_STYLES = ["elder", "natural"] as const;
 export type VoiceStyle = (typeof VOICE_STYLES)[number];
 export const VoiceStyleSchema = z.enum(VOICE_STYLES);
 export const DEFAULT_VOICE_STYLE: VoiceStyle = "elder";
+export const BUTTON_TONES = ["neutral", "gold"] as const;
+export type ButtonTone = (typeof BUTTON_TONES)[number];
+export const ButtonToneSchema = z.enum(BUTTON_TONES);
+export const DEFAULT_BUTTON_TONE: ButtonTone = "neutral";
 
 const preferenceFields = {
   theme: z.enum(["light", "dark"]),
+  buttonTone: ButtonToneSchema,
   companionVisible: z.boolean(),
   companionMuted: z.boolean(),
   voiceVolume: z.number().min(0).max(1),
