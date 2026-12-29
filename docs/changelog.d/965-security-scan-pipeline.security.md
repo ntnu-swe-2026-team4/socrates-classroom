@@ -1,0 +1,1 @@
+- Added the security scanning workflow with Semgrep SAST, pnpm audit SCA, and Gitleaks full-history secret scanning, plus weekly grouped Dependabot updates for pnpm and GitHub Actions (#965).
