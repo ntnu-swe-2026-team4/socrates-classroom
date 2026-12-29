@@ -522,6 +522,15 @@ it("derives idle status from each activity's idle_timeout_minutes and exposes it
     }),
   );
 
+  const student = await registerStudent(classroom.code, "Idle student");
+  const forbidden = await call(`/api/activities/${started.activityId}/idle-timeout`, {
+    method: "PUT",
+    headers: { Cookie: student.cookie, "Content-Type": "application/json" },
+    body: JSON.stringify({ idleTimeoutMinutes: 5 }),
+  });
+  expect(forbidden.status).toBe(403);
+  expect(str(await forbidden.json(), "code")).toBe("forbidden");
+
   const update = await call(`/api/activities/${started.activityId}/idle-timeout`, {
     method: "PUT",
     headers: { Cookie: teacher, "Content-Type": "application/json" },

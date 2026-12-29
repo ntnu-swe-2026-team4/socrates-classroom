@@ -254,6 +254,7 @@ test("live board replaces the empty tone state with the tone label once a signal
     route.fulfill({
       json: {
         activityId: started.activityId,
+        idleTimeoutMinutes: 5,
         status: "active",
         finishedAt: null,
         joinCode: started.joinCode,
