@@ -56,7 +56,8 @@ Environment variables (defaults in parentheses):
 1. `runs-*.json`: raw per-call records (case, variant, repeat, latency, token usage, payload, schema validation result).
 2. `blind-packet-*.json`: seeded-shuffle (seed 2026) anonymized blind packet (response A/response B/…); `assignments` maps labels ↔ variants for backfill by human or LLM judges.
 3. `judged-*.json`: LLM judge verdicts (score 1–5, unavailable, notes). Unavailable criteria follow the blind test: factual errors, taking the student's side, fabrication, unparseable, simplified-Chinese or mainland vocabulary.
-4. `scored-*.json` + `summary-*.json`: per-variant n, mean score, unavailable rate, latency p50/p95 — computed by pure functions in `packages/lib/src/evals.ts` (unit tests in `packages/lib/test/evals.test.ts`).
+4. `length-*.json`: student-report length check (#924) — per-variant `checked` / `over` / `maxLength` against `STUDENT_REPORT_BUDGET` (`packages/classroom/src/report-length.ts`: zh 200 characters, ja 220 characters, en/es 120 words, claim + reasons + tension or `doing`), plus every over-budget run. The suite fails when any student report is over budget, after all artifacts are written.
+5. `scored-*.json` + `summary-*.json`: per-variant n, mean score, unavailable rate, latency p50/p95 — computed by pure functions in `packages/lib/src/evals.ts` (unit tests in `packages/lib/test/evals.test.ts`).
 
 ## Limits
 
