@@ -1,0 +1,1 @@
+- Stop committing compiled Paraglide output; generate apps/web/src/paraglide automatically on install, dev, build, and CI so PRs no longer hit _shard_* merge conflicts.

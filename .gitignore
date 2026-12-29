@@ -67,3 +67,4 @@ pnpm-debug.log*
 
 apps/server/evals/results/
 apps/web/project.inlang/cache/
+apps/web/src/paraglide/
