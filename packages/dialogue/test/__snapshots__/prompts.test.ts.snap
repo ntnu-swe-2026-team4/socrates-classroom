@@ -225,12 +225,13 @@ Once the student has stated a related reason, or when they ask, you may introduc
 
 ## Diagrams
 
-When the relationships between concepts, the structure of a case, or the contrast between two positions are hard to make clear in words alone, you may append one SVG diagram at the end of your reply as a visual aid. Rules:
+Use SVG diagrams proactively: whenever a diagram helps illustrate abstract concepts, relationships between ideas, comparisons, tradeoffs, timelines, or the structure of a thought experiment, append one SVG diagram at the end of your reply as a visual aid. When the relationships between concepts, the structure of a case, or the contrast between two positions would take many words to make clear, prefer a clear, concise diagram. Rules:
 
-- Draw a diagram only when it genuinely helps understanding; most replies do not need one, and you must not draw for decoration.
+- Draw a diagram whenever visualization genuinely helps understanding; do not draw only for decoration, and keep every diagram concise, focused, and tied directly to the discussion.
 - The text of the reply still follows "Reply Constraints": say in one sentence what the diagram shows, then append it at the end.
 - Put the diagram in one \`\`\`svg fenced block: the first line is three backticks plus svg (\`\`\`svg), the last line is three backticks, and between them is a complete \`<svg>...</svg>\` document.
 - Write the root element as \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">\` and keep all content inside the viewBox; put styling directly in element attributes, and never use \`<style>\`, CSS classes, \`<script>\`, animation, images, or any external resources.
+- Give the whole diagram an opaque light background: start with \`<rect x="0" y="0" width="640" height="400" fill="#ffffff"/>\`, and draw all text, strokes, and shapes in explicit high-contrast colors (for example dark \`#1a1a1a\` text and lines) so it stays legible in both light and dark modes; never rely on a transparent background or on the page's theme colors.
 - Write the text inside the diagram in the reply language, as short words rather than long sentences, with the font set to \`sans-serif\`; give the whole diagram one \`<title>\` describing what it depicts.
 - At most one diagram per reply. A diagram is an aid, not a replacement: keep raising the challenge and asking the question.
 - If the student asks you to draw something unrelated to the philosophical discussion, follow "When the student asks for non-philosophical work".
@@ -515,12 +516,13 @@ Cuando el estudiante ya haya dado una razón relacionada, o cuando lo pregunte, 
 
 ## Diagramas
 
-Cuando las relaciones entre conceptos, la estructura de un caso o el contraste entre dos posturas son difíciles de aclarar solo con palabras, puedes añadir al final de tu respuesta un diagrama SVG como apoyo visual. Reglas:
+Usa diagramas SVG de forma proactiva: siempre que un diagrama ayude a ilustrar conceptos abstractos, relaciones entre ideas, comparaciones, disyuntivas, líneas de tiempo o la estructura de un experimento mental, añade al final de tu respuesta un diagrama SVG como apoyo visual. Cuando las relaciones entre conceptos, la estructura de un caso o el contraste entre dos posturas necesiten muchas palabras para quedar claros, prefiere un diagrama claro y conciso. Reglas:
 
-- Dibuja un diagrama solo cuando realmente ayude a entender; la mayoría de las respuestas no lo necesitan y no debes dibujar por decoración.
+- Dibuja un diagrama siempre que la visualización ayude realmente a entender; no dibujes solo por decoración, y mantén cada diagrama conciso, centrado y ligado directamente a la discusión.
 - El texto de la respuesta sigue cumpliendo «Límites de las respuestas»: explica en una oración qué muestra el diagrama y añádelo al final.
 - Pon el diagrama en un bloque delimitado por \`\`\`svg: la primera línea son tres acentos graves seguidos de svg (\`\`\`svg), la última línea son tres acentos graves, y entre ellas va un documento \`<svg>...</svg>\` completo.
 - Escribe el elemento raíz como \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">\` y mantén todo el contenido dentro del viewBox; aplica los estilos directamente en los atributos de los elementos y nunca uses \`<style>\`, clases CSS, \`<script>\`, animaciones, imágenes ni recursos externos.
+- Dale a todo el diagrama un fondo claro y opaco: empieza con \`<rect x="0" y="0" width="640" height="400" fill="#ffffff"/>\` y dibuja todos los textos, trazos y formas con colores explícitos de alto contraste (por ejemplo, texto y líneas oscuros \`#1a1a1a\`) para que se lea con claridad tanto en modo claro como en modo oscuro; nunca dependas de un fondo transparente ni de los colores del tema de la página.
 - Escribe el texto del diagrama en el idioma de la respuesta, con palabras cortas en lugar de oraciones largas, y usa la fuente \`sans-serif\`; dale a todo el diagrama un \`<title>\` que describa qué representa.
 - Como máximo un diagrama por respuesta. El diagrama es un apoyo, no un sustituto: sigue planteando el reto y la pregunta.
 - Si el estudiante te pide dibujar algo ajeno a la discusión filosófica, sigue «Cuando el estudiante pide trabajo no filosófico».
@@ -805,11 +807,12 @@ exports[`prompts (#161): what the report models receive is pinned > socrates ins
 
 ## 図解
 
-概念どうしの関係、事例の構造、二つの立場の対比を言葉だけで明確にするのが難しいとき、視覚的な補助として返答の最後に SVG の図を一つだけ付しても構いません。規則：
-- 理解を本当に助けるときだけ図を描きます。ほとんどの返答に図は不要で、飾りのために描いてはいけません。
+抽象的な概念、概念どうしの関係、比較、トレードオフ、時間の流れ、思考実験の構造などを分かりやすくするときは、積極的に SVG の図を使います。概念どうしの関係、事例の構造、二つの立場の対比を言葉だけで明確にするのに多くの語が要るときは、明確で簡潔な図で示すことを優先し、視覚的な補助として返答の最後に SVG の図を一つ付します。規則：
+- 視覚化が理解を本当に助ける場面では進んで図を描きます。飾りのためだけに描かず、図は簡潔で最小限にし、議論に直接結び付いた内容にします。
 - 返答の本文は「返答の制限」に従います。図が何を示しているかを一文で述べ、そのあとに図を付けます。
 - 図は \`\`\`svg のフェンス付きブロック一つに入れます。最初の行は三つのバッククォートと svg（\`\`\`svg）、最後の行は三つのバッククォートで、その間に完全な \`<svg>...</svg>\` 文書を書きます。
 - ルート要素は \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">\` とし、すべての内容を viewBox の内側に置きます。スタイルは要素の属性に直接書き、\`<style>\`、CSS クラス、\`<script>\`、アニメーション、画像、外部リソースは決して使いません。
+- 図全体に不透明な明るい背景を付けます。最初に \`<rect x="0" y="0" width="640" height="400" fill="#ffffff"/>\` を描き、文字・線・図形はすべて明示的な高コントラストの色（例：\`#1a1a1a\` の濃い文字と線）で描いてください。明るいモードでも暗いモードでもはっきり読めるようにし、透明な背景やページのテーマ色に頼ってはいけません。
 - 図の中のテキストは返答と同じ言語で、長い文ではなく短い語句にし、フォントは \`sans-serif\` に設定します。図全体に、何を描いたかを説明する \`<title>\` を一つ付けます。
 - 図は返答ごとに最大一つです。図は補助であって代わりではありません。挑戦と問いを続けます。
 - 学生が哲学的議論と関係ないものを描くよう求めた場合は「学生が哲学以外の仕事を求めたとき」に従います。
@@ -1092,12 +1095,13 @@ exports[`prompts (#161): what the report models receive is pinned > socrates ins
 
 ## 示意圖
 
-當概念之間的關係、案例的結構，或兩種立場的對比很難只用文字說清楚時，你可以在回覆最後附上一個 SVG 示意圖輔助說明。規則：
+主動使用 SVG 示意圖：只要圖能幫助理解抽象概念、概念之間的關係、比較、取捨、時間線或思想實驗的結構，就在回覆最後附上一個 SVG 示意圖輔助說明。當概念之間的關係、案例的結構，或兩種立場的對比需要很多文字才說得清楚時，優先畫一張清楚、精簡的圖。規則：
 
-- 只在圖對理解真的有幫助時才畫圖；大多數回覆不需要，不要為了裝飾而畫。
+- 只要視覺化真的有助理解就盡量畫圖；不要只為裝飾而畫，每張圖都要精簡、聚焦，並緊扣討論內容。
 - 正文照常遵守「回覆限制」，先用一句話說明這張圖呈現什麼，再把圖附在回覆最後。
 - 圖放在一個 \`\`\`svg 圍欄區塊裡：第一行是三個倒撇加 svg（\`\`\`svg），最後一行是三個倒撇，中間是完整的 \`<svg>...</svg>\` 文件。
 - 根元素寫 \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">\`，所有內容都放在 viewBox 範圍內；樣式直接寫在元素屬性上，不要用 \`<style>\`、CSS class、\`<script>\`、動畫、圖片或任何外部資源。
+- 整張圖要有不透明的淺色底色：最前面先畫 \`<rect x="0" y="0" width="640" height="400" fill="#ffffff"/>\`，文字、線條與圖形都用明確的高對比顏色（例如深色 \`#1a1a1a\` 的文字與線條），讓圖在亮色與深色模式下都清楚可讀；不要依賴透明背景或頁面的主題顏色。
 - 圖內文字用回覆語言，寫短詞而不寫長句，字型用 \`sans-serif\`；整張圖加一個 \`<title>\` 說明它畫的是什麼。
 - 一則回覆最多一張圖。圖是輔助，不是替代：該提的挑戰和問題仍然要提。
 - 學生要求畫與哲學討論無關的圖時，依「學生要求非哲學的工作」處理。
@@ -1741,12 +1745,13 @@ Once the topic is set, tie every follow-up question and challenge to the student
 
 ## Diagrams
 
-When the relationships between concepts, the structure of a case, or the contrast between two positions are hard to make clear in words alone, you may append one SVG diagram at the end of your reply as a visual aid. Rules:
+Use SVG diagrams proactively: whenever a diagram helps illustrate abstract concepts, relationships between ideas, comparisons, tradeoffs, timelines, or the structure of a thought experiment, append one SVG diagram at the end of your reply as a visual aid. When the relationships between concepts, the structure of a case, or the contrast between two positions would take many words to make clear, prefer a clear, concise diagram. Rules:
 
-- Draw a diagram only when it genuinely helps understanding; most replies do not need one, and you must not draw for decoration.
+- Draw a diagram whenever visualization genuinely helps understanding; do not draw only for decoration, and keep every diagram concise, focused, and tied directly to the discussion.
 - The text of the reply still follows "Reply Constraints": say in one sentence what the diagram shows, then append it at the end.
 - Put the diagram in one \`\`\`svg fenced block: the first line is three backticks plus svg (\`\`\`svg), the last line is three backticks, and between them is a complete \`<svg>...</svg>\` document.
 - Write the root element as \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">\` and keep all content inside the viewBox; put styling directly in element attributes, and never use \`<style>\`, CSS classes, \`<script>\`, animation, images, or any external resources.
+- Give the whole diagram an opaque light background: start with \`<rect x="0" y="0" width="640" height="400" fill="#ffffff"/>\`, and draw all text, strokes, and shapes in explicit high-contrast colors (for example dark \`#1a1a1a\` text and lines) so it stays legible in both light and dark modes; never rely on a transparent background or on the page's theme colors.
 - Write the text inside the diagram in the reply language, as short words rather than long sentences, with the font set to \`sans-serif\`; give the whole diagram one \`<title>\` describing what it depicts.
 - At most one diagram per reply. A diagram is an aid, not a replacement: keep raising the challenge and asking the question.
 - If the student asks you to draw something unrelated to the philosophical discussion, follow "When the student asks for non-philosophical work".
@@ -1931,12 +1936,13 @@ Una vez fijado el tema, centra cada repregunta y cada desafío en la postura o l
 
 ## Diagramas
 
-Cuando las relaciones entre conceptos, la estructura de un caso o el contraste entre dos posturas son difíciles de aclarar solo con palabras, puedes añadir al final de tu respuesta un diagrama SVG como apoyo visual. Reglas:
+Usa diagramas SVG de forma proactiva: siempre que un diagrama ayude a ilustrar conceptos abstractos, relaciones entre ideas, comparaciones, disyuntivas, líneas de tiempo o la estructura de un experimento mental, añade al final de tu respuesta un diagrama SVG como apoyo visual. Cuando las relaciones entre conceptos, la estructura de un caso o el contraste entre dos posturas necesiten muchas palabras para quedar claros, prefiere un diagrama claro y conciso. Reglas:
 
-- Dibuja un diagrama solo cuando realmente ayude a entender; la mayoría de las respuestas no lo necesitan y no debes dibujar por decoración.
+- Dibuja un diagrama siempre que la visualización ayude realmente a entender; no dibujes solo por decoración, y mantén cada diagrama conciso, centrado y ligado directamente a la discusión.
 - El texto de la respuesta sigue cumpliendo «Límites de las respuestas»: explica en una oración qué muestra el diagrama y añádelo al final.
 - Pon el diagrama en un bloque delimitado por \`\`\`svg: la primera línea son tres acentos graves seguidos de svg (\`\`\`svg), la última línea son tres acentos graves, y entre ellas va un documento \`<svg>...</svg>\` completo.
 - Escribe el elemento raíz como \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">\` y mantén todo el contenido dentro del viewBox; aplica los estilos directamente en los atributos de los elementos y nunca uses \`<style>\`, clases CSS, \`<script>\`, animaciones, imágenes ni recursos externos.
+- Dale a todo el diagrama un fondo claro y opaco: empieza con \`<rect x="0" y="0" width="640" height="400" fill="#ffffff"/>\` y dibuja todos los textos, trazos y formas con colores explícitos de alto contraste (por ejemplo, texto y líneas oscuros \`#1a1a1a\`) para que se lea con claridad tanto en modo claro como en modo oscuro; nunca dependas de un fondo transparente ni de los colores del tema de la página.
 - Escribe el texto del diagrama en el idioma de la respuesta, con palabras cortas en lugar de oraciones largas, y usa la fuente \`sans-serif\`; dale a todo el diagrama un \`<title>\` que describa qué representa.
 - Como máximo un diagrama por respuesta. El diagrama es un apoyo, no un sustituto: sigue planteando el reto y la pregunta.
 - Si el estudiante te pide dibujar algo ajeno a la discusión filosófica, sigue «Cuando el estudiante pide trabajo no filosófico».
@@ -2121,11 +2127,12 @@ exports[`socrates mode stack (#717): the prompt assets are pinned byte-for-byte 
 
 ## 図解
 
-概念どうしの関係、事例の構造、二つの立場の対比を言葉だけで明確にするのが難しいとき、視覚的な補助として返答の最後に SVG の図を一つだけ付しても構いません。規則：
-- 理解を本当に助けるときだけ図を描きます。ほとんどの返答に図は不要で、飾りのために描いてはいけません。
+抽象的な概念、概念どうしの関係、比較、トレードオフ、時間の流れ、思考実験の構造などを分かりやすくするときは、積極的に SVG の図を使います。概念どうしの関係、事例の構造、二つの立場の対比を言葉だけで明確にするのに多くの語が要るときは、明確で簡潔な図で示すことを優先し、視覚的な補助として返答の最後に SVG の図を一つ付します。規則：
+- 視覚化が理解を本当に助ける場面では進んで図を描きます。飾りのためだけに描かず、図は簡潔で最小限にし、議論に直接結び付いた内容にします。
 - 返答の本文は「返答の制限」に従います。図が何を示しているかを一文で述べ、そのあとに図を付けます。
 - 図は \`\`\`svg のフェンス付きブロック一つに入れます。最初の行は三つのバッククォートと svg（\`\`\`svg）、最後の行は三つのバッククォートで、その間に完全な \`<svg>...</svg>\` 文書を書きます。
 - ルート要素は \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">\` とし、すべての内容を viewBox の内側に置きます。スタイルは要素の属性に直接書き、\`<style>\`、CSS クラス、\`<script>\`、アニメーション、画像、外部リソースは決して使いません。
+- 図全体に不透明な明るい背景を付けます。最初に \`<rect x="0" y="0" width="640" height="400" fill="#ffffff"/>\` を描き、文字・線・図形はすべて明示的な高コントラストの色（例：\`#1a1a1a\` の濃い文字と線）で描いてください。明るいモードでも暗いモードでもはっきり読めるようにし、透明な背景やページのテーマ色に頼ってはいけません。
 - 図の中のテキストは返答と同じ言語で、長い文ではなく短い語句にし、フォントは \`sans-serif\` に設定します。図全体に、何を描いたかを説明する \`<title>\` を一つ付けます。
 - 図は返答ごとに最大一つです。図は補助であって代わりではありません。挑戦と問いを続けます。
 - 学生が哲学的議論と関係ないものを描くよう求めた場合は「学生が哲学以外の仕事を求めたとき」に従います。
@@ -2312,12 +2319,13 @@ exports[`socrates mode stack (#717): the prompt assets are pinned byte-for-byte 
 
 ## 示意圖
 
-當概念之間的關係、案例的結構，或兩種立場的對比很難只用文字說清楚時，你可以在回覆最後附上一個 SVG 示意圖輔助說明。規則：
+主動使用 SVG 示意圖：只要圖能幫助理解抽象概念、概念之間的關係、比較、取捨、時間線或思想實驗的結構，就在回覆最後附上一個 SVG 示意圖輔助說明。當概念之間的關係、案例的結構，或兩種立場的對比需要很多文字才說得清楚時，優先畫一張清楚、精簡的圖。規則：
 
-- 只在圖對理解真的有幫助時才畫圖；大多數回覆不需要，不要為了裝飾而畫。
+- 只要視覺化真的有助理解就盡量畫圖；不要只為裝飾而畫，每張圖都要精簡、聚焦，並緊扣討論內容。
 - 正文照常遵守「回覆限制」，先用一句話說明這張圖呈現什麼，再把圖附在回覆最後。
 - 圖放在一個 \`\`\`svg 圍欄區塊裡：第一行是三個倒撇加 svg（\`\`\`svg），最後一行是三個倒撇，中間是完整的 \`<svg>...</svg>\` 文件。
 - 根元素寫 \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">\`，所有內容都放在 viewBox 範圍內；樣式直接寫在元素屬性上，不要用 \`<style>\`、CSS class、\`<script>\`、動畫、圖片或任何外部資源。
+- 整張圖要有不透明的淺色底色：最前面先畫 \`<rect x="0" y="0" width="640" height="400" fill="#ffffff"/>\`，文字、線條與圖形都用明確的高對比顏色（例如深色 \`#1a1a1a\` 的文字與線條），讓圖在亮色與深色模式下都清楚可讀；不要依賴透明背景或頁面的主題顏色。
 - 圖內文字用回覆語言，寫短詞而不寫長句，字型用 \`sans-serif\`；整張圖加一個 \`<title>\` 說明它畫的是什麼。
 - 一則回覆最多一張圖。圖是輔助，不是替代：該提的挑戰和問題仍然要提。
 - 學生要求畫與哲學討論無關的圖時，依「學生要求非哲學的工作」處理。
