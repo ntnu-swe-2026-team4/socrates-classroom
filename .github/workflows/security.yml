@@ -14,17 +14,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  sast:
-    name: SAST with Semgrep
+  scanners:
+    name: Security scanners
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
       security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.13"
@@ -57,35 +62,8 @@ jobs:
         with:
           sarif_file: semgrep.sarif
           category: semgrep
-
-  sca:
-    name: SCA with pnpm audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 26
       - name: Audit production dependencies with pnpm
         run: pnpm audit --prod --audit-level=high
-
-  secrets:
-    name: Secret scanning with Gitleaks
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
       - name: Install Gitleaks
         env:
           GITLEAKS_VERSION: 8.30.1
@@ -104,19 +82,17 @@ jobs:
 
   security-ok:
     name: Security gate
-    needs: [sast, sca, secrets]
+    needs: [scanners]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Verify all security gates
         env:
-          SAST_RESULT: ${{ needs.sast.result }}
-          SCA_RESULT: ${{ needs.sca.result }}
-          SECRETS_RESULT: ${{ needs.secrets.result }}
+          SCANNERS_RESULT: ${{ needs.scanners.result }}
         run: |
-          echo "sast=$SAST_RESULT sca=$SCA_RESULT secrets=$SECRETS_RESULT"
-          if [ "$SAST_RESULT" != "success" ] || [ "$SCA_RESULT" != "success" ] || [ "$SECRETS_RESULT" != "success" ]; then
+          echo "scanners=$SCANNERS_RESULT"
+          if [ "$SCANNERS_RESULT" != "success" ]; then
             echo "::error::a required security gate failed"
             exit 1
           fi
