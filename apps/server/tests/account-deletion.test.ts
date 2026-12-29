@@ -302,8 +302,11 @@ describe("self-service account deletion (#233)", () => {
         interval: 50,
       })
       .toBe(true);
-    await stub.destroyData();
+    const first = stub.destroyData();
+    const second = stub.destroyData();
+    await second;
     expect(await durableObjectEmpty(env.SoloChat, name)).toBe(true);
+    await first;
   });
 
   test("destroyData aborts an in-flight chat run and leaves no rows or alarm", async () => {
@@ -331,8 +334,11 @@ describe("self-service account deletion (#233)", () => {
         interval: 50,
       })
       .toBe(true);
-    await stub.destroyData();
+    const first = stub.destroyData();
+    const second = stub.destroyData();
+    await second;
     expect(await durableObjectEmpty(env.Chat, thread)).toBe(true);
+    await first;
   });
 
   test("teacher deletion cascades owned classrooms and wipes their chat threads while students survive", {

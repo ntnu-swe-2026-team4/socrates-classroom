@@ -27,6 +27,7 @@ import {
 
 export class SoloChat extends DurableObject<DialogueEnv> {
   #destroyed = false;
+  #destroyPromise: Promise<void> | null = null;
   readonly #sessionModels = new Map<string, { provider: string; id: string }>();
 
   readonly core = createDialogueCore(this.env, {
@@ -189,10 +190,10 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     await this.sockets.disconnectUser(userId);
   }
 
-  async destroyData(): Promise<void> {
-    if (this.#destroyed) return;
+  destroyData(): Promise<void> {
+    if (this.#destroyPromise) return this.#destroyPromise;
     this.#destroyed = true;
-    await destroyDialogueOf({
+    const teardown = destroyDialogueOf({
       ctx: this.ctx,
       harness: this.core.harness,
       lifecycle: this.lifecycle,
@@ -200,6 +201,11 @@ export class SoloChat extends DurableObject<DialogueEnv> {
       sockets: this.sockets,
       alarms: this.alarmGate,
       conclusion: this.conclusion,
+    }).catch((error: unknown) => {
+      this.#destroyPromise = null;
+      throw error;
     });
+    this.#destroyPromise = teardown;
+    return teardown;
   }
 }
