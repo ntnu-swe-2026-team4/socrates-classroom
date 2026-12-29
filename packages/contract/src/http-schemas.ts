@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   ActivityIdleTimeoutMinutesSchema,
+  AvatarTokenSchema,
   CalendarEventSchema,
   ERROR_CODES,
   LangSchema,
@@ -45,6 +46,7 @@ export const ContentItemSchema = z.object({
   body: z.string(),
   authorId: z.string().nullable(),
   authorName: z.string().nullable(),
+  authorAvatar: AvatarTokenSchema.nullable(),
   createdAt: z.string(),
 });
 

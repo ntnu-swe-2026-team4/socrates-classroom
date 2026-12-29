@@ -30,8 +30,17 @@ const CROP_PREVIEW_SIZE = 160;
 const clamp01 = (value: number): number => Math.min(Math.max(value, 0), 1);
 
 export function ProfileAvatar({ profile, className }: { profile: Profile; className?: string }) {
-  if (profile.image) {
-    return <img src={profile.image} alt="" className={cn("size-9 shrink-0 rounded-full object-cover", className)} />;
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const { image } = profile;
+  if (image && image !== failedImage) {
+    return (
+      <img
+        src={image}
+        alt=""
+        onError={() => setFailedImage(image)}
+        className={cn("size-9 shrink-0 rounded-full object-cover", className)}
+      />
+    );
   }
   return <Initial name={profile.name} className={cn(AVATAR_CLASS[profile.avatar], className)} />;
 }

@@ -1719,6 +1719,17 @@
       "ContentItem": {
         "additionalProperties": false,
         "properties": {
+          "authorAvatar": {
+            "anyOf": [
+              {
+                "pattern": "^(?:color:(?:ink|ochre|moss|vermilion|graphite)|image:[0-9a-f]{16})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "authorId": {
             "type": ["string", "null"]
           },
@@ -1735,7 +1746,7 @@
             "type": "string"
           }
         },
-        "required": ["id", "body", "authorId", "authorName", "createdAt"],
+        "required": ["id", "body", "authorId", "authorName", "authorAvatar", "createdAt"],
         "type": "object"
       },
       "ContentPage": {
@@ -2317,6 +2328,17 @@
           "teacher": {
             "additionalProperties": false,
             "properties": {
+              "avatar": {
+                "anyOf": [
+                  {
+                    "pattern": "^(?:color:(?:ink|ochre|moss|vermilion|graphite)|image:[0-9a-f]{16})$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "id": {
                 "type": "string"
               },
@@ -2324,7 +2346,7 @@
                 "type": "string"
               }
             },
-            "required": ["id", "name"],
+            "required": ["id", "name", "avatar"],
             "type": "object"
           }
         },
@@ -4801,6 +4823,17 @@
       "RosterMember": {
         "additionalProperties": false,
         "properties": {
+          "avatar": {
+            "anyOf": [
+              {
+                "pattern": "^(?:color:(?:ink|ochre|moss|vermilion|graphite)|image:[0-9a-f]{16})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -4811,7 +4844,7 @@
             "type": "string"
           }
         },
-        "required": ["id", "name", "joinedAt"],
+        "required": ["id", "name", "avatar", "joinedAt"],
         "type": "object"
       },
       "RoutingBindings": {

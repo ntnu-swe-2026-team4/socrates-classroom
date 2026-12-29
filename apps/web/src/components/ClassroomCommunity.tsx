@@ -3,8 +3,10 @@ import { ChevronUp, MessageCircle, Trash2, X } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { client as orpc } from "@/api";
 import { classroomAnnouncementsOptions, classroomPostsOptions, classroomRepliesOptions } from "@/api/queries";
+import { ProfileAvatar } from "@/components/ProfileCard";
 import { Button, ConfirmDialog, Pending, Spinner, cn } from "@/components/ui";
 import { useFormatDate, useT } from "@/i18n";
+import { profileFrom } from "@/lib/profile";
 
 type Message = Awaited<ReturnType<typeof orpc.community.posts.list>>["items"][number];
 
@@ -179,15 +181,10 @@ function MessageBody({
   return (
     <article className="flex min-w-0 gap-stack">
       <div className="flex shrink-0 flex-col items-center">
-        <span
-          aria-hidden
-          className={cn(
-            "grid shrink-0 place-items-center rounded-full bg-paper-deep font-semibold text-ink",
-            small ? "size-7 text-xs" : "size-9 text-sm",
-          )}
-        >
-          {Array.from(name)[0]?.toLocaleUpperCase()}
-        </span>
+        <ProfileAvatar
+          profile={profileFrom(message.authorId, { name, avatar: message.authorAvatar })}
+          className={cn("uppercase", small && "size-7 text-xs")}
+        />
         {connector && <span aria-hidden className="mt-2 w-px flex-1 bg-line-strong" />}
       </div>
       <div className="min-w-0 flex-1">

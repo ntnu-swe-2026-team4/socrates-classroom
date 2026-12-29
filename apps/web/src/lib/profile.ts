@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { client } from "@/api";
 import { meQueryOptions, profileQueryOptions } from "@/api/me";
 import { apiLangOf, localeOfLang, setLocale, type Locale } from "@/i18n";
-import { AVATAR_COLORS, PROFILE_NAME_MAX, type AvatarColor, type Lang } from "@socrates/contract";
+import { AVATAR_COLORS, PROFILE_NAME_MAX, coerceAvatarOrNull, type AvatarColor, type Lang } from "@socrates/contract";
 
 export { AVATAR_COLORS, PROFILE_NAME_MAX };
 
@@ -33,18 +33,14 @@ const colorOf = (token: string | null | undefined): Avatar => {
   return found ?? "ink";
 };
 
-const imageOf = (token: string | null | undefined): string | null =>
-  token?.startsWith("image:") && /^[0-9a-f]{16}$/.test(token.slice("image:".length))
-    ? token.slice("image:".length)
-    : null;
-
 export function avatarUrl(userId: string, version: string): string {
   return `/api/avatars/${userId}/${version}`;
 }
 
-export function profileFrom(userId: string, data: { name: string; avatar: string | null }): Profile {
-  const version = imageOf(data.avatar);
-  return { name: data.name, avatar: colorOf(data.avatar), image: version ? avatarUrl(userId, version) : null };
+export function profileFrom(userId: string | null, data: { name: string; avatar: string | null }): Profile {
+  const token = coerceAvatarOrNull(data.avatar);
+  const image = userId && token?.startsWith("image:") ? avatarUrl(userId, token.slice("image:".length)) : null;
+  return { name: data.name, avatar: colorOf(token), image };
 }
 
 export function useProfile(user: { id: string; name: string } | null | undefined): Profile {
