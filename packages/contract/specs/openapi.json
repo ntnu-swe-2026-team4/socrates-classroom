@@ -14815,6 +14815,18 @@
     "/api/topics": {
       "get": {
         "operationId": "topics.list",
+        "parameters": [
+          {
+            "allowEmptyValue": true,
+            "allowReserved": true,
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "enum": ["system", "personal"],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -14827,7 +14839,7 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "Visible topics, optionally filtered by scope"
           },
           "default": {
             "content": {
@@ -14963,6 +14975,82 @@
         "x-socrates-auth": "user"
       }
     },
+    "/api/topics/copy": {
+      "post": {
+        "operationId": "topics.copyMany",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "classroomId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "topicIds": {
+                    "items": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": ["classroomId", "topicIds"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "created": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "topics": {
+                      "items": {
+                        "$ref": "#/components/schemas/Topic"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": ["topics", "created"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Topics copied into the classroom"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Copy topics into a classroom",
+        "tags": ["topic"],
+        "x-socrates-auth": "user"
+      }
+    },
     "/api/topics/generate": {
       "post": {
         "operationId": "topics.generate",
@@ -15021,6 +15109,43 @@
       }
     },
     "/api/topics/{id}": {
+      "delete": {
+        "operationId": "topics.remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Delete a personal topic",
+        "tags": ["topic"],
+        "x-socrates-auth": "user"
+      },
       "patch": {
         "operationId": "topics.update",
         "parameters": [

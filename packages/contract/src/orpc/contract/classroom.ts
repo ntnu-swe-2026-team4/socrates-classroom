@@ -33,8 +33,11 @@ import {
   JoinResultSchema,
   ReportStatusResponseSchema,
   ReportRetryResultSchema,
+  TopicBatchCopyInputSchema,
+  TopicBatchCopyResultSchema,
   TopicCopyInputSchema,
   TopicCreateInputSchema,
+  TopicListQuerySchema,
   TopicGenerationBackgroundTaskSchema,
   TopicSchema,
   TopicUpdateInputSchema,
@@ -269,8 +272,25 @@ export const classroomContract = {
   },
   topics: {
     list: userOc(noLimit("read-only"))
-      .route({ method: "GET", path: "/topics", summary: "System and personal topics", tags: ["topic"] })
+      .route({
+        method: "GET",
+        path: "/topics",
+        summary: "System and personal topics",
+        tags: ["topic"],
+        successDescription: "Visible topics, optionally filtered by scope",
+      })
+      .input(TopicListQuerySchema)
       .output(z.array(TopicSchema)),
+    copyMany: userOc(noLimit("own topic write"))
+      .route({
+        method: "POST",
+        path: "/topics/copy",
+        summary: "Copy topics into a classroom",
+        tags: ["topic"],
+        successDescription: "Topics copied into the classroom",
+      })
+      .input(TopicBatchCopyInputSchema)
+      .output(TopicBatchCopyResultSchema),
     copy: userOc(noLimit("own topic write"))
       .route({
         method: "POST",
@@ -311,6 +331,16 @@ export const classroomContract = {
       })
       .input(TopicUpdateInputSchema.extend({ id: z.string().min(1) }))
       .output(TopicSchema),
+    remove: userOc(noLimit("own topic write"))
+      .route({
+        method: "DELETE",
+        path: "/topics/{id}",
+        successStatus: 204,
+        summary: "Delete a personal topic",
+        tags: ["topic"],
+      })
+      .input(z.object({ id: z.string().min(1) }))
+      .output(z.void()),
     generate: userOc(perIp("topics-generate", 10))
       .route({
         method: "POST",
