@@ -243,11 +243,7 @@ export class Router {
     canServe?: (entry: ResolvedMember) => boolean,
     keyedMembers?: readonly AvailabilityEntry[],
   ): Candidate[] {
-    const availability = gatewayConfig.trafficClasses[trafficClass]?.availability ?? "defaults";
-    const platform = (availability === "defaults" ? [...gatewayConfig.defaults.availability] : []).sort(
-      (a, b) => a.priority - b.priority,
-    );
-    return [...(keyedMembers ?? []), ...platform]
+    return [...(keyedMembers ?? []), ...platformChainOf(trafficClass)]
       .map((entry) => {
         const def = gatewayConfig.providers[entry.provider];
         const model = def === undefined ? (entry.model ?? "") : (entry.model ?? providerModelOf(def));
@@ -305,6 +301,14 @@ const ledgerCandidate = (candidate: Candidate): LlmLedgerCandidate => ({
   ...(candidate.entry.keyHeadroomUsd === undefined ? {} : { keyHeadroomUsd: candidate.entry.keyHeadroomUsd }),
   ...(candidate.entry.legHeadroomUsd === undefined ? {} : { legHeadroomUsd: candidate.entry.legHeadroomUsd }),
 });
+
+function platformChainOf(trafficClass: TrafficClass): AvailabilityEntry[] {
+  const name = gatewayConfig.trafficClasses[trafficClass]?.availability ?? "defaults";
+  const availability =
+    name === "defaults" ? gatewayConfig.defaults.availability : gatewayConfig.chains[name]?.availability;
+  if (!availability) return [];
+  return [...availability].sort((a, b) => a.priority - b.priority);
+}
 
 function shardGroups(candidates: Candidate[]): Candidate[][] {
   const groups: Candidate[][] = [];
