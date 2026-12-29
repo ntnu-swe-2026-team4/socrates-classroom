@@ -128,7 +128,6 @@ test("a valid join code keeps the classroom name as the page title", async () =>
   mount(["/join/abcdef"], {
     "/api/me": json(null),
     "/api/join/abcdef": json({
-      scope: "classroom",
       code: "abcdef",
       classroomName: "Ethics 101",
       activities: [{ activityId: "act-1", topic }],

@@ -1,0 +1,1 @@
+- 升級 agents 至 ^0.36.0 並配對 pi-durable／pi-ai／chord／pi-schema 至 ~1.9.0（單向門，SqliteStorage schema v3 自動 migrate）：running task wake 改每 10 秒、prompt section／tool 差量重送省 prompt cache、generation retry 帶 backoff 排程點（pi.live v4）；workers-ai 模型目錄移除 @cf/zai-org/glm-5.3-flash，BYOK 白名單與測試 fixture 改用 @cf/zai-org/glm-5.3（#657）

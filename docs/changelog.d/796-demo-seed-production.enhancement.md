@@ -1,0 +1,1 @@
+- demo 種子環境上正式站：seed 支援正式站（SEED_TOKEN 閘控）、重跑重置 demo 教室、走真實管線生成學生對話與論點樹報告，並新增 pnpm verify 開演前驗證腳本；非 dev 環境的 admin fixture 一律以停用狀態寫入且不帶可用憑證。

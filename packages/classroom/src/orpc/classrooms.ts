@@ -5,21 +5,9 @@ import {
   type ReportAxes,
   type User,
 } from "@socrates/contract";
-import {
-  all,
-  fail,
-  namedBatch,
-  newId,
-  nowIso,
-  one,
-  run,
-  uniqueViolationColumns,
-  type NamedSqlEntry,
-  type SqlEntry,
-} from "@socrates/lib";
+import { all, fail, namedBatch, newId, nowIso, one, run, type NamedSqlEntry, type SqlEntry } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
 import { publishClassroom } from "../classroom-events";
-import { freshJoinCode } from "../services/join-code";
 import {
   ACTIVITY_TOPIC_COLUMNS,
   ACTIVITY_TOPIC_JOINS,
@@ -38,6 +26,19 @@ import { reportAxesFor } from "../services/settings";
 import { topicTranslationsFor, type TopicTranslationRequest } from "../services/topic-translation-jobs";
 import { topicPoolSql } from "../services/topic-visibility";
 import { requireUserOf, translationContextOf, type ClassroomImplementer } from "./ports";
+
+const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+const CODE_MAX = 256 - (256 % CODE_ALPHABET.length);
+
+function newCode(): string {
+  let code = "";
+  while (code.length < 6) {
+    const [byte] = crypto.getRandomValues(new Uint8Array(1));
+    if (byte === undefined || byte >= CODE_MAX) continue;
+    code += CODE_ALPHABET[byte % CODE_ALPHABET.length];
+  }
+  return code;
+}
 
 type ActivityCreationStep = "insert_activity" | "link_calendar_event";
 
@@ -73,11 +74,6 @@ function activitySourceCondition(topic: TopicRow, classroomId: string, userId: s
   };
 }
 
-interface CreatedActivity {
-  id: string;
-  joinCode: string | null;
-}
-
 async function createActivity(
   db: Db,
   classroomId: string,
@@ -87,50 +83,27 @@ async function createActivity(
   topicAxes: string,
   condition: SqlEntry,
   eventId?: string,
-): Promise<CreatedActivity | null> {
+): Promise<string | null> {
   const id = newId("a_");
   const at = nowIso();
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const joinCode = mode === "live" ? await freshJoinCode(db) : null;
-    const entries: Array<NamedSqlEntry & { name: ActivityCreationStep }> = [
-      {
-        name: "insert_activity",
-        sql: `INSERT INTO activities (id, classroom_id, topic_id, mode, report_axes, topic_axes, join_code, created_at)
-          SELECT $id, $cid, $tid, $mode, $axes, $topicAxes, $joinCode, $at WHERE ${condition.sql}`,
-        params: {
-          ...condition.params,
-          id,
-          cid: classroomId,
-          tid: topicId,
-          mode,
-          axes: reportAxes,
-          topicAxes,
-          joinCode,
-          at,
-        },
-      },
-    ];
-    if (eventId) {
-      entries.push({
-        name: "link_calendar_event",
-        sql: `UPDATE classroom_calendar_events SET activity_id = $aid, updated_at = $at
-          WHERE classroom_id = $cid AND id = $eventId AND EXISTS (SELECT 1 FROM activities WHERE id = $aid)`,
-        params: { aid: id, cid: classroomId, eventId, at },
-      });
-    }
-    let results: Awaited<ReturnType<typeof namedBatch>>;
-    try {
-      results = await namedBatch(db, entries);
-    } catch (error) {
-      const clash = uniqueViolationColumns(error).some(
-        ([table, column]) => table === "activities" && column === "join_code",
-      );
-      if (clash) continue;
-      throw error;
-    }
-    return results.changed("insert_activity") ? { id, joinCode } : null;
+  const entries: Array<NamedSqlEntry & { name: ActivityCreationStep }> = [
+    {
+      name: "insert_activity",
+      sql: `INSERT INTO activities (id, classroom_id, topic_id, mode, report_axes, topic_axes, created_at)
+        SELECT $id, $cid, $tid, $mode, $axes, $topicAxes, $at WHERE ${condition.sql}`,
+      params: { ...condition.params, id, cid: classroomId, tid: topicId, mode, axes: reportAxes, topicAxes, at },
+    },
+  ];
+  if (eventId) {
+    entries.push({
+      name: "link_calendar_event",
+      sql: `UPDATE classroom_calendar_events SET activity_id = $aid, updated_at = $at
+        WHERE classroom_id = $cid AND id = $eventId AND EXISTS (SELECT 1 FROM activities WHERE id = $aid)`,
+      params: { aid: id, cid: classroomId, eventId, at },
+    });
   }
-  fail(500, "internal_error");
+  const results = await namedBatch(db, entries);
+  return results.changed("insert_activity") ? id : null;
 }
 
 async function scheduledEvent(db: Db, classroomId: string, id: string, topicId: string) {
@@ -150,7 +123,6 @@ interface SummaryRow {
   teacher_id: string;
   teacher_name: string;
   join_code: string;
-  join_code_enabled: number;
   created_at: string;
   member_count: number;
 }
@@ -164,8 +136,7 @@ interface ActiveActivityRow extends ActivityTopicRow {
   topic_statement: string | null;
 }
 
-const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, c.join_code, c.join_code_enabled,
-  c.created_at,
+const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, c.join_code, c.created_at,
   (SELECT COUNT(*) FROM members mm WHERE mm.classroom_id = c.id AND mm.user_id <> c.teacher_id) AS member_count
   FROM classrooms c
   JOIN users u ON u.id = c.teacher_id`;
@@ -201,15 +172,14 @@ function toSummary(
       mode: activity.mode,
       createdAt: activity.created_at,
     }));
-  const codeVisible = owner && row.join_code_enabled === 1;
   return {
     id: row.id,
     name: row.name,
     role: owner ? "teacher" : "student",
     teacherName: row.teacher_name,
     memberCount: row.member_count,
-    code: codeVisible ? row.join_code : null,
-    url: codeVisible ? `${base}/join/${row.join_code}` : null,
+    code: owner ? row.join_code : null,
+    url: owner ? `${base}/join/${row.join_code}` : null,
     currentActivities,
     createdAt: row.created_at,
   };
@@ -250,7 +220,11 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     const id = newId("c_");
     const at = nowIso();
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      const code = await freshJoinCode(ports.db);
+      const code = newCode();
+      const clash = await one<{ id: string }>(ports.db, "SELECT id FROM classrooms WHERE join_code = $code", {
+        code,
+      });
+      if (clash) continue;
       try {
         await run(
           ports.db,
@@ -265,41 +239,38 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     fail(500, "internal_error");
   });
 
-  const resetJoinCode = implementer.classrooms.resetJoinCode.handler(async ({ input, context }) => {
-    const ports = context.classroomPorts;
-    const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
-    const user = requireUserOf(context);
-    const { classroom, isTeacher } = await classroomAccess(ports.db, input.id, user);
-    if (!isTeacher) fail(403, "forbidden");
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const code = await freshJoinCode(ports.db, { classroomId: classroom.id, code: classroom.join_code });
-      try {
-        await run(ports.db, "UPDATE classrooms SET join_code = $code, join_code_enabled = 1 WHERE id = $id", {
-          id: classroom.id,
-          code,
-        });
-      } catch {
-        continue;
-      }
-      return { enabled: true as const, code, url: `${baseUrl}/join/${code}` };
-    }
-    fail(500, "internal_error");
-  });
+  const archive = implementer.classrooms.archive.handler(async ({ input, context }) => {
+  const ports = context.classroomPorts;
+  const user = requireUserOf(context);
 
-  const setJoinCodeEnabled = implementer.classrooms.setJoinCodeEnabled.handler(async ({ input, context }) => {
-    const ports = context.classroomPorts;
-    const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
-    const user = requireUserOf(context);
-    const { classroom, isTeacher } = await classroomAccess(ports.db, input.id, user);
-    if (!isTeacher) fail(403, "forbidden");
-    await run(ports.db, "UPDATE classrooms SET join_code_enabled = $enabled WHERE id = $id", {
+  const { classroom, isTeacher } = await classroomAccess(
+    ports.db,
+    input.id,
+    user,
+  );
+
+  if (!isTeacher) fail(403, "forbidden");
+
+  // 有尚未結束的活動時，不允許封存
+  const active = await one<{ id: string }>(
+    ports.db,
+    "SELECT id FROM activities WHERE classroom_id = $id AND finished_at IS NULL LIMIT 1",
+    { id: classroom.id },
+  );
+
+  if (active) fail(409, "conflict");
+
+  await run(
+    ports.db,
+    "UPDATE classrooms SET archived_at = $at WHERE id = $id AND archived_at IS NULL",
+    {
       id: classroom.id,
-      enabled: input.enabled ? 1 : 0,
-    });
-    return input.enabled
-      ? { enabled: true as const, code: classroom.join_code, url: `${baseUrl}/join/${classroom.join_code}` }
-      : { enabled: false as const, code: null, url: null };
-  });
+      at: nowIso(),
+    },
+  );
+
+  return undefined;
+});
 
   const topics = implementer.classrooms.topics.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
@@ -347,28 +318,20 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     const { id, ...rest } = input;
     const { classroom, isTeacher } = await classroomAccess(ports.db, id, user);
     if (!isTeacher) fail(403, "forbidden");
-    const started = (status: 200 | 201, activityId: string, activityJoinCode: string | null) => {
+    const started = (status: 200 | 201, activityId: string) => {
       const body = {
         classroomId: classroom.id,
         code: classroom.join_code,
         url: `${baseUrl}/join/${classroom.join_code}`,
         activityId,
         mode: rest.mode,
-        joinCode: activityJoinCode,
-        joinUrl: activityJoinCode === null ? null : `${baseUrl}/join/${activityJoinCode}`,
       };
       return status === 200 ? { status: 200 as const, body } : { status: 201 as const, body };
-    };
-    const activityJoinCodeOf = async (activityId: string): Promise<string | null> => {
-      const row = await one<{ join_code: string | null }>(ports.db, "SELECT join_code FROM activities WHERE id = $id", {
-        id: activityId,
-      });
-      return row?.join_code ?? null;
     };
     const eventId = rest.calendarEventId;
     if (eventId && rest.mode !== "live") fail(422, "validation");
     const event = eventId ? await scheduledEvent(ports.db, classroom.id, eventId, rest.topicId) : null;
-    if (event?.activity_id) return started(200, event.activity_id, await activityJoinCodeOf(event.activity_id));
+    if (event?.activity_id) return started(200, event.activity_id);
     const topic = await topicForActivity(ports.db, rest.topicId, classroom.id, user.id);
     const source = activitySourceCondition(topic, classroom.id, user.id);
     const calendar = eventId ? scheduledStartCondition(classroom.id, eventId, rest.topicId) : undefined;
@@ -378,7 +341,7 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     const reportAxes = await reportAxesFor(ports.db, rest.reportAxes);
     const originalAxes = parsePrompts(topic).axes;
     if (reportAxes === "teacher" && originalAxes.length === 0) fail(422, "topic_axes_required");
-    const created = await createActivity(
+    const activityId = await createActivity(
       ports.db,
       classroom.id,
       topic.id,
@@ -388,18 +351,17 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
       condition,
       eventId,
     );
-    if (!created) {
+    if (!activityId) {
       if (eventId) {
         const current = await scheduledEvent(ports.db, classroom.id, eventId, rest.topicId);
-        if (current.activity_id)
-          return started(200, current.activity_id, await activityJoinCodeOf(current.activity_id));
+        if (current.activity_id) return started(200, current.activity_id);
       }
       await topicForActivity(ports.db, rest.topicId, classroom.id, user.id);
       fail(409, "conflict");
     }
     await publishClassroom({ ClassroomEvents: ports.classroomEvents }, classroom.id, "activities");
-    return started(201, created.id, created.joinCode);
+    return started(201, activityId);
   });
 
-  return { list, create, resetJoinCode, setJoinCodeEnabled, topics, createTopic, deleteTopic, startActivity };
+  return { list, create, topics, createTopic, deleteTopic, startActivity, archive, };
 }

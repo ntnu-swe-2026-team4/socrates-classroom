@@ -48,26 +48,6 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} Datadeletion_Retained_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "What is retained" |
-**/
-const datadeletion_retained_title = /** @type {__ParaglideOptionalMessage<Datadeletion_Retained_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("datadeletion_retained_title", () => /** @type {LocalizedString} */ (`會保留的資料`), () => /** @type {LocalizedString} */ (`What is retained`), () => /** @type {LocalizedString} */ (`Qué se conserva`), () => /** @type {LocalizedString} */ (`保持されるデータ`)));
-export { datadeletion_retained_title as "datadeletion_retained_title" };
-
-/** @typedef {{}} Datadeletion_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Data deletion instructions" |
-**/
-const datadeletion_title = /** @type {__ParaglideOptionalMessage<Datadeletion_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("datadeletion_title", () => /** @type {LocalizedString} */ (`資料刪除說明`), () => /** @type {LocalizedString} */ (`Data deletion instructions`), () => /** @type {LocalizedString} */ (`Instrucciones para eliminar datos`), () => /** @type {LocalizedString} */ (`データ削除の説明`)));
-export { datadeletion_title as "datadeletion_title" };
-
 /** @typedef {{}} Delete_Confirm_BodyInputs */
 
 /**
@@ -318,16 +298,6 @@ export { dev_title as "dev_title" };
 const dev_unavailable = /** @type {__ParaglideOptionalMessage<Dev_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_unavailable", () => /** @type {LocalizedString} */ (`這個頁面只在開發環境（ENVIRONMENT=dev）提供。`), () => /** @type {LocalizedString} */ (`This page is only served when ENVIRONMENT=dev.`), () => /** @type {LocalizedString} */ (`Esta página solo se sirve con ENVIRONMENT=dev.`), () => /** @type {LocalizedString} */ (`このページは ENVIRONMENT=dev のときにのみ提供されます。`)));
 export { dev_unavailable as "dev_unavailable" };
 
-/** @typedef {{}} Dlg_Another_QuestionInputs */
-
-/**
-* | output |
-* | --- |
-* | "Another question" |
-**/
-const dlg_another_question = /** @type {__ParaglideOptionalMessage<Dlg_Another_QuestionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_another_question", () => /** @type {LocalizedString} */ (`換一個問題`), () => /** @type {LocalizedString} */ (`Another question`), () => /** @type {LocalizedString} */ (`Otra pregunta`), () => /** @type {LocalizedString} */ (`別の質問`)));
-export { dlg_another_question as "dlg_another_question" };
-
 /** @typedef {{}} Dlg_ConcludeInputs */
 
 /**
@@ -527,3 +497,33 @@ export { dlg_replay as "dlg_replay" };
 **/
 const dlg_retry = /** @type {__ParaglideOptionalMessage<Dlg_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
 export { dlg_retry as "dlg_retry" };
+
+/** @typedef {{}} Dlg_SocratesInputs */
+
+/**
+* | output |
+* | --- |
+* | "Socrates" |
+**/
+const dlg_socrates = /** @type {__ParaglideOptionalMessage<Dlg_SocratesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_socrates", () => /** @type {LocalizedString} */ (`蘇格拉底`), () => /** @type {LocalizedString} */ (`Socrates`), () => /** @type {LocalizedString} */ (`Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテス`)));
+export { dlg_socrates as "dlg_socrates" };
+
+/** @typedef {{}} Dlg_SpeakingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Speaking…" |
+**/
+const dlg_speaking = /** @type {__ParaglideOptionalMessage<Dlg_SpeakingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_speaking", () => /** @type {LocalizedString} */ (`回應中…`), () => /** @type {LocalizedString} */ (`Speaking…`), () => /** @type {LocalizedString} */ (`Respondiendo…`), () => /** @type {LocalizedString} */ (`応答中…`)));
+export { dlg_speaking as "dlg_speaking" };
+
+/** @typedef {{}} Dlg_StreamingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Writing the reply…" |
+**/
+const dlg_streaming = /** @type {__ParaglideOptionalMessage<Dlg_StreamingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_streaming", () => /** @type {LocalizedString} */ (`輸入回應中…`), () => /** @type {LocalizedString} */ (`Writing the reply…`), () => /** @type {LocalizedString} */ (`Escribiendo la respuesta…`), () => /** @type {LocalizedString} */ (`回答を書いています…`)));
+export { dlg_streaming as "dlg_streaming" };

@@ -2,27 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Socrates" |
-*
-*/
-export const dlg_socrates: __ParaglideOptionalMessage<Dlg_SocratesInputs>;
-/**
-* | output |
-* | --- |
-* | "Speaking…" |
-*
-*/
-export const dlg_speaking: __ParaglideOptionalMessage<Dlg_SpeakingInputs>;
-/**
-* | output |
-* | --- |
-* | "Writing the reply…" |
-*
-*/
-export const dlg_streaming: __ParaglideOptionalMessage<Dlg_StreamingInputs>;
-/**
-* | output |
-* | --- |
 * | "Tap to interrupt" |
 *
 */
@@ -233,7 +212,7 @@ export const guest_trial_new: __ParaglideOptionalMessage<Guest_Trial_NewInputs>;
 /**
 * | output |
 * | --- |
-* | "Hello, I'm Socrates. No sign-up needed — start with the question below, or share whatever is on your mind." |
+* | "Hello, I'm Socrates. No sign-up needed — pick a question below or share whatever is on your mind." |
 *
 */
 export const guest_trial_statement: __ParaglideOptionalMessage<Guest_Trial_StatementInputs>;
@@ -335,10 +314,28 @@ export const health_failures: __ParaglideMessage<Health_FailuresInputs>;
 *
 */
 export const health_in_flight: __ParaglideMessage<Health_In_FlightInputs>;
+/**
+* | output |
+* | --- |
+* | "AI routing status is temporarily incomplete; the data below may be missing entries." |
+*
+*/
+export const health_ledger_degraded: __ParaglideOptionalMessage<Health_Ledger_DegradedInputs>;
+/**
+* | output |
+* | --- |
+* | "AI routing is healthy; no provider is cooling down." |
+*
+*/
+export const health_ledger_healthy: __ParaglideOptionalMessage<Health_Ledger_HealthyInputs>;
+/**
+* | output |
+* | --- |
+* | "AI provider routing" |
+*
+*/
+export const health_ledger_title: __ParaglideOptionalMessage<Health_Ledger_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Dlg_SocratesInputs = {};
-export type Dlg_SpeakingInputs = {};
-export type Dlg_StreamingInputs = {};
 export type Dlg_Tap_To_InterruptInputs = {};
 export type Dlg_Text_ModeInputs = {};
 export type Dlg_ThinkingInputs = {};
@@ -384,3 +381,6 @@ export type Health_Failure_QuotaInputs = {};
 export type Health_Failure_Rate_LimitInputs = {};
 export type Health_FailuresInputs = { n: NonNullable<unknown> };
 export type Health_In_FlightInputs = { n: NonNullable<unknown> };
+export type Health_Ledger_DegradedInputs = {};
+export type Health_Ledger_HealthyInputs = {};
+export type Health_Ledger_TitleInputs = {};

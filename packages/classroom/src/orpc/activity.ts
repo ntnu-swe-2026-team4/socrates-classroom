@@ -113,8 +113,6 @@ export function registerActivity(implementer: ClassroomImplementer) {
       self = slot;
     }
     const topic = await localizedTopicOf(translationContextOf(context), activity.topic_id);
-    const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
-    const joinCode = isTeacher && activity.mode === "live" && activity.finished_at === null ? activity.join_code : null;
     const base = {
       id: activity.id,
       classroomId: classroom.id,
@@ -122,8 +120,6 @@ export function registerActivity(implementer: ClassroomImplementer) {
       participantId: self?.id ?? null,
       participantKind: self?.kind ?? null,
       mode: activity.mode,
-      joinCode,
-      joinUrl: joinCode === null ? null : `${baseUrl}/join/${joinCode}`,
       topic,
     };
     return activity.finished_at === null
@@ -153,14 +149,10 @@ export function registerActivity(implementer: ClassroomImplementer) {
         Promise.allSettled(selected.map((id) => ports.chat.getByName(`${activity.id}:${id}`).projectAll())),
       );
     }
-    const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
-    const joinCode = snapshot.live.status === "active" ? activity.join_code : null;
-    const joinFields = { joinCode, joinUrl: joinCode === null ? null : `${baseUrl}/join/${joinCode}` };
     return snapshot.live.status === "active"
-      ? { ...snapshot.live, ...joinFields, status: "active" as const, finishedAt: null, systemHealth, byokQuota }
+      ? { ...snapshot.live, status: "active" as const, finishedAt: null, systemHealth, byokQuota }
       : {
           ...snapshot.live,
-          ...joinFields,
           status: "finished" as const,
           finishedAt: snapshot.live.finishedAt,
           systemHealth,

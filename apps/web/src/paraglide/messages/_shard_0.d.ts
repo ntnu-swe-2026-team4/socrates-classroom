@@ -30,20 +30,6 @@ export const account_title: __ParaglideOptionalMessage<Account_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Students enter this activity code or scan the QR code to enter this exact activity. It stops working as soon as the activity finishes." |
-*
-*/
-export const activity_code_hint: __ParaglideOptionalMessage<Activity_Code_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Activity invite code" |
-*
-*/
-export const activity_code_title: __ParaglideOptionalMessage<Activity_Code_TitleInputs>;
-/**
-* | output |
-* | --- |
 * | "Actor" |
 *
 */
@@ -335,13 +321,25 @@ export const admin_eyebrow: __ParaglideOptionalMessage<Admin_EyebrowInputs>;
 *
 */
 export const admin_list_title: __ParaglideOptionalMessage<Admin_List_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Add key" |
+*
+*/
+export const admin_providers_add: __ParaglideOptionalMessage<Admin_Providers_AddInputs>;
+/**
+* | output |
+* | --- |
+* | "The build-time fallback chain; changes go through a providers.config.yaml PR." |
+*
+*/
+export const admin_providers_chain_desc: __ParaglideOptionalMessage<Admin_Providers_Chain_DescInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Account_LogoutInputs = {};
 export type Account_Name_HintInputs = {};
 export type Account_RoleInputs = {};
 export type Account_TitleInputs = {};
-export type Activity_Code_HintInputs = {};
-export type Activity_Code_TitleInputs = {};
 export type Admin_Audit_ActorInputs = {};
 export type Admin_Audit_Actor_RemovedInputs = {};
 export type Admin_Audit_AfterInputs = {};
@@ -384,3 +382,5 @@ export type Admin_Disable_TitleInputs = { name: NonNullable<unknown> };
 export type Admin_EnableInputs = {};
 export type Admin_EyebrowInputs = {};
 export type Admin_List_TitleInputs = {};
+export type Admin_Providers_AddInputs = {};
+export type Admin_Providers_Chain_DescInputs = {};

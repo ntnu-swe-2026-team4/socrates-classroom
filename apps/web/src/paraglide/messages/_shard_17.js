@@ -48,166 +48,6 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} Privacy_Purpose_TrainingInputs */
-
-/**
-* | output |
-* | --- |
-* | "We do not sell your personal data and never use it for marketing or advertising; the platform dialogue chain uses zero-data-retention (ZDR) AI providers and ..." |
-**/
-const privacy_purpose_training = /** @type {__ParaglideOptionalMessage<Privacy_Purpose_TrainingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_purpose_training", () => /** @type {LocalizedString} */ (`本服務不會出售你的個人資料，也不會將其用於行銷或廣告；平台對話鏈採用零資料保留（ZDR）的 AI 供應商，不以你的內容訓練模型。`), () => /** @type {LocalizedString} */ (`We do not sell your personal data and never use it for marketing or advertising; the platform dialogue chain uses zero-data-retention (ZDR) AI providers and does not train models on your content.`), () => /** @type {LocalizedString} */ (`No vendemos tus datos personales ni los usamos para marketing ni publicidad; la cadena de diálogo de la plataforma usa proveedores de IA de retención cero de datos (ZDR) y no entrena modelos con tu contenido.`), () => /** @type {LocalizedString} */ (`本サービスはあなたの個人データを販売せず、マーケティングや広告に利用することもありません。プラットフォームの対話チェーンはゼロデータ保持（ZDR）の AI プロバイダーを採用し、あなたの内容でモデルを学習させません。`)));
-export { privacy_purpose_training as "privacy_purpose_training" };
-
-/** @typedef {{}} Privacy_Refusal_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Signing up and signing in require a name and email; without them you cannot create or use an account. Joining as a guest only needs a classroom display name...." |
-**/
-const privacy_refusal_body = /** @type {__ParaglideOptionalMessage<Privacy_Refusal_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_refusal_body", () => /** @type {LocalizedString} */ (`註冊與登入需要名稱與 email，不提供將無法建立或使用帳號；訪客入場僅需一個課堂顯示名稱。頭像、語音輸入等為選用功能，不提供不影響其他功能。拒絕提供對話內容則無法參與對話與產生報告——這是本服務的核心用途。`), () => /** @type {LocalizedString} */ (`Signing up and signing in require a name and email; without them you cannot create or use an account. Joining as a guest only needs a classroom display name. Avatar and voice input are optional features. Refusing to provide conversation content means the dialogue and reports — the core purpose of this service — cannot work.`), () => /** @type {LocalizedString} */ (`Registrarse e iniciar sesión requieren un nombre y un correo; sin ellos no puedes crear ni usar una cuenta. Entrar como invitado solo requiere un nombre visible para el aula. El avatar y la entrada por voz son opcionales. Si no facilitas el contenido de la conversación, el diálogo y los informes —la finalidad central del servicio— no pueden funcionar.`), () => /** @type {LocalizedString} */ (`登録とログインには名前と email が必要で、提供しない場合はアカウントを作成・利用できません。ゲスト参加には教室の表示名のみが必要です。アバターや音声入力は任意機能で、提供しなくても他の機能に影響はありません。会話内容の提供を拒否した場合、本サービスの中心目的である対話とレポート生成は利用できません。`)));
-export { privacy_refusal_body as "privacy_refusal_body" };
-
-/** @typedef {{}} Privacy_Refusal_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Effects of not providing data" |
-**/
-const privacy_refusal_title = /** @type {__ParaglideOptionalMessage<Privacy_Refusal_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_refusal_title", () => /** @type {LocalizedString} */ (`不提供資料的影響`), () => /** @type {LocalizedString} */ (`Effects of not providing data`), () => /** @type {LocalizedString} */ (`Consecuencias de no facilitar los datos`), () => /** @type {LocalizedString} */ (`データを提供しない場合の影響`)));
-export { privacy_refusal_title as "privacy_refusal_title" };
-
-/** @typedef {{}} Privacy_Region_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "The service runs on Cloudflare's global network, and personal data is stored in Cloudflare data centers (D1, R2, Durable Objects)." |
-**/
-const privacy_region_body = /** @type {__ParaglideOptionalMessage<Privacy_Region_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_region_body", () => /** @type {LocalizedString} */ (`本服務由 Cloudflare 全球網路提供，個人資料儲存於 Cloudflare 資料中心（D1、R2、Durable Objects）。`), () => /** @type {LocalizedString} */ (`The service runs on Cloudflare's global network, and personal data is stored in Cloudflare data centers (D1, R2, Durable Objects).`), () => /** @type {LocalizedString} */ (`El servicio se ofrece sobre la red global de Cloudflare y los datos personales se almacenan en centros de datos de Cloudflare (D1, R2, Durable Objects).`), () => /** @type {LocalizedString} */ (`本サービスは Cloudflare のグローバルネットワークで提供され、個人データは Cloudflare のデータセンター（D1、R2、Durable Objects）に保存されます。`)));
-export { privacy_region_body as "privacy_region_body" };
-
-/** @typedef {{}} Privacy_Rights_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "For the personal data this service holds about you, you may exercise the rights to query, review, obtain a copy, supplement or correct, stop the collection, ..." |
-**/
-const privacy_rights_body = /** @type {__ParaglideOptionalMessage<Privacy_Rights_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_rights_body", () => /** @type {LocalizedString} */ (`就本服務保有的你的個人資料，你可行使以下權利：查詢、閱覽、複製、補充或更正、停止蒐集、處理或利用、刪除。`), () => /** @type {LocalizedString} */ (`For the personal data this service holds about you, you may exercise the rights to query, review, obtain a copy, supplement or correct, stop the collection, processing or use, and request deletion.`), () => /** @type {LocalizedString} */ (`Sobre los datos personales que este servicio conserva sobre ti, puedes ejercer los derechos de consulta, acceso, obtención de copia, complemento o rectificación, cese de la recopilación, del tratamiento o del uso, y supresión.`), () => /** @type {LocalizedString} */ (`本サービスが保持するあなたの個人データについて、照会、閲覧、複製、補完または訂正、収集・処理・利用の停止、削除の権利を行使できます。`)));
-export { privacy_rights_body as "privacy_rights_body" };
-
-/** @typedef {{ email: NonNullable<unknown> }} Privacy_Rights_HowInputs */
-
-/**
-* | output |
-* | --- |
-* | "How to exercise them: email {email} (preferably from your account email so we can verify your identity), or ask your teacher to forward the request; we will ..." |
-**/
-const privacy_rights_how = /** @type {__ParaglideMessage<Privacy_Rights_HowInputs>} */ (/* @__PURE__ */ __paraglideMessage("privacy_rights_how", i => /** @type {LocalizedString} */ (`行使方式：來信 ${i?.email}（建議由帳號信箱寄出以便核對身分），或請任課老師協助轉達，我們會於合理期間內回覆。查詢紀錄、介面語言等偏好可直接在介面設定中清除或變更。`), i => /** @type {LocalizedString} */ (`How to exercise them: email ${i?.email} (preferably from your account email so we can verify your identity), or ask your teacher to forward the request; we will respond within a reasonable period. Preferences such as term lookup history and interface language can be cleared or changed directly in the interface.`), i => /** @type {LocalizedString} */ (`Cómo ejercerlos: escribe a ${i?.email} (preferiblemente desde el correo de tu cuenta para verificar tu identidad) o pide a tu docente que reenvíe la solicitud; responderemos en un plazo razonable. Las preferencias como el historial de consultas o el idioma pueden borrarse o cambiarse directamente en la interfaz.`), i => /** @type {LocalizedString} */ (`行使方法：${i?.email} までご連絡いただくか（本人確認のためアカウントのメールアドレスからの送信をお勧めします）、担当教師に取り次ぎを依頼してください。合理的な期間内に返信します。検索履歴やインターフェース言語などの設定は、画面設定から直接消去または変更できます。`)));
-export { privacy_rights_how as "privacy_rights_how" };
-
-/** @typedef {{}} Privacy_Rights_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your rights and how to exercise them" |
-**/
-const privacy_rights_title = /** @type {__ParaglideOptionalMessage<Privacy_Rights_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_rights_title", () => /** @type {LocalizedString} */ (`當事人權利與行使方式`), () => /** @type {LocalizedString} */ (`Your rights and how to exercise them`), () => /** @type {LocalizedString} */ (`Tus derechos y cómo ejercerlos`), () => /** @type {LocalizedString} */ (`本人の権利と行使方法`)));
-export { privacy_rights_title as "privacy_rights_title" };
-
-/** @typedef {{}} Privacy_Thirdparty_IntroInputs */
-
-/**
-* | output |
-* | --- |
-* | "To provide the service, your data is shared with the following third parties:" |
-**/
-const privacy_thirdparty_intro = /** @type {__ParaglideOptionalMessage<Privacy_Thirdparty_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_thirdparty_intro", () => /** @type {LocalizedString} */ (`為提供服務，你的資料會傳給以下第三方：`), () => /** @type {LocalizedString} */ (`To provide the service, your data is shared with the following third parties:`), () => /** @type {LocalizedString} */ (`Para prestar el servicio, tus datos se comparten con estos terceros:`), () => /** @type {LocalizedString} */ (`サービスを提供するため、あなたのデータは以下の第三者に提供されます：`)));
-export { privacy_thirdparty_intro as "privacy_thirdparty_intro" };
-
-/** @typedef {{}} Privacy_Tp_AiInputs */
-
-/**
-* | output |
-* | --- |
-* | "AI services: the platform dialogue chain uses zero-data-retention (ZDR) providers (Cloudflare Workers AI and others); conversation content is sent to them to..." |
-**/
-const privacy_tp_ai = /** @type {__ParaglideOptionalMessage<Privacy_Tp_AiInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_tp_ai", () => /** @type {LocalizedString} */ (`AI 服務：平台對話鏈採零資料保留（ZDR）供應商（Cloudflare Workers AI 等），對話內容會傳給它們以產生回覆與報告。`), () => /** @type {LocalizedString} */ (`AI services: the platform dialogue chain uses zero-data-retention (ZDR) providers (Cloudflare Workers AI and others); conversation content is sent to them to produce replies and reports.`), () => /** @type {LocalizedString} */ (`Servicios de IA: la cadena de diálogo de la plataforma usa proveedores de retención cero (ZDR) (Cloudflare Workers AI y otros); el contenido de la conversación se les envía para generar respuestas e informes.`), () => /** @type {LocalizedString} */ (`AI サービス：プラットフォームの対話チェーンはゼロデータ保持（ZDR）プロバイダー（Cloudflare Workers AI など）を採用しており、返信とレポートを生成するために対話内容が送信されます。`)));
-export { privacy_tp_ai as "privacy_tp_ai" };
-
-/** @typedef {{}} Privacy_Tp_CloudflareInputs */
-
-/**
-* | output |
-* | --- |
-* | "Cloudflare (Workers, D1, R2, Durable Objects): infrastructure and storage." |
-**/
-const privacy_tp_cloudflare = /** @type {__ParaglideOptionalMessage<Privacy_Tp_CloudflareInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_tp_cloudflare", () => /** @type {LocalizedString} */ (`Cloudflare（Workers、D1、R2、Durable Objects）：基礎設施與儲存。`), () => /** @type {LocalizedString} */ (`Cloudflare (Workers, D1, R2, Durable Objects): infrastructure and storage.`), () => /** @type {LocalizedString} */ (`Cloudflare (Workers, D1, R2, Durable Objects): infraestructura y almacenamiento.`), () => /** @type {LocalizedString} */ (`Cloudflare（Workers、D1、R2、Durable Objects）：インフラストラクチャとストレージ。`)));
-export { privacy_tp_cloudflare as "privacy_tp_cloudflare" };
-
-/** @typedef {{}} Privacy_Tp_EmailInputs */
-
-/**
-* | output |
-* | --- |
-* | "System emails (verification, password reset, quota alerts) are sent through Cloudflare Email Service." |
-**/
-const privacy_tp_email = /** @type {__ParaglideOptionalMessage<Privacy_Tp_EmailInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_tp_email", () => /** @type {LocalizedString} */ (`系統信件（驗證信、密碼重設信、額度警示）經 Cloudflare Email Service 寄送。`), () => /** @type {LocalizedString} */ (`System emails (verification, password reset, quota alerts) are sent through Cloudflare Email Service.`), () => /** @type {LocalizedString} */ (`Los correos del sistema (verificación, restablecimiento de contraseña, avisos de cuota) se envían mediante Cloudflare Email Service.`), () => /** @type {LocalizedString} */ (`システムメール（確認メール、パスワードリセットメール、割り当て警告）は Cloudflare Email Service を通じて送信されます。`)));
-export { privacy_tp_email as "privacy_tp_email" };
-
-/** @typedef {{}} Privacy_Tp_SsoInputs */
-
-/**
-* | output |
-* | --- |
-* | "Google/Facebook: when you use third-party sign-in, those platforms process the sign-in data under their own privacy policies." |
-**/
-const privacy_tp_sso = /** @type {__ParaglideOptionalMessage<Privacy_Tp_SsoInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_tp_sso", () => /** @type {LocalizedString} */ (`Google／Facebook：使用第三方登入時，這些平台依其自身隱私政策處理登入資料。`), () => /** @type {LocalizedString} */ (`Google/Facebook: when you use third-party sign-in, those platforms process the sign-in data under their own privacy policies.`), () => /** @type {LocalizedString} */ (`Google/Facebook: si usas el inicio de sesión externo, esas plataformas tratan los datos de inicio de sesión según sus propias políticas de privacidad.`), () => /** @type {LocalizedString} */ (`Google／Facebook：第三者ログインを利用する場合、それらのプラットフォームは各自のプライバシーポリシーに従ってログインデータを処理します。`)));
-export { privacy_tp_sso as "privacy_tp_sso" };
-
-/** @typedef {{}} Privacy_Tp_Teacher_KeysInputs */
-
-/**
-* | output |
-* | --- |
-* | "Providers with teacher-supplied keys: when a teacher configures Teacher keys, conversation content is sent to that provider per their configuration; its rete..." |
-**/
-const privacy_tp_teacher_keys = /** @type {__ParaglideOptionalMessage<Privacy_Tp_Teacher_KeysInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_tp_teacher_keys", () => /** @type {LocalizedString} */ (`老師自帶 key 的 provider：老師設定 Teacher keys 時，對話內容會依其設定傳給該供應商，其資料保留與訓練政策由老師自行確認（設定頁有相關說明）。`), () => /** @type {LocalizedString} */ (`Providers with teacher-supplied keys: when a teacher configures Teacher keys, conversation content is sent to that provider per their configuration; its retention and training practices are confirmed by the teacher (see the note in Settings).`), () => /** @type {LocalizedString} */ (`Proveedores con claves del docente: cuando un docente configura Teacher keys, el contenido de la conversación se envía a ese proveedor según su configuración; sus prácticas de retención y entrenamiento las confirma el docente (ver la nota en Ajustes).`), () => /** @type {LocalizedString} */ (`教師の独自キーを使うプロバイダー：教師が Teacher keys を設定した場合、会話内容はその設定に従って当該プロバイダーに送信されます。そのデータ保持と学習ポリシーは教師ご自身で確認してください（設定ページに関連する説明があります）。`)));
-export { privacy_tp_teacher_keys as "privacy_tp_teacher_keys" };
-
-/** @typedef {{}} Privacy_Tp_VoiceInputs */
-
-/**
-* | output |
-* | --- |
-* | "Voice: speech recognition (Cloudflare Workers AI Whisper) and speech synthesis (the TTS model) receive the current audio or text; recordings are not retained..." |
-**/
-const privacy_tp_voice = /** @type {__ParaglideOptionalMessage<Privacy_Tp_VoiceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_tp_voice", () => /** @type {LocalizedString} */ (`語音：語音辨識（Cloudflare Workers AI Whisper）與語音合成（TTS 模型）會收到當次音訊或文字；錄音處理後不留存。`), () => /** @type {LocalizedString} */ (`Voice: speech recognition (Cloudflare Workers AI Whisper) and speech synthesis (the TTS model) receive the current audio or text; recordings are not retained after processing.`), () => /** @type {LocalizedString} */ (`Voz: el reconocimiento de voz (Cloudflare Workers AI Whisper) y la síntesis de voz (el modelo TTS) reciben el audio o el texto de ese momento; las grabaciones no se conservan tras procesarse.`), () => /** @type {LocalizedString} */ (`音声：音声認識（Cloudflare Workers AI Whisper）と音声合成（TTS モデル）は、その時点の音声またはテキストを受け取ります。録音は処理後に保持されません。`)));
-export { privacy_tp_voice as "privacy_tp_voice" };
-
-/** @typedef {{}} Profile_AvatarInputs */
-
-/**
-* | output |
-* | --- |
-* | "Background colour" |
-**/
-const profile_avatar = /** @type {__ParaglideOptionalMessage<Profile_AvatarInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar", () => /** @type {LocalizedString} */ (`頭像底色`), () => /** @type {LocalizedString} */ (`Background colour`), () => /** @type {LocalizedString} */ (`Color de fondo`), () => /** @type {LocalizedString} */ (`背景色`)));
-export { profile_avatar as "profile_avatar" };
-
-/** @typedef {{}} Profile_Avatar_ApplyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Apply crop" |
-**/
-const profile_avatar_apply = /** @type {__ParaglideOptionalMessage<Profile_Avatar_ApplyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_apply", () => /** @type {LocalizedString} */ (`套用裁切`), () => /** @type {LocalizedString} */ (`Apply crop`), () => /** @type {LocalizedString} */ (`Aplicar recorte`), () => /** @type {LocalizedString} */ (`切り抜きを適用`)));
-export { profile_avatar_apply as "profile_avatar_apply" };
-
 /** @typedef {{}} Profile_Avatar_DiscardInputs */
 
 /**
@@ -373,9 +213,9 @@ export { profile_title as "profile_title" };
 /**
 * | output |
 * | --- |
-* | "Invite QR code" |
+* | "Classroom invite QR code" |
 **/
-const qr_alt = /** @type {__ParaglideOptionalMessage<Qr_AltInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("qr_alt", () => /** @type {LocalizedString} */ (`邀請 QR Code`), () => /** @type {LocalizedString} */ (`Invite QR code`), () => /** @type {LocalizedString} */ (`Código QR de invitación`), () => /** @type {LocalizedString} */ (`招待 QR コード`)));
+const qr_alt = /** @type {__ParaglideOptionalMessage<Qr_AltInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("qr_alt", () => /** @type {LocalizedString} */ (`教室邀請 QR Code`), () => /** @type {LocalizedString} */ (`Classroom invite QR code`), () => /** @type {LocalizedString} */ (`Código QR de invitación a la clase`), () => /** @type {LocalizedString} */ (`クラスルーム招待 QR コード`)));
 export { qr_alt as "qr_alt" };
 
 /** @typedef {{}} Register_Err_ValidationInputs */
@@ -527,3 +367,163 @@ export { report_engagement_share_class as "report_engagement_share_class" };
 **/
 const report_engagement_share_failed = /** @type {__ParaglideOptionalMessage<Report_Engagement_Share_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_share_failed", () => /** @type {LocalizedString} */ (`儲存失敗，請重試。`), () => /** @type {LocalizedString} */ (`Couldn't save. Try again.`), () => /** @type {LocalizedString} */ (`No se pudo guardar. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`保存できませんでした。もう一度お試しください。`)));
 export { report_engagement_share_failed as "report_engagement_share_failed" };
+
+/** @typedef {{}} Report_Engagement_Share_StudentInputs */
+
+/**
+* | output |
+* | --- |
+* | "Each student's own report" |
+**/
+const report_engagement_share_student = /** @type {__ParaglideOptionalMessage<Report_Engagement_Share_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_share_student", () => /** @type {LocalizedString} */ (`學生本人的報告`), () => /** @type {LocalizedString} */ (`Each student's own report`), () => /** @type {LocalizedString} */ (`El informe de cada estudiante`), () => /** @type {LocalizedString} */ (`学生本人のレポート`)));
+export { report_engagement_share_student as "report_engagement_share_student" };
+
+/** @typedef {{}} Report_Engagement_SubstanceInputs */
+
+/**
+* | output |
+* | --- |
+* | "Substance" |
+**/
+const report_engagement_substance = /** @type {__ParaglideOptionalMessage<Report_Engagement_SubstanceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_substance", () => /** @type {LocalizedString} */ (`實質發言`), () => /** @type {LocalizedString} */ (`Substance`), () => /** @type {LocalizedString} */ (`Aporte propio`), () => /** @type {LocalizedString} */ (`中身のある発言`)));
+export { report_engagement_substance as "report_engagement_substance" };
+
+/** @typedef {{}} Report_Engagement_UnseenInputs */
+
+/**
+* | output |
+* | --- |
+* | "Not seen in this conversation" |
+**/
+const report_engagement_unseen = /** @type {__ParaglideOptionalMessage<Report_Engagement_UnseenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_unseen", () => /** @type {LocalizedString} */ (`這場對話沒有出現`), () => /** @type {LocalizedString} */ (`Not seen in this conversation`), () => /** @type {LocalizedString} */ (`No apareció en esta conversación`), () => /** @type {LocalizedString} */ (`この対話では見られませんでした`)));
+export { report_engagement_unseen as "report_engagement_unseen" };
+
+/** @typedef {{}} Report_Engagement_UptakeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Uptake" |
+**/
+const report_engagement_uptake = /** @type {__ParaglideOptionalMessage<Report_Engagement_UptakeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_uptake", () => /** @type {LocalizedString} */ (`回應追問`), () => /** @type {LocalizedString} */ (`Uptake`), () => /** @type {LocalizedString} */ (`Respuesta a las preguntas`), () => /** @type {LocalizedString} */ (`問いかけへの応答`)));
+export { report_engagement_uptake as "report_engagement_uptake" };
+
+/** @typedef {{}} Report_Failed_OtherInputs */
+
+/**
+* | output |
+* | --- |
+* | "Report generation failed — the model's response could not be parsed, or something else went wrong." |
+**/
+const report_failed_other = /** @type {__ParaglideOptionalMessage<Report_Failed_OtherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_failed_other", () => /** @type {LocalizedString} */ (`報告生成失敗，可能是模型回應無法解析或其他錯誤。`), () => /** @type {LocalizedString} */ (`Report generation failed — the model's response could not be parsed, or something else went wrong.`), () => /** @type {LocalizedString} */ (`La generación del informe falló — no se pudo interpretar la respuesta del modelo u ocurrió otro error.`), () => /** @type {LocalizedString} */ (`レポート生成に失敗しました。モデルの応答を解析できなかったか、その他のエラーが発生しました。`)));
+export { report_failed_other as "report_failed_other" };
+
+/** @typedef {{}} Report_Failed_StudentInputs */
+
+/**
+* | output |
+* | --- |
+* | "Report generation failed — ask your teacher to run it again." |
+**/
+const report_failed_student = /** @type {__ParaglideOptionalMessage<Report_Failed_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_failed_student", () => /** @type {LocalizedString} */ (`報告生成失敗，請通知老師重新生成。`), () => /** @type {LocalizedString} */ (`Report generation failed — ask your teacher to run it again.`), () => /** @type {LocalizedString} */ (`La generación del informe falló — pide a tu profesor que lo ejecute de nuevo.`), () => /** @type {LocalizedString} */ (`レポートの生成に失敗しました——教師に再実行を依頼してください。`)));
+export { report_failed_student as "report_failed_student" };
+
+/** @typedef {{}} Report_Failed_TimeoutInputs */
+
+/**
+* | output |
+* | --- |
+* | "Report generation timed out — the model did not respond in time." |
+**/
+const report_failed_timeout = /** @type {__ParaglideOptionalMessage<Report_Failed_TimeoutInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_failed_timeout", () => /** @type {LocalizedString} */ (`報告生成逾時，模型未能在時間內完成回應。`), () => /** @type {LocalizedString} */ (`Report generation timed out — the model did not respond in time.`), () => /** @type {LocalizedString} */ (`La generación del informe agotó el tiempo de espera — el modelo no respondió a tiempo.`), () => /** @type {LocalizedString} */ (`レポート生成がタイムアウトしました。モデルが時間内に応答しませんでした。`)));
+export { report_failed_timeout as "report_failed_timeout" };
+
+/** @typedef {{}} Report_GeneratingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Generating the report — check back in a moment…" |
+**/
+const report_generating = /** @type {__ParaglideOptionalMessage<Report_GeneratingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_generating", () => /** @type {LocalizedString} */ (`報告生成中，稍候片刻……`), () => /** @type {LocalizedString} */ (`Generating the report — check back in a moment…`), () => /** @type {LocalizedString} */ (`Generando el informe — vuelve en un momento…`), () => /** @type {LocalizedString} */ (`レポートを生成中です。少々お待ちください……`)));
+export { report_generating as "report_generating" };
+
+/** @typedef {{}} Report_GroupInputs */
+
+/**
+* | output |
+* | --- |
+* | "Group" |
+**/
+const report_group = /** @type {__ParaglideOptionalMessage<Report_GroupInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_group", () => /** @type {LocalizedString} */ (`群體`), () => /** @type {LocalizedString} */ (`Group`), () => /** @type {LocalizedString} */ (`Grupo`), () => /** @type {LocalizedString} */ (`全体`)));
+export { report_group as "report_group" };
+
+/** @typedef {{}} Report_IndividualInputs */
+
+/**
+* | output |
+* | --- |
+* | "Individual" |
+**/
+const report_individual = /** @type {__ParaglideOptionalMessage<Report_IndividualInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_individual", () => /** @type {LocalizedString} */ (`單人`), () => /** @type {LocalizedString} */ (`Individual`), () => /** @type {LocalizedString} */ (`Individual`), () => /** @type {LocalizedString} */ (`個人`)));
+export { report_individual as "report_individual" };
+
+/** @typedef {{}} Report_No_DataInputs */
+
+/**
+* | output |
+* | --- |
+* | "No analysis available" |
+**/
+const report_no_data = /** @type {__ParaglideOptionalMessage<Report_No_DataInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_no_data", () => /** @type {LocalizedString} */ (`無分析資料`), () => /** @type {LocalizedString} */ (`No analysis available`), () => /** @type {LocalizedString} */ (`Sin análisis`), () => /** @type {LocalizedString} */ (`分析データなし`)));
+export { report_no_data as "report_no_data" };
+
+/** @typedef {{}} Report_Not_FinishedInputs */
+
+/**
+* | output |
+* | --- |
+* | "This discussion is still running. The report is created once it ends." |
+**/
+const report_not_finished = /** @type {__ParaglideOptionalMessage<Report_Not_FinishedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_not_finished", () => /** @type {LocalizedString} */ (`這場討論還在進行中，結束後才會產生報告。`), () => /** @type {LocalizedString} */ (`This discussion is still running. The report is created once it ends.`), () => /** @type {LocalizedString} */ (`Este debate sigue en curso. El informe se genera cuando termina.`), () => /** @type {LocalizedString} */ (`この議論はまだ進行中です。終了後にレポートが作成されます。`)));
+export { report_not_finished as "report_not_finished" };
+
+/** @typedef {{}} Report_OverviewInputs */
+
+/**
+* | output |
+* | --- |
+* | "Class overview" |
+**/
+const report_overview = /** @type {__ParaglideOptionalMessage<Report_OverviewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_overview", () => /** @type {LocalizedString} */ (`全班整理`), () => /** @type {LocalizedString} */ (`Class overview`), () => /** @type {LocalizedString} */ (`Resumen general`), () => /** @type {LocalizedString} */ (`クラス全体のまとめ`)));
+export { report_overview as "report_overview" };
+
+/** @typedef {{}} Report_PartialInputs */
+
+/**
+* | output |
+* | --- |
+* | "The class report failed to generate (retryable); the completed individual reports follow." |
+**/
+const report_partial = /** @type {__ParaglideOptionalMessage<Report_PartialInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_partial", () => /** @type {LocalizedString} */ (`全班報告生成失敗（可重試），以下為已完成的個別報告。`), () => /** @type {LocalizedString} */ (`The class report failed to generate (retryable); the completed individual reports follow.`), () => /** @type {LocalizedString} */ (`El informe de la clase no se pudo generar (reintentable); a continuación, los informes individuales completados.`), () => /** @type {LocalizedString} */ (`クラスレポートの生成に失敗しました（再試行可能）。完了した個人レポートを以下に表示します。`)));
+export { report_partial as "report_partial" };
+
+/** @typedef {{}} Report_Pdf_AllInputs */
+
+/**
+* | output |
+* | --- |
+* | "Download all student reports PDF" |
+**/
+const report_pdf_all = /** @type {__ParaglideOptionalMessage<Report_Pdf_AllInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_all", () => /** @type {LocalizedString} */ (`下載全班個人報告 PDF`), () => /** @type {LocalizedString} */ (`Download all student reports PDF`), () => /** @type {LocalizedString} */ (`Descargar PDF de todos los informes individuales`), () => /** @type {LocalizedString} */ (`全学生レポート PDF をダウンロード`)));
+export { report_pdf_all as "report_pdf_all" };
+
+/** @typedef {{}} Report_Pdf_ErrorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Could not download the PDF. Try again." |
+**/
+const report_pdf_error = /** @type {__ParaglideOptionalMessage<Report_Pdf_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_error", () => /** @type {LocalizedString} */ (`PDF 下載失敗，請重試。`), () => /** @type {LocalizedString} */ (`Could not download the PDF. Try again.`), () => /** @type {LocalizedString} */ (`No se pudo descargar el PDF. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`PDF をダウンロードできませんでした。もう一度お試しください。`)));
+export { report_pdf_error as "report_pdf_error" };

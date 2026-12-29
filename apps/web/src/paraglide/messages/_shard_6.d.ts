@@ -2,34 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Join the discussion" |
-*
-*/
-export const classroom_enter: __ParaglideOptionalMessage<Classroom_EnterInputs>;
-/**
-* | output |
-* | --- |
-* | "Ended" |
-*
-*/
-export const classroom_finished: __ParaglideOptionalMessage<Classroom_FinishedInputs>;
-/**
-* | output |
-* | --- |
-* | "Choose the first topic" |
-*
-*/
-export const classroom_first_topic: __ParaglideOptionalMessage<Classroom_First_TopicInputs>;
-/**
-* | output |
-* | --- |
-* | "Pick one from the library, write your own, or let AI generate one — students can join with the invite code once it starts." |
-*
-*/
-export const classroom_first_topic_hint: __ParaglideOptionalMessage<Classroom_First_Topic_HintInputs>;
-/**
-* | output |
-* | --- |
 * | "{n} students" |
 *
 */
@@ -62,6 +34,13 @@ export const classroom_mode_test: __ParaglideOptionalMessage<Classroom_Mode_Test
 *
 */
 export const classroom_mode_test_hint: __ParaglideOptionalMessage<Classroom_Mode_Test_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "My Topics" |
+*
+*/
+export const classroom_my_topics: __ParaglideOptionalMessage<Classroom_My_TopicsInputs>;
 /**
 * | output |
 * | --- |
@@ -104,6 +83,20 @@ export const classroom_no_topic: __ParaglideOptionalMessage<Classroom_No_TopicIn
 *
 */
 export const classroom_no_topics: __ParaglideOptionalMessage<Classroom_No_TopicsInputs>;
+/**
+* | output |
+* | --- |
+* | "You haven't created any topics yet~" |
+*
+*/
+export const classroom_no_topics_line1: __ParaglideOptionalMessage<Classroom_No_Topics_Line1Inputs>;
+/**
+* | output |
+* | --- |
+* | "Please add a topic in the section below." |
+*
+*/
+export const classroom_no_topics_line2: __ParaglideOptionalMessage<Classroom_No_Topics_Line2Inputs>;
 /**
 * | output |
 * | --- |
@@ -335,22 +328,28 @@ export const comic_6: __ParaglideOptionalMessage<Comic_6Inputs>;
 *
 */
 export const comic_7: __ParaglideOptionalMessage<Comic_7Inputs>;
+/**
+* | output |
+* | --- |
+* | "With one question after another, he walks you up to your own answer." |
+*
+*/
+export const comic_8: __ParaglideOptionalMessage<Comic_8Inputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Classroom_EnterInputs = {};
-export type Classroom_FinishedInputs = {};
-export type Classroom_First_TopicInputs = {};
-export type Classroom_First_Topic_HintInputs = {};
 export type Classroom_MembersInputs = { n: NonNullable<unknown> };
 export type Classroom_Members_LabelInputs = {};
 export type Classroom_MissingInputs = {};
 export type Classroom_Mode_TestInputs = {};
 export type Classroom_Mode_Test_HintInputs = {};
+export type Classroom_My_TopicsInputs = {};
 export type Classroom_Name_LabelInputs = {};
 export type Classroom_New_TopicInputs = {};
 export type Classroom_New_Topic_HintInputs = {};
 export type Classroom_No_Other_ClassInputs = {};
 export type Classroom_No_TopicInputs = {};
 export type Classroom_No_TopicsInputs = {};
+export type Classroom_No_Topics_Line1Inputs = {};
+export type Classroom_No_Topics_Line2Inputs = {};
 export type Classroom_Pick_ClassInputs = {};
 export type Classroom_Preview_LanguageInputs = {};
 export type Classroom_RenameInputs = {};
@@ -384,3 +383,4 @@ export type Comic_4Inputs = {};
 export type Comic_5Inputs = {};
 export type Comic_6Inputs = {};
 export type Comic_7Inputs = {};
+export type Comic_8Inputs = {};

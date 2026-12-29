@@ -5,7 +5,6 @@ import type {
   AdminUsageTotalsQuery,
   CalendarEvent,
   ClassroomSummary,
-  JoinInfo,
   Lang,
   ReportStatusResponse,
   Topic,
@@ -213,8 +212,8 @@ export function joinOptions(code: string, lang: Lang) {
   return queryOptions({
     queryKey: ["join", code, lang],
     queryFn: () => client.join.info({ code }, { context: { lang } }),
-    ...translationPolling((data: JoinInfo) =>
-      data.scope === "activity" ? [data.activity.topic] : data.activities.map((activity) => activity.topic),
+    ...translationPolling((data: { activities: { topic: Topic }[] }) =>
+      data.activities.map((activity) => activity.topic),
     ),
   });
 }

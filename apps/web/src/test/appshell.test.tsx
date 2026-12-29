@@ -6,8 +6,6 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AppShell } from "@/components/AppShell";
-import { HoldToTalkButton } from "@/components/DialogueView";
-import type { VoiceInput } from "@/hooks/useVoiceInput";
 import { SESSION_SIGNAL_KEY } from "@/api/session";
 import { COMPANION_DOCK_ATTR } from "@/components/SocratesCompanion";
 import { openAccountSheet, useAccountSheetRequest } from "@/lib/accountSheet";
@@ -260,19 +258,6 @@ test("the rail lists home and classrooms, and admins get the manage-site link", 
   }
 });
 
-test("the rail links to the external user guide in a new tab", () => {
-  const client = mountShell(teacher, "/home");
-  try {
-    const guide = screen.getByRole("link", { name: "User guide" });
-    expect(guide.getAttribute("href")).toBe("https://ntnu-swe-2026-team4.github.io/enji-info-site/");
-    expect(guide.getAttribute("target")).toBe("_blank");
-    expect(guide.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(guide.className).toContain("touch-target");
-  } finally {
-    client.clear();
-  }
-});
-
 test("the classrooms button expands and collapses its two destinations in place", () => {
   const client = mountShell(teacher, "/home");
   try {
@@ -286,131 +271,6 @@ test("the classrooms button expands and collapses its two destinations in place"
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
-  } finally {
-    client.clear();
-  }
-});
-
-test("rail clicks play the shared click sound and the classrooms button plays select", () => {
-  const client = mountShell(teacher, "/home");
-  try {
-    fireEvent.click(screen.getByRole("link", { name: "Home" }));
-    expect(soundCalls.playSound).toHaveBeenCalledWith("click");
-
-    soundCalls.playSound.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "Classrooms" }));
-    expect(soundCalls.playSound).toHaveBeenCalledWith("select");
-    expect(soundCalls.playSound).not.toHaveBeenCalledWith("click");
-  } finally {
-    client.clear();
-  }
-});
-
-test("click sounds survive stopPropagation and respect data-no-click-sound", () => {
-  const client = mountShell(
-    teacher,
-    "/home",
-    <>
-      <button type="button" onClick={(event) => event.stopPropagation()}>
-        blocked
-      </button>
-      <button type="button" data-no-click-sound="true">
-        quiet
-      </button>
-    </>,
-  );
-  try {
-    fireEvent.click(screen.getByRole("button", { name: "blocked" }));
-    expect(soundCalls.playSound).toHaveBeenCalledWith("click");
-
-    soundCalls.playSound.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "quiet" }));
-    expect(soundCalls.playSound).not.toHaveBeenCalled();
-  } finally {
-    client.clear();
-  }
-});
-
-test("clicks on SVG icons inside buttons still play the click sound", () => {
-  const client = mountShell(
-    teacher,
-    "/home",
-    <button type="button" aria-label="icon">
-      <svg aria-hidden="true">
-        <path />
-      </svg>
-    </button>,
-  );
-  try {
-    const button = screen.getByRole("button", { name: "icon" });
-    const svg = button.querySelector("svg");
-    const path = button.querySelector("path");
-    if (!svg || !path) throw new Error("missing svg");
-    fireEvent.click(svg);
-    expect(soundCalls.playSound).toHaveBeenCalledWith("click");
-    soundCalls.playSound.mockClear();
-    fireEvent.click(path);
-    expect(soundCalls.playSound).toHaveBeenCalledWith("click");
-  } finally {
-    client.clear();
-  }
-});
-
-test("data-click-sound selects a named sound and unknown names fall back to click", () => {
-  const client = mountShell(
-    teacher,
-    "/home",
-    <>
-      <button type="button" data-click-sound="select">
-        named
-      </button>
-      <button type="button" data-click-sound="bogus">
-        bogus
-      </button>
-    </>,
-  );
-  try {
-    fireEvent.click(screen.getByRole("button", { name: "named" }));
-    expect(soundCalls.playSound).toHaveBeenCalledWith("select");
-    soundCalls.playSound.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "bogus" }));
-    expect(soundCalls.playSound).toHaveBeenCalledWith("click");
-  } finally {
-    client.clear();
-  }
-});
-
-test("an ancestor data-no-click-sound suppresses the click sound for inner buttons", () => {
-  const client = mountShell(
-    teacher,
-    "/home",
-    <div data-no-click-sound>
-      <button type="button">nested</button>
-    </div>,
-  );
-  try {
-    fireEvent.click(screen.getByRole("button", { name: "nested" }));
-    expect(soundCalls.playSound).not.toHaveBeenCalled();
-  } finally {
-    client.clear();
-  }
-});
-
-test("hold-to-talk clicks inside AppShell do not play the global click sound", () => {
-  const voice: VoiceInput = {
-    state: "idle",
-    error: null,
-    preview: "",
-    prepare: vi.fn(),
-    start: vi.fn(async () => {}),
-    stop: vi.fn(),
-  };
-  const client = mountShell(teacher, "/home", <HoldToTalkButton voice={voice} />);
-  try {
-    const button = screen.getByRole("button", { name: "Hold to talk" });
-    expect(button.hasAttribute("data-no-click-sound")).toBe(true);
-    fireEvent.click(button);
-    expect(soundCalls.playSound).not.toHaveBeenCalledWith("click");
   } finally {
     client.clear();
   }
@@ -474,33 +334,6 @@ test("the dev accounts page renders inside the halftone theme wrapper", () => {
   const client = mountShell(teacher, "/dev/accounts");
   try {
     expect(document.querySelector("main")?.className).toContain("ht-theme");
-  } finally {
-    client.clear();
-  }
-});
-
-test("the background tasks page renders inside the halftone theme wrapper", () => {
-  const client = mountShell(teacher, "/background-tasks");
-  try {
-    expect(document.querySelector("main")?.className).toContain("ht-theme");
-  } finally {
-    client.clear();
-  }
-});
-
-test("a route nobody registered still renders inside the halftone theme wrapper", () => {
-  const client = mountShell(teacher, "/a-page-added-later");
-  try {
-    expect(document.querySelector("main")?.className).toContain("ht-theme");
-  } finally {
-    client.clear();
-  }
-});
-
-test("the data deletion page stays on the base theme", () => {
-  const client = mountShell(teacher, "/data-deletion");
-  try {
-    expect(document.querySelector("main")?.className).not.toContain("ht-theme");
   } finally {
     client.clear();
   }

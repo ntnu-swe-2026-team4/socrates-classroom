@@ -1,0 +1,1 @@
+- A classroom can run multiple live and test activities at once, with explicit activity selection when joining by code

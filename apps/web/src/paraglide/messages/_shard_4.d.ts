@@ -2,20 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Running in background" |
-*
-*/
-export const bg_tasks_title: __ParaglideOptionalMessage<Bg_Tasks_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Completed items to review" |
-*
-*/
-export const bg_tasks_unseen: __ParaglideOptionalMessage<Bg_Tasks_UnseenInputs>;
-/**
-* | output |
-* | --- |
 * | "Enji" |
 *
 */
@@ -335,9 +321,21 @@ export const chat_delete: __ParaglideOptionalMessage<Chat_DeleteInputs>;
 *
 */
 export const chat_delete_body: __ParaglideMessage<Chat_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete this chat?" |
+*
+*/
+export const chat_delete_confirm: __ParaglideOptionalMessage<Chat_Delete_ConfirmInputs>;
+/**
+* | output |
+* | --- |
+* | "No chats yet — ask a question to begin." |
+*
+*/
+export const chat_empty: __ParaglideOptionalMessage<Chat_EmptyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Bg_Tasks_TitleInputs = {};
-export type Bg_Tasks_UnseenInputs = {};
 export type Brand_NameInputs = {};
 export type Btw_BubbleInputs = {};
 export type Btw_CloseInputs = {};
@@ -384,3 +382,5 @@ export type Changelog_Whats_New_SubtitleInputs = {};
 export type Changelog_Whats_New_TitleInputs = {};
 export type Chat_DeleteInputs = {};
 export type Chat_Delete_BodyInputs = { title: NonNullable<unknown> };
+export type Chat_Delete_ConfirmInputs = {};
+export type Chat_EmptyInputs = {};

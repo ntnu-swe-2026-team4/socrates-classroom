@@ -61,12 +61,9 @@ export function AdminSystemHealth() {
 
   if (health.isError) {
     return (
-      <Card>
+      <Card className="p-5">
         <HealthTitle />
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-center gap-stack py-3 text-[13px] text-ink-faint"
-        >
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-3 py-3 text-[13px] text-ink-faint">
           <span>{t("health_error")}</span>
           <button
             type="button"
@@ -82,13 +79,13 @@ export function AdminSystemHealth() {
 
   const data: AdminHealth | undefined = health.data;
   return (
-    <Card data-testid="admin-system-health">
+    <Card className="p-5" data-testid="admin-system-health">
       <HealthTitle />
       {!data ? (
         <HealthLine>{t("health_loading")}</HealthLine>
       ) : (
-        <div className="space-y-section">
-          <section aria-label={t("health_ledger_title")} className="space-y-inline">
+        <div className="space-y-5">
+          <section aria-label={t("health_ledger_title")} className="space-y-2">
             <h4 className="text-[12px] uppercase tracking-wide text-ink-faint">{t("health_ledger_title")}</h4>
             {data.ledger.degraded && <HealthLine alert>{t("health_ledger_degraded")}</HealthLine>}
             {!data.ledger.degraded &&
@@ -130,7 +127,7 @@ export function AdminSystemHealth() {
               </ul>
             )}
           </section>
-          <section aria-label={t("health_storage_title")} className="space-y-inline">
+          <section aria-label={t("health_storage_title")} className="space-y-2">
             <h4 className="text-[12px] uppercase tracking-wide text-ink-faint">{t("health_storage_title")}</h4>
             {data.storage.state !== "unknown" && (
               <HealthLine alert={data.storage.state === "critical"}>
@@ -154,7 +151,7 @@ export function AdminSystemHealth() {
 function HealthTitle() {
   const t = useT();
   return (
-    <h3 className="mb-3 flex items-center gap-inline font-serif text-base text-ink">
+    <h3 className="mb-3 flex items-center gap-2 font-serif text-base text-ink">
       <HeartPulse className="size-4 text-ink-soft" aria-hidden />
       {t("health_panel_title")}
     </h3>

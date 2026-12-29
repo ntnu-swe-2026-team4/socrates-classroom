@@ -1,0 +1,1 @@
+- 修正正式站發佈流程因 pull_request 事件使用 refs/pull/<N>/merge 而被 production environment branch policy 拒絕的問題：release.yml 改由 main push（chore(release): 標題）觸發，並為 deploy.yml 補上支援指定 ref 的 workflow_dispatch

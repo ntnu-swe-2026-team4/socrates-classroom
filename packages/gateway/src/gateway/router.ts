@@ -52,18 +52,6 @@ export interface RouterDeps {
   settleDeadlineMs?: number;
 }
 
-function classifierAvailability(): AvailabilityEntry[] {
-  const route = gatewayConfig.judgment;
-  if (!route) return [];
-  return [...new Set(Object.values(gatewayConfig.classifiers))].map((model, index) => ({
-    provider: route.provider,
-    model,
-    credential: "platform",
-    maxConcurrency: route.maxConcurrency,
-    priority: index,
-  }));
-}
-
 const sharedByLlmEnv = new WeakMap<LlmEnv, Router>();
 
 export function getRouter(env: LlmEnv): Router {
@@ -255,7 +243,11 @@ export class Router {
     canServe?: (entry: ResolvedMember) => boolean,
     keyedMembers?: readonly AvailabilityEntry[],
   ): Candidate[] {
-    return [...(keyedMembers ?? []), ...platformChainOf(trafficClass)]
+    const availability = gatewayConfig.trafficClasses[trafficClass]?.availability ?? "defaults";
+    const platform = (availability === "defaults" ? [...gatewayConfig.defaults.availability] : []).sort(
+      (a, b) => a.priority - b.priority,
+    );
+    return [...(keyedMembers ?? []), ...platform]
       .map((entry) => {
         const def = gatewayConfig.providers[entry.provider];
         const model = def === undefined ? (entry.model ?? "") : (entry.model ?? providerModelOf(def));
@@ -313,20 +305,6 @@ const ledgerCandidate = (candidate: Candidate): LlmLedgerCandidate => ({
   ...(candidate.entry.keyHeadroomUsd === undefined ? {} : { keyHeadroomUsd: candidate.entry.keyHeadroomUsd }),
   ...(candidate.entry.legHeadroomUsd === undefined ? {} : { legHeadroomUsd: candidate.entry.legHeadroomUsd }),
 });
-
-function platformChainOf(trafficClass: TrafficClass): AvailabilityEntry[] {
-  const target = gatewayConfig.trafficClasses[trafficClass]?.availability ?? "defaults";
-  const availability =
-    target === "defaults"
-      ? gatewayConfig.defaults.availability
-      : target === "classifiers"
-        ? classifierAvailability()
-        : Array.isArray(target)
-          ? target
-          : gatewayConfig.chains[target]?.availability;
-  if (!availability) return [];
-  return [...availability].sort((a, b) => a.priority - b.priority);
-}
 
 function shardGroups(candidates: Candidate[]): Candidate[][] {
   const groups: Candidate[][] = [];

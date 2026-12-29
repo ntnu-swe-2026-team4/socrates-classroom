@@ -1,0 +1,1 @@
+- Admin console 的 teacher keys 總覽補上 quota 水位顯示：每個 teacher provider row 顯示本月花費對每月額度的百分比水位（≥80% 轉警示色、無額度顯示「無額度」），管理員可即時看出誰的 key 接近爆量（#360）

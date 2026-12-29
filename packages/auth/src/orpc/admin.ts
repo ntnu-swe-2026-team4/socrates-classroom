@@ -98,7 +98,8 @@ interface AdminUserRowInput {
 }
 
 type InsertAdminUserResult =
-  { kind: "created"; user: AdminUser; temporaryPassword: string | null } | { kind: "conflict" };
+  | { kind: "created"; user: AdminUser; temporaryPassword: string | null }
+  | { kind: "conflict" };
 
 async function insertAdminUser(
   db: Db,

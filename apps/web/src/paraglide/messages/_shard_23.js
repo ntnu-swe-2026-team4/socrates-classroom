@@ -11,6 +11,28 @@ import { getLocale, experimentalStaticLocale } from '../runtime.js';
  * @param {(i: I) => LocalizedString} locale1
  * @param {(i: I) => LocalizedString} locale2
  * @param {(i: I) => LocalizedString} locale3
+ * @returns {__ParaglideMessage<I>}
+ */
+function __paraglideMessage(name, locale0, locale1, locale2, locale3) {
+  /** @type {(inputs: I, options?: __ParaglideOptions) => LocalizedString} */
+  const message = (i, options = {}) => {
+    const locale = experimentalStaticLocale ?? options.locale ?? getLocale();
+    if (locale === "en") return locale1(i);
+    if (locale === "es") return locale2(i);
+    if (locale === "ja") return locale3(i);
+    return locale0(i);
+  };
+  Object.defineProperty(message, "name", { value: name });
+  return message;
+}
+
+/**
+ * @template I
+ * @param {string} name
+ * @param {(i: I) => LocalizedString} locale0
+ * @param {(i: I) => LocalizedString} locale1
+ * @param {(i: I) => LocalizedString} locale2
+ * @param {(i: I) => LocalizedString} locale3
  * @returns {__ParaglideOptionalMessage<I>}
  */
 function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
@@ -25,166 +47,6 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   Object.defineProperty(message, "name", { value: name });
   return message;
 }
-
-/** @typedef {{}} Settings_Voice_NaturalInputs */
-
-/**
-* | output |
-* | --- |
-* | "Original" |
-**/
-const settings_voice_natural = /** @type {__ParaglideOptionalMessage<Settings_Voice_NaturalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_natural", () => /** @type {LocalizedString} */ (`原聲`), () => /** @type {LocalizedString} */ (`Original`), () => /** @type {LocalizedString} */ (`Original`), () => /** @type {LocalizedString} */ (`原音`)));
-export { settings_voice_natural as "settings_voice_natural" };
-
-/** @typedef {{}} Settings_Voice_OffInputs */
-
-/**
-* | output |
-* | --- |
-* | "Off" |
-**/
-const settings_voice_off = /** @type {__ParaglideOptionalMessage<Settings_Voice_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_off", () => /** @type {LocalizedString} */ (`關閉`), () => /** @type {LocalizedString} */ (`Off`), () => /** @type {LocalizedString} */ (`Desactivada`), () => /** @type {LocalizedString} */ (`オフ`)));
-export { settings_voice_off as "settings_voice_off" };
-
-/** @typedef {{}} Settings_Voice_OnInputs */
-
-/**
-* | output |
-* | --- |
-* | "On" |
-**/
-const settings_voice_on = /** @type {__ParaglideOptionalMessage<Settings_Voice_OnInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_on", () => /** @type {LocalizedString} */ (`開啟`), () => /** @type {LocalizedString} */ (`On`), () => /** @type {LocalizedString} */ (`Activada`), () => /** @type {LocalizedString} */ (`オン`)));
-export { settings_voice_on as "settings_voice_on" };
-
-/** @typedef {{}} Settings_Voice_PreviewInputs */
-
-/**
-* | output |
-* | --- |
-* | "Preview" |
-**/
-const settings_voice_preview = /** @type {__ParaglideOptionalMessage<Settings_Voice_PreviewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview", () => /** @type {LocalizedString} */ (`試聽`), () => /** @type {LocalizedString} */ (`Preview`), () => /** @type {LocalizedString} */ (`Escuchar`), () => /** @type {LocalizedString} */ (`試聴`)));
-export { settings_voice_preview as "settings_voice_preview" };
-
-/** @typedef {{}} Settings_Voice_Preview_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Preview failed. Please try again later." |
-**/
-const settings_voice_preview_failed = /** @type {__ParaglideOptionalMessage<Settings_Voice_Preview_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview_failed", () => /** @type {LocalizedString} */ (`試聽失敗，請稍後再試。`), () => /** @type {LocalizedString} */ (`Preview failed. Please try again later.`), () => /** @type {LocalizedString} */ (`No se pudo reproducir la muestra. Inténtalo más tarde.`), () => /** @type {LocalizedString} */ (`試聴に失敗しました。しばらくしてからもう一度お試しください。`)));
-export { settings_voice_preview_failed as "settings_voice_preview_failed" };
-
-/** @typedef {{}} Settings_Voice_Preview_LineInputs */
-
-/**
-* | output |
-* | --- |
-* | "What is justice? Let us think about this question together." |
-**/
-const settings_voice_preview_line = /** @type {__ParaglideOptionalMessage<Settings_Voice_Preview_LineInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview_line", () => /** @type {LocalizedString} */ (`正義是什麼？讓我們一起思考這個問題。`), () => /** @type {LocalizedString} */ (`What is justice? Let us think about this question together.`), () => /** @type {LocalizedString} */ (`¿Qué es la justicia? Pensemos juntos en esta pregunta.`), () => /** @type {LocalizedString} */ (`正義とは何か？一緒にこの問いについて考えてみましょう。`)));
-export { settings_voice_preview_line as "settings_voice_preview_line" };
-
-/** @typedef {{}} Settings_Voice_Preview_LoadingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Loading preview" |
-**/
-const settings_voice_preview_loading = /** @type {__ParaglideOptionalMessage<Settings_Voice_Preview_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview_loading", () => /** @type {LocalizedString} */ (`載入試聽…`), () => /** @type {LocalizedString} */ (`Loading preview`), () => /** @type {LocalizedString} */ (`Preparando la muestra`), () => /** @type {LocalizedString} */ (`試聴を読み込み中…`)));
-export { settings_voice_preview_loading as "settings_voice_preview_loading" };
-
-/** @typedef {{}} Settings_Voice_Preview_StopInputs */
-
-/**
-* | output |
-* | --- |
-* | "Stop preview" |
-**/
-const settings_voice_preview_stop = /** @type {__ParaglideOptionalMessage<Settings_Voice_Preview_StopInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview_stop", () => /** @type {LocalizedString} */ (`停止試聽`), () => /** @type {LocalizedString} */ (`Stop preview`), () => /** @type {LocalizedString} */ (`Detener`), () => /** @type {LocalizedString} */ (`試聴を停止`)));
-export { settings_voice_preview_stop as "settings_voice_preview_stop" };
-
-/** @typedef {{}} Settings_Voice_StyleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Voice" |
-**/
-const settings_voice_style = /** @type {__ParaglideOptionalMessage<Settings_Voice_StyleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_style", () => /** @type {LocalizedString} */ (`聲線`), () => /** @type {LocalizedString} */ (`Voice`), () => /** @type {LocalizedString} */ (`Voz`), () => /** @type {LocalizedString} */ (`声`)));
-export { settings_voice_style as "settings_voice_style" };
-
-/** @typedef {{}} Settings_Voice_ToggleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Read Socrates’ replies aloud" |
-**/
-const settings_voice_toggle = /** @type {__ParaglideOptionalMessage<Settings_Voice_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_toggle", () => /** @type {LocalizedString} */ (`朗讀蘇格拉底的回覆`), () => /** @type {LocalizedString} */ (`Read Socrates’ replies aloud`), () => /** @type {LocalizedString} */ (`Leer en voz alta las respuestas de Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテスの返答を読み上げる`)));
-export { settings_voice_toggle as "settings_voice_toggle" };
-
-/** @typedef {{}} Settings_Voice_VolumeInputs */
-
-/**
-* | output |
-* | --- |
-* | "Volume" |
-**/
-const settings_voice_volume = /** @type {__ParaglideOptionalMessage<Settings_Voice_VolumeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_volume", () => /** @type {LocalizedString} */ (`音量`), () => /** @type {LocalizedString} */ (`Volume`), () => /** @type {LocalizedString} */ (`Volumen`), () => /** @type {LocalizedString} */ (`音量`)));
-export { settings_voice_volume as "settings_voice_volume" };
-
-/** @typedef {{}} Setup_Activity_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Pick a topic to start this classroom's dialogue." |
-**/
-const setup_activity_hint = /** @type {__ParaglideOptionalMessage<Setup_Activity_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_activity_hint", () => /** @type {LocalizedString} */ (`選一個議題，開始這個班級的對話。`), () => /** @type {LocalizedString} */ (`Pick a topic to start this classroom's dialogue.`), () => /** @type {LocalizedString} */ (`Elige un tema para iniciar el diálogo de esta aula.`), () => /** @type {LocalizedString} */ (`題材を選んで、この教室の対話を始めましょう。`)));
-export { setup_activity_hint as "setup_activity_hint" };
-
-/** @typedef {{}} Setup_Activity_StartInputs */
-
-/**
-* | output |
-* | --- |
-* | "Start activity" |
-**/
-const setup_activity_start = /** @type {__ParaglideOptionalMessage<Setup_Activity_StartInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_activity_start", () => /** @type {LocalizedString} */ (`開始活動`), () => /** @type {LocalizedString} */ (`Start activity`), () => /** @type {LocalizedString} */ (`Iniciar actividad`), () => /** @type {LocalizedString} */ (`アクティビティを開始`)));
-export { setup_activity_start as "setup_activity_start" };
-
-/** @typedef {{}} Setup_Axes_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "The report places every student on these axes. Write what each one asks, and the position at each end." |
-**/
-const setup_axes_hint = /** @type {__ParaglideOptionalMessage<Setup_Axes_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_hint", () => /** @type {LocalizedString} */ (`報告會把每位學生放到這些軸上。每條寫它在問什麼，以及左右兩端各是什麼立場。`), () => /** @type {LocalizedString} */ (`The report places every student on these axes. Write what each one asks, and the position at each end.`), () => /** @type {LocalizedString} */ (`El informe sitúa a cada estudiante en estos ejes. Escribe qué pregunta cada uno y la postura de cada extremo.`), () => /** @type {LocalizedString} */ (`レポートはすべての学生をこれらの軸の上に置きます。各軸が何を問うか、両端にどんな立場があるかを書いてください。`)));
-export { setup_axes_hint as "setup_axes_hint" };
-
-/** @typedef {{}} Setup_Axes_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Value axes (1–3)" |
-**/
-const setup_axes_label = /** @type {__ParaglideOptionalMessage<Setup_Axes_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_label", () => /** @type {LocalizedString} */ (`價值軸（1–3 條）`), () => /** @type {LocalizedString} */ (`Value axes (1–3)`), () => /** @type {LocalizedString} */ (`Ejes de valor (1–3)`), () => /** @type {LocalizedString} */ (`価値軸（1〜3）`)));
-export { setup_axes_label as "setup_axes_label" };
-
-/** @typedef {{}} Setup_Axes_LanguageInputs */
-
-/**
-* | output |
-* | --- |
-* | "Value axes language" |
-**/
-const setup_axes_language = /** @type {__ParaglideOptionalMessage<Setup_Axes_LanguageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_language", () => /** @type {LocalizedString} */ (`價值軸語言`), () => /** @type {LocalizedString} */ (`Value axes language`), () => /** @type {LocalizedString} */ (`Idioma de los ejes de valores`), () => /** @type {LocalizedString} */ (`価値軸の言語`)));
-export { setup_axes_language as "setup_axes_language" };
 
 /** @typedef {{}} Setup_Axes_ModeInputs */
 
@@ -505,3 +367,163 @@ export { sound_off as "sound_off" };
 **/
 const sound_on = /** @type {__ParaglideOptionalMessage<Sound_OnInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("sound_on", () => /** @type {LocalizedString} */ (`開啟介面音效`), () => /** @type {LocalizedString} */ (`Unmute interface sounds`), () => /** @type {LocalizedString} */ (`Activar sonidos`), () => /** @type {LocalizedString} */ (`操作音を有効化`)));
 export { sound_on as "sound_on" };
+
+/** @typedef {{}} Stance_Cluster_AutoInputs */
+
+/**
+* | output |
+* | --- |
+* | "Auto" |
+**/
+const stance_cluster_auto = /** @type {__ParaglideOptionalMessage<Stance_Cluster_AutoInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_cluster_auto", () => /** @type {LocalizedString} */ (`自動`), () => /** @type {LocalizedString} */ (`Auto`), () => /** @type {LocalizedString} */ (`Auto`), () => /** @type {LocalizedString} */ (`自動`)));
+export { stance_cluster_auto as "stance_cluster_auto" };
+
+/** @typedef {{ axis: NonNullable<unknown>, at: NonNullable<unknown> }} Stance_Cluster_AxisInputs */
+
+/**
+* | output |
+* | --- |
+* | "{axis}: average position {at}" |
+**/
+const stance_cluster_axis = /** @type {__ParaglideMessage<Stance_Cluster_AxisInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_cluster_axis", i => /** @type {LocalizedString} */ (`${i?.axis}：平均落點 ${i?.at}`), i => /** @type {LocalizedString} */ (`${i?.axis}: average position ${i?.at}`), i => /** @type {LocalizedString} */ (`${i?.axis}: posición media ${i?.at}`), i => /** @type {LocalizedString} */ (`${i?.axis}：平均位置 ${i?.at}`)));
+export { stance_cluster_axis as "stance_cluster_axis" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Stance_Cluster_CountInputs */
+
+/**
+* | output |
+* | --- |
+* | "{n} groups" |
+**/
+const stance_cluster_count = /** @type {__ParaglideMessage<Stance_Cluster_CountInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_cluster_count", i => /** @type {LocalizedString} */ (`${i?.n} 群`), i => /** @type {LocalizedString} */ (`${i?.n} groups`), i => /** @type {LocalizedString} */ (`${i?.n} grupos`), i => /** @type {LocalizedString} */ (`${i?.n} 群`)));
+export { stance_cluster_count as "stance_cluster_count" };
+
+/** @typedef {{}} Stance_Cluster_FewInputs */
+
+/**
+* | output |
+* | --- |
+* | "Fewer than 3 students took a position on all of these axes, so they cannot be grouped." |
+**/
+const stance_cluster_few = /** @type {__ParaglideOptionalMessage<Stance_Cluster_FewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_cluster_few", () => /** @type {LocalizedString} */ (`在這些軸上都有表態的學生不到 3 位，無法分群。`), () => /** @type {LocalizedString} */ (`Fewer than 3 students took a position on all of these axes, so they cannot be grouped.`), () => /** @type {LocalizedString} */ (`Menos de 3 estudiantes tomaron postura en todos estos ejes, así que no se pueden agrupar.`), () => /** @type {LocalizedString} */ (`これらの軸すべてで立場を表明した学生が3人未満のため、群分けできません。`)));
+export { stance_cluster_few as "stance_cluster_few" };
+
+/** @typedef {{}} Stance_Cluster_ManyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Too many students to group on this view." |
+**/
+const stance_cluster_many = /** @type {__ParaglideOptionalMessage<Stance_Cluster_ManyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_cluster_many", () => /** @type {LocalizedString} */ (`人數太多，這個畫面不做分群。`), () => /** @type {LocalizedString} */ (`Too many students to group on this view.`), () => /** @type {LocalizedString} */ (`Demasiados estudiantes para agrupar en esta vista.`), () => /** @type {LocalizedString} */ (`学生が多すぎるため、このビューでは群分けしません。`)));
+export { stance_cluster_many as "stance_cluster_many" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Stance_Cluster_MembersInputs */
+
+/**
+* | output |
+* | --- |
+* | "{n} students" |
+**/
+const stance_cluster_members = /** @type {__ParaglideMessage<Stance_Cluster_MembersInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_cluster_members", i => /** @type {LocalizedString} */ (`${i?.n} 人`), i => /** @type {LocalizedString} */ (`${i?.n} students`), i => /** @type {LocalizedString} */ (`${i?.n} estudiantes`), i => /** @type {LocalizedString} */ (`${i?.n} 人`)));
+export { stance_cluster_members as "stance_cluster_members" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Stance_Cluster_NameInputs */
+
+/**
+* | output |
+* | --- |
+* | "Group {n}" |
+**/
+const stance_cluster_name = /** @type {__ParaglideMessage<Stance_Cluster_NameInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_cluster_name", i => /** @type {LocalizedString} */ (`第 ${i?.n} 群`), i => /** @type {LocalizedString} */ (`Group ${i?.n}`), i => /** @type {LocalizedString} */ (`Grupo ${i?.n}`), i => /** @type {LocalizedString} */ (`第 ${i?.n} 群`)));
+export { stance_cluster_name as "stance_cluster_name" };
+
+/** @typedef {{}} Stance_Cluster_OffInputs */
+
+/**
+* | output |
+* | --- |
+* | "None" |
+**/
+const stance_cluster_off = /** @type {__ParaglideOptionalMessage<Stance_Cluster_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_cluster_off", () => /** @type {LocalizedString} */ (`不分群`), () => /** @type {LocalizedString} */ (`None`), () => /** @type {LocalizedString} */ (`Ninguno`), () => /** @type {LocalizedString} */ (`なし`)));
+export { stance_cluster_off as "stance_cluster_off" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Stance_Cluster_ShortInputs */
+
+/**
+* | output |
+* | --- |
+* | "Not enough students for that many groups; showing {n}." |
+**/
+const stance_cluster_short = /** @type {__ParaglideMessage<Stance_Cluster_ShortInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_cluster_short", i => /** @type {LocalizedString} */ (`表態的學生不夠分成這麼多群，目前分成 ${i?.n} 群。`), i => /** @type {LocalizedString} */ (`Not enough students for that many groups; showing ${i?.n}.`), i => /** @type {LocalizedString} */ (`No hay suficientes estudiantes para tantos grupos; se muestran ${i?.n}.`), i => /** @type {LocalizedString} */ (`その数の群に分けるだけの学生がいません。${i?.n} 群に分けています。`)));
+export { stance_cluster_short as "stance_cluster_short" };
+
+/** @typedef {{}} Stance_ClustersInputs */
+
+/**
+* | output |
+* | --- |
+* | "Groups" |
+**/
+const stance_clusters = /** @type {__ParaglideOptionalMessage<Stance_ClustersInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_clusters", () => /** @type {LocalizedString} */ (`分群`), () => /** @type {LocalizedString} */ (`Groups`), () => /** @type {LocalizedString} */ (`Grupos`), () => /** @type {LocalizedString} */ (`群分け`)));
+export { stance_clusters as "stance_clusters" };
+
+/** @typedef {{}} Stance_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No axis picked, so everyone sits in the middle. Pick an axis to spread them out." |
+**/
+const stance_empty = /** @type {__ParaglideOptionalMessage<Stance_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_empty", () => /** @type {LocalizedString} */ (`還沒選軸，所有人都在中間。勾一條軸讓他們散開。`), () => /** @type {LocalizedString} */ (`No axis picked, so everyone sits in the middle. Pick an axis to spread them out.`), () => /** @type {LocalizedString} */ (`Sin ejes elegidos, todos quedan en el centro. Elige un eje para separarlos.`), () => /** @type {LocalizedString} */ (`軸が未選択のため、全員が中央にいます。軸を選ぶと散らばります。`)));
+export { stance_empty as "stance_empty" };
+
+/** @typedef {{ max: NonNullable<unknown> }} Stance_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Each dot is one student. Pick up to {max} axes and the map unfolds from a line to a plane to a cube." |
+**/
+const stance_hint = /** @type {__ParaglideMessage<Stance_HintInputs>} */ (/* @__PURE__ */ __paraglideMessage("stance_hint", i => /** @type {LocalizedString} */ (`每個點是一位學生。勾選最多 ${i?.max} 條軸，星圖會從一條線展開成平面，再展開成立體。`), i => /** @type {LocalizedString} */ (`Each dot is one student. Pick up to ${i?.max} axes and the map unfolds from a line to a plane to a cube.`), i => /** @type {LocalizedString} */ (`Cada punto es un estudiante. Elige hasta ${i?.max} ejes y el mapa se despliega de una línea a un plano y a un cubo.`), i => /** @type {LocalizedString} */ (`各ドットは1人の学生です。最大 ${i?.max} 本の軸を選ぶと、マップは線から面、そして立体へと展開します。`)));
+export { stance_hint as "stance_hint" };
+
+/** @typedef {{}} Stance_Not_On_AxisInputs */
+
+/**
+* | output |
+* | --- |
+* | "did not talk about this axis" |
+**/
+const stance_not_on_axis = /** @type {__ParaglideOptionalMessage<Stance_Not_On_AxisInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_not_on_axis", () => /** @type {LocalizedString} */ (`沒談到這條軸`), () => /** @type {LocalizedString} */ (`did not talk about this axis`), () => /** @type {LocalizedString} */ (`no habló de este eje`), () => /** @type {LocalizedString} */ (`この軸については話していません`)));
+export { stance_not_on_axis as "stance_not_on_axis" };
+
+/** @typedef {{}} Stance_Partial_NoteInputs */
+
+/**
+* | output |
+* | --- |
+* | "Hollow dots: the student did not talk about one of these axes. They sit in the middle of that axis and are left out of the groups." |
+**/
+const stance_partial_note = /** @type {__ParaglideOptionalMessage<Stance_Partial_NoteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_partial_note", () => /** @type {LocalizedString} */ (`空心點：這位學生沒談到其中某條軸，該軸暫時放在中間，也不納入分群。`), () => /** @type {LocalizedString} */ (`Hollow dots: the student did not talk about one of these axes. They sit in the middle of that axis and are left out of the groups.`), () => /** @type {LocalizedString} */ (`Puntos huecos: el estudiante no habló de uno de estos ejes. Queda en el centro de ese eje y fuera de los grupos.`), () => /** @type {LocalizedString} */ (`白抜きのドット：この学生はいずれかの軸について話していないため、その軸では中央に置かれ、群分けにも含まれません。`)));
+export { stance_partial_note as "stance_partial_note" };
+
+/** @typedef {{}} Stance_Pick_AxesInputs */
+
+/**
+* | output |
+* | --- |
+* | "Axes to unfold" |
+**/
+const stance_pick_axes = /** @type {__ParaglideOptionalMessage<Stance_Pick_AxesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_pick_axes", () => /** @type {LocalizedString} */ (`要展開的軸`), () => /** @type {LocalizedString} */ (`Axes to unfold`), () => /** @type {LocalizedString} */ (`Ejes a desplegar`), () => /** @type {LocalizedString} */ (`展開する軸`)));
+export { stance_pick_axes as "stance_pick_axes" };
+
+/** @typedef {{}} Stance_Reset_ViewInputs */
+
+/**
+* | output |
+* | --- |
+* | "Reset view" |
+**/
+const stance_reset_view = /** @type {__ParaglideOptionalMessage<Stance_Reset_ViewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_reset_view", () => /** @type {LocalizedString} */ (`重設視角`), () => /** @type {LocalizedString} */ (`Reset view`), () => /** @type {LocalizedString} */ (`Restablecer vista`), () => /** @type {LocalizedString} */ (`視点をリセット`)));
+export { stance_reset_view as "stance_reset_view" };

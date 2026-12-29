@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import type { ClassroomSummary, Lang, Topic } from "@socrates/contract";
+import type { ClassroomSummary, Topic } from "@socrates/contract";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import {
@@ -13,6 +13,8 @@ import {
   QrCode,
   SquareActivity,
   Users,
+  Archive,
+  Trash2,
 } from "lucide-react";
 import { client } from "@/api";
 import { subscribeToClassroom } from "@/api/classroom-events";
@@ -26,27 +28,15 @@ import {
 import { ClassroomCalendar } from "@/components/ClassroomCalendar";
 import { ClassroomFeed, EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { ClassroomPeople } from "@/components/ClassroomPeople";
-import { JoinCodeModal } from "@/components/JoinCodeModal";
 import {
   AddTopic,
   CopyTopic,
   StartActivity,
-  TopicLanguageSelect,
   useClassroomTopics,
 } from "@/components/ClassroomTopics";
 import { TopicEditorDialog } from "@/components/TopicEditor";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
-import {
-  Button,
-  Card,
-  ConfirmDialog,
-  PageShell,
-  ProgressBar,
-  SectionTitle,
-  Spinner,
-  buttonStyles,
-  cn,
-} from "@/components/ui";
+import { Button, Card, ConfirmDialog, ProgressBar, SectionTitle, Spinner, buttonStyles, cn } from "@/components/ui";
 import { apiLangOf, localeOfLang, useFormatDate, useI18n, useT } from "@/i18n";
 import { takeClassroomInvite } from "@/lib/classroomInvite";
 
@@ -93,14 +83,14 @@ function ClassroomPage() {
 
   if (classrooms.isPending || classrooms.isError) {
     return (
-      <PageShell>
+      <div className="mx-auto max-w-5xl px-6 pt-20 md:pt-8">
         <PanelState pending={classrooms.isPending} error={classrooms.isError} retry={() => void classrooms.refetch()} />
-      </PageShell>
+      </div>
     );
   }
   if (!room) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-stack px-gutter text-center">
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 text-center">
         <p className="text-[15px] text-ink-soft">{t("classroom_missing")}</p>
         <Link to="/classrooms" className={buttonStyles({ variant: "outline" })}>
           {t("classroom_back")}
@@ -136,18 +126,18 @@ function ClassroomView({
   const ChannelIcon = channels[tab].icon;
 
   return (
-    <PageShell ref={connect}>
+    <div ref={connect} className="mx-auto min-h-full w-full max-w-6xl px-4 pt-18 pb-12 sm:px-6 md:pt-8">
       <Link
         to="/classrooms"
         activeOptions={{ exact: true }}
-        className="touch-target inline-flex w-fit items-center gap-inline rounded-sm text-sm text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ember"
+        className="inline-flex items-center gap-1.5 rounded-sm text-sm text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ember"
       >
         <ArrowLeft className="size-4" aria-hidden />
         {t("nav_classrooms")}
       </Link>
-      <header className="min-w-0 border-y border-line py-card">
-        <div className="flex flex-wrap items-start justify-between gap-stack">
-          <div className="min-w-0 flex-[1_1_18rem]">
+      <header className="mt-3 min-w-0 border-y border-line py-5 sm:py-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
             <h1 className="break-words font-serif text-3xl leading-tight text-ink sm:text-4xl">{room.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
               <p>{teacher ? t("classroom_you_teach") : t("classroom_teacher_is", { name: room.teacherName })}</p>
@@ -157,10 +147,12 @@ function ClassroomView({
               </p>
             </div>
           </div>
-          {teacher && room.code && room.url && <HeaderInviteCode code={room.code} url={room.url} />}
+          {teacher && room.code && room.url && (
+            <HeaderInviteCode classroomId={room.id} code={room.code} showQrLink={tab !== "members"} />
+          )}
         </div>
       </header>
-      <div className="grid min-w-0 grid-cols-1 items-start gap-section md:grid-cols-[12rem_minmax(0,1fr)]">
+      <div className="mt-4 grid min-w-0 items-start gap-4 md:grid-cols-[12rem_minmax(0,1fr)] md:gap-6">
         <aside className="min-w-0 rounded-xl border border-line bg-card p-2 md:sticky md:top-6">
           {rooms.length > 1 && (
             <div className="-mx-2 -mt-2 mb-2 rounded-t-xl border-b border-line bg-[#C0AF83] in-data-[theme=dark]:bg-[#C9AF6D]">
@@ -196,7 +188,7 @@ function ClassroomView({
                   search={entry === "activity" ? {} : { tab: entry }}
                   activeOptions={{ exact: true, includeSearch: true }}
                   className={cn(
-                    "touch-target flex min-w-0 items-center gap-inline rounded-lg border-l-2 px-2.5 py-2.5 text-sm leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ember/60",
+                    "flex min-w-0 items-center gap-2 rounded-lg border-l-2 px-2.5 py-2.5 text-sm leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ember/60",
                     tab === entry
                       ? "border-ember bg-paper-deep font-semibold text-ink"
                       : "border-transparent text-ink-soft hover:bg-paper-deep hover:text-ink",
@@ -210,12 +202,12 @@ function ClassroomView({
           </nav>
         </aside>
         <div className="min-w-0">
-          <h2 className="mb-stack flex items-center gap-inline border-b border-line pb-3 font-serif text-xl text-ink">
+          <h2 className="mb-4 flex items-center gap-2 border-b border-line pb-3 font-serif text-xl text-ink">
             <ChannelIcon className="size-5 shrink-0 text-ember" aria-hidden />
             {t(channels[tab].label)}
           </h2>
           {tab === "activity" && (
-            <div className="space-y-section">
+            <div className="space-y-6">
               <CurrentTopic room={room} />
               <ActivityHistory room={room} />
               {teacher && <NewActivity room={room} />}
@@ -256,21 +248,44 @@ function ClassroomView({
               teacher={teacher}
               code={room.code}
               url={room.url}
-              hasLiveActivity={room.currentActivities.some((activity) => activity.mode === "live")}
+              hasCurrentActivity={room.currentActivities.length > 0}
               onLeave={() => void navigate({ to: "/classrooms" })}
             />
           )}
         </div>
       </div>
-    </PageShell>
+    </div>
   );
 }
 
-function HeaderInviteCode({ code, url }: { code: string; url: string }) {
+
+function HeaderInviteCode({
+  classroomId,
+  code,
+  showQrLink,
+}: {
+  classroomId: string;
+  code: string;
+  showQrLink: boolean;
+}) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
-  const [projecting, setProjecting] = useState(false);
+
+  // 新增：封存教室所需的狀態
+  const [confirmArchive, setConfirmArchive] = useState(false);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  // 新增：呼叫後端封存 API
+  const archive = useMutation({
+    mutationFn: () => client.classrooms.archive({ id: classroomId }),
+    onSuccess: async () => {
+      setConfirmArchive(false);
+      await queryClient.invalidateQueries();
+      void navigate({ to: "/classrooms" });
+    },
+  });
 
   async function copyCode() {
     try {
@@ -285,42 +300,70 @@ function HeaderInviteCode({ code, url }: { code: string; url: string }) {
 
   return (
     <>
-      <div className="flex max-w-full flex-wrap items-center gap-inline rounded-xl border border-line bg-card px-3 py-2">
-        <div className="flex items-baseline gap-inline pr-1">
-          <span className="text-xs text-ink-soft">{t("classroom_code_label")}</span>
-          <button
-            type="button"
-            onClick={() => setProjecting(true)}
-            aria-haspopup="dialog"
-            className="cursor-pointer font-mono text-base font-semibold tracking-[0.2em] text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
-          >
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card px-3 py-2">
+
+        {/* 新增：封存教室按鈕 */}
+        <Button
+          variant="danger"
+          size="sm"
+          disabled={archive.isPending}
+          onClick={() => setConfirmArchive(true)}
+        >
+          <Archive className="size-3.5" aria-hidden />
+          {t("classroom_archive_action")}
+        </Button>
+
+        <div className="flex items-baseline gap-2 pr-1">
+          <span className="text-xs text-ink-soft">
+            {t("classroom_code_label")}
+          </span>
+          <span className="font-mono text-base font-semibold tracking-[0.2em] text-ink">
             {code}
-          </button>
+          </span>
         </div>
+
         <Button variant="outline" size="sm" onClick={() => void copyCode()}>
           <Copy className="size-3.5" aria-hidden />
           {copied ? t("setup_copied") : t("classroom_code_copy")}
         </Button>
-        <Button variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setProjecting(true)}>
-          <QrCode className="size-3.5" aria-hidden />
-          {t("classroom_code_project")}
-        </Button>
+
+        {showQrLink && (
+          <Link
+            to="/classrooms/$classroomId"
+            params={{ classroomId }}
+            search={{ tab: "members" }}
+            className={buttonStyles({ variant: "ghost", size: "sm" })}
+          >
+            <QrCode className="size-3.5" aria-hidden />
+            {t("classroom_code_qr")}
+          </Link>
+        )}
+
         {copyFailed && (
           <p role="alert" className="w-full text-xs text-flag">
             {t("classroom_code_copy_failed")}
           </p>
         )}
+
+        {archive.isError && (
+          <p role="alert" className="w-full text-xs text-flag">
+            {t("common_error")}
+          </p>
+        )}
       </div>
-      {projecting && (
-        <JoinCodeModal
-          onClose={() => setProjecting(false)}
-          label={t("classroom_code_title")}
-          title={t("classroom_code_title")}
-          code={code}
-          url={url}
-          hint={t("classroom_code_hint")}
-        />
-      )}
+
+      {/* 新增：封存確認視窗 */}
+      <ConfirmDialog
+        open={confirmArchive}
+        title={t("classroom_archive_title")}
+        body={t("classroom_archive_message")}
+        confirmLabel={t("classroom_archive_confirm")}
+        cancelLabel={t("common_cancel")}
+        danger
+        busy={archive.isPending}
+        onConfirm={() => archive.mutate()}
+        onCancel={() => setConfirmArchive(false)}
+      />
     </>
   );
 }
@@ -337,14 +380,14 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
       .flatMap((page) => page.items)
       .filter((activity) => (teacher || activity.mode === "live") && !activeIds.has(activity.id)) ?? [];
   return (
-    <section className="space-y-stack">
+    <section className="space-y-3">
       <SectionTitle>{t("room_activity_history")}</SectionTitle>
       <PanelState pending={history.isPending} error={history.isError} retry={() => void history.refetch()} />
       {history.isSuccess && !activities.length && <EmptyPanel>{t("room_activity_empty")}</EmptyPanel>}
       {activities.length > 0 && (
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-paper">
           {activities.map((activity) => (
-            <li key={activity.id} className="flex min-w-0 flex-wrap items-center justify-between gap-stack p-card">
+            <li key={activity.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 p-4">
               <div className="min-w-0 flex-1 basis-48">
                 <p className="break-words font-serif text-base text-ink">{activity.topicTitle}</p>
                 <TopicTranslationNotice status={activity.translationStatus} />
@@ -366,7 +409,7 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
                 )}
               </div>
               {activity.finishedAt ? (
-                <div className="flex flex-wrap gap-inline">
+                <div className="flex flex-wrap gap-2">
                   {!teacher && (
                     <Link
                       to="/dialogue"
@@ -443,22 +486,22 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
     <section>
       <SectionTitle>{t("classroom_current")}</SectionTitle>
       {activities.length === 0 ? (
-        <Card>
+        <Card className="p-6">
           <p className="text-sm text-ink-faint">{t("classroom_no_topic")}</p>
         </Card>
       ) : (
-        <div className="space-y-stack">
+        <div className="space-y-3">
           {activities.map((activity) => (
-            <Card key={activity.activityId}>
+            <Card key={activity.activityId} className="p-6">
               {activity.mode === "test" && (
                 <p className="mb-1 text-[12.5px] font-medium text-ember">{t("live_test_badge")}</p>
               )}
               <h3 className="font-serif text-2xl leading-snug">{activity.topicTitle}</h3>
-              <p className="mt-stack border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
+              <p className="mt-4 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
                 {activity.topicStatement}
               </p>
               <TopicTranslationNotice status={activity.translationStatus} />
-              <div className="mt-stack flex flex-wrap gap-inline">
+              <div className="mt-6 flex flex-wrap gap-2">
                 {teacher ? (
                   <>
                     <Button onClick={() => void navigate({ to: "/t/live/$id", params: { id: activity.activityId } })}>
@@ -493,7 +536,7 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
         </div>
       )}
       {finish.isError && (
-        <p role="alert" className="mt-stack text-[13px] text-flag">
+        <p role="alert" className="mt-4 text-[13px] text-flag">
           {t("common_error")}
         </p>
       )}
@@ -519,41 +562,91 @@ type TopicsProps = {
   teacher: boolean;
 };
 
+
 function TopicPreview({ room, onSchedule, teacher }: TopicsProps) {
   const { t, locale } = useI18n();
-  const [lang, setLang] = useState<Lang>(apiLangOf(locale));
+  const lang = apiLangOf(locale);
   const [editing, setEditing] = useState<Topic | null>(null);
   const [saved, setSaved] = useState(false);
+  const [deleting, setDeleting] = useState<Topic | null>(null);
+  const queryClient = useQueryClient();
+
+  const removeTopic = useMutation({
+    mutationFn: (topicId: string) =>
+      client.classrooms.deleteTopic({
+        id: room.id,
+        topicId,
+      }),
+    onSuccess: async () => {
+      setDeleting(null);
+      await queryClient.invalidateQueries({
+        queryKey: ["classroomTopics", room.id],
+      });
+    },
+  });
+
   const topics = useClassroomTopics(room.id, lang);
+
   return (
-    <div className="space-y-stack">
-      <div className="max-w-48">
-        <TopicLanguageSelect label={t("classroom_preview_language")} lang={lang} onChange={setLang} />
-      </div>
+    <div className="space-y-3">
+      <h3 className="font-serif text-base font-medium text-ink">
+        {t("classroom_my_topics")}
+      </h3>
+
       <p role="status" className={saved ? "text-[13px] text-moss" : "sr-only"}>
         {saved ? t("topic_edit_saved") : ""}
       </p>
-      <PanelState pending={topics.isPending} error={topics.isError} retry={() => void topics.refetch()} />
-      {topics.data?.length === 0 && <p className="text-[13px] text-ink-faint">{t("classroom_no_topics")}</p>}
+
+      <PanelState
+        pending={topics.isPending}
+        error={topics.isError}
+        retry={() => void topics.refetch()}
+      />
+
+      {topics.data?.length === 0 && (
+        <div className="rounded-xl border border-dashed border-line-strong px-4 py-8 text-center text-[13px] leading-relaxed text-ink-faint">
+          <span className="block sm:inline">
+            {t("classroom_no_topics_line1")}
+          </span>
+          <span className="block sm:ml-1 sm:inline">
+            {t("classroom_no_topics_line2")}
+          </span>
+        </div>
+      )}
+
       <ul className="flex flex-col gap-1">
         {topics.data?.map((topic) => (
           <li key={topic.id} className="rounded-xl bg-paper-deep p-3">
             <div
               className="break-words"
-              lang={localeOfLang(topic.translationStatus === "ready" ? lang : (topic.sourceLang ?? lang))}
+              lang={localeOfLang(
+                topic.translationStatus === "ready"
+                  ? lang
+                  : (topic.sourceLang ?? lang),
+              )}
             >
-              <b className="block font-serif text-[15px] font-medium text-ink">{topic.title}</b>
-              <span className="mt-0.5 block text-[13px] leading-relaxed text-ink-soft">{topic.statement}</span>
+              <b className="block font-serif text-[15px] font-medium text-ink">
+                {topic.title}
+              </b>
+              <span className="mt-0.5 block text-[13px] leading-relaxed text-ink-soft">
+                {topic.statement}
+              </span>
             </div>
+
             {topic.translationStatus === "ready" ? (
               <span className="mt-1 block text-xs text-moss">
-                {t(topic.sourceLang === lang ? "topic_translation_original" : "topic_translation_ready")}
+                {t(
+                  topic.sourceLang === lang
+                    ? "topic_translation_original"
+                    : "topic_translation_ready",
+                )}
               </span>
             ) : (
               <TopicTranslationNotice status={topic.translationStatus} />
             )}
+
             {teacher && (
-              <div className="mt-2 flex flex-wrap gap-inline">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -564,10 +657,13 @@ function TopicPreview({ room, onSchedule, teacher }: TopicsProps) {
                 >
                   {t("calendar_schedule_discussion")}
                 </Button>
+
                 <Button
                   variant="outline"
                   size="sm"
-                  aria-label={t("topic_edit_label", { title: topic.title })}
+                  aria-label={t("topic_edit_label", {
+                    title: topic.title,
+                  })}
                   onClick={() => {
                     setSaved(false);
                     setEditing(topic);
@@ -575,11 +671,51 @@ function TopicPreview({ room, onSchedule, teacher }: TopicsProps) {
                 >
                   {t("topic_edit_action")}
                 </Button>
+
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={removeTopic.isPending}
+                  onClick={() => setDeleting(topic)}
+                >
+                  <Trash2 className="size-3.5" aria-hidden />
+                  {t("topic_delete_action")}
+                </Button>
               </div>
             )}
           </li>
         ))}
       </ul>
+
+      <ConfirmDialog
+        open={deleting !== null}
+        title={
+          deleting
+            ? t("topic_delete_title", { title: deleting.title })
+            : ""
+        }
+        body={
+          removeTopic.isError
+            ? t("common_error")
+            : t("topic_delete_message")
+        }
+        confirmLabel={t("topic_delete_confirm")}
+        cancelLabel={t("common_cancel")}
+        danger
+        busy={removeTopic.isPending}
+        onConfirm={() => {
+          if (deleting) {
+            removeTopic.mutate(deleting.id);
+          }
+        }}
+        onCancel={() => {
+          if (!removeTopic.isPending) {
+            setDeleting(null);
+            removeTopic.reset();
+          }
+        }}
+      />
+
       {editing && (
         <TopicEditorDialog
           topic={editing}
@@ -600,11 +736,11 @@ function Topics({ room, onSchedule, teacher }: TopicsProps) {
   return (
     <section>
       <SectionTitle>{t("classroom_topics")}</SectionTitle>
-      <Card>
+      <Card className="p-5">
         <TopicPreview key={locale} room={room} onSchedule={onSchedule} teacher={teacher} />
         {teacher && (
           <>
-            <div className="mt-section border-t border-line pt-5">
+            <div className="mt-5 border-t border-line pt-5">
               <p className="mb-3 text-[13px] text-ink-soft">{t("classroom_add_topic")}</p>
               <AddTopic classroomId={room.id} />
             </div>

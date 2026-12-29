@@ -1,0 +1,1 @@
+- 蘇格拉底模式即時投影：set_mode 工具宣告時寫入 app.socrates_mode 事件、投影進 chat_turn_events 與即時快照（StudentLive.mode，最新一次宣告）。教師即時面板的蜂巢牆右聯可見「蘇格拉底模式」蜂巢：set_mode 宣告後墨點立刻換格，與左聯班級狀態並列對照；蜂格填面採網點、斜線與赭色淡染等漫畫網點印刷手法，各模式配專屬符號，支援 reduced-motion 與非視覺清單。

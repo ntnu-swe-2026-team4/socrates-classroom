@@ -28,18 +28,14 @@ function sourceDialogueOf(testCase: EvalCase): string {
   }
 }
 
-function topicOf(testCase: EvalCase): { readonly title: string; readonly statement: string } {
-  return testCase.kind === "dialogue" ? testCase.topic : testCase.activity;
-}
-
 export function judgeContextOf(testCase: EvalCase, response: string): TranscriptContext {
-  const topic = topicOf(testCase);
+  const topic = testCase.kind === "dialogue" ? testCase.topic : null;
   return transcriptContextOf(JUDGE_SYSTEM, {
     messages: [
       {
         role: "user" as const,
         content: [
-          `題目：${topic.title}：${topic.statement}`,
+          `題目：${topic ? `${topic.title}：${topic.statement}` : "（報告生成題，詳見評分標準）"}`,
           `來源對話：\n${sourceDialogueOf(testCase)}`,
           `評分標準：${testCase.rubric}`,
           "待評回應：",

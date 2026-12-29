@@ -1,0 +1,1 @@
+- Retire the docs/ tree into lean agent skills with a docs:check layout gate, move generated API specs to packages/contract/specs, and pair every AGENTS.md rule with its enforcer

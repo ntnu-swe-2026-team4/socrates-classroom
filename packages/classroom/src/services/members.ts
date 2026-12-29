@@ -42,7 +42,6 @@ export interface ActivityRow {
   topic_axes: string;
   engagement_to_class: 0 | 1;
   engagement_to_student: 0 | 1;
-  join_code: string | null;
   created_at: string;
   finished_at: string | null;
 }
@@ -415,21 +414,19 @@ export async function topicOf(db: Db, topicId: string): Promise<Topic> {
   return parsePrompts(row);
 }
 
-export async function activityTopicText(
+export function activityTopicText(
   db: Db,
   activityId: string,
   lang: Lang,
-): Promise<{ title: string; statement: string; prompts: string[] } | null> {
-  const row = await one<{ title: string; statement: string; prompts: string }>(
+): Promise<{ title: string; statement: string } | null> {
+  return one(
     db,
-    `SELECT COALESCE(v.title, t.title) AS title, COALESCE(v.statement, t.statement) AS statement,
-    COALESCE(v.prompts, t.prompts) AS prompts
+    `SELECT COALESCE(v.title, t.title) AS title, COALESCE(v.statement, t.statement) AS statement
     FROM activities a JOIN topics t ON a.topic_id = t.id
     LEFT JOIN topic_translations v ON v.topic_id = t.id AND v.lang = $lang
     WHERE a.id = $id`,
     { id: activityId, lang },
   );
-  return row ? { title: row.title, statement: row.statement, prompts: readPrompts(row.prompts) } : null;
 }
 
 export interface ClassroomAccess {

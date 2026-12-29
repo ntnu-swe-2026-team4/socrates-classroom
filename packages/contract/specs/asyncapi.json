@@ -966,11 +966,6 @@
                 "minLength": 1,
                 "type": "string"
               },
-              "openingPromptIndex": {
-                "maximum": 5,
-                "minimum": 0,
-                "type": "integer"
-              },
               "operationId": {
                 "minLength": 1,
                 "type": "string"

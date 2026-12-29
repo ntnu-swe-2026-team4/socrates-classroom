@@ -1,7 +1,6 @@
 import {
   type ActivityLive,
   CHAT_PROJECTOR_VERSION,
-  DEFAULT_INITIAL_MODE,
   LiveFlagSchema,
   type LiveFlag,
   LiveToneSchema,
@@ -172,7 +171,7 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
     conclusionProposed,
     flags: [...flags.values()],
     tone: mappedTone === undefined ? null : LiveToneSchema.parse(mappedTone),
-    mode: latestMode?.mode ?? (rounds > 0 ? DEFAULT_INITIAL_MODE : null),
+    mode: latestMode?.mode ?? null,
   };
 }
 
@@ -187,7 +186,7 @@ interface SnapshotRow extends EventRow {
 
 export type ActivityLiveRoster = ActivityLive extends infer T
   ? T extends { status: "active" | "finished" }
-    ? Omit<T, "systemHealth" | "byokQuota" | "joinCode" | "joinUrl">
+    ? Omit<T, "systemHealth" | "byokQuota">
     : never
   : never;
 

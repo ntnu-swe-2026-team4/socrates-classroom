@@ -1,0 +1,1 @@
+- E2E session setup：偏好對齊 PATCH 改為 429 有限退避重試（尊重 Retry-After）並跳過與已儲存偏好相同的 no-op PATCH，避免 seeded 帳號在同一 shard 內打滿 per-user 15/min 限制（#866）（#868）

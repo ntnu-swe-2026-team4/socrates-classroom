@@ -18,7 +18,7 @@ export interface ClassroomRow {
   name: string;
   teacher_id: string;
   join_code: string;
-  join_code_enabled: number;
+  archived_at?: string | null;
 }
 
 export function classroomById(db: Db, id: string): Promise<ClassroomRow | null> {
@@ -26,9 +26,7 @@ export function classroomById(db: Db, id: string): Promise<ClassroomRow | null> 
 }
 
 export function classroomByJoinCode(db: Db, code: string): Promise<ClassroomRow | null> {
-  return one<ClassroomRow>(db, "SELECT * FROM classrooms WHERE join_code = $code AND join_code_enabled = 1", {
-    code,
-  });
+  return one<ClassroomRow>(db, "SELECT * FROM classrooms WHERE join_code = $code", { code });
 }
 
 export interface MemberRow {

@@ -46,17 +46,9 @@ export const AvailabilityEntrySchema = z
   })
   .strict();
 
-export const AvailabilityChainSchema = z
-  .object({
-    availability: z.array(AvailabilityEntrySchema),
-  })
-  .strict();
-
-export const TrafficClassAvailabilitySchema = z.union([z.string().min(1), z.array(AvailabilityEntrySchema)]);
-
 export const TrafficClassSchema = z
   .object({
-    availability: TrafficClassAvailabilitySchema,
+    availability: z.literal("defaults"),
   })
   .strict();
 
@@ -75,13 +67,6 @@ export const GatewayConfigSchema = z
       emotion: BindingModelSchema,
       violation: BindingModelSchema,
     }),
-    judgment: z
-      .object({
-        provider: z.string().min(1),
-        maxConcurrency: z.number().int().min(1).max(10000),
-      })
-      .strict()
-      .optional(),
     voice: z.object({
       stt: BindingModelSchema,
       tts: BindingModelSchema,
@@ -109,7 +94,6 @@ export const GatewayConfigSchema = z
       attestationFreshnessWeeks: z.number().int().min(1).max(520),
     }),
     defaults: z.object({ availability: z.array(AvailabilityEntrySchema) }),
-    chains: z.record(z.string(), AvailabilityChainSchema).default({}),
     trafficClasses: z.record(z.string(), TrafficClassSchema),
   })
   .strict()
@@ -128,95 +112,34 @@ export const GatewayConfigSchema = z
         message: "stepTimeoutMs must not exceed runTimeoutMs",
       });
     }
-    const classifierModels = Object.values(config.classifiers);
-    const validateAvailability = (
-      entries: readonly AvailabilityEntry[],
-      path: readonly (string | number)[],
-      allowClassifierModels: boolean,
-    ): void => {
-      entries.forEach((entry, index) => {
-        const def = config.providers[entry.provider];
-        if (!def) {
-          ctx.addIssue({
-            code: "custom",
-            message: `availability[${index}] references unknown provider "${entry.provider}"`,
-            path: [...path, index, "provider"],
-          });
-          return;
-        }
-        const model = entry.model ?? providerModelOf(def);
-        const offered = def.model
-          ? [def.model, ...(def.models?.map((m) => m.id) ?? [])]
-          : (def.models?.map((m) => m.id) ?? []);
-        const known = def.kind === "binding" && allowClassifierModels ? [...offered, ...classifierModels] : offered;
-        if (!model || !known.includes(model)) {
-          ctx.addIssue({
-            code: "custom",
-            message: `availability[${index}] model "${model}" is not offered by provider "${entry.provider}"`,
-            path: [...path, index, "model"],
-          });
-        } else if (def.kind === "binding" && !supportsTools(WORKERS_AI_PROVIDER, model)) {
-          ctx.addIssue({
-            code: "custom",
-            message: `availability[${index}] model "${model}" cannot call tools (#670)`,
-            path: [...path, index, "model"],
-          });
-        }
-      });
-    };
-    validateAvailability(config.defaults.availability, ["defaults", "availability"], false);
-    for (const [name, chain] of Object.entries(config.chains)) {
-      if (name === "defaults" || name === "classifiers") {
-        ctx.addIssue({
-          code: "custom",
-          message: `chain name "${name}" collides with a reserved availability target`,
-          path: ["chains", name],
-        });
-        continue;
-      }
-      validateAvailability(chain.availability, ["chains", name, "availability"], false);
-    }
-    for (const [trafficClass, definition] of Object.entries(config.trafficClasses)) {
-      const target = definition.availability;
-      if (target === "defaults") continue;
-      if (target === "classifiers") {
-        if (config.judgment === undefined) {
-          ctx.addIssue({
-            code: "custom",
-            message: `trafficClasses.${trafficClass} needs a judgment provider configuration`,
-            path: ["trafficClasses", trafficClass, "availability"],
-          });
-        }
-        continue;
-      }
-      if (Array.isArray(target)) {
-        validateAvailability(target, ["trafficClasses", trafficClass, "availability"], true);
-        continue;
-      }
-      if (!Object.hasOwn(config.chains, target)) {
-        ctx.addIssue({
-          code: "custom",
-          message: `traffic class "${trafficClass}" references unknown availability chain "${target}"`,
-          path: ["trafficClasses", trafficClass, "availability"],
-        });
-      }
-    }
-    if (config.judgment !== undefined) {
-      const def = config.providers[config.judgment.provider];
+    config.defaults.availability.forEach((entry, index) => {
+      const def = config.providers[entry.provider];
       if (!def) {
         ctx.addIssue({
           code: "custom",
-          message: `judgment provider "${config.judgment.provider}" is not configured`,
-          path: ["judgment", "provider"],
+          message: `availability[${index}] references unknown provider "${entry.provider}"`,
+          path: ["defaults", "availability", index, "provider"],
         });
-      } else if (def.kind !== "binding") {
+        return;
+      }
+      const model = entry.model ?? providerModelOf(def);
+      const known = def.model
+        ? [def.model, ...(def.models?.map((m) => m.id) ?? [])]
+        : (def.models?.map((m) => m.id) ?? []);
+      if (!model || !known.includes(model)) {
         ctx.addIssue({
           code: "custom",
-          message: `judgment provider "${config.judgment.provider}" must be a binding provider`,
-          path: ["judgment", "provider"],
+          message: `availability[${index}] model "${model}" is not offered by provider "${entry.provider}"`,
+          path: ["defaults", "availability", index, "model"],
+        });
+      } else if (def.kind === "binding" && !supportsTools(WORKERS_AI_PROVIDER, model)) {
+        ctx.addIssue({
+          code: "custom",
+          message: `availability[${index}] model "${model}" cannot call tools (#670)`,
+          path: ["defaults", "availability", index, "model"],
         });
       }
-    }
+    });
   });
 
 export type GatewayConfig = z.infer<typeof GatewayConfigSchema>;

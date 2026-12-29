@@ -219,7 +219,7 @@ export const authContract = {
         method: "POST",
         path: "/auth/email/change/verify",
         successStatus: 204,
-        summary: "Confirm a pending email change or email bind with the token from the verification mail",
+        summary: "Confirm an email change with the token from the change mail",
         tags: ["auth"],
       })
       .input(EmailVerifyInputSchema)
@@ -345,7 +345,7 @@ export const authContract = {
         method: "POST",
         path: "/me/email/change/cancel",
         successStatus: 204,
-        summary: "Cancel a pending email change or email bind (by session or cancel token)",
+        summary: "Cancel a pending email change (by session or cancel token)",
         tags: ["auth"],
       })
       .input(EmailChangeCancelInputSchema)
@@ -374,10 +374,9 @@ export const authContract = {
         .route({
           method: "POST",
           path: "/me/identities/email",
-          summary:
-            "Stage an email+password method; it takes effect once the mailed link is confirmed (reauth protected)",
+          summary: "Bind an email+password method (reauth protected)",
           tags: ["identity"],
-          successDescription: "Staged email (pending verification)",
+          successDescription: "Bound email (pending verification)",
         })
         .input(BindEmailInputSchema)
         .output(BindEmailResultSchema),

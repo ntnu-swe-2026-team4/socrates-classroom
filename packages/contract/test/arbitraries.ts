@@ -1,4 +1,4 @@
-import * as fc from "fast-check";
+import fc from "fast-check";
 import type { z } from "zod";
 import {
   type ActivityLiveSchema,
@@ -212,7 +212,6 @@ export const joinResultArb: fc.Arbitrary<z.infer<typeof JoinResultSchema>> = fc.
   fc.record({ kind: fc.constant("guest"), activityId: idArb, participantId: idArb }),
   fc.record({ kind: fc.constant("classroom_only"), user: userArb, activityId: idArb }),
   fc.record({ kind: fc.constant("teacher"), user: userArb, activityId: idArb, classroomId: idArb }),
-  fc.record({ kind: fc.constant("classroom_only"), user: userArb, classroomId: idArb, activityId: fc.constant(null) }),
 );
 
 const oauthEntryArb = fc.record({ email: fc.option(emailArb, { nil: null }), linkedAt: isoArb });
@@ -307,8 +306,6 @@ export const activityInfoArb: fc.Arbitrary<z.infer<typeof ActivityInfoSchema>> =
     participantId: fc.option(idArb, { nil: null }),
     participantKind: fc.option(fc.constantFrom("member", "guest", "teacher"), { nil: null }),
     mode: fc.constantFrom("live", "test"),
-    joinCode: fc.option(idArb, { nil: null }),
-    joinUrl: fc.option(idArb, { nil: null }),
     topic: topicArb,
   }),
 ) as fc.Arbitrary<z.infer<typeof ActivityInfoSchema>>;
@@ -362,8 +359,6 @@ export const activityLiveArb: fc.Arbitrary<z.infer<typeof ActivityLiveSchema>> =
   fc.record({
     activityId: idArb,
     asOf: isoArb,
-    joinCode: fc.option(idArb, { nil: null }),
-    joinUrl: fc.option(idArb, { nil: null }),
     systemHealth: systemHealthArb,
     byokQuota: byokQuotaArb,
     students: fc.array(studentLiveArb, { maxLength: 4 }),

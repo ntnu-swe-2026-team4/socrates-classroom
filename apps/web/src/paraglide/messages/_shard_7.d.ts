@@ -2,13 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "With one question after another, he walks you up to your own answer." |
-*
-*/
-export const comic_8: __ParaglideOptionalMessage<Comic_8Inputs>;
-/**
-* | output |
-* | --- |
 * | "“When you say ‘justice’, what do you mean?”" |
 *
 */
@@ -177,13 +170,6 @@ export const common_cancel: __ParaglideOptionalMessage<Common_CancelInputs>;
 /**
 * | output |
 * | --- |
-* | "Close" |
-*
-*/
-export const common_close: __ParaglideOptionalMessage<Common_CloseInputs>;
-/**
-* | output |
-* | --- |
 * | "Something went wrong" |
 *
 */
@@ -335,8 +321,21 @@ export const datadeletion_removed_title: __ParaglideOptionalMessage<Datadeletion
 *
 */
 export const datadeletion_retained_body: __ParaglideOptionalMessage<Datadeletion_Retained_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "What is retained" |
+*
+*/
+export const datadeletion_retained_title: __ParaglideOptionalMessage<Datadeletion_Retained_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Data deletion instructions" |
+*
+*/
+export const datadeletion_title: __ParaglideOptionalMessage<Datadeletion_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Comic_8Inputs = {};
 export type Comic_8_QuoteInputs = {};
 export type Comic_BandInputs = {};
 export type Comic_DesertInputs = {};
@@ -361,7 +360,6 @@ export type Comic_Spin_LabelInputs = {};
 export type Common_BackInputs = {};
 export type Common_BusyInputs = {};
 export type Common_CancelInputs = {};
-export type Common_CloseInputs = {};
 export type Common_ErrorInputs = {};
 export type Common_LoadingInputs = {};
 export type Common_Not_FoundInputs = {};
@@ -384,3 +382,5 @@ export type Datadeletion_IntroInputs = {};
 export type Datadeletion_Removed_BodyInputs = {};
 export type Datadeletion_Removed_TitleInputs = {};
 export type Datadeletion_Retained_BodyInputs = {};
+export type Datadeletion_Retained_TitleInputs = {};
+export type Datadeletion_TitleInputs = {};

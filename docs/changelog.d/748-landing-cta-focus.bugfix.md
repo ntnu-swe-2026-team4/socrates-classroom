@@ -1,0 +1,1 @@
+- Landing 尾段 vermilion CTA 區塊的邀請碼輸入框與按鈕補上鍵盤 focus 可見樣式：移除 join-code 輸入框的 focus:outline-none，並為該反色區塊（bg-vermilion）四個控制項改用 surface 對比的 comic-paper focus ring，修復鍵盤使用者在轉換位置失去焦點可見性的 a11y 回歸（WCAG 2.4.7）（#748）

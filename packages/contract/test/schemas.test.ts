@@ -15,13 +15,11 @@ import {
   ApiError,
   BindEmailInputSchema,
   CalendarEventSchema,
-  ClassroomJoinCodeSchema,
   ClassroomSummarySchema,
   GuestSoloSessionSchema,
   GuestSoloStartInputSchema,
   IdentitySummarySchema,
   InviteInfoSchema,
-  JoinInfoSchema,
   JoinResultSchema,
   LoginInputSchema,
   NewPasswordFieldSchema,
@@ -78,49 +76,6 @@ describe("withLifecycle", () => {
 });
 
 describe("JoinResultSchema", () => {
-  it("#569 accepts an empty preview and requires a classroom destination without a participant", () => {
-    const topic = { id: "t_1", classroomId: "c_1", title: "T", statement: "S", prompts: [], axes: [] };
-    const preview = { scope: "classroom", code: "abcdef", classroomName: "Class", activities: [] };
-    const activityPreview = {
-      scope: "activity",
-      code: "ghjkmn",
-      classroomName: "Class",
-      activity: { activityId: "a_1", topic },
-    };
-    const user = { id: "u_1", name: "小明", isAdmin: false, emailVerified: true };
-    const result = { kind: "classroom_only", user, classroomId: "c_1", activityId: null };
-    expect(JoinInfoSchema.parse(preview)).toEqual(preview);
-    expect(JoinInfoSchema.parse(activityPreview)).toEqual(activityPreview);
-    expect(JoinInfoSchema.safeParse({ ...activityPreview, activities: [] }).success).toBe(false);
-    expect(JoinInfoSchema.safeParse({ ...preview, activity: activityPreview.activity }).success).toBe(false);
-    expect(JoinInfoSchema.safeParse({ code: "abcdef", classroomName: "Class", activities: [] }).success).toBe(false);
-    expect(JoinResultSchema.parse(result)).toEqual(result);
-    expect(JoinResultSchema.safeParse({ kind: "classroom_only", user, activityId: null }).success).toBe(false);
-    expect(JoinResultSchema.safeParse({ ...result, activityId: "a_1" }).success).toBe(false);
-    expect(JoinResultSchema.safeParse({ ...result, participantId: "p_1" }).success).toBe(false);
-    expect(JoinResultSchema.safeParse({ kind: "guest", activityId: null, participantId: "p_1" }).success).toBe(false);
-    expect(JoinResultSchema.safeParse({ kind: "member", user, activityId: null, participantId: "p_1" }).success).toBe(
-      false,
-    );
-  });
-
-  it("#569 keeps the join code state exhaustive for enabled and disabled classrooms", () => {
-    expect(ClassroomJoinCodeSchema.parse({ enabled: true, code: "abcdef", url: "/join/abcdef" })).toEqual({
-      enabled: true,
-      code: "abcdef",
-      url: "/join/abcdef",
-    });
-    expect(ClassroomJoinCodeSchema.parse({ enabled: false, code: null, url: null })).toEqual({
-      enabled: false,
-      code: null,
-      url: null,
-    });
-    expect(ClassroomJoinCodeSchema.safeParse({ enabled: true, code: null, url: null }).success).toBe(false);
-    expect(ClassroomJoinCodeSchema.safeParse({ enabled: false, code: "abcdef", url: "/join/abcdef" }).success).toBe(
-      false,
-    );
-  });
-
   it("accepts each kind with exactly its legal fields", () => {
     const user = { id: "u_1", name: "小明", isAdmin: false, emailVerified: true };
     expect(JoinResultSchema.parse({ kind: "member", user, activityId: "a_1", participantId: "p_1" })).toEqual({
@@ -611,34 +566,17 @@ describe("lifecycle applied across the wire types", () => {
         participantId: null,
         participantKind: null,
         mode: "live",
-        joinCode: "abcdef",
-        joinUrl: "/join/abcdef",
         topic,
         status: "active",
         finishedAt: null,
       }).success,
     ).toBe(true);
     expect(
-      ActivityInfoSchema.safeParse({
-        id: "a_1",
-        classroomId: "c_1",
-        classroomName: "c",
-        participantId: null,
-        participantKind: null,
-        mode: "live",
-        topic,
-        status: "active",
-        finishedAt: null,
-      }).success,
-    ).toBe(false);
-    expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
-        joinCode: null,
-        joinUrl: null,
         systemHealth: { kind: "healthy" },
         byokQuota: { kind: "unused" },
         students: [],
@@ -650,8 +588,6 @@ describe("lifecycle applied across the wire types", () => {
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
-        joinCode: null,
-        joinUrl: null,
         systemHealth: { kind: "degraded", scope: "teacher", providers: ["glm"], retryableAt: null },
         byokQuota: { kind: "exhausted", providers: ["glm"] },
         students: [],

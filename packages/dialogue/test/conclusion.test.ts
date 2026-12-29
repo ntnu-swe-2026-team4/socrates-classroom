@@ -1,4 +1,5 @@
 import type { PiHarness } from "agents/harness/pi";
+import type { DurableObjectStorage } from "@cloudflare/workers-types";
 import { describe, expect, it } from "vitest";
 import { DialogueConcludedError, DialogueConclusion, NoConclusionProposalError } from "../src/conclusion";
 

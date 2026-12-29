@@ -2,20 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "What is retained" |
-*
-*/
-export const datadeletion_retained_title: __ParaglideOptionalMessage<Datadeletion_Retained_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Data deletion instructions" |
-*
-*/
-export const datadeletion_title: __ParaglideOptionalMessage<Datadeletion_TitleInputs>;
-/**
-* | output |
-* | --- |
 * | "All conversations, solo threads, BYOK keys, and classrooms you own will be deleted and cannot be recovered. Identity re-verification is required first (box a..." |
 *
 */
@@ -191,13 +177,6 @@ export const dev_unavailable: __ParaglideOptionalMessage<Dev_UnavailableInputs>;
 /**
 * | output |
 * | --- |
-* | "Another question" |
-*
-*/
-export const dlg_another_question: __ParaglideOptionalMessage<Dlg_Another_QuestionInputs>;
-/**
-* | output |
-* | --- |
 * | "End discussion" |
 *
 */
@@ -335,9 +314,28 @@ export const dlg_replay: __ParaglideOptionalMessage<Dlg_ReplayInputs>;
 *
 */
 export const dlg_retry: __ParaglideOptionalMessage<Dlg_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "Socrates" |
+*
+*/
+export const dlg_socrates: __ParaglideOptionalMessage<Dlg_SocratesInputs>;
+/**
+* | output |
+* | --- |
+* | "Speaking…" |
+*
+*/
+export const dlg_speaking: __ParaglideOptionalMessage<Dlg_SpeakingInputs>;
+/**
+* | output |
+* | --- |
+* | "Writing the reply…" |
+*
+*/
+export const dlg_streaming: __ParaglideOptionalMessage<Dlg_StreamingInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Datadeletion_Retained_TitleInputs = {};
-export type Datadeletion_TitleInputs = {};
 export type Delete_Confirm_BodyInputs = {};
 export type Delete_Confirm_SubmitInputs = {};
 export type Delete_Confirm_TitleInputs = {};
@@ -363,7 +361,6 @@ export type Dev_SwitchInputs = {};
 export type Dev_SwitchingInputs = {};
 export type Dev_TitleInputs = {};
 export type Dev_UnavailableInputs = {};
-export type Dlg_Another_QuestionInputs = {};
 export type Dlg_ConcludeInputs = {};
 export type Dlg_Conclude_HintInputs = {};
 export type Dlg_ConcludedInputs = {};
@@ -384,3 +381,6 @@ export type Dlg_OfflineInputs = {};
 export type Dlg_ReconnectInputs = {};
 export type Dlg_ReplayInputs = {};
 export type Dlg_RetryInputs = {};
+export type Dlg_SocratesInputs = {};
+export type Dlg_SpeakingInputs = {};
+export type Dlg_StreamingInputs = {};

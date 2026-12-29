@@ -1,12 +1,10 @@
 import {
   fauxAssistantMessage,
   fauxToolCall,
-  getCurrentSystemMessage,
-  getCurrentSystemPrompt,
   getCurrentTools,
+  getCurrentSystemMessage,
   type TranscriptContext,
 } from "@earendil-works/pi-ai";
-import { MODE_SKILLS, modeSwitchHint } from "@socrates/dialogue/extensions/socrates-mode";
 import { describe, expect, it } from "vitest";
 import { REPORT_CASES, SOCRATES_CASES } from "./cases";
 import type { completeOf } from "./client";
@@ -26,7 +24,7 @@ function simulate(complete: typeof completeOf) {
 }
 
 describe("Socratic dialogue evaluation", () => {
-  it("builds every dialogue request with the set_mode tool, mode roots and topic section", () => {
+  it("requests a fresh mode before every dialogue case", () => {
     for (const testCase of SOCRATES_CASES) {
       const request = requestOf(testCase, EVAL_ASSETS);
       expect(request.tool?.name).toBe("set_mode");
@@ -35,49 +33,26 @@ describe("Socratic dialogue evaluation", () => {
     }
   });
 
-  it("answers in the default active mode without a declaration and keeps tools available", async () => {
+  it("sends only the chosen skill in the second request and totals both rounds", async () => {
     const contexts: TranscriptContext[] = [];
     const record = await simulate(async (_provider, _model, _key, context) => {
       contexts.push(context);
-      const reply = fauxAssistantMessage("你怎麼看？");
-      return { kind: "done", message: { ...reply, usage: { ...reply.usage, input: 90, output: 7 } } };
-    });
-    expect(contexts).toHaveLength(1);
-    expect(getCurrentTools(contexts[0]?.messages ?? []).map((tool) => tool.name)).toEqual(["set_mode"]);
-    expect(getCurrentSystemMessage(contexts[0]?.messages ?? [])?.sections?.["socrates-select"]).toBeUndefined();
-    const prompt = getCurrentSystemPrompt(contexts[0]?.messages ?? []);
-    expect(prompt).toContain(MODE_SKILLS.probing.zh);
-    expect(prompt).toContain(modeSwitchHint("probing", "zh"));
-    expect(record).toMatchObject({
-      mode: "probing",
-      inputTokens: 90,
-      outputTokens: 7,
-      output: "你怎麼看？",
-      failure: null,
-      payloadValid: true,
-    });
-  });
-
-  it("hydrates a switched mode in the same round and totals both requests", async () => {
-    const contexts: TranscriptContext[] = [];
-    const record = await simulate(async (_provider, _model, _key, context) => {
-      contexts.push(context);
-      if (contexts.length === 1) return { kind: "done", message: declaration("challenging") };
+      if (contexts.length === 1) return { kind: "done", message: declaration("probing") };
       const reply = fauxAssistantMessage("你怎麼看？");
       return { kind: "done", message: { ...reply, usage: { ...reply.usage, input: 90, output: 7 } } };
     });
     expect(contexts).toHaveLength(2);
-    expect(getCurrentTools(contexts[0]?.messages ?? []).map((tool) => tool.name)).toEqual(["set_mode"]);
-    expect(getCurrentSystemPrompt(contexts[0]?.messages ?? [])).toContain(MODE_SKILLS.probing.zh);
-    expect(getCurrentTools(contexts[1]?.messages ?? []).map((tool) => tool.name)).toEqual(["set_mode"]);
-    const switchedPrompt = getCurrentSystemPrompt(contexts[1]?.messages ?? []);
-    expect(switchedPrompt).toContain(modeSwitchHint("challenging", "zh"));
-    expect(switchedPrompt).not.toContain(MODE_SKILLS.challenging.zh);
-    expect(
-      contexts[1]?.messages.find((message) => message.role === "toolResult" && message.toolCallId === "posture"),
-    ).toMatchObject({ content: [{ text: MODE_SKILLS.challenging.zh }] });
+    expect(contexts[0]?.messages[0]).toMatchObject({ role: "system", toolsAdded: [{ name: "set_mode" }] });
+    expect(getCurrentSystemMessage(contexts[0]?.messages ?? [])?.sections?.["socrates-select"]).toContain("set_mode");
+    expect(getCurrentTools(contexts[1]?.messages ?? [])).toEqual([]);
+    expect(contexts[1]?.messages.at(-1)).toMatchObject({
+      role: "toolResult",
+      toolCallId: "posture",
+      toolName: "set_mode",
+      content: [{ text: expect.stringContaining("# 模式：追問") }],
+    });
     expect(record).toMatchObject({
-      mode: "challenging",
+      mode: "probing",
       inputTokens: 140,
       outputTokens: 10,
       output: "你怎麼看？",
@@ -86,9 +61,9 @@ describe("Socratic dialogue evaluation", () => {
     });
   });
 
-  it("flags invalid declarations before judging", async () => {
+  it("flags missing and invalid declarations before judging", async () => {
     const missing = await simulate(async () => ({ kind: "done", message: fauxAssistantMessage("你怎麼看？") }));
-    expect(missing).toMatchObject({ mode: "probing", failure: null, payloadValid: true });
+    expect(missing).toMatchObject({ failure: "missing_set_mode", payloadValid: false });
     const invalid = await simulate(async () => ({ kind: "done", message: declaration("missing") }));
     expect(invalid).toMatchObject({ failure: "invalid_set_mode", payloadValid: false, inputTokens: 50 });
   });
@@ -97,9 +72,7 @@ describe("Socratic dialogue evaluation", () => {
     const repeated = await simulate(async () => ({ kind: "done", message: declaration("thinking") }));
     expect(repeated).toMatchObject({ failure: "unexpected_tool_call", inputTokens: 100 });
     const failed = await simulate(async (_provider, _model, _key, context) => {
-      if (context.messages.some((message) => message.role === "toolResult")) {
-        throw new Error("provider_unavailable");
-      }
+      if (context.messages.at(-1)?.role === "toolResult") throw new Error("provider_unavailable");
       return { kind: "done", message: declaration("confirming") };
     });
     expect(failed).toMatchObject({

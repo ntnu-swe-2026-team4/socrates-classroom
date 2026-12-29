@@ -1,1 +1,0 @@
-- 教室與活動兩層 6 碼加入（#569）：classrooms 新增 join_code_enabled（migration 054），live 活動自動產生不與教室或其他活動衝撞的 6 碼並保存於 activities.join_code；`/join/:code` 與 `POST /api/join` 先解析活動碼直接進入指定活動（訪客與已登入學生皆可），找不到才解析啟用中的班級碼；空教室不再回 404，已登入學生可用班級碼加入 members（classroom_only），未登入訪客看到登入或活動碼引導；活動結束後活動碼回 409 activity_finished 且教師端不再顯示；教師可在成員頁看到「班級邀請碼」重置、停用與投影模式 QR 投影，live 看板可開啟「活動邀請碼」投影視窗與複製連結
