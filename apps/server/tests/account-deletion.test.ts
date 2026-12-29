@@ -79,25 +79,44 @@ async function durableObjectEmpty(namespace: DurableObjectNamespace, name: strin
     for (const table of tables) {
       rows += state.storage.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM "${table.name}"`).toArray()[0]?.n ?? 0;
     }
-    return kv.size === 0 && rows === 0;
+    const alarm = await state.storage.getAlarm();
+    return kv.size === 0 && rows === 0 && alarm === null;
   });
 }
 
-async function registerSoloCredentials(userId: string): Promise<void> {
+async function registerCredentials(userId: string, provider: string, model: string): Promise<void> {
   const enc = await encryptKey(env, "sk-test-solo");
   const now = new Date().toISOString();
   await batch(env.DB, [
     {
       sql: `INSERT INTO teacher_keys (user_id, provider_id, key_enc, last4, sort_order, updated_at)
             VALUES ($id, $provider, $enc, 'xxxx', 0, $now)`,
-      params: { id: userId, provider: SOLO_PROVIDER, enc, now },
+      params: { id: userId, provider, enc, now },
     },
     {
       sql: `INSERT INTO teacher_key_models (user_id, provider_id, model, sort_order, updated_at)
-            VALUES ($id, $provider, 'solo-model', 0, $now)`,
-      params: { id: userId, provider: SOLO_PROVIDER, now },
+            VALUES ($id, $provider, $model, 0, $now)`,
+      params: { id: userId, provider, model, now },
     },
   ]);
+}
+
+async function registerSoloCredentials(userId: string): Promise<void> {
+  await registerCredentials(userId, SOLO_PROVIDER, "solo-model");
+}
+
+const SLOW_REPLY = "這是一個刻意拉長的回答，用來確保執行仍在進行中。".repeat(40);
+
+async function submitSlowTurn(path: string, session: string): Promise<void> {
+  const res = await agentUpgrade(path, session);
+  const socket = await upgradedWebSocket(res, "slow dialogue websocket");
+  const rx = frames(socket);
+  await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+  socket.send(JSON.stringify({ id: "w1", method: "watch", params: {} }));
+  await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+  socket.send(JSON.stringify({ id: "s1", method: "submit", params: { input: "什麼是正義？" } }));
+  await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === "s1"));
+  socket.close();
 }
 
 async function soloSpeak(session: string, userId: string, threadId: string): Promise<void> {
@@ -263,6 +282,57 @@ describe("self-service account deletion (#233)", () => {
       body: JSON.stringify({ email: student.email, password: ACCOUNT_PASSWORD, name: "新主人", tosAccepted: true }),
     });
     expect(freed.status).toBe(200);
+  });
+
+  test("destroyData aborts an in-flight solo run and leaves no rows or alarm", async () => {
+    const owner = await signup("獨白中止者");
+    await registerCredentials(owner.id, SOLO_PROVIDER, "solo-model");
+    const soloThread = await createSoloThread(owner.session, "中止中的獨白");
+    const name = `${owner.id}:${soloThread}`;
+    const stub = env.SoloChat.getByName(name);
+    await runInDurableObject(stub, (instance) => {
+      const faux = fauxProvider({ provider: SOLO_PROVIDER, models: [{ id: "solo-model" }], tokensPerSecond: 1 });
+      faux.setResponses([fauxAssistantMessage(SLOW_REPLY)]);
+      registerTestProvider(instance.core.endpoint, faux.provider);
+    });
+    await submitSlowTurn(`/agents/solo-chat/${name}`, owner.session);
+    await expect
+      .poll(() => runInDurableObject(stub, (instance) => instance.harness.session().busy()), {
+        timeout: 10_000,
+        interval: 50,
+      })
+      .toBe(true);
+    await stub.destroyData();
+    expect(await durableObjectEmpty(env.SoloChat, name)).toBe(true);
+  });
+
+  test("destroyData aborts an in-flight chat run and leaves no rows or alarm", async () => {
+    const teacher = await signup("對話中止班導");
+    const created = await classroomWithActivity(teacher.session, "對話中止班");
+    const student = await registerStudent(created.code, "對話中止學生");
+    const joined = await call(`/api/activities/${created.activityId}`, { headers: { Cookie: student.cookie } });
+    expect(joined.status).toBe(200);
+    const thread = `${created.activityId}:${str(await joined.json(), "participantId")}`;
+    await registerCredentials(teacher.id, "account-deletion-chat", "chat-model");
+    const stub = env.Chat.getByName(thread);
+    await runInDurableObject(stub, (instance) => {
+      const faux = fauxProvider({
+        provider: "account-deletion-chat",
+        models: [{ id: "chat-model" }],
+        tokensPerSecond: 1,
+      });
+      faux.setResponses([fauxAssistantMessage(SLOW_REPLY)]);
+      registerTestProvider(instance.core.endpoint, faux.provider);
+    });
+    await submitSlowTurn(`/agents/chat/${thread}`, student.cookie);
+    await expect
+      .poll(() => runInDurableObject(stub, (instance) => instance.harness.session().busy()), {
+        timeout: 10_000,
+        interval: 50,
+      })
+      .toBe(true);
+    await stub.destroyData();
+    expect(await durableObjectEmpty(env.Chat, thread)).toBe(true);
   });
 
   test("teacher deletion cascades owned classrooms and wipes their chat threads while students survive", {

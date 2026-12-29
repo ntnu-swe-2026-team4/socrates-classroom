@@ -17,6 +17,8 @@ import { parseSocketLang } from "./ws/connection-state";
 import {
   createDialogueCore,
   type DialogueCredentialScope,
+  DialogueAlarmGate,
+  DialogueDestroyedError,
   RunDeadlineTracker,
   submitOnGroup,
   RUN_DEADLINE_JOB,
@@ -50,6 +52,7 @@ export interface ChatPorts {
 export class Chat extends DurableObject<DialogueEnv> {
   #teacherId: string | null | undefined;
   #topicCache: TopicCache = emptyTopicCache();
+  #destroyed = false;
   readonly #sessionModels = new Map<string, { provider: string; id: string }>();
   readonly #pendingOpeningPrompts = new Map<string, OpeningPrompt>();
 
@@ -82,12 +85,14 @@ export class Chat extends DurableObject<DialogueEnv> {
     submitRoute: (handle, input, options, context) => this.routeSubmit(handle, input, options, context),
     canSubmit: (identity) => this.canSubmit(identity),
     openBtw: () => {
+      this.assertLive();
       this.conclusion.assertOpen();
       return forkBtw(this.core.harness, this.core.btw);
     },
     recentRunFailure: (session) => this.tracker.recentRunFailure(session),
     connectionsOf: () => this.webSockets.getConnections(),
     conclude: async () => {
+      this.assertLive();
       const at = await this.conclusion.conclude();
       await this.projection.schedule();
       return at;
@@ -97,6 +102,7 @@ export class Chat extends DurableObject<DialogueEnv> {
 
   readonly webSockets = new WebSockets(this.sockets.options());
   readonly lifecycle = Lifecycle.install(this).use(this.webSockets).use(this.core.harness);
+  readonly alarmGate = new DialogueAlarmGate(this.lifecycle);
   readonly projection: TurnProjection;
   readonly #teacherOfActivity: ChatPorts["teacherOfActivity"];
   readonly #activityTopicText: ChatPorts["activityTopicText"];
@@ -136,6 +142,10 @@ export class Chat extends DurableObject<DialogueEnv> {
     for (const job of this.lifecycle.jobs.list()) {
       if (job.fn === RUN_DEADLINE_JOB) this.ctx.waitUntil(this.tracker.checkRun(job));
     }
+  }
+
+  async alarm(): Promise<void> {
+    await this.alarmGate.handle();
   }
 
   async onJob({ job }: LifecycleJobContext): Promise<LifecycleJobOutcome> {
@@ -194,13 +204,16 @@ export class Chat extends DurableObject<DialogueEnv> {
   }
 
   private async openingPromptCandidate(handle: PiSession, context?: SubmitContext): Promise<OpeningPrompt | undefined> {
+    if (this.#destroyed) return undefined;
     if (handle.id !== ROOT_SESSION) return undefined;
     const index = context?.openingPromptIndex;
     if (index === undefined || !Number.isInteger(index) || index < 0) return undefined;
     if ((await this.ctx.storage.get<number>(OPENING_PROMPT_KEY)) !== undefined) return undefined;
+    if (this.#destroyed) return undefined;
     const name = parseChatThreadName(this.ctx.id.name);
     if (!name) return undefined;
     const entries = await handle.messages();
+    if (this.#destroyed) return undefined;
     if (entries.some((entry) => entry.kind === "pi.user" || entry.kind === "pi.assistant")) return undefined;
     let topic: Topic | null;
     try {
@@ -209,6 +222,7 @@ export class Chat extends DurableObject<DialogueEnv> {
       console.warn("[chat] opening prompt topic load failed", error instanceof Error ? error.name : typeof error);
       return undefined;
     }
+    if (this.#destroyed) return undefined;
     const prompts = topic?.prompts ?? [];
     if (index >= prompts.length) return undefined;
     const prompt = prompts[index];
@@ -219,8 +233,12 @@ export class Chat extends DurableObject<DialogueEnv> {
     return (await this.ctx.storage.get<Lang>(STUDENT_LANG_KEY)) ?? "zh";
   }
 
+  private assertLive(): void {
+    if (this.#destroyed) throw new DialogueDestroyedError();
+  }
+
   private async rememberStudentLang(request: Request, identity: SocketIdentity): Promise<void> {
-    if (!this.canSubmit(identity)) return;
+    if (this.#destroyed || !this.canSubmit(identity)) return;
     const lang = parseSocketLang(new URL(request.url).searchParams.get("lang"));
     if (lang !== undefined) await this.ctx.storage.put(STUDENT_LANG_KEY, lang);
   }
@@ -231,6 +249,7 @@ export class Chat extends DurableObject<DialogueEnv> {
     options: PiSubmitOptions,
     context?: SubmitContext,
   ): Promise<PiReceipt> {
+    this.assertLive();
     this.conclusion.assertOpen();
     const name = parseChatThreadName(this.ctx.id.name);
     const activity = name
@@ -240,19 +259,29 @@ export class Chat extends DurableObject<DialogueEnv> {
           { id: name.activityId },
         )
       : null;
+    this.assertLive();
     if (activity?.finished_at) throw new ActivityFinishedError();
     const candidate = await this.openingPromptCandidate(handle, context);
+    this.assertLive();
     const pending = candidate !== undefined && !this.#pendingOpeningPrompts.has(handle.id) ? candidate : undefined;
     if (pending !== undefined) this.#pendingOpeningPrompts.set(handle.id, pending);
     try {
-      return await submitOnGroup(this.core, this.#sessionModels, handle, input, options, async (h, inp, opt) => {
-        const submit = () => this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p));
-        const receipt = h.id !== ROOT_SESSION ? await submit() : await this.projection.trackAdmission(submit);
-        if (pending !== undefined && receipt.accepted) {
-          await this.ctx.storage.put(OPENING_PROMPT_KEY, pending.index);
-        }
-        return receipt;
-      });
+      return await submitOnGroup(
+        this.core,
+        this.#sessionModels,
+        handle,
+        input,
+        options,
+        async (h, inp, opt) => {
+          const submit = () => this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p));
+          const receipt = h.id !== ROOT_SESSION ? await submit() : await this.projection.trackAdmission(submit);
+          if (pending !== undefined && receipt.accepted && !this.#destroyed) {
+            await this.ctx.storage.put(OPENING_PROMPT_KEY, pending.index);
+          }
+          return receipt;
+        },
+        () => this.assertLive(),
+      );
     } finally {
       if (pending !== undefined && this.#pendingOpeningPrompts.get(handle.id) === pending) {
         this.#pendingOpeningPrompts.delete(handle.id);
@@ -295,6 +324,17 @@ export class Chat extends DurableObject<DialogueEnv> {
   }
 
   async destroyData(): Promise<void> {
-    await destroyDialogueOf(this.ctx, this.sockets, this.core.harness);
+    if (this.#destroyed) return;
+    this.#destroyed = true;
+    await destroyDialogueOf({
+      ctx: this.ctx,
+      harness: this.core.harness,
+      lifecycle: this.lifecycle,
+      tracker: this.tracker,
+      sockets: this.sockets,
+      alarms: this.alarmGate,
+      projection: this.projection,
+      conclusion: this.conclusion,
+    });
   }
 }

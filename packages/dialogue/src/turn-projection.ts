@@ -18,6 +18,8 @@ type DrainPhase = "drain" | "confirm";
 export class TurnProjection {
   #admissions = 0;
   #phase: DrainPhase = "drain";
+  #destroyed = false;
+  readonly #inFlight = new Set<Promise<unknown>>();
 
   constructor(
     private readonly state: DurableObjectState,
@@ -25,6 +27,11 @@ export class TurnProjection {
     private readonly jobs: () => LifecycleJobs,
     private readonly pi: () => Promise<Harness>,
   ) {}
+
+  async destroy(): Promise<void> {
+    this.#destroyed = true;
+    await Promise.allSettled([...this.#inFlight]);
+  }
 
   async trackAdmission<T>(submit: () => Promise<T>): Promise<T> {
     this.#admissions++;
@@ -37,6 +44,7 @@ export class TurnProjection {
   }
 
   async schedule(): Promise<void> {
+    if (this.#destroyed) return;
     const jobs = this.jobs();
     const existing = jobs.get(LIVE_PROGRESS_JOB);
     const time = Math.min(existing?.time ?? Infinity, Date.now() + LIVE_PROGRESS_DELAY_MS);
@@ -44,8 +52,10 @@ export class TurnProjection {
   }
 
   async dispatch(): Promise<LifecycleJobOutcome> {
+    if (this.#destroyed) return;
     try {
       const { advanced, busy } = await this.project();
+      if (this.#destroyed) return;
       if (advanced || busy || this.#admissions > 0) {
         this.#phase = "drain";
         return { rescheduleAt: Date.now() + LIVE_PROGRESS_DELAY_MS };
@@ -62,10 +72,19 @@ export class TurnProjection {
   }
 
   async projectNow(): Promise<void> {
+    if (this.#destroyed) return;
     await this.project();
   }
 
+  private project(): Promise<{ advanced: boolean; busy: boolean }> {
+    if (this.#destroyed) return Promise.resolve({ advanced: false, busy: false });
+    const run = this.projectRun();
+    this.#inFlight.add(run);
+    return run.finally(() => this.#inFlight.delete(run));
+  }
+
   private async isRootBusy(pi: Harness): Promise<boolean> {
+    if (this.#destroyed) return false;
     const inspection = await pi.inspect(BACKGROUND_CONTEXT);
     return (
       inspection.submissions.some(({ conversationId }) => conversationId === ROOT_CONVERSATION_ID) ||
@@ -75,24 +94,31 @@ export class TurnProjection {
     );
   }
 
-  private async project(): Promise<{ advanced: boolean; busy: boolean }> {
+  private async projectRun(): Promise<{ advanced: boolean; busy: boolean }> {
     const name = parseChatThreadName(this.state.id.name);
     if (!name) return { advanced: false, busy: false };
+    if (this.#destroyed) return { advanced: false, busy: false };
     const pi = await this.pi();
+    if (this.#destroyed) return { advanced: false, busy: false };
     const root = await pi.conversation(ROOT_CONVERSATION_ID, BACKGROUND_CONTEXT);
+    if (this.#destroyed) return { advanced: false, busy: false };
     const stored = await checkpointOf(this.db, name.activityId, name.participantId);
+    if (this.#destroyed) return { advanced: false, busy: false };
     const start = stored?.lastEntryId ?? 0;
     let checkpoint = scanStartOf(stored);
     const head = await projectionHeadOf(this.db, name.activityId, name.participantId, checkpoint);
+    if (this.#destroyed) return { advanced: false, busy: false };
     let turn = head.turns;
     let lastUserAt = head.lastUserAt;
     for (;;) {
+      if (this.#destroyed) return { advanced: false, busy: false };
       const page = await root?.entries(
         { order: "ascending", minEntryId: entryIdOf(checkpoint + 1) },
         LIVE_PROGRESS_PAGE_SIZE,
         undefined,
         BACKGROUND_CONTEXT,
       );
+      if (this.#destroyed) return { advanced: false, busy: false };
       const items = page?.items ?? [];
       const last = items.at(-1);
       const lastEntryId = last ? last.id : checkpoint;
@@ -111,6 +137,7 @@ export class TurnProjection {
         projectorVersion: page?.next === undefined ? CHAT_PROJECTOR_VERSION : CHAT_PROJECTION_SCAN_INCOMPLETE,
         at: Date.now(),
       });
+      if (this.#destroyed) return { advanced: false, busy: false };
       checkpoint = lastEntryId;
       if (page?.next === undefined) break;
     }

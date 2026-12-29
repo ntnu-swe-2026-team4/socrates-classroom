@@ -14,6 +14,8 @@ import { parseSoloThreadName } from "./thread-name";
 import {
   createDialogueCore,
   type DialogueCredentialScope,
+  DialogueAlarmGate,
+  DialogueDestroyedError,
   RunDeadlineTracker,
   submitOnGroup,
   RUN_DEADLINE_JOB,
@@ -24,6 +26,7 @@ import {
 } from "./dialogue-core";
 
 export class SoloChat extends DurableObject<DialogueEnv> {
+  #destroyed = false;
   readonly #sessionModels = new Map<string, { provider: string; id: string }>();
 
   readonly core = createDialogueCore(this.env, {
@@ -51,17 +54,22 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),
     canSubmit: (identity) => this.canSubmit(identity),
     openBtw: () => {
+      this.assertLive();
       this.conclusion.assertOpen();
       return forkBtw(this.core.harness, this.core.btw);
     },
     recentRunFailure: (session) => this.tracker.recentRunFailure(session),
     connectionsOf: () => this.webSockets.getConnections(),
-    conclude: () => this.conclusion.conclude(),
+    conclude: () => {
+      this.assertLive();
+      return this.conclusion.conclude();
+    },
     conclusionOf: () => this.conclusion.state().kind,
   });
 
   readonly webSockets = new WebSockets(this.sockets.options());
   readonly lifecycle = Lifecycle.install(this).use(this.webSockets).use(this.core.harness);
+  readonly alarmGate = new DialogueAlarmGate(this.lifecycle);
 
   constructor(ctx: DurableObjectState, env: DialogueEnv) {
     super(ctx, env);
@@ -90,6 +98,10 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     }
   }
 
+  async alarm(): Promise<void> {
+    await this.alarmGate.handle();
+  }
+
   async onJob({ job }: LifecycleJobContext): Promise<void> {
     if (job.fn === RUN_DEADLINE_JOB) await this.tracker.checkRun(job);
   }
@@ -104,17 +116,29 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     return (await this.ctx.storage.get<Lang>(STUDENT_LANG_KEY)) ?? "zh";
   }
 
+  private assertLive(): void {
+    if (this.#destroyed) throw new DialogueDestroyedError();
+  }
+
   private async rememberStudentLang(request: Request, identity: SocketIdentity): Promise<void> {
-    if (!this.canSubmit(identity)) return;
+    if (this.#destroyed || !this.canSubmit(identity)) return;
     const lang = parseSocketLang(new URL(request.url).searchParams.get("lang"));
     if (lang !== undefined) await this.ctx.storage.put(STUDENT_LANG_KEY, lang);
   }
 
   private async routeSubmit(handle: PiSession, input: UserInput, options: PiSubmitOptions): Promise<PiReceipt> {
+    this.assertLive();
     this.conclusion.assertOpen();
-    const receipt = await submitOnGroup(this.core, this.#sessionModels, handle, input, options, (h, inp, opt) =>
-      this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p)),
+    const receipt = await submitOnGroup(
+      this.core,
+      this.#sessionModels,
+      handle,
+      input,
+      options,
+      (h, inp, opt) => this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p)),
+      () => this.assertLive(),
     );
+    this.assertLive();
     const name = parseSoloThreadName(this.ctx.id.name);
     if (receipt.accepted && name?.kind === "member") {
       await run(this.env.DB, "UPDATE solo_threads SET updated_at = $now WHERE id = $id AND user_id = $uid", {
@@ -127,6 +151,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   }
 
   async transcript(): Promise<TranscriptReadout> {
+    if (this.#destroyed) return { messages: [], violations: [] };
     return readTranscript(await this.core.harness.session(ROOT_SESSION).messages());
   }
 
@@ -165,6 +190,16 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   }
 
   async destroyData(): Promise<void> {
-    await destroyDialogueOf(this.ctx, this.sockets, this.core.harness);
+    if (this.#destroyed) return;
+    this.#destroyed = true;
+    await destroyDialogueOf({
+      ctx: this.ctx,
+      harness: this.core.harness,
+      lifecycle: this.lifecycle,
+      tracker: this.tracker,
+      sockets: this.sockets,
+      alarms: this.alarmGate,
+      conclusion: this.conclusion,
+    });
   }
 }
