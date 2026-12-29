@@ -72,8 +72,9 @@ function enforceRestMeta(context: RestContext, meta: RestMeta): void {
   if (meta.auth === "user" || meta.auth === "admin") {
     if (principal.kind === "disabled") fail(403, "account_disabled");
     if (principal.kind !== "ok") fail(401, "unauthorized");
+    if (meta.auth === "admin" && (!principal.user.isAdmin || principal.user.isAnonymous)) fail(403, "forbidden");
+    if (meta.gate === "claimed" && principal.user.isAnonymous) fail(403, "forbidden");
     if (meta.gate === "verified" && !principal.user.emailVerified) fail(403, "email_unverified");
-    if (meta.auth === "admin" && !principal.user.isAdmin) fail(403, "forbidden");
     return;
   }
   if (meta.gate === "verified" && principal.kind === "ok" && !principal.user.emailVerified) {

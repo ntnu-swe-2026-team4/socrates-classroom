@@ -124,6 +124,7 @@ export const authDevHandlers: AuthDevHandlers = {
       name: row.name,
       isAdmin: row.is_admin === 1,
       emailVerified: row.email_verified_at !== null,
+      isAnonymous: false,
     };
     await startSession(ports.db, cookieScopeOf(ports, context), sinkOf(context), user);
     return user;
