@@ -63,8 +63,19 @@ vi.mock("@/api/session", async (importOriginal) => ({
   logout: calls.logout,
 }));
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, to, onClick }: { children: ReactNode; to?: string; onClick?: () => void }) => (
-    <a href={to ?? "#"} onClick={onClick}>
+  Link: ({
+    children,
+    to,
+    onClick,
+    search: _search,
+    ...rest
+  }: {
+    children: ReactNode;
+    to?: string;
+    onClick?: () => void;
+    search?: Record<string, unknown>;
+  } & Record<string, unknown>) => (
+    <a href={to ?? "#"} onClick={onClick} {...rest}>
       {children}
     </a>
   ),
@@ -278,7 +289,7 @@ test("the classrooms button expands and collapses its two destinations in place"
   }
 });
 
-test("rail clicks play the shared click sound and the classrooms button plays select", () => {
+test("rail clicks play the shared click sound and the classrooms toggle and submenu links play select", () => {
   const client = mountShell(teacher, "/home");
   try {
     fireEvent.click(screen.getByRole("link", { name: "Home" }));
@@ -286,6 +297,11 @@ test("rail clicks play the shared click sound and the classrooms button plays se
 
     soundCalls.playSound.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Classrooms" }));
+    expect(soundCalls.playSound).toHaveBeenCalledWith("select");
+    expect(soundCalls.playSound).not.toHaveBeenCalledWith("click");
+
+    soundCalls.playSound.mockClear();
+    fireEvent.click(screen.getByRole("link", { name: "My courses" }));
     expect(soundCalls.playSound).toHaveBeenCalledWith("select");
     expect(soundCalls.playSound).not.toHaveBeenCalledWith("click");
   } finally {

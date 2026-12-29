@@ -418,6 +418,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
                         if (me.data) writeViewpoint(me.data.id, sub.view);
                       }}
                       data-menu={sub.view}
+                      data-click-sound="select"
                       aria-current={classroomsView === sub.view ? "page" : undefined}
                       className={cn(
                         NAV_BTN,

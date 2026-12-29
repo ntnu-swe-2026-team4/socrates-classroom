@@ -12,7 +12,7 @@ License and source attribution for every audio asset shipped under `apps/web/pub
 | `comic_6.mp3` | Story narration, scene 6 | pending | pending |
 | `comic_band.mp3` | Story narration, band scene | pending | pending |
 | `rock_move.mp3` | Statue hold-turn loop | pending | pending |
-| `select.mp3` | Classrooms menu button click | snd.dev (Dentsu free UX sound library) | snd.dev terms of use (free for commercial and non-commercial use) |
+| `select.mp3` | Classrooms menu toggle and submenu link clicks | SND01 "sine" kit by Yasuhiro Tsuchiya, snd.dev (Dentsu free UX sound library) — `select.wav` converted to 128 kbps MP3; https://snd.dev/ (kit download: https://snd.dev/assets/sounds/SND01_sine.zip) | snd.dev terms of use — free for personal and corporate, commercial and non-commercial use; unmodified redistribution/sale and trademark use prohibited |
 | `swipe_01.mp3` | Skip-to-end swipe | pending | pending |
 | `tap_01.mp3` | Default button click | pending | pending |
 | `tap_02.mp3` | Primary-action click | pending | pending |
@@ -22,8 +22,8 @@ License and source attribution for every audio asset shipped under `apps/web/pub
 | `error.mp3` | Error feedback | generated in-repo with ffmpeg (low dissonant sine pair) | project-generated, no third-party rights |
 | `toggle_off.mp3` | Sound toggle, off | pending | pending |
 | `toggle_on.mp3` | Sound toggle, on | pending | pending |
-| `transition_up.mp3` | Hold-to-talk button press feedback (voice input start) | snd.dev (Dentsu free UX sound library) | snd.dev terms of use (free for commercial and non-commercial use) |
-| `transition_down.mp3` | Hold-to-talk button release feedback (voice input stop) | snd.dev (Dentsu free UX sound library) | snd.dev terms of use (free for commercial and non-commercial use) |
+| `transition_up.mp3` | Hold-to-talk button press feedback (voice input start) | SND01 "sine" kit by Yasuhiro Tsuchiya, snd.dev (Dentsu free UX sound library) — `transition_up.wav` converted to 128 kbps MP3; https://snd.dev/ (kit download: https://snd.dev/assets/sounds/SND01_sine.zip) | snd.dev terms of use — free for personal and corporate, commercial and non-commercial use; unmodified redistribution/sale and trademark use prohibited |
+| `transition_down.mp3` | Hold-to-talk button release feedback (voice input stop) | SND01 "sine" kit by Yasuhiro Tsuchiya, snd.dev (Dentsu free UX sound library) — `transition_down.wav` converted to 128 kbps MP3; https://snd.dev/ (kit download: https://snd.dev/assets/sounds/SND01_sine.zip) | snd.dev terms of use — free for personal and corporate, commercial and non-commercial use; unmodified redistribution/sale and trademark use prohibited |
 | `turn_page.mp3` | Page turn | pending | pending |
 | `walk_in_sand.mp3` | Desert ambience, wired to the band/desert scene (#128) | pending | pending |
 | `walk.mp3` | Footstep ambience loop | pending | pending |
