@@ -9,8 +9,8 @@
     "./prompt-mode": "./src/prompt-mode.ts"
   },
   "dependencies": {
-    "@orpc/contract": "^1.17.3",
-    "@orpc/openapi": "^1.17.3",
+    "@orpc/contract": "^1.17.4",
+    "@orpc/openapi": "^1.17.4",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -12,10 +12,10 @@
     "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
-    "@orpc/client": "^1.17.3",
-    "@orpc/contract": "^1.17.3",
-    "@orpc/openapi": "^1.17.3",
-    "@orpc/server": "^1.17.3",
+    "@orpc/client": "^1.17.4",
+    "@orpc/contract": "^1.17.4",
+    "@orpc/openapi": "^1.17.4",
+    "@orpc/server": "^1.17.4",
     "@socrates/auth": "workspace:*",
     "@socrates/classroom": "workspace:*",
     "@socrates/contract": "workspace:*",
@@ -25,21 +25,21 @@
     "agents": "catalog:"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "2.0.0-beta.v.9",
-    "@cloudflare/vitest-plugin": "^1.4.12",
+    "@cloudflare/vite-plugin": "2.2.3",
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@cloudflare/workers-types": "catalog:",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@earendil-works/chord": "catalog:",
     "@earendil-works/pi-ai": "catalog:",
     "@earendil-works/pi-durable": "catalog:",
     "@earendil-works/pi-schema": "catalog:",
     "@socrates/agent": "workspace:*",
-    "cf": "1.0.0-beta.26",
+    "cf": "1.4.0",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
     "ws": "8.23.0",
-    "wrangler": "^4.156.1",
+    "wrangler": "^4.177.0",
     "yaml": "^2.9.1",
     "zod": "catalog:"
   }
