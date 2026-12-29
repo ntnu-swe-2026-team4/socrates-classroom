@@ -52,6 +52,18 @@ export interface RouterDeps {
   settleDeadlineMs?: number;
 }
 
+function classifierAvailability(): AvailabilityEntry[] {
+  const route = gatewayConfig.judgment;
+  if (!route) return [];
+  return [...new Set(Object.values(gatewayConfig.classifiers))].map((model, index) => ({
+    provider: route.provider,
+    model,
+    credential: "platform",
+    maxConcurrency: route.maxConcurrency,
+    priority: index,
+  }));
+}
+
 const sharedByLlmEnv = new WeakMap<LlmEnv, Router>();
 
 export function getRouter(env: LlmEnv): Router {
@@ -303,9 +315,15 @@ const ledgerCandidate = (candidate: Candidate): LlmLedgerCandidate => ({
 });
 
 function platformChainOf(trafficClass: TrafficClass): AvailabilityEntry[] {
-  const name = gatewayConfig.trafficClasses[trafficClass]?.availability ?? "defaults";
+  const target = gatewayConfig.trafficClasses[trafficClass]?.availability ?? "defaults";
   const availability =
-    name === "defaults" ? gatewayConfig.defaults.availability : gatewayConfig.chains[name]?.availability;
+    target === "defaults"
+      ? gatewayConfig.defaults.availability
+      : target === "classifiers"
+        ? classifierAvailability()
+        : Array.isArray(target)
+          ? target
+          : gatewayConfig.chains[target]?.availability;
   if (!availability) return [];
   return [...availability].sort((a, b) => a.priority - b.priority);
 }
