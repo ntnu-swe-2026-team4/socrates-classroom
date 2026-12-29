@@ -355,6 +355,13 @@ export const EngagementDisclosureSchema = z.discriminatedUnion("visibility", [
 ]);
 export type EngagementDisclosure = z.infer<typeof EngagementDisclosureSchema>;
 
+const ReportExcerptSchema = z.object({
+  turn: z.number().int().positive(),
+  assistant: z.string().nullable(),
+  student: z.string(),
+});
+export type ReportExcerpt = z.infer<typeof ReportExcerptSchema>;
+
 export const TeacherStudentEntrySchema = z.object({
   participantId: z.string(),
   participantName: z.string(),
@@ -363,6 +370,7 @@ export const TeacherStudentEntrySchema = z.object({
   analysis: StudentAnalysisSchema.nullable(),
   indicators: ThinkingIndicatorsSchema.nullable(),
   engagement: EngagementDisclosureSchema,
+  excerpts: z.array(ReportExcerptSchema).optional(),
   violations: z.array(ViolationSliceSchema),
   positions: z.array(ReportPositionSchema),
 });
@@ -385,6 +393,7 @@ export const StudentReportSchema = z.object({
   analysis: StudentAnalysisSchema.nullable(),
   indicators: ThinkingIndicatorsSchema.nullable(),
   engagement: EngagementDisclosureSchema,
+  excerpts: z.array(ReportExcerptSchema).optional(),
   violations: z.array(ViolationSliceSchema),
   positions: z.array(ReportPositionSchema),
 });

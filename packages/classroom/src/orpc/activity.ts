@@ -417,7 +417,8 @@ export function registerActivity(implementer: ClassroomImplementer) {
       const participantKinds = new Map<string, ParticipantKindValue>(
         participantRows.map((entry) => [entry.id, entry.kind]),
       );
-      const teacherReport = toApiTeacherReport(teacher, students, { ...reportContext, participantKinds });
+      const transcripts = await storedTranscriptsOf(ports.db, activityId, Object.keys(students));
+      const teacherReport = toApiTeacherReport(teacher, students, { ...reportContext, participantKinds, transcripts });
       if (row.status !== "partial" && teacherReport.classReport !== null) {
         return { status: "ready" as const, report: { ...teacherReport, classReport: teacherReport.classReport } };
       }
@@ -430,7 +431,11 @@ export function registerActivity(implementer: ClassroomImplementer) {
     if (!students) return { status: "failed" as const, error: { code: "corrupted_report" as const } };
     const own = owned.find(({ id }) => students[id] !== undefined);
     if (!own) fail(404, "not_found");
-    return { status: "ready" as const, report: toApiStudentReport(own.id, students, reportContext) };
+    const transcripts = await storedTranscriptsOf(ports.db, activityId, [own.id]);
+    return {
+      status: "ready" as const,
+      report: toApiStudentReport(own.id, students, { ...reportContext, transcripts }),
+    };
   });
 
   return { info, live, slots, createSlots, finish, retry, setEngagementVisibility, setIdleTimeout, report, mine };

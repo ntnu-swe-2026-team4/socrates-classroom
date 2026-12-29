@@ -460,6 +460,9 @@ describe("report pipeline (transcript from Chat DO → ReportWorkflow → §7 sh
     const studentReport = ownStudentReport(await own.json(), "own report");
     expect(studentReport.participantName).toBe("小明");
     expect(studentReport.pseudonym).toBe(speaker.pseudonym);
+    expect(studentReport.excerpts).toEqual([expect.objectContaining({ turn: 1, student: "我覺得契約應該被遵守" })]);
+    expect(speaker.excerpts).toEqual(studentReport.excerpts);
+    expect(coder.excerpts).toEqual([expect.objectContaining({ turn: 1, student: "幫我寫一個 python 排序" })]);
     expect(studentReport.analysis?.stated).toBe(true);
     expect("classReport" in studentReport).toBe(false);
 

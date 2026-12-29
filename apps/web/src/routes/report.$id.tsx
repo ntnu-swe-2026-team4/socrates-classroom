@@ -1,3 +1,4 @@
+import type { StudentReport, TeacherReport } from "@socrates/contract";
 import { useId, useRef, useState } from "react";
 import {
   activityOptions,
@@ -20,6 +21,7 @@ import type {
 import { meOf } from "@/api/me";
 import { client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
+import { ReportExcerpts, ReportTurns } from "@/components/ReportTurns";
 import { StanceConstellation } from "@/components/StanceConstellation";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
@@ -244,10 +246,7 @@ function ReportPage() {
       {!isTeacherView && person && (
         <section className="flex flex-col gap-section">
           <p className="text-[14px] text-ink-soft">{person.participantName}</p>
-          <Positions positions={person.positions} />
-          {person.indicators && <ThinkingHexagon goals={indicatorsToGoals(person.indicators)} />}
-          <Analysis analysis={person.analysis} violations={person.violations} />
-          {person.engagement.visibility === "shown" && <EngagementPanel engagement={person.engagement.value} />}
+          <IndividualReport key={id} person={person} />
         </section>
       )}
 
@@ -346,13 +345,22 @@ function ReportPage() {
               </button>
             ))}
           </div>
-          <Positions positions={person.positions} />
-          {person.indicators && <ThinkingHexagon goals={indicatorsToGoals(person.indicators)} />}
-          <Analysis analysis={person.analysis} violations={person.violations} />
-          {person.engagement.visibility === "shown" && <EngagementPanel engagement={person.engagement.value} />}
+          <IndividualReport key={"participantId" in person ? person.participantId : id} person={person} />
         </section>
       )}
     </PageShell>
+  );
+}
+
+function IndividualReport({ person }: { person: StudentReport | TeacherReport["students"][number] }) {
+  const excerpts = new Map(person.excerpts?.map((item) => [item.turn, item]));
+  return (
+    <ReportExcerpts value={excerpts}>
+      <Positions positions={person.positions} />
+      {person.indicators && <ThinkingHexagon goals={indicatorsToGoals(person.indicators)} />}
+      <Analysis analysis={person.analysis} violations={person.violations} />
+      {person.engagement.visibility === "shown" && <EngagementPanel engagement={person.engagement.value} />}
+    </ReportExcerpts>
   );
 }
 
@@ -427,11 +435,7 @@ function EngagementPanel({ engagement }: { engagement: Engagement | null }) {
                 <span className="tabular-nums text-ink">{t("report_engagement_level", { level })}</span>
               </p>
               <p className="mt-1 text-[14px] text-ink">{level === 0 ? t("report_engagement_unseen") : evidence}</p>
-              {turns.length > 0 && (
-                <p className="mt-0.5 text-[12.5px] text-ink-faint">
-                  {t("report_turn_ref", { turns: turns.join("、") })}
-                </p>
-              )}
+              <ReportTurns turns={turns} />
             </li>
           );
         })}
@@ -553,7 +557,6 @@ function Analysis({ analysis, violations }: { analysis: StudentAnalysis | null; 
   if (!analysis) {
     return <p className="text-[14px] text-ink-faint">{t("report_no_data")}</p>;
   }
-  const turns = (ids: readonly number[]) => t("report_turn_ref", { turns: ids.join("、") });
   return (
     <div className="flex max-w-2xl flex-col gap-stack">
       <h2 className="font-serif text-lg font-semibold text-ink">{t("report_summary")}</h2>
@@ -562,18 +565,18 @@ function Analysis({ analysis, violations }: { analysis: StudentAnalysis | null; 
           <div className="rounded-2xl border border-line bg-card p-card">
             <p className="text-[13px] font-medium text-moss">{t("report_claim")}</p>
             <p className="mt-1 text-[14.5px] text-ink">{analysis.claim.text}</p>
-            <p className="mt-0.5 text-[12.5px] text-ink-faint">{turns(analysis.claim.turns)}</p>
+            <ReportTurns turns={analysis.claim.turns} />
           </div>
           <div className="rounded-2xl border border-line bg-card p-card">
             <p className="text-[13px] font-medium text-moss">{t("report_reason")}</p>
             <p className="mt-1 text-[14.5px] text-ink">{analysis.reasons.text}</p>
-            <p className="mt-0.5 text-[12.5px] text-ink-faint">{turns(analysis.reasons.turns)}</p>
+            <ReportTurns turns={analysis.reasons.turns} />
           </div>
           {analysis.tension && (
             <div className="rounded-2xl border border-line bg-card p-card">
               <p className="text-[13px] font-medium text-ember">{t("report_tension")}</p>
               <p className="mt-1 text-[14.5px] text-ink">{analysis.tension.text}</p>
-              <p className="mt-0.5 text-[12.5px] text-ink-faint">{turns(analysis.tension.turns)}</p>
+              <ReportTurns turns={analysis.tension.turns} />
             </div>
           )}
         </div>
@@ -581,7 +584,7 @@ function Analysis({ analysis, violations }: { analysis: StudentAnalysis | null; 
         <div className="rounded-2xl border border-line bg-card p-card">
           <p className="text-[13px] font-medium text-moss">{t("report_doing")}</p>
           <p className="mt-1 text-[14.5px] text-ink">{analysis.doing.text}</p>
-          <p className="mt-0.5 text-[12.5px] text-ink-faint">{turns(analysis.doing.turns)}</p>
+          <ReportTurns turns={analysis.doing.turns} />
         </div>
       )}
       {violations.length > 0 && (
