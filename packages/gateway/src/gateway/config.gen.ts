@@ -55,6 +55,10 @@ const CONFIG = {
     "emotion": "@cf/cloudflare/clef-flash",
     "violation": "@cf/cloudflare/clef-flash"
   },
+  "judgment": {
+    "provider": "workers-ai",
+    "maxConcurrency": 20
+  },
   "voice": {
     "stt": "@cf/openai/whisper-large-v3-turbo",
     "tts": "xai/grok-tts"
@@ -138,7 +142,7 @@ const CONFIG = {
       "availability": "defaults"
     },
     "judgment": {
-      "availability": "defaults"
+      "availability": "classifiers"
     },
     "batch": {
       "availability": "batch"

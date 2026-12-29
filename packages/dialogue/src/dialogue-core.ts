@@ -32,13 +32,14 @@ import { websearchPortOf } from "@socrates/gateway/ai-run";
 import { portsOf } from "@socrates/gateway/endpoint";
 import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import type { LlmEndpoint, LlmOneShot } from "@socrates/gateway/endpoint/contract";
+import { judgmentGatewayOf, type JudgmentGateway } from "@socrates/gateway/judgment";
 import { btwExtension } from "./extensions/btw";
 import { parseGuardSettings, withLanguageGuard } from "./language-guard";
 import { socratesExtension, type LangSource, type TopicSource } from "./extensions/socrates";
 import { socratesModeExtension } from "./extensions/socrates-mode";
 import { SOCRATES_THINKING_LEVEL } from "./profiles";
 import { withoutReplyLanguage } from "./prompts/assemble";
-import type { Lang } from "@socrates/contract";
+import type { JudgmentKind, Lang } from "@socrates/contract";
 import type { WsSettledOutcome } from "@socrates/contract";
 import { settlementOf, settledOutcomeOf } from "./run-settlement";
 
@@ -122,24 +123,37 @@ export interface DialogueCore {
   credentialScope: DialogueHarnessConfig["credentialScope"];
 }
 
-export function classifierFor(
-  oneShot: LlmOneShot | null,
-  key: keyof LlmOneShot["models"]["classifiers"],
-): ClassifierRun | undefined {
-  if (!oneShot) return undefined;
-  const model = oneShot.models.classifiers[key];
+function loggedClassifier(
+  classifier: string,
+  model: string,
+  run: (inputs: Record<string, unknown>) => Promise<unknown>,
+): ClassifierRun {
   return async (inputs) => {
     try {
-      return await oneShot.run(model, inputs);
+      return await run(inputs);
     } catch (error) {
       console.warn("[classifier] binding failed", {
-        classifier: key,
+        classifier,
         model,
         errorName: error instanceof Error ? error.name : typeof error,
       });
       throw error;
     }
   };
+}
+
+export function classifierFor(
+  oneShot: LlmOneShot | null,
+  key: keyof LlmOneShot["models"]["classifiers"],
+): ClassifierRun | undefined {
+  if (!oneShot) return undefined;
+  const model = oneShot.models.classifiers[key];
+  return loggedClassifier(key, model, (inputs) => oneShot.run(model, inputs));
+}
+
+export function judgmentClassifierFor(gateway: JudgmentGateway | null, kind: JudgmentKind): ClassifierRun | undefined {
+  if (!gateway) return undefined;
+  return loggedClassifier(kind, gateway.models[kind], (inputs) => gateway.run(kind, inputs));
 }
 
 export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConfig): DialogueCore {
@@ -155,16 +169,16 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
     config.getLang !== undefined && guardSettings !== null
       ? withLanguageGuard(endpoint.models, { langOf: config.getLang, settings: guardSettings })
       : endpoint.models;
+  const judgment = judgmentGatewayOf(env);
   const harness = new PiHarness({
     harness: ({ storage, context, onWake }) => {
-      const oneShot = endpoint.oneShot;
       const langOf = config.getLang ?? (async () => "zh" as const);
       const topicOf = config.getTopic ?? (async () => null);
       registry.install(socratesExtensionFor(config.promptMode ?? env.SOCRATES_PROMPT_MODE, langOf, topicOf));
-      registry.install(createAvatarExtension(classifierFor(oneShot, "emotion")));
+      registry.install(createAvatarExtension(judgmentClassifierFor(judgment, "emotion")));
       registry.install(
         createJudgmentExtension(
-          classifierFor(oneShot, "violation"),
+          judgmentClassifierFor(judgment, "violation"),
           async (violation) => {
             console.warn("[judgment:sink]", violation.type, violation.source);
           },

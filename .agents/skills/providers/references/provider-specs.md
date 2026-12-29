@@ -101,7 +101,7 @@ Observation record and upgrade path, **not scheduled work**: the current voice p
 
 ## Judgment models (per-turn violation & emotion classification)
 
-Both use `@cf/cloudflare/clef-flash` via the injected `ClassifierRun` port (`packages/dialogue/src/extensions/avatar/index.ts`, `extensions/judgment/classify.ts`). Violation classification reads student speech → same ZDR hard gate as generation. Candidates:
+Both use `@cf/cloudflare/clef-flash` via the injected `ClassifierRun` port (`packages/dialogue/src/extensions/avatar/index.ts`, `extensions/judgment/classify.ts`) behind the stateless judgment gateway (`packages/gateway/src/judgment.ts`), routed through the `judgment` traffic class with no chat-LLM fallback. Violation classification reads student speech → same ZDR hard gate as generation. Candidates:
 
 | Candidate | Provider | Model | ZDR | Input price | Verdict |
 | --- | --- | --- | --- | --- | --- |
