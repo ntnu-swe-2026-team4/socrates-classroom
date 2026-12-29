@@ -415,25 +415,21 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   };
 
   const rail = () => (
-    <nav className="flex h-full w-[88px] flex-col items-center overflow-x-hidden overflow-y-auto border-r-[1.5px] border-ht-line bg-ht-surface py-4 font-comic-sans">
-      <Link
-        to="/classrooms"
-        aria-label={t("brand_name")}
-        className={cn("flex size-11 shrink-0 overflow-hidden border-[1.5px] border-ht-line", RAIL_FOCUS)}
-      >
-        <BrandMark className="size-full" />
-      </Link>
-      <span aria-hidden className="mt-1.5 font-dot text-[10px] tracking-[0.25em] text-ht-ink uppercase">
-        {t("brand_name")}
-      </span>
-      <i aria-hidden className="my-3.5 block w-11 shrink-0 border-t-2 border-dotted border-ht-dotted" />
-
-      {me.data ? (
-        <>
-          <fieldset
-            aria-label={t("rail_role_label")}
-            className="mb-3 flex w-[76px] shrink-0 flex-col gap-0.5 border-[1.5px] border-ht-line bg-ht-surface p-0.5"
-          >
+    <nav className="flex h-full w-fit shrink-0 flex-col overflow-x-hidden overflow-y-auto border-r-[1.5px] border-ht-line bg-ht-surface font-comic-sans">
+      <div className="sticky top-0 z-10 flex w-[88px] shrink-0 flex-col items-center bg-ht-surface px-1.5 pt-4 pb-3">
+        <Link
+          to="/classrooms"
+          aria-label={t("brand_name")}
+          className={cn("flex size-11 shrink-0 overflow-hidden border-[1.5px] border-ht-line", RAIL_FOCUS)}
+        >
+          <BrandMark className="size-full" />
+        </Link>
+        <span aria-hidden className="mt-1.5 font-dot text-[10px] tracking-[0.25em] text-ht-ink uppercase">
+          {t("brand_name")}
+        </span>
+        <i aria-hidden className="my-3.5 block w-11 shrink-0 border-t-2 border-dotted border-ht-dotted" />
+        {me.data && (
+          <fieldset aria-label={t("rail_role_label")} className="role-switch-group w-[76px] shrink-0">
             {visibleRoles.map((option) => {
               const pressed = railRole === option.role;
               return (
@@ -443,113 +439,108 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
                   data-rail-role={option.role}
                   aria-pressed={pressed}
                   onClick={() => selectRole(option.role)}
-                  className={cn(
-                    "touch-target min-h-11 w-full cursor-pointer py-1 text-center text-[11px] leading-tight transition-colors",
-                    RAIL_FOCUS,
-                    pressed
-                      ? "bg-ht-solid font-bold text-ht-on-solid"
-                      : "text-ht-soft hover:bg-ht-hover hover:text-ht-ink",
-                  )}
+                  className={cn("role-switch-key touch-target", RAIL_FOCUS)}
                 >
-                  {t(option.label)}
+                  <span aria-hidden className="role-switch-pip" />
+                  <span>{t(option.label)}</span>
                 </button>
               );
             })}
           </fieldset>
+        )}
+      </div>
 
-          <div className="flex flex-col items-center gap-1.5">
-            {railRole === "student" && (
-              <>
-                <Link
-                  to="/classrooms"
-                  search={{ view: "enrolled" }}
-                  onClick={() => {
-                    if (me.data) writeViewpoint(me.data.id, "enrolled");
-                  }}
-                  data-tour="classrooms"
-                  data-menu="enrolled"
-                  aria-current={enrolledActive ? "page" : undefined}
-                  className={cn(NAV_BTN, enrolledActive && NAV_ACTIVE)}
-                >
-                  <BookOpen className="size-[19px]" />
-                  <span className="max-w-full text-center leading-tight wrap-anywhere">
-                    {t("nav_classrooms_enrolled")}
-                  </span>
-                </Link>
-                <Link
-                  to="/reports"
-                  data-tour="reports"
-                  data-rail="reports"
-                  aria-current={reportsActive ? "page" : undefined}
-                  className={cn(NAV_BTN, reportsActive && NAV_ACTIVE)}
-                >
-                  <ChartNoAxesColumn className="size-[19px]" />
-                  <span className="max-w-full text-center leading-tight wrap-anywhere">{t("room_my_reports")}</span>
-                </Link>
-                <Link
-                  to="/chat"
-                  data-tour="chat"
-                  data-rail="chat"
-                  aria-current={chatActive ? "page" : undefined}
-                  className={cn(NAV_BTN, chatActive && NAV_ACTIVE)}
-                >
-                  <MessageCircle className="size-[19px]" />
-                  <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_chat")}</span>
-                </Link>
-              </>
-            )}
+      {me.data ? (
+        <div className="flex w-[88px] shrink-0 flex-col items-center gap-1.5 px-1.5">
+          {railRole === "student" && (
+            <>
+              <Link
+                to="/classrooms"
+                search={{ view: "enrolled" }}
+                onClick={() => {
+                  if (me.data) writeViewpoint(me.data.id, "enrolled");
+                }}
+                data-tour="classrooms"
+                data-menu="enrolled"
+                aria-current={enrolledActive ? "page" : undefined}
+                className={cn(NAV_BTN, enrolledActive && NAV_ACTIVE)}
+              >
+                <BookOpen className="size-[19px]" />
+                <span className="max-w-full text-center leading-tight wrap-anywhere">
+                  {t("nav_classrooms_enrolled")}
+                </span>
+              </Link>
+              <Link
+                to="/reports"
+                data-tour="reports"
+                data-rail="reports"
+                aria-current={reportsActive ? "page" : undefined}
+                className={cn(NAV_BTN, reportsActive && NAV_ACTIVE)}
+              >
+                <ChartNoAxesColumn className="size-[19px]" />
+                <span className="max-w-full text-center leading-tight wrap-anywhere">{t("room_my_reports")}</span>
+              </Link>
+              <Link
+                to="/chat"
+                data-tour="chat"
+                data-rail="chat"
+                aria-current={chatActive ? "page" : undefined}
+                className={cn(NAV_BTN, chatActive && NAV_ACTIVE)}
+              >
+                <MessageCircle className="size-[19px]" />
+                <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_chat")}</span>
+              </Link>
+            </>
+          )}
 
-            {railRole === "teacher" && (
-              <>
-                <Link
-                  to="/classrooms"
-                  search={{ view: "teaching" }}
-                  onClick={() => {
-                    if (me.data) writeViewpoint(me.data.id, "teaching");
-                  }}
-                  data-menu="teaching"
-                  aria-current={teachingActive ? "page" : undefined}
-                  className={cn(NAV_BTN, teachingActive && NAV_ACTIVE)}
-                >
-                  <Presentation className="size-[19px]" />
-                  <span className="max-w-full text-center leading-tight wrap-anywhere">
-                    {t("nav_classrooms_manage")}
-                  </span>
-                </Link>
-                <Link
-                  to="/topics"
-                  data-rail="topics"
-                  aria-current={topicsActive ? "page" : undefined}
-                  className={cn(NAV_BTN, topicsActive && NAV_ACTIVE)}
-                >
-                  <BookMarked className="size-[19px]" />
-                  <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_topic_library")}</span>
-                </Link>
-              </>
-            )}
+          {railRole === "teacher" && (
+            <>
+              <Link
+                to="/classrooms"
+                search={{ view: "teaching" }}
+                onClick={() => {
+                  if (me.data) writeViewpoint(me.data.id, "teaching");
+                }}
+                data-menu="teaching"
+                aria-current={teachingActive ? "page" : undefined}
+                className={cn(NAV_BTN, teachingActive && NAV_ACTIVE)}
+              >
+                <Presentation className="size-[19px]" />
+                <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_classrooms_manage")}</span>
+              </Link>
+              <Link
+                to="/topics"
+                data-rail="topics"
+                aria-current={topicsActive ? "page" : undefined}
+                className={cn(NAV_BTN, topicsActive && NAV_ACTIVE)}
+              >
+                <BookMarked className="size-[19px]" />
+                <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_topic_library")}</span>
+              </Link>
+            </>
+          )}
 
-            {railRole === "admin" &&
-              ADMIN_SECTIONS.map((section) => {
-                const Icon = section.icon;
-                const active = pathname.startsWith("/admin") && currentAdminTab === section.tab;
-                return (
-                  <Link
-                    key={section.tab}
-                    to="/admin"
-                    search={section.tab === "overview" ? {} : { tab: section.tab }}
-                    data-rail={`admin-${section.tab}`}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(NAV_BTN, active && NAV_ACTIVE)}
-                  >
-                    <Icon className="size-[19px]" />
-                    <span className="max-w-full text-center leading-tight wrap-anywhere">{t(section.label)}</span>
-                  </Link>
-                );
-              })}
-          </div>
-        </>
+          {railRole === "admin" &&
+            ADMIN_SECTIONS.map((section) => {
+              const Icon = section.icon;
+              const active = pathname.startsWith("/admin") && currentAdminTab === section.tab;
+              return (
+                <Link
+                  key={section.tab}
+                  to="/admin"
+                  search={section.tab === "overview" ? {} : { tab: section.tab }}
+                  data-rail={`admin-${section.tab}`}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(NAV_BTN, active && NAV_ACTIVE)}
+                >
+                  <Icon className="size-[19px]" />
+                  <span className="max-w-full text-center leading-tight wrap-anywhere">{t(section.label)}</span>
+                </Link>
+              );
+            })}
+        </div>
       ) : (
-        <div className="flex flex-col items-center gap-1.5">
+        <div className="flex w-[88px] shrink-0 flex-col items-center gap-1.5 px-1.5">
           <Link to="/try" data-rail="try" className={cn(NAV_BTN, pathname.startsWith("/try") && NAV_ACTIVE)}>
             <MessageCircle className="size-[19px]" />
             <span className="max-w-full text-center leading-tight wrap-anywhere">{t("guest_try_short")}</span>
@@ -572,20 +563,22 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
         </div>
       )}
 
-      <a
-        href={USER_GUIDE_URL}
-        target="_blank"
-        rel={USER_GUIDE_REL}
-        data-rail="user-guide"
-        className={cn(NAV_BTN, "touch-target mt-2")}
-      >
-        <BookOpen className="size-[19px]" />
-        <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_user_guide")}</span>
-      </a>
+      <div className="flex w-[88px] shrink-0 flex-col items-center px-1.5">
+        <a
+          href={USER_GUIDE_URL}
+          target="_blank"
+          rel={USER_GUIDE_REL}
+          data-rail="user-guide"
+          className={cn(NAV_BTN, "touch-target mt-2")}
+        >
+          <BookOpen className="size-[19px]" />
+          <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_user_guide")}</span>
+        </a>
+      </div>
 
       <div className="flex-1" />
 
-      <div className="mt-3 flex w-full shrink-0 flex-col items-center gap-2 border-t-2 border-dotted border-ht-dotted pt-3">
+      <div className="sticky bottom-0 z-10 mt-3 flex w-[88px] shrink-0 flex-col items-center gap-2 border-t-2 border-dotted border-ht-dotted bg-ht-surface px-1.5 pt-3 pb-4">
         {me.data ? (
           <>
             <Link
