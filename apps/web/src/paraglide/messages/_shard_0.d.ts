@@ -282,6 +282,41 @@ export const admin_created_at: __ParaglideMessage<Admin_Created_AtInputs>;
 /**
 * | output |
 * | --- |
+* | "Remove admin" |
+*
+*/
+export const admin_demote: __ParaglideOptionalMessage<Admin_DemoteInputs>;
+/**
+* | output |
+* | --- |
+* | "They are signed out at once and lose access to the admin console." |
+*
+*/
+export const admin_demote_body: __ParaglideOptionalMessage<Admin_Demote_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove admin from {name}" |
+*
+*/
+export const admin_demote_label: __ParaglideMessage<Admin_Demote_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "At least one active admin is required." |
+*
+*/
+export const admin_demote_sole: __ParaglideOptionalMessage<Admin_Demote_SoleInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove admin from “{name}”?" |
+*
+*/
+export const admin_demote_title: __ParaglideMessage<Admin_Demote_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Disable" |
 *
 */
@@ -300,41 +335,6 @@ export const admin_disable_body: __ParaglideOptionalMessage<Admin_Disable_BodyIn
 *
 */
 export const admin_disable_title: __ParaglideMessage<Admin_Disable_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Restore" |
-*
-*/
-export const admin_enable: __ParaglideOptionalMessage<Admin_EnableInputs>;
-/**
-* | output |
-* | --- |
-* | "Administration" |
-*
-*/
-export const admin_eyebrow: __ParaglideOptionalMessage<Admin_EyebrowInputs>;
-/**
-* | output |
-* | --- |
-* | "All accounts" |
-*
-*/
-export const admin_list_title: __ParaglideOptionalMessage<Admin_List_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Add key" |
-*
-*/
-export const admin_providers_add: __ParaglideOptionalMessage<Admin_Providers_AddInputs>;
-/**
-* | output |
-* | --- |
-* | "The build-time fallback chain; changes go through a providers.config.yaml PR." |
-*
-*/
-export const admin_providers_chain_desc: __ParaglideOptionalMessage<Admin_Providers_Chain_DescInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Account_LogoutInputs = {};
 export type Account_Name_HintInputs = {};
@@ -376,11 +376,11 @@ export type Admin_Create_PasswordInputs = {};
 export type Admin_Create_SubmitInputs = {};
 export type Admin_Create_TitleInputs = {};
 export type Admin_Created_AtInputs = { date: NonNullable<unknown> };
+export type Admin_DemoteInputs = {};
+export type Admin_Demote_BodyInputs = {};
+export type Admin_Demote_LabelInputs = { name: NonNullable<unknown> };
+export type Admin_Demote_SoleInputs = {};
+export type Admin_Demote_TitleInputs = { name: NonNullable<unknown> };
 export type Admin_DisableInputs = {};
 export type Admin_Disable_BodyInputs = {};
 export type Admin_Disable_TitleInputs = { name: NonNullable<unknown> };
-export type Admin_EnableInputs = {};
-export type Admin_EyebrowInputs = {};
-export type Admin_List_TitleInputs = {};
-export type Admin_Providers_AddInputs = {};
-export type Admin_Providers_Chain_DescInputs = {};

@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Pleas..." |
+*
+*/
+export const privacy_changes_body: __ParaglideOptionalMessage<Privacy_Changes_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Updates to this policy" |
+*
+*/
+export const privacy_changes_title: __ParaglideOptionalMessage<Privacy_Changes_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Account data: display name, email, password (stored as a one-way hash only), interface language, and the avatar image you optionally upload." |
+*
+*/
+export const privacy_collect_account: __ParaglideOptionalMessage<Privacy_Collect_AccountInputs>;
+/**
+* | output |
+* | --- |
+* | "Cookies and local storage: session cookie (about 30 days), guest participation cookie (expires about 24 hours after the activity), OAuth state cookie (about ..." |
+*
+*/
+export const privacy_collect_cookies: __ParaglideOptionalMessage<Privacy_Collect_CookiesInputs>;
+/**
+* | output |
+* | --- |
+* | "Conversation records: what you say to the AI Socrates (including voice-transcribed text), the classroom and topic it belongs to, and the reports generated fr..." |
+*
+*/
+export const privacy_collect_dialogue: __ParaglideOptionalMessage<Privacy_Collect_DialogueInputs>;
+/**
+* | output |
+* | --- |
+* | "Depending on how you use the service, we may process the following categories of personal data:" |
+*
+*/
+export const privacy_collect_intro: __ParaglideOptionalMessage<Privacy_Collect_IntroInputs>;
+/**
+* | output |
+* | --- |
+* | "IP address: used only as short-lived rate-limit counters for traffic control and abuse prevention." |
+*
+*/
+export const privacy_collect_ip: __ParaglideOptionalMessage<Privacy_Collect_IpInputs>;
+/**
+* | output |
+* | --- |
+* | "Third-party sign-in (Google/Facebook): the user id, name and email returned by that platform; the access token used for sign-in is discarded immediately and ..." |
+*
+*/
+export const privacy_collect_sso: __ParaglideOptionalMessage<Privacy_Collect_SsoInputs>;
+/**
+* | output |
+* | --- |
+* | "What data we collect" |
+*
+*/
+export const privacy_collect_title: __ParaglideOptionalMessage<Privacy_Collect_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Usage records: time, provider, model, tokens and cost of model requests (no conversation content), plus violation and off-topic flags." |
+*
+*/
+export const privacy_collect_usage: __ParaglideOptionalMessage<Privacy_Collect_UsageInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice: a push-to-talk recording is sent for speech recognition in real time and is not kept after transcription; read-aloud sends the reply text out for spee..." |
+*
+*/
+export const privacy_collect_voice: __ParaglideOptionalMessage<Privacy_Collect_VoiceInputs>;
+/**
+* | output |
+* | --- |
+* | "To delete your account and related personal data: sign in and open the Delete account card in the Account section of Settings, complete re-authentication and..." |
+*
+*/
+export const privacy_delete_body: __ParaglideMessage<Privacy_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Conversations and reports inside a classroom: ask the teacher, or request by email." |
+*
+*/
+export const privacy_delete_classroom: __ParaglideOptionalMessage<Privacy_Delete_ClassroomInputs>;
+/**
+* | output |
+* | --- |
 * | "Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store s..." |
 *
 */
@@ -244,98 +335,20 @@ export const profile_avatar_ink: __ParaglideOptionalMessage<Profile_Avatar_InkIn
 *
 */
 export const profile_avatar_moss: __ParaglideOptionalMessage<Profile_Avatar_MossInputs>;
-/**
-* | output |
-* | --- |
-* | "Ochre" |
-*
-*/
-export const profile_avatar_ochre: __ParaglideOptionalMessage<Profile_Avatar_OchreInputs>;
-/**
-* | output |
-* | --- |
-* | "Avatar crop preview" |
-*
-*/
-export const profile_avatar_preview: __ParaglideOptionalMessage<Profile_Avatar_PreviewInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove image" |
-*
-*/
-export const profile_avatar_remove: __ParaglideOptionalMessage<Profile_Avatar_RemoveInputs>;
-/**
-* | output |
-* | --- |
-* | "Upload image" |
-*
-*/
-export const profile_avatar_upload: __ParaglideOptionalMessage<Profile_Avatar_UploadInputs>;
-/**
-* | output |
-* | --- |
-* | "Vermilion" |
-*
-*/
-export const profile_avatar_vermilion: __ParaglideOptionalMessage<Profile_Avatar_VermilionInputs>;
-/**
-* | output |
-* | --- |
-* | "Zoom" |
-*
-*/
-export const profile_avatar_zoom: __ParaglideOptionalMessage<Profile_Avatar_ZoomInputs>;
-/**
-* | output |
-* | --- |
-* | "Your name and avatar appear in the sidebar, the account menu, and what others see; class rosters and past activities keep the name they were given." |
-*
-*/
-export const profile_desc: __ParaglideOptionalMessage<Profile_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Saving failed. Please try again." |
-*
-*/
-export const profile_error: __ParaglideOptionalMessage<Profile_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Display name" |
-*
-*/
-export const profile_name: __ParaglideOptionalMessage<Profile_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Saved" |
-*
-*/
-export const profile_saved: __ParaglideOptionalMessage<Profile_SavedInputs>;
-/**
-* | output |
-* | --- |
-* | "Profile" |
-*
-*/
-export const profile_title: __ParaglideOptionalMessage<Profile_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Classroom invite QR code" |
-*
-*/
-export const qr_alt: __ParaglideOptionalMessage<Qr_AltInputs>;
-/**
-* | output |
-* | --- |
-* | "Check the email format; passwords need 15–128 characters." |
-*
-*/
-export const register_err_validation: __ParaglideOptionalMessage<Register_Err_ValidationInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Privacy_Changes_BodyInputs = {};
+export type Privacy_Changes_TitleInputs = {};
+export type Privacy_Collect_AccountInputs = {};
+export type Privacy_Collect_CookiesInputs = {};
+export type Privacy_Collect_DialogueInputs = {};
+export type Privacy_Collect_IntroInputs = {};
+export type Privacy_Collect_IpInputs = {};
+export type Privacy_Collect_SsoInputs = {};
+export type Privacy_Collect_TitleInputs = {};
+export type Privacy_Collect_UsageInputs = {};
+export type Privacy_Collect_VoiceInputs = {};
+export type Privacy_Delete_BodyInputs = { email: NonNullable<unknown> };
+export type Privacy_Delete_ClassroomInputs = {};
 export type Privacy_Delete_SsoInputs = {};
 export type Privacy_Delete_TitleInputs = {};
 export type Privacy_IntroInputs = {};
@@ -371,16 +384,3 @@ export type Profile_Avatar_ErrorInputs = {};
 export type Profile_Avatar_GraphiteInputs = {};
 export type Profile_Avatar_InkInputs = {};
 export type Profile_Avatar_MossInputs = {};
-export type Profile_Avatar_OchreInputs = {};
-export type Profile_Avatar_PreviewInputs = {};
-export type Profile_Avatar_RemoveInputs = {};
-export type Profile_Avatar_UploadInputs = {};
-export type Profile_Avatar_VermilionInputs = {};
-export type Profile_Avatar_ZoomInputs = {};
-export type Profile_DescInputs = {};
-export type Profile_ErrorInputs = {};
-export type Profile_NameInputs = {};
-export type Profile_SavedInputs = {};
-export type Profile_TitleInputs = {};
-export type Qr_AltInputs = {};
-export type Register_Err_ValidationInputs = {};

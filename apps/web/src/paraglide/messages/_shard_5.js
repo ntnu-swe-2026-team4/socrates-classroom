@@ -48,6 +48,136 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Changelog_CloseInputs */
+
+/**
+* | output |
+* | --- |
+* | "Close release notes" |
+**/
+const changelog_close = /** @type {__ParaglideOptionalMessage<Changelog_CloseInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_close", () => /** @type {LocalizedString} */ (`關閉更新紀錄`), () => /** @type {LocalizedString} */ (`Close release notes`), () => /** @type {LocalizedString} */ (`Cerrar notas de la versión`), () => /** @type {LocalizedString} */ (`リリースノートを閉じる`)));
+export { changelog_close as "changelog_close" };
+
+/** @typedef {{}} Changelog_DismissInputs */
+
+/**
+* | output |
+* | --- |
+* | "Got it" |
+**/
+const changelog_dismiss = /** @type {__ParaglideOptionalMessage<Changelog_DismissInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_dismiss", () => /** @type {LocalizedString} */ (`知道了`), () => /** @type {LocalizedString} */ (`Got it`), () => /** @type {LocalizedString} */ (`Entendido`), () => /** @type {LocalizedString} */ (`了解`)));
+export { changelog_dismiss as "changelog_dismiss" };
+
+/** @typedef {{}} Changelog_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No release notes available yet." |
+**/
+const changelog_empty = /** @type {__ParaglideOptionalMessage<Changelog_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_empty", () => /** @type {LocalizedString} */ (`尚無可顯示的更新紀錄。`), () => /** @type {LocalizedString} */ (`No release notes available yet.`), () => /** @type {LocalizedString} */ (`Aún no hay notas de versión disponibles.`), () => /** @type {LocalizedString} */ (`表示できるリリースノートはまだありません。`)));
+export { changelog_empty as "changelog_empty" };
+
+/** @typedef {{}} Changelog_History_SubtitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Version history and full release details." |
+**/
+const changelog_history_subtitle = /** @type {__ParaglideOptionalMessage<Changelog_History_SubtitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_history_subtitle", () => /** @type {LocalizedString} */ (`歷次發佈版本與完整變更明細。`), () => /** @type {LocalizedString} */ (`Version history and full release details.`), () => /** @type {LocalizedString} */ (`Historial de versiones y detalles completos.`), () => /** @type {LocalizedString} */ (`バージョン履歴と全変更内容。`)));
+export { changelog_history_subtitle as "changelog_history_subtitle" };
+
+/** @typedef {{}} Changelog_History_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Release notes" |
+**/
+const changelog_history_title = /** @type {__ParaglideOptionalMessage<Changelog_History_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_history_title", () => /** @type {LocalizedString} */ (`更新紀錄`), () => /** @type {LocalizedString} */ (`Release notes`), () => /** @type {LocalizedString} */ (`Notas de la versión`), () => /** @type {LocalizedString} */ (`リリースノート`)));
+export { changelog_history_title as "changelog_history_title" };
+
+/** @typedef {{}} Changelog_Show_AllInputs */
+
+/**
+* | output |
+* | --- |
+* | "View full history" |
+**/
+const changelog_show_all = /** @type {__ParaglideOptionalMessage<Changelog_Show_AllInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_show_all", () => /** @type {LocalizedString} */ (`檢視完整歷史`), () => /** @type {LocalizedString} */ (`View full history`), () => /** @type {LocalizedString} */ (`Ver historial completo`), () => /** @type {LocalizedString} */ (`全履歴を見る`)));
+export { changelog_show_all as "changelog_show_all" };
+
+/** @typedef {{}} Changelog_View_GithubInputs */
+
+/**
+* | output |
+* | --- |
+* | "View on GitHub" |
+**/
+const changelog_view_github = /** @type {__ParaglideOptionalMessage<Changelog_View_GithubInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_view_github", () => /** @type {LocalizedString} */ (`在 GitHub 檢視`), () => /** @type {LocalizedString} */ (`View on GitHub`), () => /** @type {LocalizedString} */ (`Ver en GitHub`), () => /** @type {LocalizedString} */ (`GitHub で見る`)));
+export { changelog_view_github as "changelog_view_github" };
+
+/** @typedef {{}} Changelog_Whats_New_SubtitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Highlights and changes since your last visit." |
+**/
+const changelog_whats_new_subtitle = /** @type {__ParaglideOptionalMessage<Changelog_Whats_New_SubtitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_whats_new_subtitle", () => /** @type {LocalizedString} */ (`自上次使用以來的新功能與修復。`), () => /** @type {LocalizedString} */ (`Highlights and changes since your last visit.`), () => /** @type {LocalizedString} */ (`Mejoras y correcciones desde tu última visita.`), () => /** @type {LocalizedString} */ (`前回利用以降の新機能と修正。`)));
+export { changelog_whats_new_subtitle as "changelog_whats_new_subtitle" };
+
+/** @typedef {{}} Changelog_Whats_New_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "What's new" |
+**/
+const changelog_whats_new_title = /** @type {__ParaglideOptionalMessage<Changelog_Whats_New_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_whats_new_title", () => /** @type {LocalizedString} */ (`本次更新內容`), () => /** @type {LocalizedString} */ (`What's new`), () => /** @type {LocalizedString} */ (`Novedades`), () => /** @type {LocalizedString} */ (`最新の更新内容`)));
+export { changelog_whats_new_title as "changelog_whats_new_title" };
+
+/** @typedef {{}} Chat_DeleteInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete chat" |
+**/
+const chat_delete = /** @type {__ParaglideOptionalMessage<Chat_DeleteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_delete", () => /** @type {LocalizedString} */ (`刪除對話`), () => /** @type {LocalizedString} */ (`Delete chat`), () => /** @type {LocalizedString} */ (`Eliminar chat`), () => /** @type {LocalizedString} */ (`チャットを削除`)));
+export { chat_delete as "chat_delete" };
+
+/** @typedef {{ title: NonNullable<unknown> }} Chat_Delete_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "“{title}” will be removed from your chat list." |
+**/
+const chat_delete_body = /** @type {__ParaglideMessage<Chat_Delete_BodyInputs>} */ (/* @__PURE__ */ __paraglideMessage("chat_delete_body", i => /** @type {LocalizedString} */ (`「${i?.title}」會從對話列表移除。`), i => /** @type {LocalizedString} */ (`“${i?.title}” will be removed from your chat list.`), i => /** @type {LocalizedString} */ (`«${i?.title}» se quitará de tu lista de chats.`), i => /** @type {LocalizedString} */ (`「${i?.title}」がチャット一覧から削除されます。`)));
+export { chat_delete_body as "chat_delete_body" };
+
+/** @typedef {{}} Chat_Delete_ConfirmInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete this chat?" |
+**/
+const chat_delete_confirm = /** @type {__ParaglideOptionalMessage<Chat_Delete_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_delete_confirm", () => /** @type {LocalizedString} */ (`確定要刪除這段對話嗎？`), () => /** @type {LocalizedString} */ (`Delete this chat?`), () => /** @type {LocalizedString} */ (`¿Eliminar este chat?`), () => /** @type {LocalizedString} */ (`このチャットを削除しますか？`)));
+export { chat_delete_confirm as "chat_delete_confirm" };
+
+/** @typedef {{}} Chat_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No chats yet — ask a question to begin." |
+**/
+const chat_empty = /** @type {__ParaglideOptionalMessage<Chat_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_empty", () => /** @type {LocalizedString} */ (`還沒有對話，問一個問題開始吧。`), () => /** @type {LocalizedString} */ (`No chats yet — ask a question to begin.`), () => /** @type {LocalizedString} */ (`Aún no hay chats: haz una pregunta para empezar.`), () => /** @type {LocalizedString} */ (`チャットはまだありません。質問して始めましょう。`)));
+export { chat_empty as "chat_empty" };
+
 /** @typedef {{}} Chat_Group_OlderInputs */
 
 /**
@@ -397,133 +527,3 @@ export { classroom_copy_other_class as "classroom_copy_other_class" };
 **/
 const classroom_created_label = /** @type {__ParaglideOptionalMessage<Classroom_Created_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_created_label", () => /** @type {LocalizedString} */ (`開課日期`), () => /** @type {LocalizedString} */ (`Opened on`), () => /** @type {LocalizedString} */ (`Abierta el`), () => /** @type {LocalizedString} */ (`開設日`)));
 export { classroom_created_label as "classroom_created_label" };
-
-/** @typedef {{}} Classroom_CurrentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Current topic" |
-**/
-const classroom_current = /** @type {__ParaglideOptionalMessage<Classroom_CurrentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_current", () => /** @type {LocalizedString} */ (`目前的主題`), () => /** @type {LocalizedString} */ (`Current topic`), () => /** @type {LocalizedString} */ (`Tema actual`), () => /** @type {LocalizedString} */ (`現在の題材`)));
-export { classroom_current as "classroom_current" };
-
-/** @typedef {{}} Classroom_DeleteInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete classroom" |
-**/
-const classroom_delete = /** @type {__ParaglideOptionalMessage<Classroom_DeleteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_delete", () => /** @type {LocalizedString} */ (`刪除教室`), () => /** @type {LocalizedString} */ (`Delete classroom`), () => /** @type {LocalizedString} */ (`Eliminar aula`), () => /** @type {LocalizedString} */ (`教室を削除`)));
-export { classroom_delete as "classroom_delete" };
-
-/** @typedef {{ name: NonNullable<unknown> }} Classroom_Delete_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Every topic, member and report in “{name}” will be deleted for good. Students will no longer see this classroom." |
-**/
-const classroom_delete_body = /** @type {__ParaglideMessage<Classroom_Delete_BodyInputs>} */ (/* @__PURE__ */ __paraglideMessage("classroom_delete_body", i => /** @type {LocalizedString} */ (`「${i?.name}」的所有主題、成員與報告都會一起刪除，無法復原。學生將看不到這間教室。`), i => /** @type {LocalizedString} */ (`Every topic, member and report in “${i?.name}” will be deleted for good. Students will no longer see this classroom.`), i => /** @type {LocalizedString} */ (`Todos los temas, miembros e informes de «${i?.name}» se eliminarán para siempre. Los estudiantes dejarán de ver esta aula.`), i => /** @type {LocalizedString} */ (`「${i?.name}」のすべての題材・メンバー・レポートが完全に削除されます。学生はこの教室を見られなくなります。`)));
-export { classroom_delete_body as "classroom_delete_body" };
-
-/** @typedef {{}} Classroom_Delete_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete this classroom?" |
-**/
-const classroom_delete_title = /** @type {__ParaglideOptionalMessage<Classroom_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_delete_title", () => /** @type {LocalizedString} */ (`確定要刪除這間教室嗎？`), () => /** @type {LocalizedString} */ (`Delete this classroom?`), () => /** @type {LocalizedString} */ (`¿Eliminar esta aula?`), () => /** @type {LocalizedString} */ (`この教室を削除しますか？`)));
-export { classroom_delete_title as "classroom_delete_title" };
-
-/** @typedef {{}} Classroom_EnterInputs */
-
-/**
-* | output |
-* | --- |
-* | "Join the discussion" |
-**/
-const classroom_enter = /** @type {__ParaglideOptionalMessage<Classroom_EnterInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_enter", () => /** @type {LocalizedString} */ (`進入討論`), () => /** @type {LocalizedString} */ (`Join the discussion`), () => /** @type {LocalizedString} */ (`Entrar a la discusión`), () => /** @type {LocalizedString} */ (`議論に参加`)));
-export { classroom_enter as "classroom_enter" };
-
-/** @typedef {{}} Classroom_FinishedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Ended" |
-**/
-const classroom_finished = /** @type {__ParaglideOptionalMessage<Classroom_FinishedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_finished", () => /** @type {LocalizedString} */ (`已結束`), () => /** @type {LocalizedString} */ (`Ended`), () => /** @type {LocalizedString} */ (`Terminado`), () => /** @type {LocalizedString} */ (`終了`)));
-export { classroom_finished as "classroom_finished" };
-
-/** @typedef {{}} Classroom_First_TopicInputs */
-
-/**
-* | output |
-* | --- |
-* | "Choose the first topic" |
-**/
-const classroom_first_topic = /** @type {__ParaglideOptionalMessage<Classroom_First_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_first_topic", () => /** @type {LocalizedString} */ (`選擇第一個主題`), () => /** @type {LocalizedString} */ (`Choose the first topic`), () => /** @type {LocalizedString} */ (`Elige el primer tema`), () => /** @type {LocalizedString} */ (`最初の題材を選ぶ`)));
-export { classroom_first_topic as "classroom_first_topic" };
-
-/** @typedef {{}} Classroom_First_Topic_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Pick one from the library, write your own, or let AI generate one — students can join with the invite code once it starts." |
-**/
-const classroom_first_topic_hint = /** @type {__ParaglideOptionalMessage<Classroom_First_Topic_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_first_topic_hint", () => /** @type {LocalizedString} */ (`從題庫挑一個、自訂一個，或讓 AI 生成；開始後學生就能用邀請碼加入討論。`), () => /** @type {LocalizedString} */ (`Pick one from the library, write your own, or let AI generate one — students can join with the invite code once it starts.`), () => /** @type {LocalizedString} */ (`Elige uno de la biblioteca, escribe el tuyo o deja que la IA lo genere; los estudiantes podrán unirse con el código cuando empiece.`), () => /** @type {LocalizedString} */ (`題材ライブラリから選ぶ、自分で書く、AI に生成させるのいずれか。開始すれば学生が招待コードで参加できます。`)));
-export { classroom_first_topic_hint as "classroom_first_topic_hint" };
-
-/** @typedef {{}} Classroom_Invite_Needs_TopicInputs */
-
-/**
-* | output |
-* | --- |
-* | "No topic has started yet, so students can’t join with the code." |
-**/
-const classroom_invite_needs_topic = /** @type {__ParaglideOptionalMessage<Classroom_Invite_Needs_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_invite_needs_topic", () => /** @type {LocalizedString} */ (`還沒有開始任何主題，學生目前無法用邀請碼加入。`), () => /** @type {LocalizedString} */ (`No topic has started yet, so students can’t join with the code.`), () => /** @type {LocalizedString} */ (`Aún no hay ningún tema iniciado; los estudiantes no pueden unirse con el código.`), () => /** @type {LocalizedString} */ (`まだ題材が開始されていないため、学生はコードで参加できません。`)));
-export { classroom_invite_needs_topic as "classroom_invite_needs_topic" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Classroom_MembersInputs */
-
-/**
-* | output |
-* | --- |
-* | "{n} students" |
-**/
-const classroom_members = /** @type {__ParaglideMessage<Classroom_MembersInputs>} */ (/* @__PURE__ */ __paraglideMessage("classroom_members", i => /** @type {LocalizedString} */ (`${i?.n} 位學生`), i => /** @type {LocalizedString} */ (`${i?.n} students`), i => /** @type {LocalizedString} */ (`${i?.n} estudiantes`), i => /** @type {LocalizedString} */ (`${i?.n} 人の学生`)));
-export { classroom_members as "classroom_members" };
-
-/** @typedef {{}} Classroom_Members_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Members" |
-**/
-const classroom_members_label = /** @type {__ParaglideOptionalMessage<Classroom_Members_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_members_label", () => /** @type {LocalizedString} */ (`成員`), () => /** @type {LocalizedString} */ (`Members`), () => /** @type {LocalizedString} */ (`Miembros`), () => /** @type {LocalizedString} */ (`メンバー`)));
-export { classroom_members_label as "classroom_members_label" };
-
-/** @typedef {{}} Classroom_MissingInputs */
-
-/**
-* | output |
-* | --- |
-* | "This classroom doesn't exist or you're not a member." |
-**/
-const classroom_missing = /** @type {__ParaglideOptionalMessage<Classroom_MissingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_missing", () => /** @type {LocalizedString} */ (`找不到這個教室，或你不是成員。`), () => /** @type {LocalizedString} */ (`This classroom doesn't exist or you're not a member.`), () => /** @type {LocalizedString} */ (`Esta aula no existe o no eres miembro.`), () => /** @type {LocalizedString} */ (`この教室は存在しないか、あなたはメンバーではありません。`)));
-export { classroom_missing as "classroom_missing" };
-
-/** @typedef {{}} Classroom_Mode_TestInputs */
-
-/**
-* | output |
-* | --- |
-* | "Test mode (only you can see this activity)" |
-**/
-const classroom_mode_test = /** @type {__ParaglideOptionalMessage<Classroom_Mode_TestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_mode_test", () => /** @type {LocalizedString} */ (`測試模式（只有你看得到這個活動）`), () => /** @type {LocalizedString} */ (`Test mode (only you can see this activity)`), () => /** @type {LocalizedString} */ (`Modo de prueba (solo tú ves esta actividad)`), () => /** @type {LocalizedString} */ (`テストモード（このアクティビティはあなたにしか見えません）`)));
-export { classroom_mode_test as "classroom_mode_test" };

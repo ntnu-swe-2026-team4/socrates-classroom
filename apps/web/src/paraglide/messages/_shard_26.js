@@ -48,6 +48,136 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Usage_Dimension_ProviderInputs */
+
+/**
+* | output |
+* | --- |
+* | "Provider" |
+**/
+const usage_dimension_provider = /** @type {__ParaglideOptionalMessage<Usage_Dimension_ProviderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_dimension_provider", () => /** @type {LocalizedString} */ (`供應商`), () => /** @type {LocalizedString} */ (`Provider`), () => /** @type {LocalizedString} */ (`Proveedor`), () => /** @type {LocalizedString} */ (`プロバイダー`)));
+export { usage_dimension_provider as "usage_dimension_provider" };
+
+/** @typedef {{}} Usage_Email_OffInputs */
+
+/**
+* | output |
+* | --- |
+* | "Email delivery is not switched on yet, so alerts only show here and in the admin console for now." |
+**/
+const usage_email_off = /** @type {__ParaglideOptionalMessage<Usage_Email_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_email_off", () => /** @type {LocalizedString} */ (`Email 寄送尚未啟用，警示目前只顯示在這裡和管理後台。`), () => /** @type {LocalizedString} */ (`Email delivery is not switched on yet, so alerts only show here and in the admin console for now.`), () => /** @type {LocalizedString} */ (`El envío de correo aún no está activado; por ahora los avisos solo se muestran aquí y en el panel de administración.`), () => /** @type {LocalizedString} */ (`メール送信はまだ有効になっていないため、アラートは当面ここと管理コンソールにのみ表示されます。`)));
+export { usage_email_off as "usage_email_off" };
+
+/** @typedef {{}} Usage_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No usage in this range yet." |
+**/
+const usage_empty = /** @type {__ParaglideOptionalMessage<Usage_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_empty", () => /** @type {LocalizedString} */ (`此區間尚無用量。`), () => /** @type {LocalizedString} */ (`No usage in this range yet.`), () => /** @type {LocalizedString} */ (`Aún no hay uso en este rango.`), () => /** @type {LocalizedString} */ (`この期間の使用量はまだありません。`)));
+export { usage_empty as "usage_empty" };
+
+/** @typedef {{}} Usage_ErrorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Couldn't load usage data." |
+**/
+const usage_error = /** @type {__ParaglideOptionalMessage<Usage_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_error", () => /** @type {LocalizedString} */ (`用量資料載入失敗。`), () => /** @type {LocalizedString} */ (`Couldn't load usage data.`), () => /** @type {LocalizedString} */ (`No se pudieron cargar los datos de uso.`), () => /** @type {LocalizedString} */ (`使用量データを読み込めませんでした。`)));
+export { usage_error as "usage_error" };
+
+/** @typedef {{}} Usage_Load_MoreInputs */
+
+/**
+* | output |
+* | --- |
+* | "Load more" |
+**/
+const usage_load_more = /** @type {__ParaglideOptionalMessage<Usage_Load_MoreInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_load_more", () => /** @type {LocalizedString} */ (`載入更多`), () => /** @type {LocalizedString} */ (`Load more`), () => /** @type {LocalizedString} */ (`Cargar más`), () => /** @type {LocalizedString} */ (`さらに読み込む`)));
+export { usage_load_more as "usage_load_more" };
+
+/** @typedef {{}} Usage_LoadingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Loading…" |
+**/
+const usage_loading = /** @type {__ParaglideOptionalMessage<Usage_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_loading", () => /** @type {LocalizedString} */ (`載入中⋯`), () => /** @type {LocalizedString} */ (`Loading…`), () => /** @type {LocalizedString} */ (`Cargando…`), () => /** @type {LocalizedString} */ (`読み込み中…`)));
+export { usage_loading as "usage_loading" };
+
+/** @typedef {{}} Usage_Metric_CostInputs */
+
+/**
+* | output |
+* | --- |
+* | "Cost (USD)" |
+**/
+const usage_metric_cost = /** @type {__ParaglideOptionalMessage<Usage_Metric_CostInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_cost", () => /** @type {LocalizedString} */ (`花費（USD）`), () => /** @type {LocalizedString} */ (`Cost (USD)`), () => /** @type {LocalizedString} */ (`Costo (USD)`), () => /** @type {LocalizedString} */ (`費用（USD）`)));
+export { usage_metric_cost as "usage_metric_cost" };
+
+/** @typedef {{}} Usage_Metric_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Metric" |
+**/
+const usage_metric_label = /** @type {__ParaglideOptionalMessage<Usage_Metric_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_label", () => /** @type {LocalizedString} */ (`指標`), () => /** @type {LocalizedString} */ (`Metric`), () => /** @type {LocalizedString} */ (`Métrica`), () => /** @type {LocalizedString} */ (`指標`)));
+export { usage_metric_label as "usage_metric_label" };
+
+/** @typedef {{}} Usage_Metric_RequestsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Requests" |
+**/
+const usage_metric_requests = /** @type {__ParaglideOptionalMessage<Usage_Metric_RequestsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_requests", () => /** @type {LocalizedString} */ (`請求數`), () => /** @type {LocalizedString} */ (`Requests`), () => /** @type {LocalizedString} */ (`Solicitudes`), () => /** @type {LocalizedString} */ (`リクエスト数`)));
+export { usage_metric_requests as "usage_metric_requests" };
+
+/** @typedef {{}} Usage_Metric_TokensInputs */
+
+/**
+* | output |
+* | --- |
+* | "Tokens" |
+**/
+const usage_metric_tokens = /** @type {__ParaglideOptionalMessage<Usage_Metric_TokensInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_tokens", () => /** @type {LocalizedString} */ (`Tokens`), () => /** @type {LocalizedString} */ (`Tokens`), () => /** @type {LocalizedString} */ (`Tokens`), () => /** @type {LocalizedString} */ (`トークン数`)));
+export { usage_metric_tokens as "usage_metric_tokens" };
+
+/** @typedef {{}} Usage_Metric_Tokens_InInputs */
+
+/**
+* | output |
+* | --- |
+* | "Input tokens" |
+**/
+const usage_metric_tokens_in = /** @type {__ParaglideOptionalMessage<Usage_Metric_Tokens_InInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_tokens_in", () => /** @type {LocalizedString} */ (`輸入 tokens`), () => /** @type {LocalizedString} */ (`Input tokens`), () => /** @type {LocalizedString} */ (`Tokens de entrada`), () => /** @type {LocalizedString} */ (`入力トークン`)));
+export { usage_metric_tokens_in as "usage_metric_tokens_in" };
+
+/** @typedef {{}} Usage_Metric_Tokens_OutInputs */
+
+/**
+* | output |
+* | --- |
+* | "Output tokens" |
+**/
+const usage_metric_tokens_out = /** @type {__ParaglideOptionalMessage<Usage_Metric_Tokens_OutInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_tokens_out", () => /** @type {LocalizedString} */ (`輸出 tokens`), () => /** @type {LocalizedString} */ (`Output tokens`), () => /** @type {LocalizedString} */ (`Tokens de salida`), () => /** @type {LocalizedString} */ (`出力トークン`)));
+export { usage_metric_tokens_out as "usage_metric_tokens_out" };
+
+/** @typedef {{}} Usage_Metric_Tokens_TotalInputs */
+
+/**
+* | output |
+* | --- |
+* | "Total tokens" |
+**/
+const usage_metric_tokens_total = /** @type {__ParaglideOptionalMessage<Usage_Metric_Tokens_TotalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_tokens_total", () => /** @type {LocalizedString} */ (`總 tokens`), () => /** @type {LocalizedString} */ (`Total tokens`), () => /** @type {LocalizedString} */ (`Tokens totales`), () => /** @type {LocalizedString} */ (`合計トークン`)));
+export { usage_metric_tokens_total as "usage_metric_tokens_total" };
+
 /** @typedef {{}} Usage_MonthInputs */
 
 /**
@@ -397,133 +527,3 @@ export { verify_cancel_submit as "verify_cancel_submit" };
 **/
 const verify_cancel_title = /** @type {__ParaglideOptionalMessage<Verify_Cancel_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_cancel_title", () => /** @type {LocalizedString} */ (`取消信箱變更`), () => /** @type {LocalizedString} */ (`Cancel the email change`), () => /** @type {LocalizedString} */ (`Cancelar el cambio de correo`), () => /** @type {LocalizedString} */ (`メール変更の取り消し`)));
 export { verify_cancel_title as "verify_cancel_title" };
-
-/** @typedef {{}} Verify_Change_DoneInputs */
-
-/**
-* | output |
-* | --- |
-* | "The sign-in email has been updated." |
-**/
-const verify_change_done = /** @type {__ParaglideOptionalMessage<Verify_Change_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_change_done", () => /** @type {LocalizedString} */ (`登入信箱已更新。`), () => /** @type {LocalizedString} */ (`The sign-in email has been updated.`), () => /** @type {LocalizedString} */ (`El correo de acceso se ha actualizado.`), () => /** @type {LocalizedString} */ (`サインイン用メールアドレスを更新しました。`)));
-export { verify_change_done as "verify_change_done" };
-
-/** @typedef {{}} Verify_Change_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "This link switches the account sign-in email to this address." |
-**/
-const verify_change_hint = /** @type {__ParaglideOptionalMessage<Verify_Change_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_change_hint", () => /** @type {LocalizedString} */ (`這個連結會把帳號的登入信箱換成這個地址。`), () => /** @type {LocalizedString} */ (`This link switches the account sign-in email to this address.`), () => /** @type {LocalizedString} */ (`Este enlace cambia el correo de acceso de la cuenta a esta dirección.`), () => /** @type {LocalizedString} */ (`このリンクは、アカウントのサインイン用メールアドレスをこのアドレスに切り替えます。`)));
-export { verify_change_hint as "verify_change_hint" };
-
-/** @typedef {{}} Verify_Change_SubmitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Complete the change" |
-**/
-const verify_change_submit = /** @type {__ParaglideOptionalMessage<Verify_Change_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_change_submit", () => /** @type {LocalizedString} */ (`完成變更`), () => /** @type {LocalizedString} */ (`Complete the change`), () => /** @type {LocalizedString} */ (`Completar el cambio`), () => /** @type {LocalizedString} */ (`変更を完了`)));
-export { verify_change_submit as "verify_change_submit" };
-
-/** @typedef {{}} Verify_Change_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Confirm the email change" |
-**/
-const verify_change_title = /** @type {__ParaglideOptionalMessage<Verify_Change_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_change_title", () => /** @type {LocalizedString} */ (`確認信箱變更`), () => /** @type {LocalizedString} */ (`Confirm the email change`), () => /** @type {LocalizedString} */ (`Confirmar el cambio de correo`), () => /** @type {LocalizedString} */ (`メール変更の確認`)));
-export { verify_change_title as "verify_change_title" };
-
-/** @typedef {{}} Verify_ContinueInputs */
-
-/**
-* | output |
-* | --- |
-* | "Go to the classroom" |
-**/
-const verify_continue = /** @type {__ParaglideOptionalMessage<Verify_ContinueInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_continue", () => /** @type {LocalizedString} */ (`回到教室`), () => /** @type {LocalizedString} */ (`Go to the classroom`), () => /** @type {LocalizedString} */ (`Ir al aula`), () => /** @type {LocalizedString} */ (`教室へ戻る`)));
-export { verify_continue as "verify_continue" };
-
-/** @typedef {{}} Verify_DoneInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your email is verified. Password resets and notices will go to this address." |
-**/
-const verify_done = /** @type {__ParaglideOptionalMessage<Verify_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_done", () => /** @type {LocalizedString} */ (`信箱已驗證，之後的重設密碼與通知信都會寄到這裡。`), () => /** @type {LocalizedString} */ (`Your email is verified. Password resets and notices will go to this address.`), () => /** @type {LocalizedString} */ (`Tu correo está verificado. Los restablecimientos y avisos llegarán a esta dirección.`), () => /** @type {LocalizedString} */ (`メールアドレスの検証が完了しました。以後のパスワード再設定や通知はこのアドレスに届きます。`)));
-export { verify_done as "verify_done" };
-
-/** @typedef {{}} Verify_Gate_Email_ToInputs */
-
-/**
-* | output |
-* | --- |
-* | "We sent a verification email to" |
-**/
-const verify_gate_email_to = /** @type {__ParaglideOptionalMessage<Verify_Gate_Email_ToInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_email_to", () => /** @type {LocalizedString} */ (`驗證信已寄到`), () => /** @type {LocalizedString} */ (`We sent a verification email to`), () => /** @type {LocalizedString} */ (`Te enviamos un correo de verificación a`), () => /** @type {LocalizedString} */ (`確認メールを送信しました：`)));
-export { verify_gate_email_to as "verify_gate_email_to" };
-
-/** @typedef {{}} Verify_Gate_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Resend failed. Please try again later." |
-**/
-const verify_gate_failed = /** @type {__ParaglideOptionalMessage<Verify_Gate_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_failed", () => /** @type {LocalizedString} */ (`重寄失敗，請稍後再試。`), () => /** @type {LocalizedString} */ (`Resend failed. Please try again later.`), () => /** @type {LocalizedString} */ (`No se pudo reenviar. Inténtalo más tarde.`), () => /** @type {LocalizedString} */ (`再送に失敗しました。後ほどお試しください。`)));
-export { verify_gate_failed as "verify_gate_failed" };
-
-/** @typedef {{}} Verify_Gate_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Open the link in the email to finish verifying and continue. Didn't get it? Resend below." |
-**/
-const verify_gate_hint = /** @type {__ParaglideOptionalMessage<Verify_Gate_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_hint", () => /** @type {LocalizedString} */ (`點擊信中的連結完成驗證，即可繼續使用；若沒收到，可以重新寄送。`), () => /** @type {LocalizedString} */ (`Open the link in the email to finish verifying and continue. Didn't get it? Resend below.`), () => /** @type {LocalizedString} */ (`Abre el enlace del correo para terminar de verificar y continuar. ¿No llegó? Reenvíalo abajo.`), () => /** @type {LocalizedString} */ (`メール内のリンクを開いて認証を完了すると続行できます。届かない場合は下から再送できます。`)));
-export { verify_gate_hint as "verify_gate_hint" };
-
-/** @typedef {{}} Verify_Gate_LogoutInputs */
-
-/**
-* | output |
-* | --- |
-* | "Log out" |
-**/
-const verify_gate_logout = /** @type {__ParaglideOptionalMessage<Verify_Gate_LogoutInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_logout", () => /** @type {LocalizedString} */ (`登出`), () => /** @type {LocalizedString} */ (`Log out`), () => /** @type {LocalizedString} */ (`Cerrar sesión`), () => /** @type {LocalizedString} */ (`サインアウト`)));
-export { verify_gate_logout as "verify_gate_logout" };
-
-/** @typedef {{}} Verify_Gate_ResendInputs */
-
-/**
-* | output |
-* | --- |
-* | "Resend verification email" |
-**/
-const verify_gate_resend = /** @type {__ParaglideOptionalMessage<Verify_Gate_ResendInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_resend", () => /** @type {LocalizedString} */ (`重新寄送驗證信`), () => /** @type {LocalizedString} */ (`Resend verification email`), () => /** @type {LocalizedString} */ (`Reenviar correo de verificación`), () => /** @type {LocalizedString} */ (`確認メールを再送`)));
-export { verify_gate_resend as "verify_gate_resend" };
-
-/** @typedef {{}} Verify_Gate_SentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Resent" |
-**/
-const verify_gate_sent = /** @type {__ParaglideOptionalMessage<Verify_Gate_SentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_sent", () => /** @type {LocalizedString} */ (`已重新寄送`), () => /** @type {LocalizedString} */ (`Resent`), () => /** @type {LocalizedString} */ (`Reenviado`), () => /** @type {LocalizedString} */ (`再送しました`)));
-export { verify_gate_sent as "verify_gate_sent" };
-
-/** @typedef {{}} Verify_Gate_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Verify your email first" |
-**/
-const verify_gate_title = /** @type {__ParaglideOptionalMessage<Verify_Gate_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_title", () => /** @type {LocalizedString} */ (`請先驗證信箱`), () => /** @type {LocalizedString} */ (`Verify your email first`), () => /** @type {LocalizedString} */ (`Verifica tu correo primero`), () => /** @type {LocalizedString} */ (`先にメールアドレスを検証してください`)));
-export { verify_gate_title as "verify_gate_title" };

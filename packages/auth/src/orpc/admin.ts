@@ -10,7 +10,9 @@ import {
 import { attestationCutoff } from "@socrates/gateway/credentials";
 import { getRouter } from "@socrates/gateway/gateway/router";
 import {
+  adminActionEntry,
   all,
+  batch,
   batchWithAdminAction,
   fail,
   hashPassword,
@@ -22,8 +24,9 @@ import {
   uniqueViolationColumns,
   type Db,
 } from "@socrates/lib";
-import { requireAdminOf, type AuthImplementer } from "./ports";
+import { requireAdminOf, type AuthImplementer, type AuthPorts } from "./ports";
 import { enforcePasswordPolicy } from "../password-policy";
+import { decideAdminRoleChange, NOT_LAST_ACTIVE_ADMIN, type AdminAccountState } from "../admin-roles";
 
 interface AdminUserRow {
   id: string;
@@ -89,6 +92,82 @@ function toAdminUser(row: AdminUserRow): AdminUser {
 async function loadAdminUser(db: Db, id: string): Promise<AdminUser | null> {
   const row = await one<AdminUserRow>(db, `SELECT ${ADMIN_USER_COLUMNS} FROM users WHERE id = $id`, { id });
   return row ? toAdminUser(row) : null;
+}
+
+async function applyUserDisabled(
+  ports: AuthPorts,
+  actorId: string,
+  target: AdminUserRow,
+  disabled: boolean,
+): Promise<AdminUser> {
+  if ((target.disabled_at !== null) === disabled) return toAdminUser(target);
+  if (disabled && target.id === actorId) fail(409, "conflict");
+  const [updated] = await batch(ports.db, [
+    {
+      sql: disabled
+        ? `UPDATE users SET disabled_at = $at, session_version = session_version + 1
+           WHERE id = $id AND ${NOT_LAST_ACTIVE_ADMIN}`
+        : "UPDATE users SET disabled_at = NULL WHERE id = $id",
+      params: disabled ? { id: target.id, at: target.disabled_at ?? nowIso() } : { id: target.id },
+    },
+    adminActionEntry(
+      {
+        actorId,
+        action: disabled ? "admin_user.disable" : "admin_user.enable",
+        target: `user:${target.id}`,
+        before: { disabled: target.disabled_at !== null },
+        after: { disabled },
+      },
+      {
+        sql: `EXISTS (SELECT 1 FROM users WHERE id = $id AND disabled_at IS ${disabled ? "NOT NULL" : "NULL"})`,
+        params: { id: target.id },
+      },
+    ),
+  ]);
+  if (!updated?.meta.changes) fail(409, "last_admin");
+  const row = await loadAdminUser(ports.db, target.id);
+  if (!row) fail(500, "internal_error");
+  if (disabled) await ports.revokeUserSessions(target.id);
+  return row;
+}
+
+async function applyUserAdminRole(
+  ports: AuthPorts,
+  actorId: string,
+  target: AdminUserRow,
+  nextIsAdmin: boolean,
+): Promise<AdminUser> {
+  const state: AdminAccountState = { isAdmin: target.is_admin === 1, disabled: target.disabled_at !== null };
+  const decision = decideAdminRoleChange(state, nextIsAdmin);
+  if (decision.kind === "unchanged") return toAdminUser(target);
+  if (decision.kind === "target_disabled") fail(409, "conflict");
+  const [updated] = await batch(ports.db, [
+    {
+      sql: nextIsAdmin
+        ? "UPDATE users SET is_admin = 1 WHERE id = $id AND disabled_at IS NULL"
+        : `UPDATE users SET is_admin = 0, session_version = session_version + 1
+           WHERE id = $id AND ${NOT_LAST_ACTIVE_ADMIN}`,
+      params: { id: target.id },
+    },
+    adminActionEntry(
+      {
+        actorId,
+        action: decision.action,
+        target: `user:${target.id}`,
+        before: { isAdmin: state.isAdmin },
+        after: { isAdmin: nextIsAdmin },
+      },
+      {
+        sql: `EXISTS (SELECT 1 FROM users WHERE id = $id AND is_admin = ${nextIsAdmin ? 1 : 0})`,
+        params: { id: target.id },
+      },
+    ),
+  ]);
+  if (!updated?.meta.changes) fail(409, nextIsAdmin ? "conflict" : "last_admin");
+  const row = await loadAdminUser(ports.db, target.id);
+  if (!row) fail(500, "internal_error");
+  if (!nextIsAdmin) await ports.revokeUserSessions(target.id);
+  return row;
 }
 
 interface AdminUserRowInput {
@@ -260,31 +339,8 @@ export function registerAdmin(implementer: AuthImplementer) {
       id: input.id,
     });
     if (!target) fail(404, "not_found");
-    const disabled = input.disabled;
-    if (disabled && target.id === actor.id) fail(409, "conflict");
-    await batchWithAdminAction(
-      ports.db,
-      [
-        {
-          sql: `UPDATE users SET disabled_at = $disabled, session_version = session_version + 1 WHERE id = $id`,
-          params: {
-            id: target.id,
-            disabled: disabled ? (target.disabled_at ?? nowIso()) : null,
-          },
-        },
-      ],
-      {
-        actorId: actor.id,
-        action: disabled ? "admin_user.disable" : "admin_user.enable",
-        target: `user:${target.id}`,
-        before: { disabled: target.disabled_at !== null },
-        after: { disabled },
-      },
-    );
-    const updated = await loadAdminUser(ports.db, target.id);
-    if (!updated) fail(500, "internal_error");
-    if (disabled) await ports.revokeUserSessions(target.id);
-    return updated;
+    if ("disabled" in input) return applyUserDisabled(ports, actor.id, target, input.disabled);
+    return applyUserAdminRole(ports, actor.id, target, input.isAdmin);
   });
 
   const settingsGet = implementer.platform.settings.get.handler(async ({ context }): Promise<AdminSettings> => {

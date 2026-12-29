@@ -644,11 +644,11 @@ export const authContract = {
         .route({
           method: "PATCH",
           path: "/admin/users/{id}",
-          summary: "Enable/disable a user",
+          summary: "Enable/disable a user or change their admin role",
           tags: ["admin"],
           successDescription: "User updated",
         })
-        .input(AdminUserUpdateInputSchema.extend({ id: z.string() }))
+        .input(AdminUserUpdateInputSchema)
         .output(AdminUserSchema),
     },
     settings: {

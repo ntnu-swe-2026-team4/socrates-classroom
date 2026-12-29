@@ -2,6 +2,76 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Restore" |
+*
+*/
+export const admin_enable: __ParaglideOptionalMessage<Admin_EnableInputs>;
+/**
+* | output |
+* | --- |
+* | "Administration" |
+*
+*/
+export const admin_eyebrow: __ParaglideOptionalMessage<Admin_EyebrowInputs>;
+/**
+* | output |
+* | --- |
+* | "All accounts" |
+*
+*/
+export const admin_list_title: __ParaglideOptionalMessage<Admin_List_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Make admin" |
+*
+*/
+export const admin_promote: __ParaglideOptionalMessage<Admin_PromoteInputs>;
+/**
+* | output |
+* | --- |
+* | "They can manage every account, provider key, and platform setting." |
+*
+*/
+export const admin_promote_body: __ParaglideOptionalMessage<Admin_Promote_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Restore the account before making it an admin." |
+*
+*/
+export const admin_promote_disabled: __ParaglideOptionalMessage<Admin_Promote_DisabledInputs>;
+/**
+* | output |
+* | --- |
+* | "Make {name} an admin" |
+*
+*/
+export const admin_promote_label: __ParaglideMessage<Admin_Promote_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Make “{name}” an admin?" |
+*
+*/
+export const admin_promote_title: __ParaglideMessage<Admin_Promote_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Add key" |
+*
+*/
+export const admin_providers_add: __ParaglideOptionalMessage<Admin_Providers_AddInputs>;
+/**
+* | output |
+* | --- |
+* | "The build-time fallback chain; changes go through a providers.config.yaml PR." |
+*
+*/
+export const admin_providers_chain_desc: __ParaglideOptionalMessage<Admin_Providers_Chain_DescInputs>;
+/**
+* | output |
+* | --- |
 * | "concurrency {concurrency} · priority {priority}" |
 *
 */
@@ -233,6 +303,20 @@ export const admin_providers_zdr_verified: __ParaglideMessage<Admin_Providers_Zd
 /**
 * | output |
 * | --- |
+* | "No accounts match." |
+*
+*/
+export const admin_search_empty: __ParaglideOptionalMessage<Admin_Search_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Search accounts" |
+*
+*/
+export const admin_search_users: __ParaglideOptionalMessage<Admin_Search_UsersInputs>;
+/**
+* | output |
+* | --- |
 * | "Classrooms" |
 *
 */
@@ -251,91 +335,17 @@ export const admin_stat_running: __ParaglideOptionalMessage<Admin_Stat_RunningIn
 *
 */
 export const admin_stat_users: __ParaglideOptionalMessage<Admin_Stat_UsersInputs>;
-/**
-* | output |
-* | --- |
-* | "Audit log" |
-*
-*/
-export const admin_tab_audit: __ParaglideOptionalMessage<Admin_Tab_AuditInputs>;
-/**
-* | output |
-* | --- |
-* | "Notices" |
-*
-*/
-export const admin_tab_notify: __ParaglideOptionalMessage<Admin_Tab_NotifyInputs>;
-/**
-* | output |
-* | --- |
-* | "Overview" |
-*
-*/
-export const admin_tab_overview: __ParaglideOptionalMessage<Admin_Tab_OverviewInputs>;
-/**
-* | output |
-* | --- |
-* | "Providers" |
-*
-*/
-export const admin_tab_providers: __ParaglideOptionalMessage<Admin_Tab_ProvidersInputs>;
-/**
-* | output |
-* | --- |
-* | "System topics" |
-*
-*/
-export const admin_tab_topics: __ParaglideOptionalMessage<Admin_Tab_TopicsInputs>;
-/**
-* | output |
-* | --- |
-* | "Usage" |
-*
-*/
-export const admin_tab_usage: __ParaglideOptionalMessage<Admin_Tab_UsageInputs>;
-/**
-* | output |
-* | --- |
-* | "Users" |
-*
-*/
-export const admin_tab_users: __ParaglideOptionalMessage<Admin_Tab_UsersInputs>;
-/**
-* | output |
-* | --- |
-* | "Admin sections" |
-*
-*/
-export const admin_tabs: __ParaglideOptionalMessage<Admin_TabsInputs>;
-/**
-* | output |
-* | --- |
-* | "Admin console" |
-*
-*/
-export const admin_title: __ParaglideOptionalMessage<Admin_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Add prompt" |
-*
-*/
-export const admin_topic_add_prompt: __ParaglideOptionalMessage<Admin_Topic_Add_PromptInputs>;
-/**
-* | output |
-* | --- |
-* | "Detect automatically" |
-*
-*/
-export const admin_topic_auto_language: __ParaglideOptionalMessage<Admin_Topic_Auto_LanguageInputs>;
-/**
-* | output |
-* | --- |
-* | "Value axes (optional)" |
-*
-*/
-export const admin_topic_axes: __ParaglideOptionalMessage<Admin_Topic_AxesInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Admin_EnableInputs = {};
+export type Admin_EyebrowInputs = {};
+export type Admin_List_TitleInputs = {};
+export type Admin_PromoteInputs = {};
+export type Admin_Promote_BodyInputs = {};
+export type Admin_Promote_DisabledInputs = {};
+export type Admin_Promote_LabelInputs = { name: NonNullable<unknown> };
+export type Admin_Promote_TitleInputs = { name: NonNullable<unknown> };
+export type Admin_Providers_AddInputs = {};
+export type Admin_Providers_Chain_DescInputs = {};
 export type Admin_Providers_Chain_MemberInputs = { concurrency: NonNullable<unknown>, priority: NonNullable<unknown> };
 export type Admin_Providers_Chain_TitleInputs = {};
 export type Admin_Providers_ConflictInputs = {};
@@ -369,18 +379,8 @@ export type Admin_Providers_Zdr_StaleInputs = {};
 export type Admin_Providers_Zdr_TitleInputs = { provider: NonNullable<unknown> };
 export type Admin_Providers_Zdr_UnverifiedInputs = {};
 export type Admin_Providers_Zdr_VerifiedInputs = { date: NonNullable<unknown> };
+export type Admin_Search_EmptyInputs = {};
+export type Admin_Search_UsersInputs = {};
 export type Admin_Stat_ClassroomsInputs = {};
 export type Admin_Stat_RunningInputs = {};
 export type Admin_Stat_UsersInputs = {};
-export type Admin_Tab_AuditInputs = {};
-export type Admin_Tab_NotifyInputs = {};
-export type Admin_Tab_OverviewInputs = {};
-export type Admin_Tab_ProvidersInputs = {};
-export type Admin_Tab_TopicsInputs = {};
-export type Admin_Tab_UsageInputs = {};
-export type Admin_Tab_UsersInputs = {};
-export type Admin_TabsInputs = {};
-export type Admin_TitleInputs = {};
-export type Admin_Topic_Add_PromptInputs = {};
-export type Admin_Topic_Auto_LanguageInputs = {};
-export type Admin_Topic_AxesInputs = {};

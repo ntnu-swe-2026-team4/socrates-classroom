@@ -4,6 +4,7 @@ import { BASE_URL } from "./utils/env";
 import {
   adminActions,
   adminKeyProviderModels,
+  adminUsers,
   createAdminKey,
   createClassroom,
   createTopic,
@@ -500,4 +501,58 @@ test("monthly spend statement appears on the keys page once a provider key exist
   await expect(page.getByText(uiText("usage_month_label", { month }))).toBeVisible();
   await expect(page.getByText(uiText("usage_month_empty"))).toBeVisible();
   await context.close();
+});
+
+test("admin promotes and demotes an account from the users tab (#798)", async ({ browser, request, adminApi }) => {
+  const stamp = uniqueName("role");
+  const target = { name: `提權對象 ${stamp}`, email: `${stamp}-target@socrates.tw` };
+  const other = { name: `其他帳號 ${stamp}`, email: `${stamp}-other@socrates.tw` };
+  for (const account of [target, other]) {
+    const created = await adminApi.post("/api/admin/users", {
+      data: { ...account, password: STRONG_E2E_PASSWORD },
+    });
+    expect(created.status()).toBe(201);
+  }
+  const targetId = (await adminUsers(adminApi)).find((user) => user.email === target.email)?.id;
+  if (!targetId) throw new Error("created admin-console target account is missing from the user list");
+
+  const admin = await openSessionAs(browser, request, "admin", "/admin?tab=users");
+  await admin.page.getByLabel(uiText("admin_search_users")).fill(target.email);
+
+  const promoteButton = admin.page.getByRole("button", {
+    name: uiText("admin_promote_label", { name: target.name }),
+  });
+  await expect(promoteButton).toBeVisible({ timeout: 15_000 });
+  await expect(
+    admin.page.getByRole("button", { name: uiText("admin_promote_label", { name: other.name }) }),
+  ).toHaveCount(0);
+  await expect(admin.page.getByText(uiText("admin_badge_admin"))).toHaveCount(0);
+
+  await promoteButton.click();
+  const promoteDialog = admin.page.getByRole("alertdialog", {
+    name: uiText("admin_promote_title", { name: target.name }),
+  });
+  await expect(promoteDialog).toBeVisible();
+  await promoteDialog.getByRole("button", { name: uiText("admin_promote") }).click();
+
+  const demoteButton = admin.page.getByRole("button", {
+    name: uiText("admin_demote_label", { name: target.name }),
+  });
+  await expect(demoteButton).toBeEnabled({ timeout: 15_000 });
+  await expect(admin.page.getByText(uiText("admin_badge_admin"))).toBeVisible();
+  const promoted = await adminActions(adminApi, { target: `user:${targetId}` });
+  expect(promoted.items.map((item) => item.action)).toContain("admin_user.promote");
+
+  await demoteButton.click();
+  const demoteDialog = admin.page.getByRole("alertdialog", {
+    name: uiText("admin_demote_title", { name: target.name }),
+  });
+  await expect(demoteDialog).toBeVisible();
+  await demoteDialog.getByRole("button", { name: uiText("admin_demote") }).click();
+
+  await expect(promoteButton).toBeVisible({ timeout: 15_000 });
+  await expect(admin.page.getByText(uiText("admin_badge_admin"))).toHaveCount(0);
+  const demoted = await adminActions(adminApi, { target: `user:${targetId}` });
+  expect(demoted.items.map((item) => item.action)).toContain("admin_user.demote");
+  await closeSession(admin);
 });

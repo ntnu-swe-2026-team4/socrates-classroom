@@ -305,13 +305,17 @@ describe("admin account management (no-mode, #210)", () => {
     for (const row of created) expect(row.action).toBe("admin_user.create");
   });
 
-  test("admin cannot disable itself and cannot grant is_admin through the API", async () => {
+  test("admin cannot disable itself and each update carries exactly one change", async () => {
     const self = await patchUser(admin, "u_fx_admin", { disabled: true });
     expect(self.status).toBe(409);
 
-    const escalate = await patchUser(admin, "u_fx_student_a", { isAdmin: true });
-    expect(escalate.status).toBe(422);
-    expect(str(await escalate.json(), "code")).toBe("validation");
+    const mixed = await patchUser(admin, "u_fx_student_a", { isAdmin: true, disabled: false });
+    expect(mixed.status).toBe(422);
+    expect(str(await mixed.json(), "code")).toBe("validation");
+
+    const legacy = await patchUser(admin, "u_fx_student_a", { canManageClasses: true });
+    expect(legacy.status).toBe(422);
+    expect(str(await legacy.json(), "code")).toBe("validation");
   });
 });
 

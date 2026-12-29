@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Report generation" |
+*
+*/
+export const bg_task_report: __ParaglideOptionalMessage<Bg_Task_ReportInputs>;
+/**
+* | output |
+* | --- |
+* | "The report is generating in the background; you can keep working." |
+*
+*/
+export const bg_task_report_hint: __ParaglideOptionalMessage<Bg_Task_Report_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Retry" |
+*
+*/
+export const bg_task_retry: __ParaglideOptionalMessage<Bg_Task_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "Failed" |
+*
+*/
+export const bg_task_status_failed: __ParaglideOptionalMessage<Bg_Task_Status_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Queued" |
+*
+*/
+export const bg_task_status_pending: __ParaglideOptionalMessage<Bg_Task_Status_PendingInputs>;
+/**
+* | output |
+* | --- |
+* | "Done" |
+*
+*/
+export const bg_task_status_ready: __ParaglideOptionalMessage<Bg_Task_Status_ReadyInputs>;
+/**
+* | output |
+* | --- |
+* | "Generating" |
+*
+*/
+export const bg_task_status_running: __ParaglideOptionalMessage<Bg_Task_Status_RunningInputs>;
+/**
+* | output |
+* | --- |
+* | "AI topic generation" |
+*
+*/
+export const bg_task_topic: __ParaglideOptionalMessage<Bg_Task_TopicInputs>;
+/**
+* | output |
+* | --- |
+* | "View generated drafts" |
+*
+*/
+export const bg_task_view_drafts: __ParaglideOptionalMessage<Bg_Task_View_DraftsInputs>;
+/**
+* | output |
+* | --- |
+* | "No background tasks yet." |
+*
+*/
+export const bg_tasks_empty: __ParaglideOptionalMessage<Bg_Tasks_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Generation in progress" |
+*
+*/
+export const bg_tasks_running: __ParaglideOptionalMessage<Bg_Tasks_RunningInputs>;
+/**
+* | output |
+* | --- |
+* | "Running in background" |
+*
+*/
+export const bg_tasks_title: __ParaglideOptionalMessage<Bg_Tasks_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Completed items to review" |
+*
+*/
+export const bg_tasks_unseen: __ParaglideOptionalMessage<Bg_Tasks_UnseenInputs>;
+/**
+* | output |
+* | --- |
 * | "Enji" |
 *
 */
@@ -244,98 +335,20 @@ export const calendar_week: __ParaglideOptionalMessage<Calendar_WeekInputs>;
 *
 */
 export const changelog_all_releases: __ParaglideOptionalMessage<Changelog_All_ReleasesInputs>;
-/**
-* | output |
-* | --- |
-* | "Close release notes" |
-*
-*/
-export const changelog_close: __ParaglideOptionalMessage<Changelog_CloseInputs>;
-/**
-* | output |
-* | --- |
-* | "Got it" |
-*
-*/
-export const changelog_dismiss: __ParaglideOptionalMessage<Changelog_DismissInputs>;
-/**
-* | output |
-* | --- |
-* | "No release notes available yet." |
-*
-*/
-export const changelog_empty: __ParaglideOptionalMessage<Changelog_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Version history and full release details." |
-*
-*/
-export const changelog_history_subtitle: __ParaglideOptionalMessage<Changelog_History_SubtitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Release notes" |
-*
-*/
-export const changelog_history_title: __ParaglideOptionalMessage<Changelog_History_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "View full history" |
-*
-*/
-export const changelog_show_all: __ParaglideOptionalMessage<Changelog_Show_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "View on GitHub" |
-*
-*/
-export const changelog_view_github: __ParaglideOptionalMessage<Changelog_View_GithubInputs>;
-/**
-* | output |
-* | --- |
-* | "Highlights and changes since your last visit." |
-*
-*/
-export const changelog_whats_new_subtitle: __ParaglideOptionalMessage<Changelog_Whats_New_SubtitleInputs>;
-/**
-* | output |
-* | --- |
-* | "What's new" |
-*
-*/
-export const changelog_whats_new_title: __ParaglideOptionalMessage<Changelog_Whats_New_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete chat" |
-*
-*/
-export const chat_delete: __ParaglideOptionalMessage<Chat_DeleteInputs>;
-/**
-* | output |
-* | --- |
-* | "“{title}” will be removed from your chat list." |
-*
-*/
-export const chat_delete_body: __ParaglideMessage<Chat_Delete_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete this chat?" |
-*
-*/
-export const chat_delete_confirm: __ParaglideOptionalMessage<Chat_Delete_ConfirmInputs>;
-/**
-* | output |
-* | --- |
-* | "No chats yet — ask a question to begin." |
-*
-*/
-export const chat_empty: __ParaglideOptionalMessage<Chat_EmptyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Bg_Task_ReportInputs = {};
+export type Bg_Task_Report_HintInputs = {};
+export type Bg_Task_RetryInputs = {};
+export type Bg_Task_Status_FailedInputs = {};
+export type Bg_Task_Status_PendingInputs = {};
+export type Bg_Task_Status_ReadyInputs = {};
+export type Bg_Task_Status_RunningInputs = {};
+export type Bg_Task_TopicInputs = {};
+export type Bg_Task_View_DraftsInputs = {};
+export type Bg_Tasks_EmptyInputs = {};
+export type Bg_Tasks_RunningInputs = {};
+export type Bg_Tasks_TitleInputs = {};
+export type Bg_Tasks_UnseenInputs = {};
 export type Brand_NameInputs = {};
 export type Btw_BubbleInputs = {};
 export type Btw_CloseInputs = {};
@@ -371,16 +384,3 @@ export type Calendar_Start_DiscussionInputs = {};
 export type Calendar_TodayInputs = {};
 export type Calendar_WeekInputs = {};
 export type Changelog_All_ReleasesInputs = {};
-export type Changelog_CloseInputs = {};
-export type Changelog_DismissInputs = {};
-export type Changelog_EmptyInputs = {};
-export type Changelog_History_SubtitleInputs = {};
-export type Changelog_History_TitleInputs = {};
-export type Changelog_Show_AllInputs = {};
-export type Changelog_View_GithubInputs = {};
-export type Changelog_Whats_New_SubtitleInputs = {};
-export type Changelog_Whats_New_TitleInputs = {};
-export type Chat_DeleteInputs = {};
-export type Chat_Delete_BodyInputs = { title: NonNullable<unknown> };
-export type Chat_Delete_ConfirmInputs = {};
-export type Chat_EmptyInputs = {};

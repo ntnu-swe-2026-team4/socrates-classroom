@@ -40,6 +40,7 @@ import {
   type UserProfileRow,
 } from "@socrates/lib";
 import { allowIdentifierByEnv, clearIdentifierLimitByEnv, failLimitedByEnv } from "@socrates/lib/http";
+import { NOT_LAST_ACTIVE_ADMIN } from "../admin-roles";
 import {
   HAS_EMAIL_LOGIN_METHOD,
   LACKS_EMAIL_LOGIN_METHOD,
@@ -321,7 +322,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     const ports = context.authPorts;
     const user = userOf(context);
     await requireReauthIn(context, ports);
-    const [runningResult, chatResult, soloResult, classroomResult] = await batch(ports.db, [
+    const [runningResult, chatResult, soloResult, classroomResult, deleteResult] = await batch(ports.db, [
       {
         sql: `SELECT 1 FROM activities a JOIN classrooms c ON c.id = a.classroom_id
               WHERE c.teacher_id = $id AND a.finished_at IS NULL LIMIT 1`,
@@ -348,11 +349,12 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
         sql: `DELETE FROM users WHERE id = $id AND NOT EXISTS (
                 SELECT 1 FROM activities a JOIN classrooms c ON c.id = a.classroom_id
                 WHERE c.teacher_id = $id AND a.finished_at IS NULL
-              )`,
+              ) AND ${NOT_LAST_ACTIVE_ADMIN}`,
         params: { id: user.id },
       },
     ]);
     if (runningResult?.results?.length) fail(409, "activity_running");
+    if (!deleteResult?.meta.changes) fail(409, "last_admin");
     const chatThreads = (chatResult?.results ?? []).flatMap((row) =>
       typeof row.activity_id === "string" && typeof row.id === "string"
         ? [{ activityId: row.activity_id, participantId: row.id }]

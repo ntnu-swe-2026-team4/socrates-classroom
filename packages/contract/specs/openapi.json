@@ -1165,6 +1165,7 @@
               "identity_not_found",
               "last_login_method",
               "last_verified_method",
+              "last_admin",
               "reauth_identity_mismatch",
               "cancel_token_invalid"
             ],
@@ -8720,14 +8721,16 @@
                 "properties": {
                   "disabled": {
                     "type": "boolean"
+                  },
+                  "isAdmin": {
+                    "type": "boolean"
                   }
                 },
-                "required": ["disabled"],
                 "type": "object"
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "200": {
@@ -8756,7 +8759,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Enable/disable a user",
+        "summary": "Enable/disable a user or change their admin role",
         "tags": ["admin"],
         "x-socrates-auth": "admin"
       }

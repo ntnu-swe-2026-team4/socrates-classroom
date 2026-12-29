@@ -248,8 +248,12 @@ export async function adminOverview(request: APIRequestContext) {
   return AdminOverviewSchema.parse(body);
 }
 
-export async function adminActions(request: APIRequestContext) {
-  const body = await pageOf(await request.get("/api/admin/actions"), [200], "admin actions");
+export async function adminActions(request: APIRequestContext, filters: { target?: string; limit?: number } = {}) {
+  const query = new URLSearchParams();
+  if (filters.target) query.set("target", filters.target);
+  if (filters.limit) query.set("limit", String(filters.limit));
+  const suffix = query.size > 0 ? `?${query.toString()}` : "";
+  const body = await pageOf(await request.get(`/api/admin/actions${suffix}`), [200], "admin actions");
   return AdminActionPageSchema.parse(body);
 }
 

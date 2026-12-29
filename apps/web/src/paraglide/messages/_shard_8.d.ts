@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This page explains how to delete your account and data on this platform, as the Data Deletion Instructions URL required for Facebook Login." |
+*
+*/
+export const datadeletion_intro: __ParaglideOptionalMessage<Datadeletion_IntroInputs>;
+/**
+* | output |
+* | --- |
+* | "The account itself, all sign-in methods (including the Facebook link), all conversation records (including Durable Object transcripts), solo threads, BYOK AP..." |
+*
+*/
+export const datadeletion_removed_body: __ParaglideOptionalMessage<Datadeletion_Removed_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "What is deleted" |
+*
+*/
+export const datadeletion_removed_title: __ParaglideOptionalMessage<Datadeletion_Removed_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Pseudonymized reports of finished activities are classroom data and remain under a pseudonym no longer linked to any identity; activity participation records..." |
+*
+*/
+export const datadeletion_retained_body: __ParaglideOptionalMessage<Datadeletion_Retained_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "What is retained" |
+*
+*/
+export const datadeletion_retained_title: __ParaglideOptionalMessage<Datadeletion_Retained_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Data deletion instructions" |
+*
+*/
+export const datadeletion_title: __ParaglideOptionalMessage<Datadeletion_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "All conversations, solo threads, BYOK keys, and classrooms you own will be deleted and cannot be recovered. Identity re-verification is required first (box a..." |
+*
+*/
+export const delete_confirm_body: __ParaglideOptionalMessage<Delete_Confirm_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete permanently" |
+*
+*/
+export const delete_confirm_submit: __ParaglideOptionalMessage<Delete_Confirm_SubmitInputs>;
+/**
+* | output |
+* | --- |
+* | "Permanently delete this account?" |
+*
+*/
+export const delete_confirm_title: __ParaglideOptionalMessage<Delete_Confirm_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Deleting signs you out everywhere immediately and cannot be undone: the account, all conversation records, solo threads, BYOK keys, and the avatar are remove..." |
+*
+*/
+export const delete_desc: __ParaglideOptionalMessage<Delete_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "A classroom you own still has a running activity. Finish it before deleting your account." |
+*
+*/
+export const delete_err_activity_running: __ParaglideOptionalMessage<Delete_Err_Activity_RunningInputs>;
+/**
+* | output |
+* | --- |
+* | "Could not delete the account. Please try again." |
+*
+*/
+export const delete_err_generic: __ParaglideOptionalMessage<Delete_Err_GenericInputs>;
+/**
+* | output |
+* | --- |
+* | "Confirm your identity again before deleting the account." |
+*
+*/
+export const delete_err_reauth: __ParaglideOptionalMessage<Delete_Err_ReauthInputs>;
+/**
+* | output |
+* | --- |
 * | "data deletion instructions page" |
 *
 */
@@ -244,98 +335,20 @@ export const dlg_not_participated: __ParaglideOptionalMessage<Dlg_Not_Participat
 *
 */
 export const dlg_offline: __ParaglideOptionalMessage<Dlg_OfflineInputs>;
-/**
-* | output |
-* | --- |
-* | "Reconnect" |
-*
-*/
-export const dlg_reconnect: __ParaglideOptionalMessage<Dlg_ReconnectInputs>;
-/**
-* | output |
-* | --- |
-* | "Replay" |
-*
-*/
-export const dlg_replay: __ParaglideOptionalMessage<Dlg_ReplayInputs>;
-/**
-* | output |
-* | --- |
-* | "Retry" |
-*
-*/
-export const dlg_retry: __ParaglideOptionalMessage<Dlg_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "Socrates" |
-*
-*/
-export const dlg_socrates: __ParaglideOptionalMessage<Dlg_SocratesInputs>;
-/**
-* | output |
-* | --- |
-* | "Speaking…" |
-*
-*/
-export const dlg_speaking: __ParaglideOptionalMessage<Dlg_SpeakingInputs>;
-/**
-* | output |
-* | --- |
-* | "Writing the reply…" |
-*
-*/
-export const dlg_streaming: __ParaglideOptionalMessage<Dlg_StreamingInputs>;
-/**
-* | output |
-* | --- |
-* | "Tap to interrupt" |
-*
-*/
-export const dlg_tap_to_interrupt: __ParaglideOptionalMessage<Dlg_Tap_To_InterruptInputs>;
-/**
-* | output |
-* | --- |
-* | "Type instead" |
-*
-*/
-export const dlg_text_mode: __ParaglideOptionalMessage<Dlg_Text_ModeInputs>;
-/**
-* | output |
-* | --- |
-* | "Thinking…" |
-*
-*/
-export const dlg_thinking: __ParaglideOptionalMessage<Dlg_ThinkingInputs>;
-/**
-* | output |
-* | --- |
-* | "Dialogue" |
-*
-*/
-export const dlg_title: __ParaglideOptionalMessage<Dlg_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Classroom dialogue" |
-*
-*/
-export const dlg_topic_eyebrow: __ParaglideOptionalMessage<Dlg_Topic_EyebrowInputs>;
-/**
-* | output |
-* | --- |
-* | "Transcribing…" |
-*
-*/
-export const dlg_transcribing: __ParaglideOptionalMessage<Dlg_TranscribingInputs>;
-/**
-* | output |
-* | --- |
-* | "Audio playback failed." |
-*
-*/
-export const dlg_tts_failed: __ParaglideOptionalMessage<Dlg_Tts_FailedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Datadeletion_IntroInputs = {};
+export type Datadeletion_Removed_BodyInputs = {};
+export type Datadeletion_Removed_TitleInputs = {};
+export type Datadeletion_Retained_BodyInputs = {};
+export type Datadeletion_Retained_TitleInputs = {};
+export type Datadeletion_TitleInputs = {};
+export type Delete_Confirm_BodyInputs = {};
+export type Delete_Confirm_SubmitInputs = {};
+export type Delete_Confirm_TitleInputs = {};
+export type Delete_DescInputs = {};
+export type Delete_Err_Activity_RunningInputs = {};
+export type Delete_Err_GenericInputs = {};
+export type Delete_Err_ReauthInputs = {};
 export type Delete_LinkInputs = {};
 export type Delete_SubmitInputs = {};
 export type Delete_TitleInputs = {};
@@ -371,16 +384,3 @@ export type Dlg_Load_EarlierInputs = {};
 export type Dlg_Load_MissingInputs = {};
 export type Dlg_Not_ParticipatedInputs = {};
 export type Dlg_OfflineInputs = {};
-export type Dlg_ReconnectInputs = {};
-export type Dlg_ReplayInputs = {};
-export type Dlg_RetryInputs = {};
-export type Dlg_SocratesInputs = {};
-export type Dlg_SpeakingInputs = {};
-export type Dlg_StreamingInputs = {};
-export type Dlg_Tap_To_InterruptInputs = {};
-export type Dlg_Text_ModeInputs = {};
-export type Dlg_ThinkingInputs = {};
-export type Dlg_TitleInputs = {};
-export type Dlg_Topic_EyebrowInputs = {};
-export type Dlg_TranscribingInputs = {};
-export type Dlg_Tts_FailedInputs = {};

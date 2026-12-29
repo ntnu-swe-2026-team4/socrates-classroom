@@ -1,4 +1,4 @@
-import { AdminUserBulkRowSchema, type AdminUserBulkRow } from "@socrates/contract";
+import { AdminUserBulkRowSchema, type AdminUser, type AdminUserBulkRow } from "@socrates/contract";
 
 export const ACCOUNT_CSV_EXAMPLE = "王小明,ming@example.edu\n陳小華,hua@example.edu";
 
@@ -33,4 +33,18 @@ export function parseAccountRows(text: string): ParsedAccountRows {
     }
   });
   return { rows, rowLines, invalidLines };
+}
+
+export function filterAdminUsers(users: readonly AdminUser[], query: string): AdminUser[] {
+  const needle = query.trim().toLowerCase();
+  if (needle === "") return [...users];
+  return users.filter(
+    (user) => user.name.toLowerCase().includes(needle) || (user.email ?? "").toLowerCase().includes(needle),
+  );
+}
+
+export function canDemoteAdmin(users: readonly AdminUser[], target: AdminUser): boolean {
+  if (!target.isAdmin) return false;
+  if (target.disabled) return true;
+  return users.some((user) => user.id !== target.id && user.isAdmin && !user.disabled);
 }

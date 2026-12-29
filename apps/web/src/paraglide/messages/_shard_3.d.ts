@@ -2,6 +2,90 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This password has appeared in breach lists. Choose another one." |
+*
+*/
+export const api_err_common_password: __ParaglideOptionalMessage<Api_Err_Common_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "That conflicts with the current state." |
+*
+*/
+export const api_err_conflict: __ParaglideOptionalMessage<Api_Err_ConflictInputs>;
+/**
+* | output |
+* | --- |
+* | "This account already has an email sign-in method. Change the email or password instead." |
+*
+*/
+export const api_err_email_already_linked: __ParaglideOptionalMessage<Api_Err_Email_Already_LinkedInputs>;
+/**
+* | output |
+* | --- |
+* | "This account has no email to verify." |
+*
+*/
+export const api_err_email_not_set: __ParaglideOptionalMessage<Api_Err_Email_Not_SetInputs>;
+/**
+* | output |
+* | --- |
+* | "This email is already registered. Please sign in instead." |
+*
+*/
+export const api_err_email_taken: __ParaglideOptionalMessage<Api_Err_Email_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "Verify your email first: we sent you a verification link; click it to continue." |
+*
+*/
+export const api_err_email_unverified: __ParaglideOptionalMessage<Api_Err_Email_UnverifiedInputs>;
+/**
+* | output |
+* | --- |
+* | "You are not allowed to do that." |
+*
+*/
+export const api_err_forbidden: __ParaglideOptionalMessage<Api_Err_ForbiddenInputs>;
+/**
+* | output |
+* | --- |
+* | "This sign-in method is not on your account." |
+*
+*/
+export const api_err_identity_not_found: __ParaglideOptionalMessage<Api_Err_Identity_Not_FoundInputs>;
+/**
+* | output |
+* | --- |
+* | "That account is already linked to another user." |
+*
+*/
+export const api_err_identity_taken: __ParaglideOptionalMessage<Api_Err_Identity_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "Something went wrong on the server." |
+*
+*/
+export const api_err_internal_error: __ParaglideOptionalMessage<Api_Err_Internal_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "That password is not correct." |
+*
+*/
+export const api_err_invalid_credentials: __ParaglideOptionalMessage<Api_Err_Invalid_CredentialsInputs>;
+/**
+* | output |
+* | --- |
+* | "This activity invite link has expired." |
+*
+*/
+export const api_err_invite_expired: __ParaglideOptionalMessage<Api_Err_Invite_ExpiredInputs>;
+/**
+* | output |
+* | --- |
 * | "This activity invite link is not valid." |
 *
 */
@@ -20,6 +104,13 @@ export const api_err_invite_revoked: __ParaglideOptionalMessage<Api_Err_Invite_R
 *
 */
 export const api_err_join_code_invalid: __ParaglideOptionalMessage<Api_Err_Join_Code_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "At least one active admin is required, so this change was not applied." |
+*
+*/
+export const api_err_last_admin: __ParaglideOptionalMessage<Api_Err_Last_AdminInputs>;
 /**
 * | output |
 * | --- |
@@ -244,101 +335,23 @@ export const bg_task_open_topics: __ParaglideOptionalMessage<Bg_Task_Open_Topics
 *
 */
 export const bg_task_progress: __ParaglideMessage<Bg_Task_ProgressInputs>;
-/**
-* | output |
-* | --- |
-* | "Report generation" |
-*
-*/
-export const bg_task_report: __ParaglideOptionalMessage<Bg_Task_ReportInputs>;
-/**
-* | output |
-* | --- |
-* | "The report is generating in the background; you can keep working." |
-*
-*/
-export const bg_task_report_hint: __ParaglideOptionalMessage<Bg_Task_Report_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Retry" |
-*
-*/
-export const bg_task_retry: __ParaglideOptionalMessage<Bg_Task_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "Failed" |
-*
-*/
-export const bg_task_status_failed: __ParaglideOptionalMessage<Bg_Task_Status_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Queued" |
-*
-*/
-export const bg_task_status_pending: __ParaglideOptionalMessage<Bg_Task_Status_PendingInputs>;
-/**
-* | output |
-* | --- |
-* | "Done" |
-*
-*/
-export const bg_task_status_ready: __ParaglideOptionalMessage<Bg_Task_Status_ReadyInputs>;
-/**
-* | output |
-* | --- |
-* | "Generating" |
-*
-*/
-export const bg_task_status_running: __ParaglideOptionalMessage<Bg_Task_Status_RunningInputs>;
-/**
-* | output |
-* | --- |
-* | "AI topic generation" |
-*
-*/
-export const bg_task_topic: __ParaglideOptionalMessage<Bg_Task_TopicInputs>;
-/**
-* | output |
-* | --- |
-* | "View generated drafts" |
-*
-*/
-export const bg_task_view_drafts: __ParaglideOptionalMessage<Bg_Task_View_DraftsInputs>;
-/**
-* | output |
-* | --- |
-* | "No background tasks yet." |
-*
-*/
-export const bg_tasks_empty: __ParaglideOptionalMessage<Bg_Tasks_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Generation in progress" |
-*
-*/
-export const bg_tasks_running: __ParaglideOptionalMessage<Bg_Tasks_RunningInputs>;
-/**
-* | output |
-* | --- |
-* | "Running in background" |
-*
-*/
-export const bg_tasks_title: __ParaglideOptionalMessage<Bg_Tasks_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Completed items to review" |
-*
-*/
-export const bg_tasks_unseen: __ParaglideOptionalMessage<Bg_Tasks_UnseenInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Api_Err_Common_PasswordInputs = {};
+export type Api_Err_ConflictInputs = {};
+export type Api_Err_Email_Already_LinkedInputs = {};
+export type Api_Err_Email_Not_SetInputs = {};
+export type Api_Err_Email_TakenInputs = {};
+export type Api_Err_Email_UnverifiedInputs = {};
+export type Api_Err_ForbiddenInputs = {};
+export type Api_Err_Identity_Not_FoundInputs = {};
+export type Api_Err_Identity_TakenInputs = {};
+export type Api_Err_Internal_ErrorInputs = {};
+export type Api_Err_Invalid_CredentialsInputs = {};
+export type Api_Err_Invite_ExpiredInputs = {};
 export type Api_Err_Invite_InvalidInputs = {};
 export type Api_Err_Invite_RevokedInputs = {};
 export type Api_Err_Join_Code_InvalidInputs = {};
+export type Api_Err_Last_AdminInputs = {};
 export type Api_Err_Last_Login_MethodInputs = {};
 export type Api_Err_Last_Verified_MethodInputs = {};
 export type Api_Err_Llm_UnavailableInputs = {};
@@ -371,16 +384,3 @@ export type Bg_Task_Error_Generation_TimeoutInputs = {};
 export type Bg_Task_Error_Llm_UnavailableInputs = {};
 export type Bg_Task_Open_TopicsInputs = {};
 export type Bg_Task_ProgressInputs = { n: NonNullable<unknown> };
-export type Bg_Task_ReportInputs = {};
-export type Bg_Task_Report_HintInputs = {};
-export type Bg_Task_RetryInputs = {};
-export type Bg_Task_Status_FailedInputs = {};
-export type Bg_Task_Status_PendingInputs = {};
-export type Bg_Task_Status_ReadyInputs = {};
-export type Bg_Task_Status_RunningInputs = {};
-export type Bg_Task_TopicInputs = {};
-export type Bg_Task_View_DraftsInputs = {};
-export type Bg_Tasks_EmptyInputs = {};
-export type Bg_Tasks_RunningInputs = {};
-export type Bg_Tasks_TitleInputs = {};
-export type Bg_Tasks_UnseenInputs = {};

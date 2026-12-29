@@ -47,6 +47,7 @@ export const HTTP_ERROR_STATUS: Readonly<Record<ErrorCode, HttpErrorStatus>> = {
   identity_not_found: 404,
   last_login_method: 409,
   last_verified_method: 409,
+  last_admin: 409,
   reauth_identity_mismatch: 403,
   cancel_token_invalid: 400,
 };

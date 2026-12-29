@@ -11,6 +11,7 @@ import {
   AdminUserBulkCreateResultSchema,
   AdminUserBulkRowSchema,
   AdminUserCreateInputSchema,
+  AdminUserUpdateInputSchema,
   ApiError,
   BindEmailInputSchema,
   CalendarEventSchema,
@@ -228,6 +229,22 @@ describe("AdminUserBulkCreateInputSchema (#800)", () => {
         failed: [{ line: 0, name: "x", email: "a@b.c", code: "boom" }],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("AdminUserUpdateInputSchema (#798)", () => {
+  it("accepts exactly one of the disabled or isAdmin changes with the target id", () => {
+    expect(AdminUserUpdateInputSchema.parse({ id: "u_1", disabled: true })).toEqual({ id: "u_1", disabled: true });
+    expect(AdminUserUpdateInputSchema.parse({ id: "u_1", isAdmin: true })).toEqual({ id: "u_1", isAdmin: true });
+    expect(AdminUserUpdateInputSchema.parse({ id: "u_1", isAdmin: false })).toEqual({ id: "u_1", isAdmin: false });
+  });
+
+  it("rejects mixing both changes, omitting the change, and legacy capability grants", () => {
+    expect(AdminUserUpdateInputSchema.safeParse({ id: "u_1" }).success).toBe(false);
+    expect(AdminUserUpdateInputSchema.safeParse({ id: "u_1", disabled: true, isAdmin: true }).success).toBe(false);
+    expect(AdminUserUpdateInputSchema.safeParse({ id: "u_1", canManageClasses: true }).success).toBe(false);
+    expect(AdminUserUpdateInputSchema.safeParse({ id: "u_1", disabled: "yes" }).success).toBe(false);
+    expect(AdminUserUpdateInputSchema.safeParse({ disabled: true }).success).toBe(false);
   });
 });
 

@@ -257,6 +257,12 @@ export const ERROR_MESSAGES = {
     es: "Es el último método de acceso verificado de la cuenta. Verifica tu correo antes de quitarlo.",
     ja: "アカウントで最後に検証済みのサインイン方法です。削除する前にメールアドレスを検証してください。",
   },
+  last_admin: {
+    zh: "至少要保留一位啟用中的管理員，因此這次變更沒有生效。",
+    en: "At least one active admin is required, so this change was not applied.",
+    es: "Se necesita al menos una administración activa, así que el cambio no se aplicó.",
+    ja: "有効な管理者が少なくとも 1 人必要なため、変更は適用されませんでした。",
+  },
   reauth_identity_mismatch: {
     zh: "驗證回來的帳號和目前登入的帳號不同，請再試一次。",
     en: "The account you verified with is not the account that is signed in. Try again.",

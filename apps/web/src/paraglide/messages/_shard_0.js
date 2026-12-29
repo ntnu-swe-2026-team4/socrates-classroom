@@ -448,6 +448,56 @@ export { admin_create_title as "admin_create_title" };
 const admin_created_at = /** @type {__ParaglideMessage<Admin_Created_AtInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_created_at", i => /** @type {LocalizedString} */ (`建立於 ${i?.date}`), i => /** @type {LocalizedString} */ (`Created ${i?.date}`), i => /** @type {LocalizedString} */ (`Creada ${i?.date}`), i => /** @type {LocalizedString} */ (`${i?.date} に作成`)));
 export { admin_created_at as "admin_created_at" };
 
+/** @typedef {{}} Admin_DemoteInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove admin" |
+**/
+const admin_demote = /** @type {__ParaglideOptionalMessage<Admin_DemoteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_demote", () => /** @type {LocalizedString} */ (`取消管理員`), () => /** @type {LocalizedString} */ (`Remove admin`), () => /** @type {LocalizedString} */ (`Quitar administración`), () => /** @type {LocalizedString} */ (`管理者を解除`)));
+export { admin_demote as "admin_demote" };
+
+/** @typedef {{}} Admin_Demote_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "They are signed out at once and lose access to the admin console." |
+**/
+const admin_demote_body = /** @type {__ParaglideOptionalMessage<Admin_Demote_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_demote_body", () => /** @type {LocalizedString} */ (`對方會立刻被登出，並失去管理後台的存取權。`), () => /** @type {LocalizedString} */ (`They are signed out at once and lose access to the admin console.`), () => /** @type {LocalizedString} */ (`Se cierra su sesión de inmediato y pierde el acceso a la consola de administración.`), () => /** @type {LocalizedString} */ (`直ちにサインアウトされ、管理コンソールにアクセスできなくなります。`)));
+export { admin_demote_body as "admin_demote_body" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Admin_Demote_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove admin from {name}" |
+**/
+const admin_demote_label = /** @type {__ParaglideMessage<Admin_Demote_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_demote_label", i => /** @type {LocalizedString} */ (`取消 ${i?.name} 的管理員權限`), i => /** @type {LocalizedString} */ (`Remove admin from ${i?.name}`), i => /** @type {LocalizedString} */ (`Quitar administración a ${i?.name}`), i => /** @type {LocalizedString} */ (`${i?.name} の管理者権限を解除`)));
+export { admin_demote_label as "admin_demote_label" };
+
+/** @typedef {{}} Admin_Demote_SoleInputs */
+
+/**
+* | output |
+* | --- |
+* | "At least one active admin is required." |
+**/
+const admin_demote_sole = /** @type {__ParaglideOptionalMessage<Admin_Demote_SoleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_demote_sole", () => /** @type {LocalizedString} */ (`至少要保留一位啟用中的管理員。`), () => /** @type {LocalizedString} */ (`At least one active admin is required.`), () => /** @type {LocalizedString} */ (`Se necesita al menos una administración activa.`), () => /** @type {LocalizedString} */ (`有効な管理者が少なくとも 1 人必要です。`)));
+export { admin_demote_sole as "admin_demote_sole" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Admin_Demote_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove admin from “{name}”?" |
+**/
+const admin_demote_title = /** @type {__ParaglideMessage<Admin_Demote_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_demote_title", i => /** @type {LocalizedString} */ (`取消「${i?.name}」的管理員權限？`), i => /** @type {LocalizedString} */ (`Remove admin from “${i?.name}”?`), i => /** @type {LocalizedString} */ (`¿Quitar administración a «${i?.name}»?`), i => /** @type {LocalizedString} */ (`「${i?.name}」の管理者権限を解除しますか？`)));
+export { admin_demote_title as "admin_demote_title" };
+
 /** @typedef {{}} Admin_DisableInputs */
 
 /**
@@ -477,53 +527,3 @@ export { admin_disable_body as "admin_disable_body" };
 **/
 const admin_disable_title = /** @type {__ParaglideMessage<Admin_Disable_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_disable_title", i => /** @type {LocalizedString} */ (`停用「${i?.name}」的帳號？`), i => /** @type {LocalizedString} */ (`Disable the account of “${i?.name}”?`), i => /** @type {LocalizedString} */ (`¿Desactivar la cuenta de «${i?.name}»?`), i => /** @type {LocalizedString} */ (`「${i?.name}」のアカウントを停止しますか？`)));
 export { admin_disable_title as "admin_disable_title" };
-
-/** @typedef {{}} Admin_EnableInputs */
-
-/**
-* | output |
-* | --- |
-* | "Restore" |
-**/
-const admin_enable = /** @type {__ParaglideOptionalMessage<Admin_EnableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_enable", () => /** @type {LocalizedString} */ (`恢復`), () => /** @type {LocalizedString} */ (`Restore`), () => /** @type {LocalizedString} */ (`Restaurar`), () => /** @type {LocalizedString} */ (`復元`)));
-export { admin_enable as "admin_enable" };
-
-/** @typedef {{}} Admin_EyebrowInputs */
-
-/**
-* | output |
-* | --- |
-* | "Administration" |
-**/
-const admin_eyebrow = /** @type {__ParaglideOptionalMessage<Admin_EyebrowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_eyebrow", () => /** @type {LocalizedString} */ (`系統管理`), () => /** @type {LocalizedString} */ (`Administration`), () => /** @type {LocalizedString} */ (`Administración`), () => /** @type {LocalizedString} */ (`システム管理`)));
-export { admin_eyebrow as "admin_eyebrow" };
-
-/** @typedef {{}} Admin_List_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "All accounts" |
-**/
-const admin_list_title = /** @type {__ParaglideOptionalMessage<Admin_List_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_list_title", () => /** @type {LocalizedString} */ (`所有帳號`), () => /** @type {LocalizedString} */ (`All accounts`), () => /** @type {LocalizedString} */ (`Todas las cuentas`), () => /** @type {LocalizedString} */ (`すべてのアカウント`)));
-export { admin_list_title as "admin_list_title" };
-
-/** @typedef {{}} Admin_Providers_AddInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add key" |
-**/
-const admin_providers_add = /** @type {__ParaglideOptionalMessage<Admin_Providers_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_add", () => /** @type {LocalizedString} */ (`新增 key`), () => /** @type {LocalizedString} */ (`Add key`), () => /** @type {LocalizedString} */ (`Añadir clave`), () => /** @type {LocalizedString} */ (`キーを追加`)));
-export { admin_providers_add as "admin_providers_add" };
-
-/** @typedef {{}} Admin_Providers_Chain_DescInputs */
-
-/**
-* | output |
-* | --- |
-* | "The build-time fallback chain; changes go through a providers.config.yaml PR." |
-**/
-const admin_providers_chain_desc = /** @type {__ParaglideOptionalMessage<Admin_Providers_Chain_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_chain_desc", () => /** @type {LocalizedString} */ (`build-time 設定的保底鏈；修改走 providers.config.yaml PR。`), () => /** @type {LocalizedString} */ (`The build-time fallback chain; changes go through a providers.config.yaml PR.`), () => /** @type {LocalizedString} */ (`La cadena de respaldo definida en build; los cambios van por PR de providers.config.yaml.`), () => /** @type {LocalizedString} */ (`ビルド時に設定されるフォールバックチェーン。変更は providers.config.yaml の PR で行います。`)));
-export { admin_providers_chain_desc as "admin_providers_chain_desc" };

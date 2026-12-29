@@ -46,6 +46,7 @@ export const API_ERROR_KEYS = {
   identity_not_found: "api_err_identity_not_found",
   last_login_method: "api_err_last_login_method",
   last_verified_method: "api_err_last_verified_method",
+  last_admin: "api_err_last_admin",
   reauth_identity_mismatch: "api_err_reauth_identity_mismatch",
   cancel_token_invalid: "api_err_cancel_token_invalid",
 } as const satisfies Record<ErrorCode, MessageKey>;

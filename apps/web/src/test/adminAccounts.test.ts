@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_USER_BULK_MAX } from "@socrates/contract";
-import { parseAccountRows } from "../lib/adminAccounts";
+import { ADMIN_USER_BULK_MAX, type AdminUser } from "@socrates/contract";
+import { canDemoteAdmin, filterAdminUsers, parseAccountRows } from "../lib/adminAccounts";
 
 describe("parseAccountRows (admin bulk CSV paste, #800)", () => {
   it("parses name,email rows and trims whitespace, skipping blank lines", () => {
@@ -50,5 +50,50 @@ describe("parseAccountRows (admin bulk CSV paste, #800)", () => {
     const parsed = parseAccountRows(lines);
     expect(parsed.rows).toHaveLength(ADMIN_USER_BULK_MAX + 5);
     expect(parsed.invalidLines).toEqual([]);
+  });
+});
+
+describe("admin account search and role controls (#798)", () => {
+  function userOf(overrides: Partial<AdminUser> = {}): AdminUser {
+    return {
+      id: "u_1",
+      name: "王小明",
+      email: "ming@example.edu",
+      isAdmin: false,
+      disabled: false,
+      createdAt: "2026-12-10T00:00:00Z",
+      ...overrides,
+    };
+  }
+
+  const users = [
+    userOf({ id: "u_admin", name: "系統管理員", email: "admin@socrates.tw", isAdmin: true }),
+    userOf({ id: "u_teacher", name: "林老師", email: "demo@socrates.tw" }),
+    userOf({ id: "u_student", name: "王小明", email: "ming@example.edu" }),
+  ];
+
+  it("returns every account for a blank query and matches name or email case-insensitively", () => {
+    expect(filterAdminUsers(users, "")).toEqual(users);
+    expect(filterAdminUsers(users, "   ")).toEqual(users);
+    expect(filterAdminUsers(users, "DEMO@").map((user) => user.id)).toEqual(["u_teacher"]);
+    expect(filterAdminUsers(users, "小明").map((user) => user.id)).toEqual(["u_student"]);
+    expect(filterAdminUsers(users, "nobody")).toEqual([]);
+    expect(filterAdminUsers([userOf({ email: null })], "anything")).toEqual([]);
+  });
+
+  it("blocks demoting the sole active admin while allowing other demotions", () => {
+    const soleAdmin = users[0];
+    const teacher = users[1];
+    if (!soleAdmin || !teacher) throw new Error("fixture users missing");
+    expect(canDemoteAdmin([soleAdmin, teacher], soleAdmin)).toBe(false);
+    expect(canDemoteAdmin([soleAdmin, teacher], teacher)).toBe(false);
+
+    const secondAdmin = userOf({ id: "u_admin2", name: "第二管理員", isAdmin: true });
+    expect(canDemoteAdmin([soleAdmin, secondAdmin], soleAdmin)).toBe(true);
+    expect(canDemoteAdmin([soleAdmin, secondAdmin], secondAdmin)).toBe(true);
+
+    const disabledAdmin = userOf({ id: "u_admin3", name: "停用管理員", isAdmin: true, disabled: true });
+    expect(canDemoteAdmin([soleAdmin, disabledAdmin], disabledAdmin)).toBe(true);
+    expect(canDemoteAdmin([disabledAdmin], disabledAdmin)).toBe(true);
   });
 });

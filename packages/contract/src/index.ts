@@ -735,7 +735,11 @@ export const AdminUserBulkCreateResultSchema = z.object({
   failed: z.array(AdminUserBulkFailedSchema),
 });
 export type AdminUserBulkCreateResult = z.infer<typeof AdminUserBulkCreateResultSchema>;
-export const AdminUserUpdateInputSchema = z.object({ disabled: z.boolean() });
+export const AdminUserUpdateInputSchema = z.union([
+  z.strictObject({ id: z.string(), disabled: z.boolean() }),
+  z.strictObject({ id: z.string(), isAdmin: z.boolean() }),
+]);
+export type AdminUserUpdateInput = z.infer<typeof AdminUserUpdateInputSchema>;
 export const ReportAxesSchema = z.enum(["teacher", "ai"]);
 export type ReportAxes = z.infer<typeof ReportAxesSchema>;
 export const ReportAxesPolicySchema = z.enum(["teacher", "ai", "both"]);

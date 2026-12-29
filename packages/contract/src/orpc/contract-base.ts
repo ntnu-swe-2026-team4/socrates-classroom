@@ -100,6 +100,7 @@ export const ERROR_CODES = [
   "identity_not_found",
   "last_login_method",
   "last_verified_method",
+  "last_admin",
   "reauth_identity_mismatch",
   "cancel_token_invalid",
 ] as const;
