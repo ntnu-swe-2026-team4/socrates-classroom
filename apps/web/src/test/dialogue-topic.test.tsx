@@ -258,4 +258,23 @@ test("#805: the first typed reply is sent cleanly and carries the displayed open
   expect(transcript).toContain(STATEMENT);
   expect(transcript).not.toContain(PROMPTS[1]);
   expect(document.querySelector("[data-opening-question]")).toBeNull();
+
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Does desert justify cruelty?" } });
+  fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+  await waitFor(() => expect(submittedInputs()).toEqual(["Is retribution ever fair?", "Does desert justify cruelty?"]));
+  const submits = clientFrames(agent.sent).filter((frame) => frame.method === "submit");
+  expect(submits).toHaveLength(2);
+  expect(submits[1]?.method === "submit" && "openingPromptIndex" in submits[1].params).toBe(false);
+});
+
+test("#805: a resumed thread sends no openingPromptIndex on later turns", async () => {
+  mountView({ intro: TOPIC, prompts: [...PROMPTS] });
+  emit(viewFrame([userEntry(1, "An earlier question"), assistantEntry(2, "An earlier answer")]));
+
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "A later reply" } });
+  fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+
+  await waitFor(() => expect(submittedInputs()).toEqual(["A later reply"]));
+  const submit = clientFrames(agent.sent).find((frame) => frame.method === "submit");
+  expect(submit?.method === "submit" ? "openingPromptIndex" in submit.params : true).toBe(false);
 });

@@ -544,10 +544,13 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     setTtsSkipped(false);
     phaseRef.current = "thinking";
     setPhase("thinking");
+    const hasEntries = (transcriptView?.items ?? []).some((item) => item.kind === "entry");
     const params = {
       input: trimmed,
       operationId: opId,
-      ...(options?.openingPromptIndex === undefined ? {} : { openingPromptIndex: options.openingPromptIndex }),
+      ...(hasEntries || options?.openingPromptIndex === undefined
+        ? {}
+        : { openingPromptIndex: options.openingPromptIndex }),
     };
     pendingCalls
       .call("submit", params, transmit)
