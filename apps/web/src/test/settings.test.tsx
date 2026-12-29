@@ -1,10 +1,11 @@
-import { contractFetch, fetchInit, fetchPath } from "./helpers";
+import { contractFetch, fetchInit, fetchMockOf, fetchPath } from "./helpers";
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { routeTree } from "@/routeTree.gen";
+import { LoginMethods } from "@/components/LoginMethods";
 import { setLocale } from "@/i18n";
 import { companion, getCompanion } from "@/lib/companion";
 import { playFeedback } from "@/lib/sound";
@@ -497,4 +498,74 @@ test("#677: choosing a language in settings saves it to the account", async () =
     dispose();
     setLocale("en");
   }
+});
+
+test("an anonymous account can cancel a pending email bind and submit a corrected address", async () => {
+  let identitiesBody: {
+    email: string | null;
+    pendingEmail: string | null;
+    oauth: Record<string, { email: string | null; linkedAt: string }>;
+    methods: string[];
+    reauthExpiresAt: string | null;
+  } = {
+    email: null,
+    pendingEmail: "typo@example.com",
+    oauth: {},
+    methods: [],
+    reauthExpiresAt: null,
+  };
+  const postings: Array<{ path: string; body: unknown }> = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      fetchMockOf(async (url, init) => {
+        const method = init.method ?? "GET";
+        if (url.pathname === "/api/me") {
+          return Response.json({
+            id: "u_anon",
+            name: "Guest",
+            isAdmin: false,
+            emailVerified: true,
+            isAnonymous: true,
+          });
+        }
+        if (url.pathname === "/api/me/identities" && method === "GET") return Response.json(identitiesBody);
+        if (url.pathname === "/api/auth/providers") return Response.json({ providers: [] });
+        if (url.pathname === "/api/me/email/change/cancel" && method === "POST") {
+          postings.push({ path: url.pathname, body: JSON.parse(String(init.body ?? "{}")) });
+          identitiesBody = { ...identitiesBody, pendingEmail: null };
+          return new Response(null, { status: 204 });
+        }
+        if (url.pathname === "/api/me/identities/email" && method === "POST") {
+          const body = JSON.parse(String(init.body ?? "{}"));
+          postings.push({ path: url.pathname, body });
+          identitiesBody = { ...identitiesBody, pendingEmail: body.email };
+          return Response.json({ email: body.email, verified: false });
+        }
+        throw new Error(`Unexpected request: ${method} ${url.pathname}`);
+      }),
+    ),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <LoginMethods />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText("Email awaiting verification")).toBeTruthy();
+  expect(screen.getByText(/typo@example.com/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel linking" }));
+  expect(await screen.findByRole("form", { name: "Add email and password" })).toBeTruthy();
+  expect(postings).toContainEqual({ path: "/api/me/email/change/cancel", body: {} });
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "fixed@example.com" } });
+  fireEvent.change(screen.getByLabelText("Password", { exact: true }), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+  fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+  fireEvent.click(screen.getByRole("button", { name: "Link email" }));
+  await waitFor(() =>
+    expect(postings).toContainEqual({
+      path: "/api/me/identities/email",
+      body: { email: "fixed@example.com", password: "Pw7qx9Kz2Vt!mQe" },
+    }),
+  );
+  expect(await screen.findByText(/fixed@example.com/)).toBeTruthy();
 });

@@ -460,4 +460,29 @@ describe("#569 classroom join code on empty and multi-activity classrooms", () =
     expect(reenabled.code).not.toBe(fresh.code);
     expect((await call(`/api/join/${reenabled.code}`)).status).toBe(200);
   });
+
+  it("answers classroom_only for a signed-in anonymous account when the latest activity has finished", async () => {
+    const classroom = await createClassroom(teacher, "匿名結束後入班");
+    const started = await startActivity(teacher, classroom.classroomId, systemTopic);
+    const guest = await call("/api/solo/guest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    expect(guest.status).toBe(200);
+    const cookie = cookieOf(guest);
+    const finish = await call(`/api/activities/${started.activityId}/finish`, jsonInit({}, teacher));
+    expect(finish.status).toBe(202);
+    const joined = await call("/api/join", jsonInit({ code: classroom.code, tosAccepted: true }, cookie));
+    expect(joined.status).toBe(200);
+    expect(JoinResultSchema.parse(await joined.json())).toMatchObject({
+      kind: "classroom_only",
+      activityId: started.activityId,
+    });
+    expect(await participantRows(started.activityId)).toEqual([]);
+    if (!started.joinCode) throw new Error("expected activity join code");
+    const byActivityCode = await call("/api/join", jsonInit({ code: started.joinCode, tosAccepted: true }, cookie));
+    expect(byActivityCode.status).toBe(409);
+    expect(str(await byActivityCode.json(), "code")).toBe("activity_finished");
+  });
 });

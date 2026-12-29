@@ -1,5 +1,5 @@
 import type { Lang, User } from "@socrates/contract";
-import { batch, one, run, type Db } from "./d1";
+import { all, batch, one, run, type Db } from "./d1";
 import { newId } from "./http";
 import { startSession, type CookieScope, type CookieSink } from "./session";
 
@@ -82,17 +82,42 @@ export async function isAnonymousUser(db: Db, userId: string): Promise<boolean> 
   return row?.is_anonymous === 1;
 }
 
+const EXPIRED_ANONYMOUS_SQL = `is_anonymous = 1 AND anonymous_expires_at IS NOT NULL AND anonymous_expires_at <= $now
+  AND NOT EXISTS (SELECT 1 FROM classrooms WHERE teacher_id = users.id)`;
+
+export interface AccountStanding {
+  readonly active: boolean;
+  readonly byokOwner: boolean;
+}
+
+export async function accountStandingOf(db: Db, userId: string, now = Date.now()): Promise<AccountStanding> {
+  const row = await one<{ is_anonymous: number; anonymous_expires_at: number | null; disabled_at: string | null }>(
+    db,
+    "SELECT is_anonymous, anonymous_expires_at, disabled_at FROM users WHERE id = $id",
+    { id: userId },
+  );
+  if (!row || row.disabled_at !== null) return { active: false, byokOwner: false };
+  const anonymous = row.is_anonymous === 1;
+  const expiresAt = row.anonymous_expires_at;
+  if (anonymous && expiresAt === null) return { active: false, byokOwner: false };
+  if (expiresAt !== null && expiresAt <= now) return { active: false, byokOwner: false };
+  return { active: true, byokOwner: !anonymous };
+}
+
+export async function expiredAnonymousAccountIds(db: Db, now = Date.now()): Promise<string[]> {
+  const rows = await all<{ id: string }>(db, `SELECT id FROM users WHERE ${EXPIRED_ANONYMOUS_SQL}`, { now });
+  return rows.map((row) => row.id);
+}
+
 export async function sweepExpiredAnonymousAccounts(db: Db, now = Date.now()): Promise<number> {
-  const expired = `is_anonymous = 1 AND anonymous_expires_at IS NOT NULL AND anonymous_expires_at <= $now
-    AND NOT EXISTS (SELECT 1 FROM classrooms WHERE teacher_id = users.id)`;
   const results = await batch(db, [
     {
       sql: `UPDATE activity_participants SET user_id = NULL
-            WHERE user_id IN (SELECT id FROM users WHERE ${expired})`,
+            WHERE user_id IN (SELECT id FROM users WHERE ${EXPIRED_ANONYMOUS_SQL})`,
       params: { now },
     },
     {
-      sql: `DELETE FROM users WHERE id IN (SELECT id FROM users WHERE ${expired})`,
+      sql: `DELETE FROM users WHERE id IN (SELECT id FROM users WHERE ${EXPIRED_ANONYMOUS_SQL})`,
       params: { now },
     },
   ]);

@@ -65,10 +65,11 @@ function DialoguePage() {
   }
   const participantId = activity?.participantId ?? "";
   const isGuest = activity?.participantKind === "guest";
+  const showGuestClaim = isGuest && me.data?.isAnonymous === true;
 
   return (
     <ChatLayout>
-      {isGuest && (
+      {showGuestClaim && (
         <div
           role="status"
           className="flex shrink-0 flex-wrap items-center justify-between gap-inline border-b border-line bg-ember-wash pr-gutter py-2 pl-gutter text-[12.5px] wrap-anywhere text-ink"

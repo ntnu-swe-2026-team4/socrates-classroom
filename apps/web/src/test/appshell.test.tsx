@@ -315,7 +315,10 @@ test("the rail derives the role from the route, lists section links, and keeps t
 });
 
 test("directly opening /admin as an admin selects the System role without a prior route change", () => {
-  const client = mountShell({ id: "u1", name: "Admin", isAdmin: true, emailVerified: true }, "/admin");
+  const client = mountShell(
+    { id: "u1", name: "Admin", isAdmin: true, emailVerified: true, isAnonymous: false },
+    "/admin",
+  );
   try {
     const roleGroup = screen.getByRole("group", { name: "Switch navigation role" });
     expect(within(roleGroup).getByRole("button", { name: "System" }).getAttribute("aria-pressed")).toBe("true");
@@ -328,7 +331,10 @@ test("directly opening /admin as an admin selects the System role without a prio
 
 test("the rail role toggle navigates to each role's default panel", () => {
   calls.navigate.mockClear();
-  const client = mountShell({ id: "u1", name: "Admin", isAdmin: true, emailVerified: true }, "/classrooms");
+  const client = mountShell(
+    { id: "u1", name: "Admin", isAdmin: true, emailVerified: true, isAnonymous: false },
+    "/classrooms",
+  );
   try {
     const roleGroup = screen.getByRole("group", { name: "Switch navigation role" });
     expect(within(roleGroup).getByRole("button", { name: "Learn" }).getAttribute("aria-pressed")).toBe("true");
@@ -989,7 +995,10 @@ test("#664: a tour already finished on another browser is not shown again on thi
       return Response.json({ items: [], unread: 0 });
     }),
   );
-  mountShell({ id: "elsewhere", name: "Returning", isAdmin: false, emailVerified: true, isAnonymous: false }, "/classrooms");
+  mountShell(
+    { id: "elsewhere", name: "Returning", isAdmin: false, emailVerified: true, isAnonymous: false },
+    "/classrooms",
+  );
   await waitFor(() => expect(localStorage.getItem("tour-seen:elsewhere")).toBe("1"));
   expect(requested).toContain("/api/me/preferences");
   expect(document.documentElement.dataset.theme).toBe("dark");
@@ -1009,7 +1018,10 @@ test("#678: when the account has no tour record yet, the tour follows this brows
       return Response.json({ items: [], unread: 0 });
     }),
   );
-  mountShell({ id: "unsynced", name: "Newcomer", isAdmin: false, emailVerified: true, isAnonymous: false }, "/classrooms");
+  mountShell(
+    { id: "unsynced", name: "Newcomer", isAdmin: false, emailVerified: true, isAnonymous: false },
+    "/classrooms",
+  );
   expect(await screen.findByRole("dialog", { name: "My courses" })).toBeTruthy();
   expect(requested).toContain("/api/me/preferences");
 });
@@ -1025,7 +1037,10 @@ test("#664: replaying the tour from settings works even when the account has alr
       return Response.json({ items: [], unread: 0 });
     }),
   );
-  mountShell({ id: "replayer", name: "Replayer", isAdmin: false, emailVerified: true, isAnonymous: false }, "/classrooms");
+  mountShell(
+    { id: "replayer", name: "Replayer", isAdmin: false, emailVerified: true, isAnonymous: false },
+    "/classrooms",
+  );
   await waitFor(() => expect(localStorage.getItem("tour-seen:replayer")).toBe("1"));
   expect(screen.queryByRole("dialog", { name: "My courses" })).toBeNull();
   act(() => {

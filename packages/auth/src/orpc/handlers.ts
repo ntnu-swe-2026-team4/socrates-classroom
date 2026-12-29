@@ -398,11 +398,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     );
     const soloThreads = (soloResult?.results ?? []).flatMap((row) => (typeof row.id === "string" ? [row.id] : []));
     const classrooms = (classroomResult?.results ?? []).flatMap((row) => (typeof row.id === "string" ? [row.id] : []));
-    await ports.deleteUserData(user.id, {
-      chatThreads: user.isAnonymous ? [] : chatThreads,
-      soloThreads,
-      classrooms,
-    });
+    await ports.deleteUserData(user.id, { chatThreads, soloThreads, classrooms });
     const sink = sinkOf(context);
     endSession(sink);
     endReauth(sink);
@@ -481,6 +477,17 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       return undefined;
     }
     const user = userOf(context);
+    if (user.isAnonymous) {
+      const cleared = await run(
+        ports.db,
+        `UPDATE users SET ${CLEAR_PENDING_EMAIL} WHERE id = $id AND is_anonymous = 1`,
+        {
+          id: user.id,
+        },
+      );
+      if (!cleared.meta.changes) fail(409, "conflict");
+      return undefined;
+    }
     await requireReauthIn(context, ports);
     await run(ports.db, `UPDATE users SET ${CLEAR_PENDING_EMAIL} WHERE id = $id`, { id: user.id });
     return undefined;

@@ -1,6 +1,10 @@
 import type { AccountFootprint } from "@socrates/auth/orpc/ports";
 import { classroomIdsOf, memberChatThreadsOf } from "@socrates/classroom/services/members";
 import { soloThreadIdsOf } from "@socrates/dialogue/access";
+import {
+  expiredAnonymousAccountIds,
+  sweepExpiredAnonymousAccounts as sweepExpiredAnonymousRows,
+} from "@socrates/lib/anonymous";
 import type { Env } from "./env";
 
 async function lookupOrEmpty<T>(what: string, action: () => Promise<T>, empty: () => T): Promise<T> {
@@ -66,4 +70,21 @@ export async function deleteUserData(env: Env, userId: string, footprint: Accoun
   for (const result of results) {
     if (result.status === "rejected") console.warn("user data deletion failed", result.reason);
   }
+}
+
+export async function sweepExpiredAnonymousAccounts(env: Env, now = Date.now()): Promise<number> {
+  const ids = await expiredAnonymousAccountIds(env.DB, now);
+  const footprints = await Promise.all(
+    ids.map(async (userId) => {
+      const [classrooms, chatThreads, soloThreads] = await Promise.all([
+        classroomIdsOf(env.DB, userId),
+        memberChatThreadsOf(env.DB, userId),
+        soloThreadIdsOf(env.DB, userId),
+      ]);
+      return { userId, footprint: { classrooms, chatThreads, soloThreads } satisfies AccountFootprint };
+    }),
+  );
+  const deleted = await sweepExpiredAnonymousRows(env.DB, now);
+  await Promise.all(footprints.map(({ userId, footprint }) => deleteUserData(env, userId, footprint)));
+  return deleted;
 }

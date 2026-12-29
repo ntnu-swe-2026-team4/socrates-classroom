@@ -104,6 +104,7 @@ async function joinAsAnonymous(
 }
 
 async function joinAsAnonymousUser(ports: ClassroomPorts, activity: JoinActivityRow, user: User) {
+  if (activity.finished_at) fail(409, "activity_finished");
   const participant = await ensureParticipant(ports.db, activity.id, user, nowIso(), "guest");
   return { kind: "guest" as const, activityId: activity.id, participantId: participant.id };
 }
@@ -195,6 +196,7 @@ export function registerJoin(implementer: ClassroomImplementer) {
         const chosen =
           explicit ?? single ?? (await one<JoinActivityRow>(ports.db, LATEST_LIVE_SQL, { cid: classroom.id }));
         if (!chosen) fail(401, "unauthorized");
+        if (chosen.finished_at) return { kind: "classroom_only" as const, user, activityId: chosen.id };
         return await joinAsAnonymousUser(ports, chosen, user);
       }
       await enrollClassroomMember(ports, classroom.id, user);

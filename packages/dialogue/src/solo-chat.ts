@@ -4,7 +4,7 @@ import { type PiReceipt, type PiSession, type PiSubmitOptions, ROOT_SESSION } fr
 import { Lifecycle, type LifecycleJobContext } from "agents/lifecycle";
 import { WebSockets } from "agents/websockets";
 import type { DialogueEnv } from "./env";
-import { PRINCIPAL_HEADER, isAnonymousUser, parsePrincipal, run, nowIso } from "@socrates/lib";
+import { PRINCIPAL_HEADER, accountStandingOf, parsePrincipal, run, nowIso } from "@socrates/lib";
 import { DialogueConclusion } from "./conclusion";
 import type { Lang } from "@socrates/contract";
 import { forkBtw } from "./extensions/btw";
@@ -110,7 +110,8 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   async #credentialScope(): Promise<DialogueCredentialScope> {
     const name = parseSoloThreadName(this.ctx.id.name);
     if (!name || name.kind === "guest") return { kind: "platform_only" };
-    if (await isAnonymousUser(this.env.DB, name.userId)) return { kind: "platform_only" };
+    const standing = await accountStandingOf(this.env.DB, name.userId);
+    if (!standing.byokOwner) return { kind: "platform_only" };
     return { kind: "owner", ownerId: name.userId };
   }
 
@@ -123,7 +124,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   }
 
   private async rememberStudentLang(request: Request, identity: SocketIdentity): Promise<void> {
-    if (this.#destroyed || !this.canSubmit(identity)) return;
+    if (this.#destroyed || !(await this.canSubmit(identity))) return;
     const lang = parseSocketLang(new URL(request.url).searchParams.get("lang"));
     if (lang !== undefined) await this.ctx.storage.put(STUDENT_LANG_KEY, lang);
   }
@@ -157,11 +158,12 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     return readTranscript(await this.core.harness.session(ROOT_SESSION).messages());
   }
 
-  private canSubmit(identity: SocketIdentity): boolean {
+  private async canSubmit(identity: SocketIdentity): Promise<boolean> {
     const name = parseSoloThreadName(this.ctx.id.name);
     if (!name || name.threadId !== identity.participantId) return false;
     if (name.kind === "guest") return identity.kind === "guest";
-    return identity.kind === "member" && identity.maySubmit && name.userId === identity.userId;
+    if (identity.kind !== "member" || !identity.maySubmit || name.userId !== identity.userId) return false;
+    return (await accountStandingOf(this.env.DB, identity.userId)).active;
   }
 
   private principalOf(request: Request): SocketIdentity | null {
@@ -183,8 +185,8 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     };
   }
 
-  private revalidate(identity: SocketIdentity): ReverifyOutcome {
-    return this.canSubmit(identity) ? "member" : "revoked";
+  private async revalidate(identity: SocketIdentity): Promise<ReverifyOutcome> {
+    return (await this.canSubmit(identity)) ? "member" : "revoked";
   }
 
   async disconnectMember(userId: string): Promise<void> {

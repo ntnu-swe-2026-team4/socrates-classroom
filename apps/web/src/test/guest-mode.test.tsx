@@ -199,25 +199,27 @@ test("/try redirects signed-in users straight to /chat", async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe("/chat"));
 });
 
-test("/dialogue shows the guest mode banner for classroom guests and hides it for formal members", async () => {
+const guestActivity = (participantId: string, participantKind: "guest" | "member") => ({
+  id: "act-1",
+  classroomId: "cls-1",
+  classroomName: "Ethics",
+  participantId,
+  participantKind,
+  joinCode: null,
+  joinUrl: null,
+  mode: "live",
+  idleTimeoutMinutes: 5,
+  topic,
+  status: "active",
+  finishedAt: null,
+});
+
+const anonymousUser = { id: "u_guest", name: "Guest", isAdmin: false, emailVerified: true, isAnonymous: true };
+
+test("/dialogue shows the guest claim banner only for unclaimed classroom guests", async () => {
   const guestMount = mount("/dialogue?activityId=act-1", (pathname) => {
-    if (pathname === "/api/me") return Response.json(null);
-    if (pathname === "/api/activities/act-1") {
-      return Response.json({
-        id: "act-1",
-        classroomId: "cls-1",
-        classroomName: "Ethics",
-        participantId: "p_guest",
-        participantKind: "guest",
-        joinCode: null,
-        joinUrl: null,
-        mode: "live",
-        idleTimeoutMinutes: 5,
-        topic,
-        status: "active",
-        finishedAt: null,
-      });
-    }
+    if (pathname === "/api/me") return Response.json(anonymousUser);
+    if (pathname === "/api/activities/act-1") return Response.json(guestActivity("p_guest", "guest"));
     return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
   expect(guestMount).toBeDefined();
@@ -227,6 +229,27 @@ test("/dialogue shows the guest mode banner for classroom guests and hides it fo
       "Participating as a guest — your progress is kept; claim your account to save it permanently.",
     ),
   ).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Claim account" }).getAttribute("href")).toBe("/settings?section=account");
+  cleanup();
+
+  mount("/dialogue?activityId=act-1", (pathname) => {
+    if (pathname === "/api/me") {
+      return Response.json({
+        id: "u_claimed",
+        name: "Claimed",
+        isAdmin: false,
+        emailVerified: true,
+        isAnonymous: false,
+      });
+    }
+    if (pathname === "/api/activities/act-1") return Response.json(guestActivity("p_claimed", "guest"));
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
+  });
+  await waitFor(() => expect(socket.options).toMatchObject({ agent: "chat", name: "act-1:p_claimed" }));
+  expect(
+    screen.queryByText("Participating as a guest — your progress is kept; claim your account to save it permanently."),
+  ).toBeNull();
+  expect(screen.queryByRole("link", { name: "Claim account" })).toBeNull();
   cleanup();
 
   mount("/dialogue?activityId=act-1", (pathname) => {
@@ -234,22 +257,7 @@ test("/dialogue shows the guest mode banner for classroom guests and hides it fo
       return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true, isAnonymous: false });
     }
     if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
-    if (pathname === "/api/activities/act-1") {
-      return Response.json({
-        id: "act-1",
-        classroomId: "cls-1",
-        classroomName: "Ethics",
-        participantId: "p_member",
-        participantKind: "member",
-        joinCode: null,
-        joinUrl: null,
-        mode: "live",
-        idleTimeoutMinutes: 5,
-        topic,
-        status: "active",
-        finishedAt: null,
-      });
-    }
+    if (pathname === "/api/activities/act-1") return Response.json(guestActivity("p_member", "member"));
     return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
 

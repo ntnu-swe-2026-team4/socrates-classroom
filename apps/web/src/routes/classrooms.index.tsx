@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Users } from "lucide-react";
 import type { ClassroomSummary } from "@socrates/contract";
 
-import { meOf } from "@/api/me";
+import { meOf, meQueryOptions } from "@/api/me";
 import { client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
@@ -51,6 +51,7 @@ function ClassroomsPage() {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const me = useQuery(meQueryOptions);
   const classrooms = useQuery(classroomsOptions(apiLangOf(locale)));
   const [code, setCode] = useState("");
   const [creating, setCreating] = useState(false);
