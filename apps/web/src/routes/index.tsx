@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { cn, Truncate, useHoverPopover } from "@/components/ui";
 import { LegalLinks } from "@/components/Legal";
 import { UserGuideLink } from "@/components/UserGuideLink";
-import { useDomEvent } from "@/hooks/useSubscription";
+import { useDomEvent, useMediaQuery } from "@/hooks/useSubscription";
 import { LANGS, LANG_SHORT, useI18n, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { parseJoinTarget } from "@/lib/joinCode";
@@ -73,9 +73,12 @@ const IRIS = { size: 0.118, reachX: 0.6, reachY: 0.1 } as const;
 const TURN_TIMING = { frames: 24, columns: 6, fillMs: 1500, drainMs: 650 } as const;
 const HEAD_SPIN = { frames: 36, columns: 6, idle: 0.22, fast: 2.3, wakeAfter: 2.2 } as const;
 const PLATE = "flex min-h-9 items-stretch border-2 border-comic-ink bg-comic-paper text-comic-ink";
-const PLATE_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember";
 const HEADER_FOCUS = "focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current";
 const CTA_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-comic-paper";
+const MOBILE_HERO_ACTION =
+  "max-md:min-w-fit max-md:gap-1 max-md:px-2 max-md:py-2 max-md:text-[14px] max-md:font-semibold max-md:tracking-[0.06em]";
+const MOBILE_END_ACTION =
+  "max-md:min-h-12 max-md:flex-auto max-md:content-center max-md:border-2 max-md:px-4 max-md:py-2.5 max-md:text-center max-md:text-[14px] max-md:leading-normal";
 const TAG_REST: { x: number; y: number } = { x: 0.5, y: 0.8 };
 const PAINT_MS = 30;
 const FRAME = "border-[3px] border-comic-ink";
@@ -257,7 +260,10 @@ function Panel({
 }) {
   return (
     <figure data-panel className={cn("relative", className)}>
-      <div className={cn("overflow-hidden bg-comic-paper", FRAME)} style={{ aspectRatio: ratio }}>
+      <div
+        className={cn("overflow-hidden bg-comic-paper max-md:rounded-sm max-md:border-2", FRAME)}
+        style={{ aspectRatio: ratio }}
+      >
         <img
           data-scene="1.12"
           src={asset(src)}
@@ -1699,6 +1705,7 @@ function LanguageMenu() {
 function ComicLanding() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const mobile = useMediaQuery("(width < 48rem)");
   const [code, setCode] = useState("");
   const [heroCtaInView, setHeroCtaInView] = useState(true);
   const [awake, setAwake] = useState(false);
@@ -1737,7 +1744,7 @@ function ComicLanding() {
       const height = root.clientHeight;
       const range = root.scrollHeight - height;
       const p = range > 0 ? clamp01(root.scrollTop / range) : 0;
-      if (bar) bar.style.transform = `scaleX(${p.toFixed(4)})`;
+      if (bar) bar.style.scale = `${p.toFixed(4)} 1`;
       if (still) return false;
       eased.x += (pointer.x - eased.x) * 0.1;
       eased.y += (pointer.y - eased.y) * 0.1;
@@ -1803,6 +1810,21 @@ function ComicLanding() {
     const target = parseJoinTarget(code);
     if (target) void navigate(target);
   };
+  const endTrial = (
+    <Link
+      to="/try"
+      data-no-click-sound="true"
+      data-landing="cta-try"
+      onClick={leaveLanding}
+      className={cn(
+        "border-[3px] border-comic-ink bg-vermilion px-7 py-3 text-[15px] font-semibold text-comic-paper hover:bg-comic-ink",
+        MOBILE_END_ACTION,
+        CTA_FOCUS,
+      )}
+    >
+      {t("guest_try_cta")} →
+    </Link>
+  );
 
   return (
     <div ref={attach} className="h-dvh overflow-x-hidden overflow-y-auto bg-comic-paper text-comic-ink">
@@ -1895,7 +1917,7 @@ function ComicLanding() {
                 tabIndex={heroCtaInView ? -1 : undefined}
                 onClick={leaveLanding}
                 className={cn(
-                  "touch-target flex shrink-0 items-center border-l-2 border-comic-ink bg-vermilion px-2.5 text-[12px] font-bold tracking-[0.14em] whitespace-nowrap text-comic-paper hover:bg-comic-ink max-[400px]:tracking-normal sm:px-3.5",
+                  "touch-target flex shrink-0 items-center border-l-2 border-comic-ink bg-comic-ink px-2.5 text-[12px] font-bold tracking-[0.14em] whitespace-nowrap text-comic-paper hover:bg-comic-ochre hover:text-comic-ink max-[400px]:tracking-normal sm:px-3.5",
                   HEADER_FOCUS,
                 )}
               >
@@ -1918,7 +1940,11 @@ function ComicLanding() {
           </div>
         </nav>
       </header>
-      <div data-bar aria-hidden className="fixed inset-x-0 top-0 z-40 h-1 origin-left scale-x-0 bg-vermilion" />
+      <div
+        data-bar
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 h-1 origin-left scale-x-0 border-b border-comic-ink bg-comic-ochre"
+      />
 
       <section data-title className="relative h-dvh min-h-[620px] overflow-hidden bg-comic-night">
         <div data-layer data-depth="16" className="absolute -inset-[7%] will-change-transform">
@@ -1954,7 +1980,8 @@ function ComicLanding() {
               onClick={leaveLanding}
               className={cn(
                 "group flex min-h-12 max-w-full flex-1 items-center gap-inline border-2 border-comic-ink bg-comic-mist px-4 py-2.5 text-[15px] font-bold tracking-[0.12em] whitespace-nowrap text-comic-ink hover:bg-comic-ink hover:text-comic-paper",
-                PLATE_FOCUS,
+                MOBILE_HERO_ACTION,
+                CTA_FOCUS,
               )}
             >
               <span aria-hidden className="anim-breathe-gold size-2 shrink-0" />
@@ -1969,7 +1996,8 @@ function ComicLanding() {
               onClick={leaveLanding}
               className={cn(
                 "flex min-h-12 max-w-full flex-1 items-center justify-center gap-inline border-2 border-comic-ink bg-vermilion px-4 py-2.5 text-[15px] font-bold tracking-[0.08em] whitespace-nowrap text-comic-paper hover:bg-comic-ink",
-                PLATE_FOCUS,
+                MOBILE_HERO_ACTION,
+                CTA_FOCUS,
               )}
             >
               <span className="min-w-0 truncate">
@@ -2121,27 +2149,21 @@ function ComicLanding() {
         </section>
       </main>
 
-      <section className="relative overflow-hidden bg-vermilion text-comic-paper">
+      <section className="relative overflow-hidden bg-comic-night text-comic-paper">
+        <img
+          src={asset("title-strokes")}
+          alt=""
+          className="pointer-events-none absolute inset-0 size-full object-cover opacity-20 md:opacity-30"
+        />
         <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-comic-ink" />
-        <div className="mx-auto grid w-full max-w-[1180px] items-center gap-section px-gutter py-20 md:grid-cols-2">
+        <div className="relative mx-auto grid w-full max-w-[1180px] items-center gap-section px-gutter py-20 md:grid-cols-2">
           <div>
             <h2 className="font-serif text-[clamp(20px,2.6vw,26px)] leading-snug font-semibold">
               {t("story_end_title")}
             </h2>
             <div className="mt-section flex flex-col items-start gap-stack">
-              <div className="flex flex-wrap items-center gap-inline">
-                <Link
-                  to="/try"
-                  data-no-click-sound="true"
-                  data-landing="cta-try"
-                  onClick={leaveLanding}
-                  className={cn(
-                    "border-[3px] border-comic-ink bg-comic-ink px-7 py-3 text-[15px] font-semibold text-comic-paper hover:bg-comic-paper hover:text-comic-ink",
-                    CTA_FOCUS,
-                  )}
-                >
-                  {t("guest_try_cta")} →
-                </Link>
+              <div className="flex flex-wrap items-center gap-inline max-md:w-full max-md:max-w-xs">
+                {!mobile && endTrial}
                 <button
                   type="button"
                   data-no-click-sound="true"
@@ -2151,12 +2173,14 @@ function ComicLanding() {
                     void navigate({ to: "/login" });
                   }}
                   className={cn(
-                    "cursor-pointer border-[3px] border-comic-ink bg-comic-paper px-6 py-3 text-[15px] font-semibold text-comic-ink hover:bg-comic-ink hover:text-comic-paper",
+                    "cursor-pointer border-[3px] border-comic-ink bg-comic-mist px-6 py-3 text-[15px] font-semibold text-comic-ink hover:bg-comic-ink hover:text-comic-paper",
+                    MOBILE_END_ACTION,
                     CTA_FOCUS,
                   )}
                 >
                   {t("landing_start")} →
                 </button>
+                {mobile && endTrial}
               </div>
               <form
                 data-landing="join-code"
@@ -2174,7 +2198,8 @@ function ComicLanding() {
                   autoCapitalize="none"
                   onChange={(event) => setCode(event.target.value)}
                   className={cn(
-                    "min-w-0 flex-1 border-[3px] border-r-0 border-comic-ink bg-comic-paper px-3 py-2 text-[14px] text-comic-ink placeholder:text-comic-ink/50",
+                    "min-w-0 flex-1 border-[3px] border-r-0 border-comic-ink bg-comic-paper px-3 py-2 text-[14px] text-comic-ink placeholder:text-comic-graphite",
+                    "max-md:min-h-11.5 max-md:border-2 max-md:border-r-0",
                     CTA_FOCUS,
                   )}
                 />
@@ -2183,14 +2208,15 @@ function ComicLanding() {
                   data-landing="cta-go"
                   disabled={!code.trim()}
                   className={cn(
-                    "cursor-pointer border-[3px] border-comic-ink bg-comic-paper px-4 text-[13.5px] font-semibold text-comic-ink disabled:cursor-default disabled:opacity-60",
+                    "cursor-pointer border-[3px] border-comic-ink bg-comic-paper px-4 text-[13.5px] font-semibold text-comic-ink disabled:cursor-default disabled:bg-comic-ground disabled:text-comic-graphite",
+                    "max-md:border-2",
                     CTA_FOCUS,
                   )}
                 >
                   {t("login_code_go")}
                 </button>
               </form>
-              <div className="flex flex-wrap items-center gap-inline text-[12px] text-comic-paper">
+              <div className="flex flex-wrap items-center gap-inline text-[12px] text-comic-mist">
                 <LegalLinks linkClassName="underline underline-offset-4 hover:text-comic-paper" />
                 <span aria-hidden>·</span>
                 <UserGuideLink className="touch-target inline-flex items-center underline underline-offset-4 hover:text-comic-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-comic-paper focus-visible:ring-2 focus-visible:ring-comic-ink" />

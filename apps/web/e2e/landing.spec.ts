@@ -256,7 +256,43 @@ async function expectVisibleFocus(page: Page, control: Locator): Promise<void> {
     .toBeGreaterThanOrEqual(WCAG_NON_TEXT_CONTRAST_MIN);
 }
 
-test("keyboard Tab reaches every vermilion CTA control with a visible focus ring (#748)", async ({ page }) => {
+test("mobile sign-in precedes trial visually and by keyboard at both ends of the story (#997)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await goto(page, "/");
+  for (const [login, trial] of [
+    ["login", "try-guest"],
+    ["cta-start", "cta-try"],
+  ] as const) {
+    const first = page.locator(`[data-landing='${login}']`);
+    const second = page.locator(`[data-landing='${trial}']`);
+    await first.focus();
+    await page.keyboard.press("Tab");
+    await expect(second).toBeFocused();
+    const left = await first.boundingBox();
+    const right = await second.boundingBox();
+    if (!left || !right) throw new Error("missing landing action");
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x);
+    expect(left.height).toBeGreaterThanOrEqual(48);
+    expect(right.height).toBe(left.height);
+  }
+});
+
+test("landing progress follows the visible story in both directions (#997)", async ({ page }) => {
+  await goto(page, "/");
+  const bar = page.locator("[data-bar]");
+  for (const fraction of [0, 0.5, 1, 0]) {
+    await bar.evaluate((element, position) => {
+      const scroller = element.parentElement;
+      if (!scroller) throw new Error("missing landing scroller");
+      scroller.scrollTop = (scroller.scrollHeight - scroller.clientHeight) * position;
+    }, fraction);
+    await expect
+      .poll(() => bar.evaluate((element) => element.getBoundingClientRect().width / element.clientWidth))
+      .toBeCloseTo(fraction, 2);
+  }
+});
+
+test("keyboard Tab reaches every landing end control with a visible focus ring (#748)", async ({ page }) => {
   await goto(page, "/");
   const ctaTry = page.locator("a[data-landing='cta-try']");
   const ctaStart = page.locator("button[data-landing='cta-start']");
