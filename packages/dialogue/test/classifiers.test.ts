@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { VIOLATION_TYPES } from "@socrates/contract";
 import type { ClassifierRun } from "@socrates/agent/clef-prompt";
 import { topicBlock } from "../src/prompts/assemble";
 import { createEmotionClassifier, emotionOf } from "../src/extensions/avatar/index";
@@ -17,6 +18,16 @@ function clefRun(answer: unknown, mode: "ok" | "throw" = "ok"): ClassifierRun {
 }
 
 describe("Clef choice decoders (classifiers.emotion / classifiers.violation)", () => {
+  it("#102 accepts every configured violation choice and rejects unlisted labels", async () => {
+    for (const choice of [...VIOLATION_TYPES, "unlisted"]) {
+      const classify = createClefViolationClassifier(
+        clefRun({ answers: { violation: { choice, probabilities: { [choice]: 0.6 } } } }),
+      );
+      const result = await classify("Let's discuss this.");
+      expect(result).toEqual(choice === "unlisted" ? null : { type: choice, probability: 0.6 });
+    }
+  });
+
   it("judgment: answers.violation decodes to type + probability", async () => {
     const classify = createClefViolationClassifier(
       clefRun({ answers: { violation: { choice: "coding", probabilities: { coding: 0.9 } } } }),
