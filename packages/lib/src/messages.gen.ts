@@ -251,6 +251,12 @@ export const ERROR_MESSAGES = {
     es: "Este es tu último método de acceso, así que no se puede quitar.",
     ja: "最後のサインイン方法のため、削除できません。",
   },
+  last_admin: {
+    zh: "系統至少需要保留一位啟用中的管理員，無法降權或刪除最後一位。",
+    en: "The system needs at least one active administrator; the last active administrator cannot be demoted or deleted.",
+    es: "El sistema necesita al menos un administrador activo; el último administrador activo no se puede degradar ni eliminar.",
+    ja: "システムには有効な管理者が少なくとも1人必要です。最後の有効な管理者は降格または削除できません。",
+  },
   last_verified_method: {
     zh: "這是帳號最後一種已驗證的登入方式，請先完成信箱驗證再解除綁定。",
     en: "This is the account's last verified sign-in method. Verify your email before removing it.",

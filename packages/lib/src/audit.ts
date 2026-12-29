@@ -16,6 +16,8 @@ export const ADMIN_AUDIT_ACTIONS = [
   "admin_user.create",
   "admin_user.disable",
   "admin_user.enable",
+  "admin_user.promote",
+  "admin_user.demote",
   "settings.report_axes",
   "notification.broadcast",
   "system_topic.create",

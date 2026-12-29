@@ -326,7 +326,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     const ports = context.authPorts;
     const user = userOf(context);
     await requireReauthIn(context, ports);
-    const [runningResult, chatResult, soloResult, classroomResult] = await batch(ports.db, [
+    const [runningResult, chatResult, soloResult, classroomResult, deleteResult] = await batch(ports.db, [
       {
         sql: `SELECT 1 FROM activities a JOIN classrooms c ON c.id = a.classroom_id
               WHERE c.teacher_id = $id AND a.finished_at IS NULL LIMIT 1`,
@@ -350,14 +350,22 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
         params: { id: user.id },
       },
       {
-        sql: `DELETE FROM users WHERE id = $id AND NOT EXISTS (
+        sql: `DELETE FROM users WHERE id = $id
+              AND NOT EXISTS (
                 SELECT 1 FROM activities a JOIN classrooms c ON c.id = a.classroom_id
                 WHERE c.teacher_id = $id AND a.finished_at IS NULL
-              )`,
+              )
+              AND (is_admin = 0
+                   OR disabled_at IS NOT NULL
+                   OR EXISTS (
+                     SELECT 1 FROM users AS other
+                     WHERE other.is_admin = 1 AND other.disabled_at IS NULL AND other.id IS NOT $id
+                   ))`,
         params: { id: user.id },
       },
     ]);
     if (runningResult?.results?.length) fail(409, "activity_running");
+    if ((deleteResult?.meta.changes ?? 0) === 0) fail(409, "last_admin");
     const chatThreads = (chatResult?.results ?? []).flatMap((row) =>
       typeof row.activity_id === "string" && typeof row.id === "string"
         ? [{ activityId: row.activity_id, participantId: row.id }]
