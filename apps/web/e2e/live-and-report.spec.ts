@@ -575,6 +575,17 @@ test("teacher can finish a live activity and read the async class report (#674, 
   await teacher.page.getByRole("tab", { name: uiText("report_individual") }).click();
   await expect(teacher.page.getByRole("button", { name: /王小明/ })).toBeVisible();
   await expect(teacher.page.getByText(uiText("report_engagement")).first()).toBeVisible();
+  const citation = teacher.page
+    .getByRole("button", { name: uiText("report_turn_citations", { count: 1 }), exact: true })
+    .first();
+  await expect(citation).toHaveAttribute("aria-expanded", "false");
+  await citation.press("Enter");
+  const original = teacher.page.getByText("正義是每個人做好自己分內的事。", { exact: true });
+  await expect(original).toBeVisible();
+  const heading = teacher.page.getByText(uiText("report_turn_ref", { turns: 1 }), { exact: true });
+  await expect(heading).toHaveCSS("border-top-style", "dashed", { pseudo: "after" });
+  await teacher.page.getByRole("button", { name: uiText("report_turn_hide", { count: 1 }), exact: true }).click();
+  await expect(original).toBeHidden();
   await closeSessions([teacher]);
 });
 
@@ -806,6 +817,15 @@ test("student report view renders after the teacher finishes (#638)", async ({ b
   const studentReport = await openSessionAs(browser, request, "student", `/report/${started.activityId}`);
   await expect(studentReport.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible();
   await expect(studentReport.page.getByText(uiText("report_positions"))).toBeVisible();
+  const citation = studentReport.page
+    .getByRole("button", { name: uiText("report_turn_citations", { count: 1 }), exact: true })
+    .first();
+  await expect(citation).toHaveAttribute("aria-expanded", "false");
+  await citation.press("Enter");
+  const original = studentReport.page.getByText("我認為城邦的正義是各司其職。", { exact: true });
+  await expect(original).toBeVisible();
+  await studentReport.page.getByRole("button", { name: uiText("report_turn_hide", { count: 1 }), exact: true }).click();
+  await expect(original).toBeHidden();
   await closeSessions([studentReport]);
 });
 

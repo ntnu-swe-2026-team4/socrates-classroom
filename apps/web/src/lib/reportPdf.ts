@@ -102,9 +102,7 @@ export function reportPdfDefinition(
   } as const;
   const title = t(titleKeys[selection.kind]);
   const heading = (text: string): ContentText => ({ text, style: "heading", headlineLevel: 1, margin: [0, 18, 0, 8] });
-  const ref = (turns: readonly number[]) => t("report_turn_ref", { turns: turns.join("、") });
-  const reference = (turns: readonly number[]): Content[] =>
-    turns.length ? [{ text: ref(turns), style: "reference", margin: [0, 3, 0, 8] }] : [];
+  const turnLabel = (turn: number) => t("report_turn_ref", { turns: turn });
   const continuations = new Map<string, string>();
   const identified = <T extends ContentColumns | ContentText>(node: T, id: string): T & { id: string } => ({
     ...node,
@@ -160,14 +158,15 @@ export function reportPdfDefinition(
     paddingBottom: () => 9,
     fillColor: (row) => (row === 0 || row % 2 === 0 ? colors.surface : colors.paper),
   };
-  const engagement = (value: Engagement | null): Content[] => {
+  const keepTogether = (...stack: Content[]): Content => ({ stack, unbreakable: true });
+  const engagement = (value: Engagement | null, reference: (turns: readonly number[]) => Content[]): Content[] => {
     if (!value) return [];
     return [
       heading(t("report_engagement")),
       { text: t("report_engagement_hint"), style: "hint", margin: [0, 0, 0, 4] },
-      ...dimensions.flatMap(([key, name]): Content[] => {
+      ...dimensions.map(([key, name]): Content => {
         const item = value[key];
-        return [
+        return keepTogether(
           ...detail(
             {
               columns: [
@@ -180,11 +179,31 @@ export function reportPdfDefinition(
             { text: item.level === 0 ? t("report_engagement_unseen") : item.evidence, margin: [0, 0, 0, 2] },
           ),
           ...reference(item.turns),
-        ];
+        );
       }),
     ];
   };
-  const personContent = (person: Person, teacher: boolean): Content[] => {
+  const personContent = (person: Person, teacher: boolean, index = 0): Content[] => {
+    const excerpts = new Map(person.excerpts?.map((item) => [item.turn, item]));
+    const cited = new Set<number>();
+    const destination = (turn: number) => `person-${index}-turn-${turn}`;
+    const reference = (turns: readonly number[]): Content[] => {
+      if (!turns.length) return [];
+      const links: ContentText[] = [];
+      let linked = false;
+      for (const turn of [...new Set(turns)].sort((a, b) => a - b)) {
+        if (links.length) links.push({ text: "  ·  " });
+        if (excerpts.has(turn)) {
+          cited.add(turn);
+          linked = true;
+          links.push({ text: turnLabel(turn), linkToDestination: destination(turn), decoration: "underline" });
+        } else {
+          links.push({ text: turnLabel(turn) });
+        }
+      }
+      if (linked) links.push({ text: `  (${t("report_turn_see_appendix")})` });
+      return [{ text: links, style: "reference", margin: [0, 3, 0, 8] }];
+    };
     const content: Content[] = [
       { text: nameOf(person, teacher), style: "person", headlineLevel: 1, margin: [0, 9, 0, 4] },
     ];
@@ -216,22 +235,24 @@ export function reportPdfDefinition(
         if (!keys || !level) return;
         const [name, criterion] = keys;
         content.push(
-          ...detail(
-            {
-              columns: [
-                { text: `${t(name)} (${goal.code})`, style: "label" },
-                { text: t(level), style: "level", width: "auto" },
-              ],
-              headlineLevel: 2,
-              margin: [0, 11, 0, 4],
-            },
-            goal.evidence
-              ? { text: goal.evidence, margin: [0, 0, 0, 2] }
-              : { text: t(criterion), style: "hint", margin: [0, 0, 0, 5] },
-            goal.evidence ? { text: t(criterion), style: "hint", margin: [0, 0, 0, 5] } : undefined,
+          keepTogether(
+            ...detail(
+              {
+                columns: [
+                  { text: `${t(name)} (${goal.code})`, style: "label" },
+                  { text: t(level), style: "level", width: "auto" },
+                ],
+                headlineLevel: 2,
+                margin: [0, 11, 0, 4],
+              },
+              goal.evidence
+                ? { text: goal.evidence, margin: [0, 0, 0, 2] }
+                : { text: t(criterion), style: "hint", margin: [0, 0, 0, 5] },
+              goal.evidence ? { text: t(criterion), style: "hint", margin: [0, 0, 0, 5] } : undefined,
+            ),
+            ...reference(goal.turns ?? []),
           ),
         );
-        content.push(...reference(goal.turns ?? []));
       });
     }
     const analysis = person.analysis;
@@ -246,7 +267,7 @@ export function reportPdfDefinition(
           ] as const)
         : [["report_doing", analysis.doing] as const];
       for (const [name, item] of entries)
-        content.push(label(t(name)), { text: item.text, margin: [0, 0, 0, 2] }, ...reference(item.turns));
+        content.push(keepTogether(label(t(name)), { text: item.text, margin: [0, 0, 0, 2] }, ...reference(item.turns)));
       if (person.violations.length)
         content.push(
           heading(t("report_violations")),
@@ -258,7 +279,23 @@ export function reportPdfDefinition(
           ),
         );
     }
-    content.push(...engagement(disclosedEngagement(person)));
+    content.push(...engagement(disclosedEngagement(person), reference));
+    if (cited.size) content.push(heading(t("report_turn_appendix")));
+    const speech = (speaker: MessageKey, text: string): ContentText => ({
+      text: [{ text: t(speaker), style: "level" }, "   ", text],
+      margin: [0, 0, 0, 6],
+    });
+    for (const turn of [...cited].sort((a, b) => a - b)) {
+      const excerpt = excerpts.get(turn);
+      if (!excerpt) continue;
+      content.push(
+        keepTogether(
+          { text: turnLabel(turn), id: destination(turn), style: "label", headlineLevel: 2, margin: [0, 10, 0, 5] },
+          ...(excerpt.assistant ? [speech("dlg_socrates", excerpt.assistant)] : []),
+          speech("report_turn_student", excerpt.student),
+        ),
+      );
+    }
     return content;
   };
   const axisGroupContent = (axes: readonly ClassReportAxis[], prefix: string, titleKey: MessageKey): Content[] => {
@@ -385,8 +422,8 @@ export function reportPdfDefinition(
       },
     ];
   } else {
-    content = selection.report.students.map((person) => ({
-      section: [...masthead(), ...personContent(person, true)],
+    content = selection.report.students.map((person, index) => ({
+      section: [...masthead(), ...personContent(person, true, index)],
       header: runningHeader(nameOf(person, true)),
     }));
     if (!content.length) content = [{ section: [...masthead(), { text: t("report_no_data"), style: "hint" }] }];

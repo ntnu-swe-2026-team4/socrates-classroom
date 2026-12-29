@@ -3182,6 +3182,27 @@
                                 }
                               ]
                             },
+                            "excerpts": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "assistant": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "student": {
+                                    "type": "string"
+                                  },
+                                  "turn": {
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": ["turn", "assistant", "student"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "indicators": {
                               "anyOf": [
                                 {
@@ -3639,6 +3660,27 @@
                             "type": "object"
                           }
                         ]
+                      },
+                      "excerpts": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "assistant": {
+                              "type": ["string", "null"]
+                            },
+                            "student": {
+                              "type": "string"
+                            },
+                            "turn": {
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991,
+                              "type": "integer"
+                            }
+                          },
+                          "required": ["turn", "assistant", "student"],
+                          "type": "object"
+                        },
+                        "type": "array"
                       },
                       "indicators": {
                         "anyOf": [
@@ -4126,6 +4168,27 @@
                                 }
                               ]
                             },
+                            "excerpts": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "assistant": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "student": {
+                                    "type": "string"
+                                  },
+                                  "turn": {
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": ["turn", "assistant", "student"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "indicators": {
                               "anyOf": [
                                 {
@@ -4583,6 +4646,27 @@
                             "type": "object"
                           }
                         ]
+                      },
+                      "excerpts": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "assistant": {
+                              "type": ["string", "null"]
+                            },
+                            "student": {
+                              "type": "string"
+                            },
+                            "turn": {
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991,
+                              "type": "integer"
+                            }
+                          },
+                          "required": ["turn", "assistant", "student"],
+                          "type": "object"
+                        },
+                        "type": "array"
                       },
                       "indicators": {
                         "anyOf": [

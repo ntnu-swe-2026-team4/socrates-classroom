@@ -1,3 +1,4 @@
+import { ReportTurns } from "@/components/ReportTurns";
 import { useId } from "react";
 import { cn } from "@/components/ui";
 import { type MessageKey, useT } from "@/i18n";
@@ -128,11 +129,7 @@ export function ThinkingHexagon({ goals }: { goals: readonly ThinkingGoal[] }) {
                 </p>
                 {keys && <p className="mt-1 text-[12.5px] leading-relaxed text-ink-faint">{t(keys.criterion)}</p>}
                 {goal.evidence && <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">{goal.evidence}</p>}
-                {goal.turns && goal.turns.length > 0 && (
-                  <p className="mt-0.5 text-[12px] text-ink-faint">
-                    {t("report_turn_ref", { turns: goal.turns.join("、") })}
-                  </p>
-                )}
+                {goal.turns && <ReportTurns turns={goal.turns} />}
               </li>
             );
           })}

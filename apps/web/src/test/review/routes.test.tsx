@@ -2376,6 +2376,10 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
                   analysis: null,
                   indicators: null,
                   engagement: { visibility: "shown", value: engagementFixture },
+                  excerpts: [
+                    { turn: 1, assistant: null, student: "My opening" },
+                    { turn: 3, assistant: "Why?", student: "My answer" },
+                  ],
                   violations: [],
                   positions: [],
                 },
@@ -2458,14 +2462,24 @@ test("#267: the group view lists engagement by pseudonym only when shared there"
   }
 });
 
-test("#267: the teacher's individual view always shows the student's engagement with lines", async () => {
+test("#267: the teacher's individual view always shows the student's engagement with a single disclosure per cited assessment", async () => {
   stubTeacherReport({ classReport: false, student: false });
   const dispose = await mountRoute("/report/activity-1");
   try {
     fireEvent.click(await screen.findByRole("tab", { name: "Individual" }));
     expect(await screen.findByRole("heading", { name: "Engagement" })).toBeTruthy();
     expect(screen.getByText("Gives short reasons of their own")).toBeTruthy();
-    expect(screen.getByText("Line 1、3")).toBeTruthy();
+    const toggle = screen.getByRole("button", { name: "View cited dialogue (2)" });
+    expect(screen.queryByText("My opening")).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByText("My opening")).toBeTruthy();
+    expect(screen.getByText("Why?")).toBeTruthy();
+    expect(screen.getByText("My answer")).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(screen.queryByText("My opening")).toBeNull();
+    expect(screen.queryByText("My answer")).toBeNull();
+    expect(screen.getByText("Turn 2")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Turn 2" })).toBeNull();
     expect(screen.getByText("Not seen in this conversation")).toBeTruthy();
   } finally {
     dispose();
