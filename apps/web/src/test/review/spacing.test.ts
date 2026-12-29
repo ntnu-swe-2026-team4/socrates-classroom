@@ -13,7 +13,7 @@ const PX_UNIT_UTILITY =
 const ARBITRARY_PROPERTY = /\[(?:padding|margin|gap)[a-z-]*:([^\]]+)\]/g;
 const INLINE_STYLE_STRING = /(?:padding|margin|gap)[a-zA-Z]*\s*:\s*["'`]([^"'`]+)["'`]/g;
 const INLINE_STYLE_NUMBER = /(?<![A-Za-z0-9_[-])(?:padding|margin|gap)[a-zA-Z]*\s*:\s*(-?(?:\d+\.?\d*|\.\d+))/g;
-const CSS_SPACING_PROPERTY = /^(?:[a-z-]*-)?(?:padding|margin|gap)(?:-[a-z-]+)*$/;
+const CSS_SPACING_PROPERTY = /^(?:[a-z-]*-)?(?:padding|margin|gap)(?:-[a-z-]+)?$/;
 
 function matches(source: string, pattern: RegExp): string[] {
   return [...source.matchAll(pattern)].map((match) => match[0]);
@@ -207,6 +207,14 @@ describe("spacing scanner", () => {
       "line 14: margin: 2px",
       "line 18: scroll-margin-top: 2px",
     ]);
+  });
+
+  test("checks long adversarial hyphenated property names in linear time", () => {
+    const property = `gap-${"-".repeat(5_000)}!`;
+    const startedAt = Date.now();
+    const violations = cssSpacingViolations(`.x { ${property}: 1px; }`);
+    expect(violations).toEqual([]);
+    expect(Date.now() - startedAt).toBeLessThan(500);
   });
 });
 

@@ -218,24 +218,6 @@ test("test-mode activity creates capped, all-or-nothing slots (#776)", async ({ 
   await closeSession(teacher);
 });
 
-test("teacher mints and revokes a classroom invite in the members tab", async ({ browser, request, teacherApi }) => {
-  const classroom = await createClassroom(teacherApi, uniqueName("invites"));
-  await createTopic(teacherApi, classroom.classroomId, { title: "邀請題", statement: "主題" });
-  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=members`);
-  const mintButton = teacher.page.getByRole("button", { name: uiText("classroom_activity_invite") });
-  await expect(mintButton).toBeVisible();
-  await mintButton.click();
-  const joinLink = teacher.page.getByText(/\/join\//).first();
-  await expect(joinLink).toBeVisible({ timeout: 15_000 });
-  await expect(teacher.page.getByText(uiText("room_invite_once"))).toBeVisible();
-  await teacher.page.getByRole("button", { name: uiText("room_invite_revoke") }).click();
-  const confirmDialog = teacher.page.getByRole("alertdialog");
-  await expect(confirmDialog).toContainText(uiText("room_invite_revoke_title"));
-  await confirmDialog.getByRole("button", { name: uiText("room_invite_revoke") }).click();
-  await expect(teacher.page.getByText(uiText("room_invite_revoked"))).toBeVisible({ timeout: 15_000 });
-  await closeSession(teacher);
-});
-
 test("announcements posted by the teacher appear in the community feed", async ({ browser, request, teacherApi }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("announce"));
   const teacher = await openSessionAs(

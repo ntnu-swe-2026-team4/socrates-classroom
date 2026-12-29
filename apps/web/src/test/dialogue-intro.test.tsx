@@ -55,7 +55,7 @@ const topic = {
   id: "topic-1",
   title: "電車難題：你會拉桿嗎？",
   statement: "一輛失控電車即將撞上五個人；你可以拉桿讓它轉向另一條軌道，但會撞死一個人。你拉嗎？",
-  prompts: ["你的直覺是拉還是不拉？為什麼？"],
+  prompts: ["你的直覺是拉還是不拉？為什麼？"] as const,
   axes: [],
   classroomId: "cls-1",
 };
@@ -116,6 +116,8 @@ function dialogueHandler(pathname: string): Response {
       classroomName: "Ethics",
       participantId: "p_member",
       participantKind: "member",
+      joinCode: null,
+      joinUrl: null,
       mode: "live",
       topic,
       status: "active",
@@ -152,15 +154,18 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test("#804: the first classroom dialogue message is student-facing guidance followed by quoted topic material", async () => {
+test("#805: the empty classroom dialogue opens with guidance, the quoted statement and a static opening question", async () => {
   mount("/dialogue?activityId=act-1", dialogueHandler);
 
   await screen.findByText(topic.statement);
   expect(dialogueTurns()[0]?.endsWith(GUIDANCE["zh-TW"])).toBe(true);
-  expect(dialogueTurns()).toHaveLength(1);
+  expect(dialogueTurns()).toHaveLength(2);
+  expect(dialogueTurns()[1]).toContain(topic.prompts[0]);
   expect(document.querySelector<HTMLElement>("[data-intro-statement]")?.textContent).toBe(topic.statement);
+  expect(document.querySelector<HTMLElement>("[data-opening-question]")?.textContent).toContain(topic.prompts[0]);
   expect(screen.getByText("討論命題")).toBeTruthy();
-  expect(screen.getByRole("button", { name: topic.prompts[0] })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: topic.prompts[0] })).toBeNull();
+  expect(screen.queryByRole("button", { name: translate("zh-TW", "dlg_another_question") })).toBeNull();
 });
 
 test("#804: the raw statement never plays the role of a Socrates bubble", async () => {
@@ -189,7 +194,7 @@ test("#804: the opening guidance is student-facing in every interface language",
   }
 });
 
-test("#804: the topic quote and label persist while the guidance and prompts give way to the transcript", async () => {
+test("#805: the topic quote persists while the guidance and opening question give way to the transcript", async () => {
   mount("/dialogue?activityId=act-1", dialogueHandler);
   await screen.findByText(topic.statement);
   expect(screen.getByText("討論命題")).toBeTruthy();
@@ -208,20 +213,23 @@ test("#804: the topic quote and label persist while the guidance and prompts giv
   await waitFor(() => expect(screen.getByText("我會拉桿")).toBeTruthy());
   expect(screen.getByText("討論命題")).toBeTruthy();
   expect(document.querySelector<HTMLElement>("[data-intro-statement]")?.textContent).toBe(topic.statement);
-  expect(screen.queryByRole("button", { name: topic.prompts[0] })).toBeNull();
+  expect(document.querySelector("[data-opening-question]")).toBeNull();
+  expect(screen.queryByText(topic.prompts[0])).toBeNull();
   expect(dialogueTurns().some((turn) => turn.endsWith(GUIDANCE["zh-TW"]))).toBe(false);
   expect(screen.getByText("為什麼？")).toBeTruthy();
 });
 
-test("#804: the guest trial keeps its own Socrates greeting and all three starter buttons", {
+test("#805: the guest trial keeps its greeting and shows one cycling opening question instead of starter buttons", {
   timeout: 15000,
 }, async () => {
   mount("/try", tryHandler);
 
   await waitFor(() => expect(dialogueTurns()[0]?.includes("你好，我是蘇格拉底。")).toBe(true), { timeout: 5000 });
+  expect(dialogueTurns()[1]).toContain(translate("zh-TW", "chat_suggest_1"));
   for (const key of ["chat_suggest_1", "chat_suggest_2", "chat_suggest_3"] as const) {
-    expect(screen.getByRole("button", { name: translate("zh-TW", key) })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: translate("zh-TW", key) })).toBeNull();
   }
+  expect(screen.getByRole("button", { name: translate("zh-TW", "dlg_another_question") })).toBeTruthy();
   expect(document.querySelector("[data-intro-statement]")).toBeNull();
   expect(screen.queryByText("討論命題")).toBeNull();
 });

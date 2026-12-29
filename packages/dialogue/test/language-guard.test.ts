@@ -284,6 +284,15 @@ describe("LanguageMonitor windowing", () => {
     expect(stripRepeat("你說得很清楚，我們可以想想", "我們可以想想看別的例子")).toBe("看別的例子");
   });
 
+  it("strips trailing whitespace and repeated runs in linear time", () => {
+    expect(stripRepeat("hello\u3000", "hello world")).toBe("world");
+    const adversarial = `a${" ".repeat(60_000)}b`;
+    const startedAt = Date.now();
+    const stripped = stripRepeat(adversarial, "tail");
+    expect(stripped).toBe(" tail");
+    expect(Date.now() - startedAt).toBeLessThan(500);
+  });
+
   it("keeps new text that happens to match the last characters", () => {
     const monitor = new LanguageMonitor("zh", settings());
     monitor.beginContinuation("你說得很清楚，我們可以想想");

@@ -11,7 +11,7 @@ import { client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
 import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
-import { Button, Field, FormDialog, Input, PageHeader, cn, Truncate } from "@/components/ui";
+import { Button, Field, FormDialog, Input, PageHeader, PageShell, cn, Truncate } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useFormatDate, useI18n, useT } from "@/i18n";
 import { parseJoinTarget } from "@/lib/joinCode";
 import {
@@ -78,9 +78,8 @@ function ClassroomsPage() {
   }
 
   return (
-    <div className="min-h-full pb-16">
+    <PageShell>
       <PageHeader
-        width="max-w-5xl"
         eyebrow={t("nav_classrooms")}
         title={t(teaching ? "classrooms_manage" : "classrooms_enrolled")}
         description={teaching ? t("classrooms_intro_teacher") : t("classrooms_intro_student")}
@@ -98,7 +97,7 @@ function ClassroomsPage() {
             </Button>
           ) : (
             <form
-              className="flex w-full min-w-0 items-center gap-2 sm:w-auto"
+              className="flex w-full min-w-0 items-center gap-inline sm:w-auto"
               onSubmit={(event) => {
                 event.preventDefault();
                 join();
@@ -121,24 +120,22 @@ function ClassroomsPage() {
           )
         }
       />
-      <div className="mx-auto w-full max-w-5xl px-6 pt-8">
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {list.map((room) => (
-            <ClassroomCard key={room.id} room={room} />
-          ))}
-        </div>
-        {classrooms.isError && (
-          <div role="alert" className="rounded-3xl border border-line-strong px-6 py-14 text-center text-sm text-flag">
-            {t("common_error")}
-          </div>
-        )}
-        {!classrooms.isPending && !classrooms.isError && !list.length && (
-          <div className="rounded-3xl border border-dashed border-line-strong px-6 py-14 text-center text-sm text-ink-faint">
-            {teaching ? t("classrooms_empty_teacher") : t("classrooms_empty_student")}
-          </div>
-        )}
-        {!teaching && me.data && <PersonalReports key={me.data.id} userId={me.data.id} />}
+      <div className="grid gap-stack sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((room) => (
+          <ClassroomCard key={room.id} room={room} />
+        ))}
       </div>
+      {classrooms.isError && (
+        <div role="alert" className="rounded-3xl border border-line-strong px-card py-14 text-center text-sm text-flag">
+          {t("common_error")}
+        </div>
+      )}
+      {!classrooms.isPending && !classrooms.isError && !list.length && (
+        <div className="rounded-3xl border border-dashed border-line-strong px-card py-14 text-center text-sm text-ink-faint">
+          {teaching ? t("classrooms_empty_teacher") : t("classrooms_empty_student")}
+        </div>
+      )}
+      {!teaching && me.data && <PersonalReports key={me.data.id} userId={me.data.id} />}
       <FormDialog
         open={creating}
         title={t("setup_title")}
@@ -163,7 +160,7 @@ function ClassroomsPage() {
           </p>
         )}
       </FormDialog>
-    </div>
+    </PageShell>
   );
 }
 
@@ -175,7 +172,7 @@ function ClassroomCard({ room }: { room: ClassroomSummary }) {
       params={{ classroomId: room.id }}
       className="group flex flex-col overflow-hidden comic-lift rounded-3xl border border-line bg-card hover:border-ember-deep"
     >
-      <div className="bg-gradient-to-br from-ember-wash via-ember-wash/60 to-transparent px-5 pt-5 pb-4">
+      <div className="bg-gradient-to-br from-ember-wash via-ember-wash/60 to-transparent px-card pt-card pb-stack">
         <h3 className="truncate font-serif text-[19px] leading-snug text-ink">
           <Truncate text={room.name} kind="title" />
         </h3>
@@ -183,7 +180,7 @@ function ClassroomCard({ room }: { room: ClassroomSummary }) {
           <Truncate text={room.role === "teacher" ? t("classroom_you_teach") : room.teacherName} kind="body" />
         </p>
       </div>
-      <div className="flex flex-1 flex-col px-5 pt-3 pb-4">
+      <div className="flex flex-1 flex-col px-card pt-stack pb-card">
         <p className="line-clamp-2 min-h-10 text-[13.5px] leading-relaxed text-ink">
           {room.currentActivities[0] ? (
             room.currentActivities[0].topicTitle
@@ -192,12 +189,12 @@ function ClassroomCard({ room }: { room: ClassroomSummary }) {
           )}
         </p>
         {room.currentActivities[0] && <TopicTranslationNotice status={room.currentActivities[0].translationStatus} />}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-ink-faint">
+        <div className="mt-stack flex flex-wrap items-center justify-between gap-inline border-t border-line pt-3 text-xs text-ink-faint">
           <span className="flex items-center gap-1">
             <Users className="size-3.5" />
             {t("classroom_members", { n: room.memberCount })}
           </span>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-inline">
             {room.role === "teacher" && room.code && (
               <span
                 title={t("classroom_code_label")}
@@ -253,7 +250,7 @@ function PersonalReportList({ userId }: { userId: string }) {
   const reports = useInfiniteQuery(myReportsOptions(userId, apiLangOf(locale)));
   const items = reports.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <div className="space-y-3">
+    <div className="space-y-stack">
       <PanelState pending={reports.isPending} error={reports.isError} retry={() => void reports.refetch()} />
       {reports.isSuccess && !items.length && <EmptyPanel>{t("room_my_reports_empty")}</EmptyPanel>}
       {items.length > 0 && (

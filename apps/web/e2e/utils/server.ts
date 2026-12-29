@@ -1,6 +1,14 @@
-import { DevAccountsSchema, PreferencesSchema, type DevAccount, type DevAccountClassroom } from "@socrates/contract";
+import {
+  DevAccountsSchema,
+  LANGUAGES,
+  PreferencesSchema,
+  ProfileSchema,
+  type DevAccount,
+  type DevAccountClassroom,
+} from "@socrates/contract";
 import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { joinByCode } from "./api";
+import { DEFAULT_LOCALE } from "./i18n";
 import { goto, sleep } from "./navigate";
 import { BASE_URL, E2E_SEED_TOKEN } from "./env";
 
@@ -117,15 +125,31 @@ export interface SessionOptions {
   initScript?: () => void;
 }
 
+async function normalizeLanguage(request: APIRequestContext, lang: string): Promise<void> {
+  const current = await request.get("/api/me/profile");
+  if (current.status() === 200) {
+    const parsed = ProfileSchema.safeParse(await current.json());
+    if (parsed.success && parsed.data.lang === lang) return;
+  }
+  const normalized = await patchWith429Retry(
+    () => request.patch("/api/me", { data: { lang } }),
+    `PATCH /api/me lang=${lang}`,
+  );
+  expect(normalized.status() === 200 || normalized.status() === 404, `PATCH /api/me lang=${lang}`).toBe(true);
+}
+
 export async function openSessionFor(
   browser: Browser,
   account: DevAccount,
   path: string,
   options: SessionOptions = {},
 ): Promise<Session> {
+  const locale = options.locale ?? DEFAULT_LOCALE;
+  const language = LANGUAGES.find((entry) => entry.locale === locale);
+  if (!language) throw new Error(`Unsupported fixture locale ${locale}`);
   const context = await browser.newContext({
     baseURL: BASE_URL,
-    locale: options.locale ?? "zh-TW",
+    locale,
     timezoneId: "Asia/Taipei",
   });
   if (options.initScript) await context.addInitScript(options.initScript);
@@ -136,9 +160,8 @@ export async function openSessionFor(
     }, seeded);
   }
   await loginAsFixture(context.request, account.email);
-  const lang = options.locale === "en" ? "en" : options.locale === "es" ? "es" : "zh";
-  const normalized = await context.request.patch("/api/me", { data: { lang } });
-  expect(normalized.status() === 200 || normalized.status() === 404, `PATCH /api/me lang=${lang}`).toBe(true);
+  const { lang } = language;
+  await normalizeLanguage(context.request, lang);
   const preferencePatches: Record<string, unknown>[] = [{ tourSeen: true }];
   if (options.preferences) preferencePatches.unshift(options.preferences);
   const stored = await storedPreferences(context.request);
@@ -175,12 +198,7 @@ export async function openSessionAsEmail(
   request: APIRequestContext,
   email: string,
   path: string,
-  options: {
-    locale?: string;
-    tour?: boolean;
-    localStorage?: Record<string, string>;
-    preferences?: Record<string, unknown>;
-  } = {},
+  options: SessionOptions = {},
 ): Promise<Session> {
   const list = await fixtureAccounts(request);
   const account = list.find((entry) => entry.email === email);

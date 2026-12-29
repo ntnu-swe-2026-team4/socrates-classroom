@@ -59,20 +59,53 @@ test("header join-code entry navigates to the join page without scrolling (#746)
 test("header join entry hands over to the trial and login links once the hero scrolls away (#746)", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
   await goto(page, "/");
+  const nav = page.getByRole("navigation");
+  const language = nav.getByRole("button", { name: new RegExp(uiText("settings_lang")) });
+  const tabTo = async (control: Locator) => {
+    await page.keyboard.press("Tab");
+    await expectVisibleFocus(page, control);
+    const outerEdge = await control.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
+    });
+    expect(outerEdge).toBeLessThanOrEqual(0);
+  };
   const headerInput = page.getByRole("textbox", { name: uiText("landing_code_label") });
   const headerTry = page.locator("[data-header-cta]").getByRole("link", { name: uiText("guest_try_short") });
   await expect(headerInput).toBeVisible();
   await expect(headerTry).toBeHidden();
+  await language.focus();
+  await page.keyboard.press("Enter");
+  await tabTo(nav.getByRole("group").getByRole("button").first());
+  await page.keyboard.press("Escape");
+  await expect(language).toBeFocused();
+  await tabTo(headerInput);
+  await headerInput.fill("demo-phil");
+  await tabTo(nav.getByRole("button", { name: uiText("login_code_go") }));
 
   await page.mouse.move(320, 400);
   await page.mouse.wheel(0, 2000);
   await expect(headerInput).toBeHidden();
   await expect(headerTry).toBeVisible();
+  await language.focus();
+  await tabTo(headerTry);
+  await tabTo(nav.getByRole("link", { name: uiText("login_title") }));
 
   await page.mouse.wheel(0, -2000);
   await expect(headerTry).toBeHidden();
   await expect(headerInput).toBeVisible();
+  await expect(headerInput).toHaveValue("demo-phil");
+});
+
+test("browser language order respects Traditional Chinese before Japanese (#786)", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "languages", { configurable: true, value: ["zh-Hant", "ja-JP"] });
+  });
+  await goto(page, "/login");
+  await expect(page.getByLabel(uiText("login_email"))).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-TW");
 });
 
 test("language switch updates html lang, document title, and story copy in every locale", async ({ page }) => {
@@ -82,6 +115,10 @@ test("language switch updates html lang, document title, and story copy in every
     await expect(page.locator("html")).toHaveAttribute("lang", lang.code);
     await expect(page).toHaveTitle(`${uiTextIn(lang.code, "brand_name")} · ${uiTextIn(lang.code, "app_sub")}`);
     await expect(page.getByText(uiTextIn(lang.code, "comic_1"))).toBeAttached();
+    for (const action of ["comic_hold", "comic_spin"] as const) {
+      const name = uiTextIn(lang.code, `${action}_label`);
+      await expect(page.getByRole("button", { name, exact: true })).toHaveText(uiTextIn(lang.code, action));
+    }
   }
 });
 
@@ -112,6 +149,22 @@ test("legal pages switch between all three locales in place", async ({ page }) =
       page.getByRole("heading", { level: 1, name: uiTextIn(lang.code, "legal_privacy_link") }),
     ).toBeVisible();
   }
+});
+
+test("switching locale on login preserves unsent input and persists the selected language (#786)", async ({ page }) => {
+  await goto(page, "/login");
+  const draft = "unsent@example.com";
+  await page.getByLabel(uiText("login_email")).fill(draft);
+  for (const lang of LANGS) {
+    await page.getByRole("button", { name: `${lang.label} · ${lang.short}`, exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang.code);
+    await expect(page.getByLabel(uiTextIn(lang.code, "login_email"))).toHaveValue(draft);
+  }
+  const last = LANGS.at(-1);
+  if (!last) throw new Error("missing configured locale");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", last.code);
+  await expect(page.getByLabel(uiTextIn(last.code, "login_email"))).toBeVisible();
 });
 
 test("landing has zero horizontal overflow at 390px (#809)", async ({ page }) => {
@@ -186,7 +239,7 @@ async function expectVisibleFocus(page: Page, control: Locator): Promise<void> {
         if (!(el instanceof HTMLElement)) return null;
         const ring = rgb(getComputedStyle(el).outlineColor);
         if (!ring) return null;
-        let node = el.parentElement;
+        let node = Number.parseFloat(getComputedStyle(el).outlineOffset) < 0 ? el : el.parentElement;
         let surface: [number, number, number] | null = null;
         while (node instanceof HTMLElement && !surface) {
           surface = rgb(getComputedStyle(node).backgroundColor);
@@ -203,7 +256,43 @@ async function expectVisibleFocus(page: Page, control: Locator): Promise<void> {
     .toBeGreaterThanOrEqual(WCAG_NON_TEXT_CONTRAST_MIN);
 }
 
-test("keyboard Tab reaches every vermilion CTA control with a visible focus ring (#748)", async ({ page }) => {
+test("mobile sign-in precedes trial visually and by keyboard at both ends of the story (#997)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await goto(page, "/");
+  for (const [login, trial] of [
+    ["login", "try-guest"],
+    ["cta-start", "cta-try"],
+  ] as const) {
+    const first = page.locator(`[data-landing='${login}']`);
+    const second = page.locator(`[data-landing='${trial}']`);
+    await first.focus();
+    await page.keyboard.press("Tab");
+    await expect(second).toBeFocused();
+    const left = await first.boundingBox();
+    const right = await second.boundingBox();
+    if (!left || !right) throw new Error("missing landing action");
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x);
+    expect(left.height).toBeGreaterThanOrEqual(48);
+    expect(right.height).toBe(left.height);
+  }
+});
+
+test("landing progress follows the visible story in both directions (#997)", async ({ page }) => {
+  await goto(page, "/");
+  const bar = page.locator("[data-bar]");
+  for (const fraction of [0, 0.5, 1, 0]) {
+    await bar.evaluate((element, position) => {
+      const scroller = element.parentElement;
+      if (!scroller) throw new Error("missing landing scroller");
+      scroller.scrollTop = (scroller.scrollHeight - scroller.clientHeight) * position;
+    }, fraction);
+    await expect
+      .poll(() => bar.evaluate((element) => element.getBoundingClientRect().width / element.clientWidth))
+      .toBeCloseTo(fraction, 2);
+  }
+});
+
+test("keyboard Tab reaches every landing end control with a visible focus ring (#748)", async ({ page }) => {
   await goto(page, "/");
   const ctaTry = page.locator("a[data-landing='cta-try']");
   const ctaStart = page.locator("button[data-landing='cta-start']");
@@ -211,6 +300,7 @@ test("keyboard Tab reaches every vermilion CTA control with a visible focus ring
   const ctaGo = page.locator("button[data-landing='cta-go']");
   const ctaTerms = page.getByRole("link", { name: uiText("legal_terms_link") });
   const ctaPrivacy = page.getByRole("link", { name: uiText("legal_privacy_link") });
+  const ctaGuide = page.getByRole("link", { name: uiText("nav_user_guide") });
 
   for (let stops = 0; stops < 100; stops++) {
     if (await ctaTry.evaluate((el) => el === document.activeElement)) break;
@@ -230,6 +320,8 @@ test("keyboard Tab reaches every vermilion CTA control with a visible focus ring
   await expectVisibleFocus(page, ctaTerms);
   await page.keyboard.press("Tab");
   await expectVisibleFocus(page, ctaPrivacy);
+  await page.keyboard.press("Tab");
+  await expectVisibleFocus(page, ctaGuide);
 });
 
 test("every locale keeps the guest trial copy on the landing end panel", async ({ page }) => {

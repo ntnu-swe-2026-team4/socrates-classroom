@@ -22,20 +22,19 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import { client, logout as sessionLogout, type User } from "@/api";
 import { emailVerifyTargetOptions, meQueryOptions, preferencesQueryOptions, profileQueryOptions } from "@/api/me";
 import { SESSION_SIGNAL_KEY } from "@/api/session";
 import { AUTH_BOX, AUTH_FOCUS, AuthPage } from "@/components/AuthPage";
 import { NotificationBell } from "@/components/Notifications";
+import { USER_GUIDE_REL, USER_GUIDE_URL } from "@/components/UserGuideLink";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import { HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopover, Truncate } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
-import { useSound } from "@/hooks/useSound";
+import { SoundToggleButton } from "@/components/SoundToggleButton";
 import { backgroundTaskBadge, type BackgroundTaskBadgeState, useSeenTaskKeys } from "@/lib/backgroundTasksSeen";
-import { playSound, resumeDesiredBgm, stopAllSounds } from "@/lib/sound";
+import { isSoundName, playSound } from "@/lib/sound";
 import { useI18n } from "@/i18n";
 import {
   CURRENT_VERSION,
@@ -112,7 +111,7 @@ const NAV_BTN = cn(
 const NAV_ACTIVE =
   "border-ht-accent-line bg-ht-accent font-bold text-ht-on-accent hover:bg-ht-accent hover:text-ht-on-accent";
 const RAIL_SQUARE_BTN = cn(
-  "comic-sink flex size-10 cursor-pointer items-center justify-center rounded-none border-[1.5px] border-ht-line bg-ht-surface text-ht-ink hover:border-ht-line hover:bg-ht-hover hover:text-ht-ink",
+  "comic-sink touch-target flex size-10 cursor-pointer items-center justify-center rounded-none border-[1.5px] border-ht-line bg-ht-surface text-ht-ink hover:border-ht-line hover:bg-ht-hover hover:text-ht-ink",
   RAIL_FOCUS,
 );
 
@@ -153,19 +152,7 @@ const CLASSROOM_SUBMENU = VIEWPOINT_ITEMS.map(({ value, label }) => ({
   icon: CLASSROOM_ICONS[value],
 }));
 
-const HALFTONE_MATCH = [
-  "/home",
-  "/chat",
-  "/try",
-  "/classrooms",
-  "/dialogue",
-  "/admin",
-  "/t/",
-  "/report",
-  "/settings",
-  "/join",
-  "/dev",
-];
+const BASE_THEME_ROUTES = [/^\/data-deletion\/?$/];
 
 function useSessionSync() {
   const queryClient = useQueryClient();
@@ -210,64 +197,41 @@ function RouteProgress() {
   return <div aria-hidden data-route-progress="true" className="route-progress" />;
 }
 
-function SoundToggleButton({ className = RAIL_SQUARE_BTN }: { className?: string }) {
-  const { t } = useI18n();
-  const { enabled, setEnabled } = useSound();
-  const label = enabled ? t("sound_off") : t("sound_on");
-
-  return (
-    <button
-      type="button"
-      data-sound-toggle="true"
-      onClick={() => {
-        if (!enabled) {
-          setEnabled(true);
-          playSound("toggleOn");
-          resumeDesiredBgm();
-        } else {
-          playSound("toggleOff", 0.5, { survivesStopAll: true });
-          setEnabled(false);
-          stopAllSounds();
-        }
-      }}
-      aria-label={label}
-      title={label}
-      className={className}
-    >
-      {enabled ? <Volume2 className="size-[17px]" /> : <VolumeX className="size-[17px]" />}
-    </button>
-  );
-}
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   useSessionSync();
 
-  useDomEvent(document, "click", (event: MouseEvent) => {
-    const target = event.target instanceof HTMLElement ? event.target : null;
-    const clickable = target?.closest("button, [role='button'], a[href]");
-    if (!clickable) return;
-    if (clickable instanceof HTMLElement && clickable.dataset.soundToggle) return;
-    if (clickable instanceof HTMLElement && clickable.dataset.noClickSound) return;
-    playSound("click");
-  });
+  useDomEvent(
+    document,
+    "click",
+    (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const clickable = target?.closest("button, [role='button'], a[href]");
+      if (!clickable) return;
+      if (clickable.closest("[data-sound-toggle], [data-no-click-sound]")) return;
+      const namedHost = clickable.closest("[data-click-sound]");
+      const named = namedHost instanceof HTMLElement ? namedHost.dataset.clickSound : undefined;
+      if (named && isSoundName(named)) {
+        playSound(named);
+        return;
+      }
+      playSound("click");
+    },
+    true,
+  );
 
   if (BARE_ROUTES.some((re) => re.test(pathname))) {
-    return <BareChrome>{children}</BareChrome>;
+    return (
+      <>
+        {children}
+        <RouteProgress />
+        {pathname === "/" && (
+          <SoundToggleButton className={cn(RAIL_SQUARE_BTN, "fixed right-gutter bottom-gutter z-50")} />
+        )}
+      </>
+    );
   }
   return <RailShell pathname={pathname}>{children}</RailShell>;
-}
-
-function BareChrome({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      {children}
-      <RouteProgress />
-      <div className="fixed right-4 bottom-4 z-50">
-        <SoundToggleButton />
-      </div>
-    </>
-  );
 }
 
 function VerifyGate() {
@@ -395,7 +359,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   const touring = tourWants && (!accountPreferences.data?.tourSeen || tourRequested()) && !gateRequired;
 
   const inAdmin = pathname.startsWith("/admin");
-  const halftone = HALFTONE_MATCH.some((prefix) => pathname.startsWith(prefix));
+  const halftone = !BASE_THEME_ROUTES.some((re) => re.test(pathname));
   const themeTip = t("theme_toggle");
 
   const rail = (classroomsMenuId: string) => (
@@ -432,6 +396,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
                 <button
                   type="button"
                   data-rail="classrooms"
+                  data-click-sound="select"
                   aria-expanded={classroomsOpen}
                   aria-controls={classroomsMenuId}
                   onClick={() => setClassroomsOpen(!classroomsOpen)}
@@ -489,6 +454,16 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             {taskBadgeKey && <span className="sr-only">{t(taskBadgeKey)}</span>}
           </Link>
         )}
+        <a
+          href={USER_GUIDE_URL}
+          target="_blank"
+          rel={USER_GUIDE_REL}
+          data-rail="user-guide"
+          className={cn(NAV_BTN, "touch-target")}
+        >
+          <BookOpen className="size-[19px]" />
+          <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_user_guide")}</span>
+        </a>
       </div>
 
       <div className="flex-1" />
@@ -509,7 +484,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             <NotificationBell key={me.data.id} userId={me.data.id} className={RAIL_SQUARE_BTN} />
           </div>
         )}
-        <SoundToggleButton />
+        <SoundToggleButton className={RAIL_SQUARE_BTN} />
         <button
           type="button"
           data-tour="theme"
@@ -591,10 +566,10 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             type="button"
             aria-label={taskBadgeKey ? `${t("menu_open")} · ${t(taskBadgeKey)}` : t("menu_open")}
             onClick={() => setDrawerOpen(true)}
-            className="fixed top-3 left-3 z-30 flex size-8 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-card text-ink-soft md:hidden"
+            className="fixed top-1.5 left-1.5 z-30 flex size-11 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-card text-ink-soft md:hidden"
           >
             <Menu className="size-[17px]" />
-            <TaskBadgeDot state={taskBadge} className="-top-0.5 -right-0.5 border-card" />
+            <TaskBadgeDot state={taskBadge} className="top-0 right-0 border-card" />
           </button>
 
           {drawerOpen && !touring && (
@@ -608,7 +583,10 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             <main
               key={pathname.split("/")[1] ?? ""}
               data-route-content
-              className={cn("anim-route relative min-h-0 min-w-0 flex-1 overflow-y-auto", halftone && "ht-theme")}
+              className={cn(
+                "anim-route relative min-h-0 min-w-0 flex-1 overflow-y-auto max-md:has-[[data-page-shell]]:mt-14",
+                halftone && "ht-theme",
+              )}
             >
               {children}
             </main>

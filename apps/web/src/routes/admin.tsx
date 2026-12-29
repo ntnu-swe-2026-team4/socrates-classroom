@@ -14,7 +14,18 @@ import { AdminSystemHealth } from "@/components/AdminSystemHealth";
 import { UsageObservation } from "@/components/usage/UsageObservation";
 import { AdminSystemTopics } from "@/components/AdminSystemTopics";
 import { NotificationComposer } from "@/components/Notifications";
-import { Button, Card, ConfirmDialog, Field, Input, PageHeader, Spinner, cn, Truncate } from "@/components/ui";
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  Field,
+  Input,
+  PageHeader,
+  PageShell,
+  Spinner,
+  cn,
+  Truncate,
+} from "@/components/ui";
 import { ADMIN_SECTIONS, type AdminTab } from "@/lib/adminSections";
 import { useFormatDate, useT } from "@/i18n";
 
@@ -36,45 +47,43 @@ function AdminConsolePage() {
   const t = useT();
   const { tab = "overview" } = Route.useSearch();
   return (
-    <div className="min-h-full pb-16">
-      <PageHeader width="max-w-5xl" eyebrow={t("admin_eyebrow")} title={t("admin_title")} />
-      <div className="mx-auto w-full max-w-5xl px-6 pt-8">
-        <nav aria-label={t("admin_tabs")} className="mb-6 flex flex-wrap gap-2">
-          {ADMIN_SECTIONS.map((section) => {
-            const Icon = section.icon;
-            return (
-              <Link
-                key={section.tab}
-                to="/admin"
-                search={section.tab === "overview" ? {} : { tab: section.tab }}
-                activeOptions={{ exact: true, includeSearch: true }}
-                className={cn(
-                  "flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ember/60",
-                  tab === section.tab
-                    ? "border-ember-deep bg-ember-wash font-semibold text-ink"
-                    : "border-line-strong bg-card text-ink-soft hover:border-ember-deep hover:text-ink",
-                )}
-              >
-                <Icon className="size-4 shrink-0" aria-hidden />
-                {t(section.label)}
-              </Link>
-            );
-          })}
-        </nav>
-        {tab === "overview" && <Overview />}
-        {tab === "users" && <Users />}
-        {tab === "topics" && <AdminSystemTopics />}
-        {tab === "providers" && (
-          <div className="space-y-6">
-            <AdminSystemHealth />
-            <AdminProviderKeys />
-          </div>
-        )}
-        {tab === "audit" && <AdminAuditLog />}
-        {tab === "usage" && <UsageObservation variant="admin" />}
-        {tab === "notify" && <NotificationComposer />}
-      </div>
-    </div>
+    <PageShell>
+      <PageHeader eyebrow={t("admin_eyebrow")} title={t("admin_title")} />
+      <nav aria-label={t("admin_tabs")} className="flex flex-wrap gap-inline">
+        {ADMIN_SECTIONS.map((section) => {
+          const Icon = section.icon;
+          return (
+            <Link
+              key={section.tab}
+              to="/admin"
+              search={section.tab === "overview" ? {} : { tab: section.tab }}
+              activeOptions={{ exact: true, includeSearch: true }}
+              className={cn(
+                "touch-target flex items-center gap-inline rounded-lg border px-3.5 py-2 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ember/60",
+                tab === section.tab
+                  ? "border-ember-deep bg-ember-wash font-semibold text-ink"
+                  : "border-line-strong bg-card text-ink-soft hover:border-ember-deep hover:text-ink",
+              )}
+            >
+              <Icon className="size-4 shrink-0" aria-hidden />
+              {t(section.label)}
+            </Link>
+          );
+        })}
+      </nav>
+      {tab === "overview" && <Overview />}
+      {tab === "users" && <Users />}
+      {tab === "topics" && <AdminSystemTopics />}
+      {tab === "providers" && (
+        <div className="space-y-section">
+          <AdminSystemHealth />
+          <AdminProviderKeys />
+        </div>
+      )}
+      {tab === "audit" && <AdminAuditLog />}
+      {tab === "usage" && <UsageObservation variant="admin" />}
+      {tab === "notify" && <NotificationComposer />}
+    </PageShell>
   );
 }
 
@@ -89,7 +98,7 @@ function Overview() {
     );
   }
   if (overview.isError) {
-    return <Card className="p-6 text-sm text-ink-soft">{t("common_error")}</Card>;
+    return <Card className="text-sm text-ink-soft">{t("common_error")}</Card>;
   }
   const data = overview.data;
   const stats: { key: keyof AdminOverview; label: string; value: number }[] = [
@@ -98,14 +107,14 @@ function Overview() {
     { key: "runningActivities", label: t("admin_stat_running"), value: data.runningActivities },
   ];
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-stack sm:grid-cols-3">
       {stats.map((stat) => (
-        <div key={stat.key} data-stat={stat.key} className="rounded-xl border border-line bg-card px-5 py-4 shadow-sm">
+        <Card key={stat.key} data-stat={stat.key} className="bg-card">
           <span className="block text-[12.5px] text-ink-soft">{stat.label}</span>
           <span className="mt-1 block text-[28px] font-semibold leading-tight tracking-tight text-ink tabular-nums">
             {stat.value}
           </span>
-        </div>
+        </Card>
       ))}
     </div>
   );
@@ -146,12 +155,12 @@ function Users() {
   });
 
   return (
-    <div className="space-y-6">
-      <Card className="p-6">
-        <h2 className="mb-4 font-serif text-lg">{t("admin_create_title")}</h2>
-        <p className="mb-4 text-[13px] leading-relaxed text-ink-soft">{t("admin_create_desc")}</p>
+    <div className="space-y-section">
+      <Card>
+        <h2 className="mb-stack font-serif text-lg">{t("admin_create_title")}</h2>
+        <p className="mb-stack text-[13px] leading-relaxed text-ink-soft">{t("admin_create_desc")}</p>
         <form
-          className="grid gap-4 sm:grid-cols-2"
+          className="grid gap-stack sm:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault();
             if (!create.isPending) create.mutate();
@@ -214,9 +223,9 @@ function Users() {
             <Spinner className="h-6 w-6" />
           </div>
         ) : users.isError ? (
-          <Card className="p-6 text-sm text-ink-soft">{t("common_error")}</Card>
+          <Card className="text-sm text-ink-soft">{t("common_error")}</Card>
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-stack">
             {users.data.map((user) => (
               <UserRow
                 key={user.id}
@@ -260,10 +269,10 @@ function UserRow({
   const t = useT();
   const formatDate = useFormatDate();
   return (
-    <Card className={cn("p-5", user.disabled && "opacity-70")}>
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <Card className={cn(user.disabled && "opacity-70")}>
+      <div className="flex flex-wrap items-start justify-between gap-stack">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-inline">
             <b className="font-serif text-[15.5px]">{user.name}</b>
             {user.isAdmin && <Badge tone="ember">{t("admin_badge_admin")}</Badge>}
             {user.disabled && <Badge tone="flag">{t("admin_badge_disabled")}</Badge>}
@@ -273,7 +282,7 @@ function UserRow({
           </p>
           <p className="text-[11.5px] text-ink-faint">{t("admin_created_at", { date: formatDate(user.createdAt) })}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-inline">
           <Button
             variant="outline"
             size="sm"

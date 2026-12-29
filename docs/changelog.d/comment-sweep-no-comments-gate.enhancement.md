@@ -1,1 +1,0 @@
-- Enforce the AGENTS.md no-comments rule across apps/ and packages/ and add a Biome JS-plugin lint gate (noComments) to prevent regressions (#703)

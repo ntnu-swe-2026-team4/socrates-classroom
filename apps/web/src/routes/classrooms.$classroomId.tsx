@@ -26,6 +26,7 @@ import {
 import { ClassroomCalendar } from "@/components/ClassroomCalendar";
 import { ClassroomFeed, EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { ClassroomPeople } from "@/components/ClassroomPeople";
+import { JoinCodeModal } from "@/components/JoinCodeModal";
 import {
   AddTopic,
   CopyTopic,
@@ -35,7 +36,17 @@ import {
 } from "@/components/ClassroomTopics";
 import { TopicEditorDialog } from "@/components/TopicEditor";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
-import { Button, Card, ConfirmDialog, SectionTitle, Spinner, buttonStyles, cn } from "@/components/ui";
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  PageShell,
+  ProgressBar,
+  SectionTitle,
+  Spinner,
+  buttonStyles,
+  cn,
+} from "@/components/ui";
 import { apiLangOf, localeOfLang, useFormatDate, useI18n, useT } from "@/i18n";
 import { takeClassroomInvite } from "@/lib/classroomInvite";
 
@@ -82,14 +93,14 @@ function ClassroomPage() {
 
   if (classrooms.isPending || classrooms.isError) {
     return (
-      <div className="mx-auto max-w-5xl px-6 pt-20 md:pt-8">
+      <PageShell>
         <PanelState pending={classrooms.isPending} error={classrooms.isError} retry={() => void classrooms.refetch()} />
-      </div>
+      </PageShell>
     );
   }
   if (!room) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 text-center">
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-stack px-gutter text-center">
         <p className="text-[15px] text-ink-soft">{t("classroom_missing")}</p>
         <Link to="/classrooms" className={buttonStyles({ variant: "outline" })}>
           {t("classroom_back")}
@@ -125,18 +136,18 @@ function ClassroomView({
   const ChannelIcon = channels[tab].icon;
 
   return (
-    <div ref={connect} className="mx-auto min-h-full w-full max-w-6xl px-4 pt-18 pb-12 sm:px-6 md:pt-8">
+    <PageShell ref={connect}>
       <Link
         to="/classrooms"
         activeOptions={{ exact: true }}
-        className="inline-flex items-center gap-1.5 rounded-sm text-sm text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ember"
+        className="touch-target inline-flex w-fit items-center gap-inline rounded-sm text-sm text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ember"
       >
         <ArrowLeft className="size-4" aria-hidden />
         {t("nav_classrooms")}
       </Link>
-      <header className="mt-3 min-w-0 border-y border-line py-5 sm:py-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
+      <header className="min-w-0 border-y border-line py-card">
+        <div className="flex flex-wrap items-start justify-between gap-stack">
+          <div className="min-w-0 flex-[1_1_18rem]">
             <h1 className="break-words font-serif text-3xl leading-tight text-ink sm:text-4xl">{room.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
               <p>{teacher ? t("classroom_you_teach") : t("classroom_teacher_is", { name: room.teacherName })}</p>
@@ -146,12 +157,10 @@ function ClassroomView({
               </p>
             </div>
           </div>
-          {teacher && room.code && room.url && (
-            <HeaderInviteCode classroomId={room.id} code={room.code} showQrLink={tab !== "members"} />
-          )}
+          {teacher && room.code && room.url && <HeaderInviteCode code={room.code} url={room.url} />}
         </div>
       </header>
-      <div className="mt-4 grid min-w-0 items-start gap-4 md:grid-cols-[12rem_minmax(0,1fr)] md:gap-6">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-section md:grid-cols-[12rem_minmax(0,1fr)]">
         <aside className="min-w-0 rounded-xl border border-line bg-card p-2 md:sticky md:top-6">
           {rooms.length > 1 && (
             <div className="-mx-2 -mt-2 mb-2 rounded-t-xl border-b border-line bg-[#C0AF83] in-data-[theme=dark]:bg-[#C9AF6D]">
@@ -187,7 +196,7 @@ function ClassroomView({
                   search={entry === "activity" ? {} : { tab: entry }}
                   activeOptions={{ exact: true, includeSearch: true }}
                   className={cn(
-                    "flex min-w-0 items-center gap-2 rounded-lg border-l-2 px-2.5 py-2.5 text-sm leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ember/60",
+                    "touch-target flex min-w-0 items-center gap-inline rounded-lg border-l-2 px-2.5 py-2.5 text-sm leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ember/60",
                     tab === entry
                       ? "border-ember bg-paper-deep font-semibold text-ink"
                       : "border-transparent text-ink-soft hover:bg-paper-deep hover:text-ink",
@@ -201,12 +210,12 @@ function ClassroomView({
           </nav>
         </aside>
         <div className="min-w-0">
-          <h2 className="mb-4 flex items-center gap-2 border-b border-line pb-3 font-serif text-xl text-ink">
+          <h2 className="mb-stack flex items-center gap-inline border-b border-line pb-3 font-serif text-xl text-ink">
             <ChannelIcon className="size-5 shrink-0 text-ember" aria-hidden />
             {t(channels[tab].label)}
           </h2>
           {tab === "activity" && (
-            <div className="space-y-6">
+            <div className="space-y-section">
               <CurrentTopic room={room} />
               <ActivityHistory room={room} />
               {teacher && <NewActivity room={room} />}
@@ -247,28 +256,21 @@ function ClassroomView({
               teacher={teacher}
               code={room.code}
               url={room.url}
-              hasCurrentActivity={room.currentActivities.length > 0}
+              hasLiveActivity={room.currentActivities.some((activity) => activity.mode === "live")}
               onLeave={() => void navigate({ to: "/classrooms" })}
             />
           )}
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }
 
-function HeaderInviteCode({
-  classroomId,
-  code,
-  showQrLink,
-}: {
-  classroomId: string;
-  code: string;
-  showQrLink: boolean;
-}) {
+function HeaderInviteCode({ code, url }: { code: string; url: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [projecting, setProjecting] = useState(false);
 
   async function copyCode() {
     try {
@@ -282,32 +284,44 @@ function HeaderInviteCode({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card px-3 py-2">
-      <div className="flex items-baseline gap-2 pr-1">
-        <span className="text-xs text-ink-soft">{t("classroom_code_label")}</span>
-        <span className="font-mono text-base font-semibold tracking-[0.2em] text-ink">{code}</span>
-      </div>
-      <Button variant="outline" size="sm" onClick={() => void copyCode()}>
-        <Copy className="size-3.5" aria-hidden />
-        {copied ? t("setup_copied") : t("classroom_code_copy")}
-      </Button>
-      {showQrLink && (
-        <Link
-          to="/classrooms/$classroomId"
-          params={{ classroomId }}
-          search={{ tab: "members" }}
-          className={buttonStyles({ variant: "ghost", size: "sm" })}
-        >
+    <>
+      <div className="flex max-w-full flex-wrap items-center gap-inline rounded-xl border border-line bg-card px-3 py-2">
+        <div className="flex items-baseline gap-inline pr-1">
+          <span className="text-xs text-ink-soft">{t("classroom_code_label")}</span>
+          <button
+            type="button"
+            onClick={() => setProjecting(true)}
+            aria-haspopup="dialog"
+            className="cursor-pointer font-mono text-base font-semibold tracking-[0.2em] text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
+          >
+            {code}
+          </button>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => void copyCode()}>
+          <Copy className="size-3.5" aria-hidden />
+          {copied ? t("setup_copied") : t("classroom_code_copy")}
+        </Button>
+        <Button variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setProjecting(true)}>
           <QrCode className="size-3.5" aria-hidden />
-          {t("classroom_code_qr")}
-        </Link>
+          {t("classroom_code_project")}
+        </Button>
+        {copyFailed && (
+          <p role="alert" className="w-full text-xs text-flag">
+            {t("classroom_code_copy_failed")}
+          </p>
+        )}
+      </div>
+      {projecting && (
+        <JoinCodeModal
+          onClose={() => setProjecting(false)}
+          label={t("classroom_code_title")}
+          title={t("classroom_code_title")}
+          code={code}
+          url={url}
+          hint={t("classroom_code_hint")}
+        />
       )}
-      {copyFailed && (
-        <p role="alert" className="w-full text-xs text-flag">
-          {t("classroom_code_copy_failed")}
-        </p>
-      )}
-    </div>
+    </>
   );
 }
 
@@ -323,14 +337,14 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
       .flatMap((page) => page.items)
       .filter((activity) => (teacher || activity.mode === "live") && !activeIds.has(activity.id)) ?? [];
   return (
-    <section className="space-y-3">
+    <section className="space-y-stack">
       <SectionTitle>{t("room_activity_history")}</SectionTitle>
       <PanelState pending={history.isPending} error={history.isError} retry={() => void history.refetch()} />
       {history.isSuccess && !activities.length && <EmptyPanel>{t("room_activity_empty")}</EmptyPanel>}
       {activities.length > 0 && (
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-paper">
           {activities.map((activity) => (
-            <li key={activity.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 p-4">
+            <li key={activity.id} className="flex min-w-0 flex-wrap items-center justify-between gap-stack p-card">
               <div className="min-w-0 flex-1 basis-48">
                 <p className="break-words font-serif text-base text-ink">{activity.topicTitle}</p>
                 <TopicTranslationNotice status={activity.translationStatus} />
@@ -339,9 +353,20 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
                   {activity.mode === "test" && <span>{t("room_activity_test")}</span>}
                   <span>{t(activity.finishedAt ? "classroom_finished" : "classroom_running")}</span>
                 </div>
+                {!history.isError && activity.finishedAt && activity.reportProgress !== undefined && (
+                  <div className="mt-3 space-y-2">
+                    <p role="status" className="text-sm text-ink-soft">
+                      {t("report_generating")}
+                    </p>
+                    <ProgressBar
+                      value={activity.reportProgress}
+                      label={t("report_progress", { n: activity.reportProgress })}
+                    />
+                  </div>
+                )}
               </div>
               {activity.finishedAt ? (
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-inline">
                   {!teacher && (
                     <Link
                       to="/dialogue"
@@ -418,22 +443,22 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
     <section>
       <SectionTitle>{t("classroom_current")}</SectionTitle>
       {activities.length === 0 ? (
-        <Card className="p-6">
+        <Card>
           <p className="text-sm text-ink-faint">{t("classroom_no_topic")}</p>
         </Card>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-stack">
           {activities.map((activity) => (
-            <Card key={activity.activityId} className="p-6">
+            <Card key={activity.activityId}>
               {activity.mode === "test" && (
                 <p className="mb-1 text-[12.5px] font-medium text-ember">{t("live_test_badge")}</p>
               )}
               <h3 className="font-serif text-2xl leading-snug">{activity.topicTitle}</h3>
-              <p className="mt-4 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
+              <p className="mt-stack border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
                 {activity.topicStatement}
               </p>
               <TopicTranslationNotice status={activity.translationStatus} />
-              <div className="mt-6 flex flex-wrap gap-2">
+              <div className="mt-stack flex flex-wrap gap-inline">
                 {teacher ? (
                   <>
                     <Button onClick={() => void navigate({ to: "/t/live/$id", params: { id: activity.activityId } })}>
@@ -468,7 +493,7 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
         </div>
       )}
       {finish.isError && (
-        <p role="alert" className="mt-4 text-[13px] text-flag">
+        <p role="alert" className="mt-stack text-[13px] text-flag">
           {t("common_error")}
         </p>
       )}
@@ -501,7 +526,7 @@ function TopicPreview({ room, onSchedule, teacher }: TopicsProps) {
   const [saved, setSaved] = useState(false);
   const topics = useClassroomTopics(room.id, lang);
   return (
-    <div className="space-y-3">
+    <div className="space-y-stack">
       <div className="max-w-48">
         <TopicLanguageSelect label={t("classroom_preview_language")} lang={lang} onChange={setLang} />
       </div>
@@ -528,7 +553,7 @@ function TopicPreview({ room, onSchedule, teacher }: TopicsProps) {
               <TopicTranslationNotice status={topic.translationStatus} />
             )}
             {teacher && (
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className="mt-2 flex flex-wrap gap-inline">
                 <Button
                   variant="outline"
                   size="sm"
@@ -575,11 +600,11 @@ function Topics({ room, onSchedule, teacher }: TopicsProps) {
   return (
     <section>
       <SectionTitle>{t("classroom_topics")}</SectionTitle>
-      <Card className="p-5">
+      <Card>
         <TopicPreview key={locale} room={room} onSchedule={onSchedule} teacher={teacher} />
         {teacher && (
           <>
-            <div className="mt-5 border-t border-line pt-5">
+            <div className="mt-section border-t border-line pt-5">
               <p className="mb-3 text-[13px] text-ink-soft">{t("classroom_add_topic")}</p>
               <AddTopic classroomId={room.id} />
             </div>

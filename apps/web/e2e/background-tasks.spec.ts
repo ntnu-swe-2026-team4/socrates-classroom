@@ -20,6 +20,7 @@ test("AI topic drafts survive leaving the page and reloading (#927)", async ({ b
   await expect(teacher.page).toHaveURL(/\/background-tasks$/);
   const region = teacher.page.getByRole("region", { name: uiText("bg_tasks_title") });
   await expect(region).toContainText(uiText("bg_task_topic"));
+  await expect(teacher.page.getByRole("main")).toHaveClass(/(^|\s)ht-theme(\s|$)/);
   const row = () => region.getByRole("listitem").filter({ hasText: direction });
   await expect(row()).toContainText(uiText("bg_task_topic"));
   const draftLink = row().getByRole("link", { name: uiText("bg_task_view_drafts") });

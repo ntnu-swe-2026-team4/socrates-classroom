@@ -135,6 +135,7 @@ export function readEmotion(data: unknown): DialogueEmotion {
 
 export interface DialogueOptions {
   agent?: DialogueAgent;
+  openingPromptIndex?: number;
   autoSend?: string;
   autoSendOperationId?: string;
   onAutoSent?: (receipt?: { accepted: boolean }) => void;
@@ -543,8 +544,16 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     setTtsSkipped(false);
     phaseRef.current = "thinking";
     setPhase("thinking");
+    const hasEntries = (transcriptView?.items ?? []).some((item) => item.kind === "entry");
+    const params = {
+      input: trimmed,
+      operationId: opId,
+      ...(hasEntries || options?.openingPromptIndex === undefined
+        ? {}
+        : { openingPromptIndex: options.openingPromptIndex }),
+    };
     pendingCalls
-      .call("submit", { input: trimmed, operationId: opId }, transmit)
+      .call("submit", params, transmit)
       .then(() => {
         if (pendingAutoSend.current === opId) {
           pendingAutoSend.current = null;

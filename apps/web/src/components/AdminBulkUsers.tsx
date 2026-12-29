@@ -28,9 +28,9 @@ export function AdminBulkUsers() {
   });
 
   return (
-    <Card className="p-6">
-      <h2 className="mb-4 font-serif text-lg">{t("admin_bulk_title")}</h2>
-      <p className="mb-4 text-[13px] leading-relaxed text-ink-soft">{t("admin_bulk_desc")}</p>
+    <Card>
+      <h2 className="mb-stack font-serif text-lg">{t("admin_bulk_title")}</h2>
+      <p className="mb-stack text-[13px] leading-relaxed text-ink-soft">{t("admin_bulk_desc")}</p>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -52,7 +52,7 @@ export function AdminBulkUsers() {
           }}
           spellCheck={false}
         />
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="mt-stack flex flex-wrap items-center gap-stack">
           <Button type="submit" disabled={create.isPending || blocked}>
             {create.isPending ? <Spinner /> : null}
             {t("admin_bulk_submit", { count: parsed.rows.length })}
@@ -78,12 +78,12 @@ export function AdminBulkUsers() {
         </div>
       </form>
       {result && (
-        <div className="mt-4 space-y-3">
+        <div className="mt-stack space-y-stack">
           <p className="text-[13px] text-moss">
             {t("admin_bulk_done", { created: result.created.length, failed: result.failed.length })}
           </p>
           {result.created.length > 0 && (
-            <ul className="space-y-2">
+            <ul className="space-y-inline">
               {result.created.map((row) => (
                 <li key={row.user.id} className="rounded-lg border border-line bg-paper-deep px-3 py-2 text-[13px]">
                   <b className="font-serif">{row.user.name}</b>

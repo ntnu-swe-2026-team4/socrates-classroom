@@ -322,7 +322,7 @@ const repeatStarts = (tail: string): number[] => {
 
 export const stripRepeat = (sent: string, continuation: string): string => {
   const trimmed = continuation.replace(/^\s+/u, "");
-  const tail = sent.replace(/\s+$/u, "");
+  const tail = sent.trimEnd();
   const inWord = (char: string) => isAlphanumeric(char) && !isCjk(char);
   const overlap = repeatStarts(tail)
     .map((at) => tail.slice(at))

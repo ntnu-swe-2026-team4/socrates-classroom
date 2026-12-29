@@ -49,9 +49,9 @@ export function AdminAuditLog() {
   const items = feed.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <div className="space-y-6">
-      <Card className="p-6">
-        <form className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end" onSubmit={apply}>
+    <div className="space-y-section">
+      <Card>
+        <form className="grid gap-stack sm:grid-cols-2 lg:grid-cols-4 lg:items-end" onSubmit={apply}>
           <Field label={t("admin_audit_target")}>
             <Input
               value={target}
@@ -66,7 +66,7 @@ export function AdminAuditLog() {
           <Field label={t("admin_audit_until")}>
             <Input type="datetime-local" value={until} onChange={(event) => setUntil(event.target.value)} />
           </Field>
-          <div className="flex gap-2">
+          <div className="flex gap-inline">
             <Button type="submit">{t("admin_audit_apply")}</Button>
             <Button type="button" variant="outline" onClick={clear}>
               {t("admin_audit_clear")}
@@ -80,15 +80,15 @@ export function AdminAuditLog() {
           <Spinner className="h-6 w-6" />
         </div>
       ) : feed.isError ? (
-        <Card className="p-6 text-sm text-ink-soft">{t("common_error")}</Card>
+        <Card className="text-sm text-ink-soft">{t("common_error")}</Card>
       ) : items.length === 0 ? (
-        <Card className="p-6 text-sm text-ink-soft">{t("admin_audit_empty")}</Card>
+        <Card className="text-sm text-ink-soft">{t("admin_audit_empty")}</Card>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-stack">
           {items.map((item) => (
             <li key={item.id}>
-              <Card className="p-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <Card>
+                <div className="flex flex-wrap items-baseline justify-between gap-inline">
                   <div className="min-w-0">
                     <p className="truncate font-mono text-[13px] text-ink">
                       <Truncate text={item.action} kind="title" />

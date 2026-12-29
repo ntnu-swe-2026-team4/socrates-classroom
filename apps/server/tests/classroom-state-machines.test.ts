@@ -13,6 +13,7 @@ import {
   isReportStatusTransition,
   isTerminalReportStatus,
   markReportGenerating,
+  reclaimExpiredLaunch,
   REPORT_STATUSES,
 } from "@socrates/classroom/report-store";
 import { retryReport, startReport } from "@socrates/classroom/report-launch";
@@ -85,6 +86,41 @@ async function finishActivity(activityId: string, ip: string): Promise<void> {
   });
   expect(finish.status).toBe(202);
 }
+
+describe("expired launch recovery (#737)", () => {
+  it("rejects an expired read from an older episode with the same reservation timestamp", async () => {
+    const { activityId: id } = await classroomWithActivity(teacherCookie, "同時預約");
+    const old = "2020-01-01T00:00:00.000Z";
+    const activity = { id, finished_at: old };
+    await run(env.DB, "UPDATE activities SET finished_at = $old WHERE id = $id", { id, old });
+    await beginReportRun(env.DB, id, old);
+    await beginReportRun(env.DB, id, old);
+    const current = await reportRow(id);
+    expect(current).toMatchObject({ status: "pending", run_episode: 2, updated_at: old });
+    const stale = { run_episode: 1, updated_at: old };
+    expect(await reclaimExpiredLaunch(env.DB, activity, stale, nowIso())).toBe(false);
+    expect(await reportRow(id)).toEqual(current);
+  });
+
+  it("keeps newer reservations and workflows that started before cleanup", async () => {
+    const { activityId: id } = await classroomWithActivity(teacherCookie, "回收競爭");
+    const old = "2020-01-01T00:00:00.000Z";
+    const activity = { id, finished_at: old };
+    await run(env.DB, "UPDATE activities SET finished_at = $old WHERE id = $id", { id, old });
+    await beginReportRun(env.DB, id, old);
+    const first = { run_episode: 1, updated_at: old };
+    expect(await reclaimExpiredLaunch(dbThatResetsBeforeReportWrite(env.DB, id), activity, first, nowIso())).toBe(
+      false,
+    );
+    expect(await reportRow(id)).toMatchObject({ status: "pending", run_episode: 2 });
+    const second = { run_episode: 2, updated_at: old };
+    expect(await reclaimExpiredLaunch(env.DB, activity, second, nowIso())).toBe(false);
+    await run(env.DB, "UPDATE reports SET updated_at = $old WHERE activity_id = $id", { id, old });
+    await markReportGenerating(env.DB, id, 2, old);
+    expect(await reclaimExpiredLaunch(env.DB, activity, second, nowIso())).toBe(false);
+    expect(await reportRow(id)).toMatchObject({ status: "generating", run_episode: 2 });
+  });
+});
 
 describe("reports.status transition table", () => {
   const legal = new Set([
@@ -173,7 +209,7 @@ describe("report store conditional writes", () => {
     expect(await reportRow(superseded.activityId)).toMatchObject({ status: "generating", run_episode: 1 });
   });
 
-  it("beginReportRetry restarts only a failed row exactly once per call and reports the live state otherwise", async () => {
+  it("beginReportRetry restarts a failed row once and preserves running or readable reports", async () => {
     const failed = await classroomWithActivity(teacherCookie, "報告狀態班 I");
     expect(await beginReportRetry(env.DB, failed.activityId, nowIso())).toEqual({
       status: "unchanged",
@@ -203,7 +239,8 @@ describe("report store conditional writes", () => {
 
     const partial = await classroomWithActivity(teacherCookie, "報告狀態班 J");
     await beginReportRun(env.DB, partial.activityId, nowIso());
-    await run(env.DB, "UPDATE reports SET status = 'partial' WHERE activity_id = $id", { id: partial.activityId });
+    const data = { topicTitle: "t", students: CAS_STUDENTS };
+    expect(await completeReport(env.DB, partial.activityId, 1, { kind: "partial" }, data, nowIso())).toBe(true);
     expect(await beginReportRetry(env.DB, partial.activityId, nowIso())).toEqual({
       status: "unchanged",
       current: "partial",
@@ -212,7 +249,10 @@ describe("report store conditional writes", () => {
 
     const ready = await classroomWithActivity(teacherCookie, "報告狀態班 K");
     await beginReportRun(env.DB, ready.activityId, nowIso());
-    await run(env.DB, "UPDATE reports SET status = 'ready' WHERE activity_id = $id", { id: ready.activityId });
+    const classReport = { students: [], unstated: [], axes: [], overview: ["o"] };
+    expect(await completeReport(env.DB, ready.activityId, 1, { kind: "ready", classReport }, data, nowIso())).toBe(
+      true,
+    );
     expect(await beginReportRetry(env.DB, ready.activityId, nowIso())).toEqual({
       status: "unchanged",
       current: "ready",
@@ -345,11 +385,28 @@ describe("report retry recovery (#672)", () => {
     return activityId;
   }
 
-  it.each(["missing", "failed"])("launches one Workflow for concurrent retries with a %s report", async (state) => {
+  it.each([
+    { state: "missing", stored: null },
+    { state: "failed", stored: null },
+    { state: "corrupt ready", stored: { status: "ready", teacher: '{"nope":1}', students: "{}" } },
+    {
+      state: "corrupt partial",
+      stored: { status: "partial", teacher: '{"topicTitle":"t","classReport":null}', students: '{"p":{}}' },
+    },
+    { state: "missing columns", stored: { status: "ready", teacher: null, students: null } },
+  ])("launches one Workflow for concurrent retries with a $state report", async ({ state, stored }) => {
     const activityId = await finishedActivity(`併發重試 ${state}`);
     if (state === "failed") {
       await beginReportRun(env.DB, activityId, nowIso());
       await failPendingReport(env.DB, activityId, 1, "generation_failed", nowIso());
+    }
+    if (stored) {
+      await run(
+        env.DB,
+        `INSERT INTO reports (activity_id, status, run_episode, teacher_report, student_reports, created_at, updated_at)
+         VALUES ($id, $status, 1, $teacher, $students, $at, $at)`,
+        { id: activityId, ...stored, at: nowIso() },
+      );
     }
     const starts: number[] = [];
     const deps = {
@@ -360,13 +417,89 @@ describe("report retry recovery (#672)", () => {
         },
       },
     };
-    const results = await Promise.all([retryReport(deps, { activityId }), retryReport(deps, { activityId })]);
+    const results = await Promise.all(Array.from({ length: 3 }, () => retryReport(deps, { activityId })));
     const episode = state === "missing" ? 1 : 2;
+    expect(results.sort((a, b) => a.localeCompare(b))).toEqual(["generating", "generating", "started"]);
+    expect(await retryReport(deps, { activityId })).toBe("generating");
     expect(starts).toEqual([episode]);
-    expect(results).toContain("started");
-    expect(results).toContain("generating");
-    expect(await reportRow(activityId)).toMatchObject({ status: "pending", run_episode: episode, failure_code: null });
+    expect(await reportRow(activityId)).toMatchObject({
+      status: "pending",
+      run_episode: episode,
+      failure_code: null,
+      teacher_report: null,
+      student_reports: null,
+    });
   });
+
+  it.each(["ready", "partial"])("preserves a readable %s report on retry", async (status) => {
+    const activityId = await finishedActivity(`保留報告 ${status}`);
+    await run(
+      env.DB,
+      `INSERT INTO reports (activity_id, status, run_episode, teacher_report, student_reports, created_at, updated_at)
+       VALUES ($id, $status, 1, '{"topicTitle":"t","classReport":null}', '{}', $at, $at)`,
+      { id: activityId, status, at: nowIso() },
+    );
+    const before = await reportRow(activityId);
+    const deps = {
+      ...env,
+      REPORT_WORKFLOW: {
+        create: async () => {
+          throw new Error("unexpected launch");
+        },
+      },
+    };
+    expect(await retryReport(deps, { activityId })).toBe(status);
+    expect(await reportRow(activityId)).toEqual(before);
+  });
+
+  it.each(["teacher repair", "student repair", "newer episode"])(
+    "preserves a competing %s after decoding corruption",
+    async (change) => {
+      const activityId = await finishedActivity(`重試競爭 ${change}`);
+      const at = nowIso();
+      const validTeacher = '{"topicTitle":"t","classReport":null}';
+      const invalidTeacher = '{"nope":1}';
+      await run(
+        env.DB,
+        `INSERT INTO reports (activity_id, status, run_episode, teacher_report, student_reports, created_at, updated_at)
+       VALUES ($id, 'ready', 1, $teacher, $students, $at, $at)`,
+        {
+          id: activityId,
+          at,
+          teacher: change === "student repair" ? validTeacher : invalidTeacher,
+          students: change === "student repair" ? null : "{}",
+        },
+      );
+      const teacher = change === "newer episode" ? invalidTeacher : validTeacher;
+      const episode = change === "newer episode" ? 2 : 1;
+      const db = new Proxy(env.DB, {
+        get(target, key) {
+          if (key === "prepare") return target.prepare.bind(target);
+          if (key !== "batch") return Reflect.get(target, key);
+          return async (statements: D1PreparedStatement[]) => {
+            await run(
+              target,
+              "UPDATE reports SET teacher_report = $teacher, student_reports = '{}', run_episode = $episode WHERE activity_id = $id",
+              {
+                teacher,
+                episode,
+                id: activityId,
+              },
+            );
+            return target.batch(statements);
+          };
+        },
+      });
+      expect(await beginReportRetry(db, activityId, nowIso())).toEqual({ status: "unchanged", current: "ready" });
+      expect(await reportRow(activityId)).toMatchObject({
+        status: "ready",
+        run_episode: episode,
+        teacher_report: teacher,
+        student_reports: "{}",
+        updated_at: at,
+      });
+    },
+  );
 
   it("allows another retry after Workflow creation fails on both initial launch and retry", async () => {
     const activityId = await finishedActivity("啟動失敗");
@@ -1073,6 +1206,7 @@ describe("activity-live single status derivation", () => {
       role: null,
       emotion: null,
       violation_type: null,
+      mode: null,
       occurred_at: 0,
       ...extra,
     });
@@ -1091,6 +1225,7 @@ describe("activity-live single status derivation", () => {
       lastActiveAt: 1_400,
       concludedAt: null,
       conclusionProposed: false,
+      mode: "probing",
       tone: "confused",
       flags: [
         { id: "5", type: "coding" },
@@ -1104,6 +1239,7 @@ describe("activity-live single status derivation", () => {
       conclusionProposed: false,
       flags: [],
       tone: null,
+      mode: null,
     });
   });
 
@@ -1119,6 +1255,7 @@ describe("activity-live single status derivation", () => {
       role: null,
       emotion: null,
       violation_type: null,
+      mode: null,
       occurred_at: 0,
       ...extra,
     });
@@ -1149,6 +1286,7 @@ describe("activity-live single status derivation", () => {
       role: null,
       emotion: null,
       violation_type: null,
+      mode: null,
       occurred_at: 0,
       ...extra,
     });
@@ -1170,6 +1308,7 @@ describe("activity-live single status derivation", () => {
         { id: "5", type: "math" },
       ],
       tone: null,
+      mode: "probing",
     });
   });
 
@@ -1212,6 +1351,7 @@ describe("activity-live single status derivation", () => {
       conclusionProposed: false,
       flags: null,
       tone: null,
+      mode: null,
     });
     for (const [size, limit] of [
       [6, 4],
@@ -1257,6 +1397,7 @@ describe("activity live snapshot over the read model (#534)", () => {
       conclusionProposed: false,
       flags: null,
       tone: null,
+      mode: null,
     });
     expect(
       rows(
@@ -1276,6 +1417,7 @@ describe("activity live snapshot over the read model (#534)", () => {
       conclusionProposed: false,
       flags: [],
       tone: null,
+      mode: null,
     });
   });
 
@@ -1326,6 +1468,7 @@ describe("activity live snapshot over the read model (#534)", () => {
       conclusionProposed: false,
       flags: [{ id: "2", type: "coding" }],
       tone: "confused",
+      mode: "probing",
     });
   });
 });

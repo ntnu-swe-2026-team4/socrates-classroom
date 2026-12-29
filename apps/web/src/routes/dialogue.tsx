@@ -46,8 +46,8 @@ function DialoguePage() {
   if (activity?.status === "finished" && activity.participantId === null) {
     return (
       <ChatLayout>
-        <div className="flex h-full min-h-dvh items-center justify-center p-6">
-          <Card className="flex w-full max-w-md flex-col items-start gap-4 p-6">
+        <div className="flex min-h-full items-center justify-center p-gutter">
+          <Card className="flex w-full max-w-md flex-col items-start gap-stack">
             <h1 className="font-serif text-xl break-words text-ink">{activity.topic.title}</h1>
             <TopicTranslationNotice status={activity.topic.translationStatus} />
             <p className="text-[14px] leading-relaxed text-ink-soft">{t("dlg_not_participated")}</p>
@@ -71,9 +71,9 @@ function DialoguePage() {
       {isGuest && (
         <div
           role="status"
-          className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-ember-wash px-4 py-2 pl-14 text-[12.5px] text-ink md:pl-4"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-inline border-b border-line bg-ember-wash pr-gutter py-2 pl-14 text-[12.5px] wrap-anywhere text-ink md:pl-gutter"
         >
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-inline">
             <span className="shrink-0 border border-line-strong bg-paper px-2 py-0.5 text-[11px] font-bold tracking-wider text-ink">
               {t("guest_mode_classroom_badge")}
             </span>
@@ -82,7 +82,7 @@ function DialoguePage() {
         </div>
       )}
       {topic && topic.translationStatus !== "ready" && (
-        <div className="shrink-0 px-4 pb-1 pl-14 md:pl-4">
+        <div className="shrink-0 pr-gutter pb-1 pl-14 md:pl-gutter">
           <TopicTranslationNotice status={topic.translationStatus} />
         </div>
       )}

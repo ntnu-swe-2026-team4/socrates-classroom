@@ -50,15 +50,15 @@ pnpm dev
 
 啟動後開啟 `http://localhost:5173`（自動套用本地 D1 migrations，預設使用離線 `mock` LLM，不需要 Cloudflare 帳號或設定檔即可瀏覽 landing 與 UI）。若要測試登入、註冊或帳號切換，需先建立 `apps/web/.env.local` 並設定 `AUTH_SECRET`（未設定時所有發 session 的端點會回 500）。
 
+要測試本機追蹤，請只用合成資料和預設的 `mock` 模型。在啟動 `pnpm dev` 的 shell 暫設 `SOCRATES_LOCAL_TRACES=true`，測完後移除並重新啟動。此開關不讀取 `.env.local`。即使已遮蔽網址參數，span 仍可能含提示文字、對話內容和工具輸入輸出。
+
 完整的本地開發設定（`.env.local` secrets、示範資料 seed、真實 LLM／語音、pre-commit hooks）見 [`dev-deploy` skill](.agents/skills/dev-deploy/SKILL.md)。
 
 ## 部署
 
 專案以 Cloudflare `cf` CLI 建置單一產物並部署（`cf build` → `cf d1 migrations apply` → `cf deploy --prebuilt`）；推送 `main` 時由 GitHub Actions（[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)）自動部署至遠端 dev server，正式站由 Release PR（[`.github/workflows/release.yml`](.github/workflows/release.yml)）建立 SemVer tag 並經核准部署。詳細步驟、secrets 注入與自訂網域設定見 [`dev-deploy` skill](.agents/skills/dev-deploy/SKILL.md)。
 
-教室與單人對話預設使用 `modes`。收到學生訊息後，第一個請求只提供 `set_mode`。Workers AI 和 OpenRouter 的 Chat Completions 請求會指定呼叫這個工具。只支援自動選擇的 provider（例如 Z.ai 直連）保留原設定，透過當輪提示要求先宣告。取得姿態後，回答階段會移除 `set_mode`，恢復其餘工具，並只展開本輪的姿態指示。
-
-若模型仍漏掉宣告，回覆仍會送達，Worker 會記錄 `[socrates-mode] answer without set_mode`。這一輪沒有姿態，不沿用上一輪的選擇，也不替模型補選。
+教室與單人對話預設使用 `modes`。目前模式（第一次尚未選擇前預設為追問）的完整指示會在每次請求前由 hook 載入，所有工具維持可用；模型直接依目前模式回覆即可，不需要每一則重新呼叫 `set_mode`。只有需要轉換教學姿態時才呼叫 `set_mode`，新模式的完整指示會立即進入同一輪的上下文，舊輪次的工具結果則抽離成一行痕跡。
 
 要回退到單一 prompt，在對應的 GitHub Environment（`dev` 或 `production`）將 Actions variable `SOCRATES_PROMPT_MODE` 設成 `legacy`，再透過 Deploy workflow 重新建置及部署同一版。刪除該 variable 並重新部署即可恢復 `modes`。本機可在 `apps/web/.env.local` 設定同名變數，重啟開發伺服器後生效。
 

@@ -1,17 +1,15 @@
 import {
   ACTIVITY_SLOT_MAX,
-  StoredStudentReportsCodec,
-  StoredTeacherReportCodec,
   type ActivitySlot,
   type EngagementVisibility,
   type Lang,
   type ParticipantKindValue,
 } from "@socrates/contract";
 import { all, fail, fetchPage, newId, nowIso, one, run, uniqueViolationColumns } from "@socrates/lib";
-import type { z } from "zod";
 import { publishClassroom } from "../classroom-events";
 import { retryReport, startReport } from "../report-launch";
 import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
+import { reclaimExpiredLaunch, storedReportsOf } from "../report-store";
 import { activityLiveSnapshot, backfillTargets, byokQuotaOf, byokQuotaRows } from "../services/activity-live";
 import { systemHealthOf } from "@socrates/gateway/gateway/health";
 import { insertSlots, slotNames } from "../services/activity-slots";
@@ -51,16 +49,6 @@ const SLOT_NAME: Record<Lang, string> = { zh: "測試", en: "Test", es: "Prueba"
 interface SlotRow {
   id: string;
   display_name: string;
-}
-
-function storedReport<T>(raw: string | null, codec: z.ZodCodec<z.ZodType, z.ZodType<T>>): T | undefined {
-  if (raw === null) return undefined;
-  try {
-    const parsed = codec.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function engagementVisibilityOf(activity: ActivityRow): EngagementVisibility {
@@ -125,6 +113,8 @@ export function registerActivity(implementer: ClassroomImplementer) {
       self = slot;
     }
     const topic = await localizedTopicOf(translationContextOf(context), activity.topic_id);
+    const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
+    const joinCode = isTeacher && activity.mode === "live" && activity.finished_at === null ? activity.join_code : null;
     const base = {
       id: activity.id,
       classroomId: classroom.id,
@@ -132,6 +122,8 @@ export function registerActivity(implementer: ClassroomImplementer) {
       participantId: self?.id ?? null,
       participantKind: self?.kind ?? null,
       mode: activity.mode,
+      joinCode,
+      joinUrl: joinCode === null ? null : `${baseUrl}/join/${joinCode}`,
       topic,
     };
     return activity.finished_at === null
@@ -161,10 +153,14 @@ export function registerActivity(implementer: ClassroomImplementer) {
         Promise.allSettled(selected.map((id) => ports.chat.getByName(`${activity.id}:${id}`).projectAll())),
       );
     }
+    const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
+    const joinCode = snapshot.live.status === "active" ? activity.join_code : null;
+    const joinFields = { joinCode, joinUrl: joinCode === null ? null : `${baseUrl}/join/${joinCode}` };
     return snapshot.live.status === "active"
-      ? { ...snapshot.live, status: "active" as const, finishedAt: null, systemHealth, byokQuota }
+      ? { ...snapshot.live, ...joinFields, status: "active" as const, finishedAt: null, systemHealth, byokQuota }
       : {
           ...snapshot.live,
+          ...joinFields,
           status: "finished" as const,
           finishedAt: snapshot.live.finishedAt,
           systemHealth,
@@ -356,6 +352,8 @@ export function registerActivity(implementer: ClassroomImplementer) {
     if (!isTeacher && !owned.length) await classroomAccess(ports.db, classroom.id, user);
     const row = await one<{
       status: string;
+      run_episode: number;
+      updated_at: string;
       started_at: string | null;
       failure_code: string | null;
       progress: number;
@@ -363,10 +361,15 @@ export function registerActivity(implementer: ClassroomImplementer) {
       student_reports: string | null;
     }>(
       ports.db,
-      "SELECT status, started_at, failure_code, progress, teacher_report, student_reports FROM reports WHERE activity_id = $id",
+      "SELECT status, run_episode, updated_at, started_at, failure_code, progress, teacher_report, student_reports FROM reports WHERE activity_id = $id",
       { id: activity.id },
     );
-    if (!row || row.status === "pending") return { status: "pending" as const };
+    if (!row || row.status === "pending") {
+      if (await reclaimExpiredLaunch(ports.db, activity, row, nowIso())) {
+        return { status: "failed" as const, error: { code: "generation_failed" as const } };
+      }
+      return { status: "pending" as const };
+    }
     if (row.status === "generating") {
       return row.started_at
         ? { status: "generating" as const, startedAt: row.started_at, progress: row.progress }
@@ -385,8 +388,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
     }
     const topic = await activityTopicTitle(translationContextOf(context), activity.topic_id);
     const reportContext = { ...topic, engagementVisibility: engagementVisibilityOf(activity) };
-    const teacher = storedReport(row.teacher_report, StoredTeacherReportCodec);
-    const students = storedReport(row.student_reports, StoredStudentReportsCodec);
+    const { teacher, students } = storedReportsOf(row);
     if (isTeacher) {
       if (teacher === undefined || students === undefined) {
         return { status: "failed" as const, error: { code: "corrupted_report" as const } };

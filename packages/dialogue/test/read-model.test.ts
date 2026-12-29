@@ -230,3 +230,44 @@ describe("scanStartOf (#704)", () => {
     expect(scanStartOf({ lastEntryId: 42, projectorVersion: 0 })).toBe(0);
   });
 });
+
+function userMessage(timestamp: number, text: string) {
+  return { role: "user" as const, content: text, timestamp };
+}
+
+describe("socrates mode events", () => {
+  it("projects an app.socrates_mode entry as a mode event stamped with the current turn", () => {
+    const events = turnEventsOf(
+      [
+        {
+          ...entry({ id: 1, kind: "pi.user", text: "我覺得自由就是不受限制" }),
+          model: [userMessage(1_700_000_000_000, "我覺得自由就是不受限制")],
+        },
+        entry({ id: 2, kind: "app.socrates_mode", data: { mode: "probing" } }),
+        {
+          ...entry({ id: 3, kind: "pi.assistant", text: "你說的限制是誰定的？" }),
+          model: [userMessage(1_700_000_000_000, "你說的限制是誰定的？")],
+        },
+        entry({ id: 4, kind: "app.socrates_mode", data: { mode: "challenging" } }),
+      ],
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
+    );
+    expect(events.filter((event) => event.kind === "mode")).toEqual([
+      { version: 1, kind: "mode", entryId: 2, turn: 1, mode: "probing", occurredAt: 1_700_000_000_000 },
+      { version: 1, kind: "mode", entryId: 4, turn: 1, mode: "challenging", occurredAt: 1_700_000_000_000 },
+    ]);
+    for (const event of events) expect(ChatTurnEventSchema.parse(event)).toEqual(event);
+  });
+
+  it("skips socrates_mode entries whose mode is not one of the six", () => {
+    const events = turnEventsOf(
+      [
+        entry({ id: 1, kind: "pi.user", text: "嗨" }),
+        entry({ id: 2, kind: "app.socrates_mode", data: { mode: "vibes" } }),
+        entry({ id: 3, kind: "app.socrates_mode", data: {} }),
+      ],
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
+    );
+    expect(events.filter((event) => event.kind === "mode")).toEqual([]);
+  });
+});

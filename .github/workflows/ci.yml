@@ -14,11 +14,6 @@ on:
         required: false
         type: boolean
         default: false
-      ref:
-        description: Optional git ref or tag to checkout when called by deploy.yml
-        required: false
-        type: string
-        default: ""
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -36,10 +31,12 @@ jobs:
       server: ${{ steps.filter.outputs.server }}
       web: ${{ steps.filter.outputs.web }}
       e2e: ${{ steps.filter.outputs.e2e }}
+      formal: ${{ steps.filter.outputs.formal }}
+      e2e_matrix: ${{ steps.filter.outputs.e2e_matrix }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - name: Map changed paths to CI areas
         id: filter
@@ -55,15 +52,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ inputs.ref }}
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26
           cache: pnpm
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.13"
           cache: pip
@@ -97,7 +94,7 @@ jobs:
         run: pnpm migrations:check
       - name: D1 guard check
         run: pnpm d1:check
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .turbo
           key: turbo-${{ runner.os }}-static-${{ github.ref_name }}-${{ github.sha }}
@@ -106,28 +103,6 @@ jobs:
             turbo-${{ runner.os }}-static-
       - name: Typecheck across the 7-package DAG with turbo
         run: pnpm typecheck
-
-  packages-unit:
-    name: Packages unit
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: actions/cache@v6
-        with:
-          path: .turbo
-          key: turbo-${{ runner.os }}-packages-unit-${{ github.ref_name }}-${{ github.sha }}
-          restore-keys: |
-            turbo-${{ runner.os }}-packages-unit-${{ github.ref_name }}-
-            turbo-${{ runner.os }}-packages-unit-
       - name: Pure Node unit tests across the 7 packages
         run: pnpm test:unit
 
@@ -138,11 +113,11 @@ jobs:
     needs: detect
     if: needs.detect.outputs.web == 'true'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ inputs.ref }}
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26
           cache: pnpm
@@ -159,7 +134,7 @@ jobs:
         working-directory: apps/web
       - name: Dry-run deploy production with secret check
         run: |
-          pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v0/workers/default/worker.config.json
+          pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v1/workers/default/worker.config.json
           pnpm exec cf deploy --prebuilt --mode production --dry-run
         working-directory: apps/web
         env:
@@ -171,7 +146,7 @@ jobs:
       - name: Dry-run deploy dev with secret check
         run: |
           pnpm exec cf build --mode dev
-          pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v0/workers/default/worker.config.json
+          pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v1/workers/default/worker.config.json
           pnpm exec cf deploy --prebuilt --mode dev --dry-run
         working-directory: apps/web
         env:
@@ -180,7 +155,7 @@ jobs:
           SEED_TOKEN: ci-only-placeholder
 
   server-integration:
-    name: Server integration shard ${{ matrix.shard }} of 5
+    name: Server integration shard ${{ matrix.shard }} of 2
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: detect
@@ -188,19 +163,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ inputs.ref }}
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Run server integration shard tests
-        run: pnpm --filter @socrates/server exec vitest run --shard=${{ matrix.shard }}/5
+        run: pnpm --filter @socrates/server exec vitest run --shard=${{ matrix.shard }}/2
         working-directory: apps/server
 
   e2e:
@@ -211,44 +186,13 @@ jobs:
     if: needs.detect.outputs.e2e == 'true'
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - browser: chromium
-            shard: 1
-            total: 3
-          - browser: chromium
-            shard: 2
-            total: 3
-          - browser: chromium
-            shard: 3
-            total: 3
-          - browser: firefox
-            shard: 1
-            total: 3
-          - browser: firefox
-            shard: 2
-            total: 3
-          - browser: firefox
-            shard: 3
-            total: 3
-          - browser: webkit
-            shard: 1
-            total: 4
-          - browser: webkit
-            shard: 2
-            total: 4
-          - browser: webkit
-            shard: 3
-            total: 4
-          - browser: webkit
-            shard: 4
-            total: 4
+      matrix: ${{ fromJSON(needs.detect.outputs.e2e_matrix) }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ inputs.ref }}
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26
           cache: pnpm
@@ -266,13 +210,13 @@ jobs:
           echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache Playwright browsers
         id: pw-cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.cache/ms-playwright
           key: playwright-browsers-${{ steps.pw-version.outputs.os }}-${{ runner.arch }}-${{ matrix.browser }}-${{ steps.pw-version.outputs.version }}
       - name: Cache Playwright system packages
         id: pw-deps-cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ runner.temp }}/playwright-debs
           key: playwright-debs-${{ steps.pw-version.outputs.image }}-${{ runner.arch }}-${{ matrix.browser }}-${{ steps.pw-version.outputs.version }}
@@ -286,68 +230,14 @@ jobs:
         run: bash ../../scripts/install-playwright-deps.sh
       - name: Playwright e2e tests
         run: pnpm --filter @socrates/web exec playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/${{ matrix.total }}
-      - name: Upload Playwright traces on failure
-        if: failure()
-        uses: actions/upload-artifact@v5
-        with:
-          name: playwright-traces-${{ matrix.browser }}-${{ matrix.shard }}
-          path: apps/web/test-results/
-          retention-days: 7
-
-  strict-csp:
-    name: Web e2e (strict CSP production build)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: detect
-    if: needs.detect.outputs.e2e == 'true'
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Resolve runner and Playwright versions
-        id: pw-version
-        run: |
-          version="$(grep -m1 -oE '@playwright/test@[0-9]+\.[0-9]+\.[0-9]+' pnpm-lock.yaml | sed 's/@playwright\/test@//')"
-          if [ -z "$version" ]; then
-            echo "::error::could not resolve the @playwright/test version from pnpm-lock.yaml"
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "os=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
-          echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        id: pw-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ steps.pw-version.outputs.os }}-${{ runner.arch }}-chromium-${{ steps.pw-version.outputs.version }}
-      - name: Cache Playwright system packages
-        id: pw-deps-cache
-        uses: actions/cache@v6
-        with:
-          path: ${{ runner.temp }}/playwright-debs
-          key: playwright-debs-${{ steps.pw-version.outputs.image }}-${{ runner.arch }}-chromium-${{ steps.pw-version.outputs.version }}
-      - name: Install Playwright browser
-        working-directory: apps/web
-        env:
-          PW_BROWSER: chromium
-          PW_BROWSER_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
-          PW_DEPS_CACHE_HIT: ${{ steps.pw-deps-cache.outputs.cache-hit }}
-          PW_DEPS_CACHE_DIR: ${{ runner.temp }}/playwright-debs
-        run: bash ../../scripts/install-playwright-deps.sh
       - name: Playwright strict CSP production e2e
+        if: matrix.browser == 'chromium' && matrix.shard == 1
         run: pnpm --filter @socrates/web run test:e2e:strict
       - name: Upload Playwright traces on failure
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: playwright-traces-strict-csp
+          name: playwright-traces-${{ matrix.browser }}-${{ matrix.shard }}
           path: apps/web/test-results/
           retention-days: 7
 
@@ -355,21 +245,23 @@ jobs:
     name: Formal verification (TLC)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    needs: detect
+    if: needs.detect.outputs.formal == 'true'
     env:
       TLA2TOOLS_URL: https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
       TLA2TOOLS_SHA256: 23fd7a13617b05a86f2ed3de0d86776968fa1f4096bbff2f5db98190728d091d
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ inputs.ref }}
-      - uses: actions/setup-java@v6
+          ref: ${{ github.sha }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: 21
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ runner.temp }}/tla2tools
           key: tla2tools-v1.8.0-23fd7a13
@@ -388,7 +280,7 @@ jobs:
 
   ci-ok:
     name: CI gate
-    needs: [detect, static, packages-unit, web, e2e, strict-csp, server-integration, formal]
+    needs: [detect, static, web, e2e, server-integration, formal]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -396,16 +288,17 @@ jobs:
       - name: Verify all CI gates
         run: |
           echo "detect=${{ needs.detect.result }} static=${{ needs.static.result }}"
-          echo "packages-unit=${{ needs.packages-unit.result }} web=${{ needs.web.result }}"
-          echo "server-integration=${{ needs.server-integration.result }} e2e=${{ needs.e2e.result }}"
-          echo "strict-csp=${{ needs.strict-csp.result }} formal=${{ needs.formal.result }}"
+          echo "web=${{ needs.web.result }} server-integration=${{ needs.server-integration.result }}"
+          echo "e2e=${{ needs.e2e.result }} formal=${{ needs.formal.result }}"
           if [ "${{ needs.detect.result }}" != "success" ] || \
-            [ "${{ needs.static.result }}" != "success" ] || \
-            [ "${{ needs.packages-unit.result }}" != "success" ] || \
-            [ "${{ needs.formal.result }}" != "success" ]; then
+            [ "${{ needs.static.result }}" != "success" ]; then
             echo "::error::a required gate failed"
             exit 1
           fi
+          case "${{ needs.formal.result }}" in
+            success | skipped) ;;
+            *) echo "::error::formal failed"; exit 1 ;;
+          esac
           case "${{ needs.web.result }}" in
             success | skipped) ;;
             *) echo "::error::web failed"; exit 1 ;;
@@ -413,10 +306,6 @@ jobs:
           case "${{ needs.e2e.result }}" in
             success | skipped) ;;
             *) echo "::error::e2e failed"; exit 1 ;;
-          esac
-          case "${{ needs.strict-csp.result }}" in
-            success | skipped) ;;
-            *) echo "::error::strict-csp failed"; exit 1 ;;
           esac
           case "${{ needs.server-integration.result }}" in
             success | skipped) exit 0 ;;

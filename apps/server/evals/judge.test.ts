@@ -20,12 +20,22 @@ function caseOf<K extends EvalCase["kind"]>(kind: K): Extract<EvalCase, { kind: 
 }
 
 describe("judgeContextOf", () => {
-  it("includes the source transcript and rubric for a student analysis case", () => {
-    const testCase = caseOf("student-analysis");
-    const text = judgeTextOf(judgeContextOf(testCase, "student response"));
-    expect(text).toContain(testCase.transcript);
-    expect(text).toContain(testCase.rubric);
-    expect(text).toContain("student response");
+  it.each(REPORT_CASES.filter((item) => item.kind === "student-analysis"))(
+    "includes the transcript and rubric for $caseId",
+    (testCase) => {
+      const text = judgeTextOf(judgeContextOf(testCase, "student response"));
+      expect(text).toContain(testCase.transcript);
+      expect(text).toContain(testCase.rubric);
+      expect(text).toContain("student response");
+    },
+  );
+
+  it("gives the judge the debate topic for every report case, so topic details are not judged as fabricated", () => {
+    for (const testCase of REPORT_CASES) {
+      if (testCase.kind === "dialogue") continue;
+      const text = judgeTextOf(judgeContextOf(testCase, "report response"));
+      expect(text).toContain(`題目：${testCase.activity.title}：${testCase.activity.statement}`);
+    }
   });
 
   it("includes the source transcript for an indicators case", () => {

@@ -1,6 +1,7 @@
 import type { ActivityMode } from "@socrates/contract";
-import { all, fail, fetchPage, one, run } from "@socrates/lib";
+import { all, fail, fetchPage, nowIso, one, run } from "@socrates/lib";
 import { publishClassroom } from "../classroom-events";
+import { reportLaunchExpired, type ReportStatus } from "../report-store";
 import {
   ACTIVITY_TOPIC_COLUMNS,
   ACTIVITY_TOPIC_JOINS,
@@ -23,6 +24,17 @@ interface ListedActivity extends ActivityTopicRow {
   topic_id: string;
   created_at: string;
   finished_at: string | null;
+  report_status: ReportStatus | null;
+  report_started_at: string | null;
+  report_updated_at: string | null;
+  report_progress: number | null;
+}
+
+function listedReportProgress(row: ListedActivity, at: string): number | undefined {
+  if (!row.finished_at) return undefined;
+  if (row.report_status === "generating") return row.report_started_at ? (row.report_progress ?? 0) : 0;
+  if (row.report_status !== "pending" && row.report_status !== null) return undefined;
+  return reportLaunchExpired(row.finished_at, row.report_updated_at, at) ? undefined : 0;
 }
 
 async function disconnectMemberThreads(ports: ClassroomPorts, classroomId: string, userId: string): Promise<void> {
@@ -92,12 +104,16 @@ export function registerCommunity(implementer: ClassroomImplementer) {
     const { id, ...query } = input;
     const { classroom, isTeacher } = await classroomAccess(ports.db, id, requireUserOf(context));
     const translations = topicTranslationsFor(translationContextOf(context));
+    const observedAt = nowIso();
     const page = await fetchPage(
       (limit, at, after) =>
         all<ListedActivity>(
           ports.db,
-          `SELECT a.id, a.mode, a.topic_id, a.created_at, a.finished_at, ${ACTIVITY_TOPIC_COLUMNS}
+          `SELECT a.id, a.mode, a.topic_id, a.created_at, a.finished_at, ${ACTIVITY_TOPIC_COLUMNS},
+                  r.status AS report_status, r.started_at AS report_started_at,
+                  r.updated_at AS report_updated_at, r.progress AS report_progress
            FROM activities a JOIN topics t ON t.id = a.topic_id
+           LEFT JOIN reports r ON r.activity_id = a.id AND a.finished_at IS NOT NULL
            ${ACTIVITY_TOPIC_JOINS}
            WHERE a.classroom_id = $cid AND ($teacher OR a.mode = 'live')
              AND ($at IS NULL OR (a.created_at, a.id) < ($at, $after))
@@ -112,6 +128,7 @@ export function registerCommunity(implementer: ClassroomImplementer) {
         ...activityTopicFields(row, row.topic_id, translations),
         createdAt: row.created_at,
         finishedAt: row.finished_at,
+        reportProgress: listedReportProgress(row, observedAt),
       }),
     );
     await translations.start();

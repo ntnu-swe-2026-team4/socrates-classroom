@@ -6,11 +6,21 @@ export function Markdown({ children }: { children: string }) {
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
       components={{
+        pre: ({ node: _n, ...props }) => (
+          <pre className="my-stack max-w-full overflow-x-auto bg-paper-deep p-stack" {...props} />
+        ),
+        table: ({ node: _n, ...props }) => (
+          <div className="my-stack max-w-full overflow-x-auto">
+            <table className="w-full text-left text-sm [&_td]:p-inline [&_th]:p-inline" {...props} />
+          </div>
+        ),
         h2: ({ node: _n, ...props }) => (
           <h2 className="mt-5 mb-2 font-serif text-[15px] font-semibold text-ink first:mt-0" {...props} />
         ),
         h3: ({ node: _n, ...props }) => <h3 className="mt-4 mb-2 text-[14px] font-semibold text-ink" {...props} />,
-        p: ({ node: _n, ...props }) => <p className="my-2.5 text-[13.5px] leading-[1.9] text-ink-soft" {...props} />,
+        p: ({ node: _n, ...props }) => (
+          <p className="my-stack text-[13.5px] leading-[1.9] wrap-anywhere text-ink-soft" {...props} />
+        ),
         ul: ({ node: _n, ...props }) => (
           <ul className="my-2.5 list-disc space-y-1 pl-5 text-[13.5px] leading-[1.85] text-ink-soft" {...props} />
         ),

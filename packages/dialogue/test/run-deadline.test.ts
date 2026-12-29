@@ -1,6 +1,5 @@
 import type { Lifecycle, LifecycleJob } from "agents/lifecycle";
 import type { PiHarness, PiOperationResult, PiSession } from "agents/harness/pi";
-import type { DurableObjectStorage } from "@cloudflare/workers-types";
 import type { WsSettledOutcome } from "@socrates/contract";
 import { describe, expect, it } from "vitest";
 import { failureKey, RunDeadlineTracker, RUN_DEADLINE_JOB, type RunFailure } from "../src/dialogue-core";

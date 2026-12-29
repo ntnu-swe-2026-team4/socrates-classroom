@@ -48,6 +48,346 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Tour_Notifications_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Notifications" |
+**/
+const tour_notifications_title = /** @type {__ParaglideOptionalMessage<Tour_Notifications_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_notifications_title", () => /** @type {LocalizedString} */ (`通知`), () => /** @type {LocalizedString} */ (`Notifications`), () => /** @type {LocalizedString} */ (`Notificaciones`), () => /** @type {LocalizedString} */ (`通知`)));
+export { tour_notifications_title as "tour_notifications_title" };
+
+/** @typedef {{}} Tour_SkipInputs */
+
+/**
+* | output |
+* | --- |
+* | "Skip" |
+**/
+const tour_skip = /** @type {__ParaglideOptionalMessage<Tour_SkipInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_skip", () => /** @type {LocalizedString} */ (`略過`), () => /** @type {LocalizedString} */ (`Skip`), () => /** @type {LocalizedString} */ (`Omitir`), () => /** @type {LocalizedString} */ (`スキップ`)));
+export { tour_skip as "tour_skip" };
+
+/** @typedef {{}} Tour_Theme_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Switch between the light and dark look." |
+**/
+const tour_theme_body = /** @type {__ParaglideOptionalMessage<Tour_Theme_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_theme_body", () => /** @type {LocalizedString} */ (`切換淺色或深色畫面。`), () => /** @type {LocalizedString} */ (`Switch between the light and dark look.`), () => /** @type {LocalizedString} */ (`Cambia entre el aspecto claro y el oscuro.`), () => /** @type {LocalizedString} */ (`ライトとダークの見た目を切り替えます。`)));
+export { tour_theme_body as "tour_theme_body" };
+
+/** @typedef {{}} Tour_Theme_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Light and dark" |
+**/
+const tour_theme_title = /** @type {__ParaglideOptionalMessage<Tour_Theme_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_theme_title", () => /** @type {LocalizedString} */ (`深淺色切換`), () => /** @type {LocalizedString} */ (`Light and dark`), () => /** @type {LocalizedString} */ (`Claro y oscuro`), () => /** @type {LocalizedString} */ (`ライトとダーク`)));
+export { tour_theme_title as "tour_theme_title" };
+
+/** @typedef {{}} Usage_Alert_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "When usage reaches 60%, 80% and 100% of the quota, you and the administrators get an email. Each level is sent once a month." |
+**/
+const usage_alert_hint = /** @type {__ParaglideOptionalMessage<Usage_Alert_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_alert_hint", () => /** @type {LocalizedString} */ (`用量達到額度的 60%、80%、100% 時，會寄 Email 給你和管理員；每個門檻每月只通知一次。`), () => /** @type {LocalizedString} */ (`When usage reaches 60%, 80% and 100% of the quota, you and the administrators get an email. Each level is sent once a month.`), () => /** @type {LocalizedString} */ (`Cuando el uso llega al 60 %, 80 % y 100 % de la cuota, tú y los administradores recibís un correo. Cada nivel se envía una vez al mes.`), () => /** @type {LocalizedString} */ (`使用量がクォータの 60%・80%・100% に達すると、あなたと管理者にメールが届きます。各レベルは月に1回だけ送られます。`)));
+export { usage_alert_hint as "usage_alert_hint" };
+
+/** @typedef {{ time: NonNullable<unknown>, tokens: NonNullable<unknown>, requests: NonNullable<unknown>, cost: NonNullable<unknown> }} Usage_Bar_AriaInputs */
+
+/**
+* | output |
+* | --- |
+* | "{time} UTC: {tokens} tokens, {requests} requests, {cost}" |
+**/
+const usage_bar_aria = /** @type {__ParaglideMessage<Usage_Bar_AriaInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_bar_aria", i => /** @type {LocalizedString} */ (`${i?.time} UTC：${i?.tokens} tokens、${i?.requests} 筆請求、${i?.cost}`), i => /** @type {LocalizedString} */ (`${i?.time} UTC: ${i?.tokens} tokens, ${i?.requests} requests, ${i?.cost}`), i => /** @type {LocalizedString} */ (`${i?.time} UTC: ${i?.tokens} tokens, ${i?.requests} solicitudes, ${i?.cost}`), i => /** @type {LocalizedString} */ (`${i?.time} UTC：${i?.tokens} トークン、${i?.requests} リクエスト、${i?.cost}`)));
+export { usage_bar_aria as "usage_bar_aria" };
+
+/** @typedef {{}} Usage_Bucket_DayInputs */
+
+/**
+* | output |
+* | --- |
+* | "Daily" |
+**/
+const usage_bucket_day = /** @type {__ParaglideOptionalMessage<Usage_Bucket_DayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_bucket_day", () => /** @type {LocalizedString} */ (`每日`), () => /** @type {LocalizedString} */ (`Daily`), () => /** @type {LocalizedString} */ (`Diario`), () => /** @type {LocalizedString} */ (`日次`)));
+export { usage_bucket_day as "usage_bucket_day" };
+
+/** @typedef {{ time: NonNullable<unknown> }} Usage_Bucket_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No usage at {time} UTC" |
+**/
+const usage_bucket_empty = /** @type {__ParaglideMessage<Usage_Bucket_EmptyInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_bucket_empty", i => /** @type {LocalizedString} */ (`${i?.time} UTC 無用量`), i => /** @type {LocalizedString} */ (`No usage at ${i?.time} UTC`), i => /** @type {LocalizedString} */ (`Sin uso a las ${i?.time} UTC`), i => /** @type {LocalizedString} */ (`${i?.time} UTC の使用量なし`)));
+export { usage_bucket_empty as "usage_bucket_empty" };
+
+/** @typedef {{}} Usage_Bucket_HourInputs */
+
+/**
+* | output |
+* | --- |
+* | "Hourly" |
+**/
+const usage_bucket_hour = /** @type {__ParaglideOptionalMessage<Usage_Bucket_HourInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_bucket_hour", () => /** @type {LocalizedString} */ (`小時`), () => /** @type {LocalizedString} */ (`Hourly`), () => /** @type {LocalizedString} */ (`Por hora`), () => /** @type {LocalizedString} */ (`1時間ごと`)));
+export { usage_bucket_hour as "usage_bucket_hour" };
+
+/** @typedef {{}} Usage_Bucket_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Bucket size" |
+**/
+const usage_bucket_label = /** @type {__ParaglideOptionalMessage<Usage_Bucket_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_bucket_label", () => /** @type {LocalizedString} */ (`時間粒度`), () => /** @type {LocalizedString} */ (`Bucket size`), () => /** @type {LocalizedString} */ (`Granularidad`), () => /** @type {LocalizedString} */ (`時間粒度`)));
+export { usage_bucket_label as "usage_bucket_label" };
+
+/** @typedef {{}} Usage_Bucket_WeekInputs */
+
+/**
+* | output |
+* | --- |
+* | "Weekly" |
+**/
+const usage_bucket_week = /** @type {__ParaglideOptionalMessage<Usage_Bucket_WeekInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_bucket_week", () => /** @type {LocalizedString} */ (`每週`), () => /** @type {LocalizedString} */ (`Weekly`), () => /** @type {LocalizedString} */ (`Semanal`), () => /** @type {LocalizedString} */ (`週次`)));
+export { usage_bucket_week as "usage_bucket_week" };
+
+/** @typedef {{}} Usage_Chart_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned." |
+**/
+const usage_chart_hint = /** @type {__ParaglideOptionalMessage<Usage_Chart_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_chart_hint", () => /** @type {LocalizedString} */ (`點長條可檢視該時間格的單筆請求；時間一律以 UTC 分格。`), () => /** @type {LocalizedString} */ (`Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned.`), () => /** @type {LocalizedString} */ (`Haz clic en una barra para ver las solicitudes de esa franja; las franjas están alineadas a UTC.`), () => /** @type {LocalizedString} */ (`バーをクリックすると、その時間枠内のリクエストを確認できます。時間枠は常に UTC 揃えです。`)));
+export { usage_chart_hint as "usage_chart_hint" };
+
+/** @typedef {{}} Usage_Chart_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Usage time series" |
+**/
+const usage_chart_label = /** @type {__ParaglideOptionalMessage<Usage_Chart_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_chart_label", () => /** @type {LocalizedString} */ (`用量時間序列`), () => /** @type {LocalizedString} */ (`Usage time series`), () => /** @type {LocalizedString} */ (`Serie temporal de uso`), () => /** @type {LocalizedString} */ (`使用量の時系列`)));
+export { usage_chart_label as "usage_chart_label" };
+
+/** @typedef {{}} Usage_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC)." |
+**/
+const usage_desc = /** @type {__ParaglideOptionalMessage<Usage_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_desc", () => /** @type {LocalizedString} */ (`計算你的自備金鑰在對話中用掉的 tokens，每月 1 日（UTC）重新計算。`), () => /** @type {LocalizedString} */ (`Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC).`), () => /** @type {LocalizedString} */ (`Tokens que gastan tus claves propias en los diálogos. La cuenta se reinicia el día 1 de cada mes (UTC).`), () => /** @type {LocalizedString} */ (`自前キーが対話で消費したトークン数。毎月1日（UTC）にリセットされます。`)));
+export { usage_desc as "usage_desc" };
+
+/** @typedef {{}} Usage_Detail_ClearInputs */
+
+/**
+* | output |
+* | --- |
+* | "Clear selection" |
+**/
+const usage_detail_clear = /** @type {__ParaglideOptionalMessage<Usage_Detail_ClearInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_detail_clear", () => /** @type {LocalizedString} */ (`清除選取`), () => /** @type {LocalizedString} */ (`Clear selection`), () => /** @type {LocalizedString} */ (`Quitar selección`), () => /** @type {LocalizedString} */ (`選択を解除`)));
+export { usage_detail_clear as "usage_detail_clear" };
+
+/** @typedef {{}} Usage_Detail_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No requests in this bucket." |
+**/
+const usage_detail_empty = /** @type {__ParaglideOptionalMessage<Usage_Detail_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_detail_empty", () => /** @type {LocalizedString} */ (`此時間格沒有請求。`), () => /** @type {LocalizedString} */ (`No requests in this bucket.`), () => /** @type {LocalizedString} */ (`No hay solicitudes en esta franja.`), () => /** @type {LocalizedString} */ (`この時間枠にリクエストはありません。`)));
+export { usage_detail_empty as "usage_detail_empty" };
+
+/** @typedef {{}} Usage_Detail_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Request detail" |
+**/
+const usage_detail_title = /** @type {__ParaglideOptionalMessage<Usage_Detail_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_detail_title", () => /** @type {LocalizedString} */ (`單筆請求`), () => /** @type {LocalizedString} */ (`Request detail`), () => /** @type {LocalizedString} */ (`Detalle de solicitudes`), () => /** @type {LocalizedString} */ (`リクエスト詳細`)));
+export { usage_detail_title as "usage_detail_title" };
+
+/** @typedef {{ input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> }} Usage_Detail_TokensInputs */
+
+/**
+* | output |
+* | --- |
+* | "{input} in · {output} out · {total} tokens" |
+**/
+const usage_detail_tokens = /** @type {__ParaglideMessage<Usage_Detail_TokensInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_detail_tokens", i => /** @type {LocalizedString} */ (`輸入 ${i?.input} · 輸出 ${i?.output} · 共 ${i?.total} tokens`), i => /** @type {LocalizedString} */ (`${i?.input} in · ${i?.output} out · ${i?.total} tokens`), i => /** @type {LocalizedString} */ (`${i?.input} de entrada · ${i?.output} de salida · ${i?.total} tokens`), i => /** @type {LocalizedString} */ (`入力 ${i?.input} · 出力 ${i?.output} · 合計 ${i?.total} トークン`)));
+export { usage_detail_tokens as "usage_detail_tokens" };
+
+/** @typedef {{}} Usage_Dimension_CredentialInputs */
+
+/**
+* | output |
+* | --- |
+* | "Owner" |
+**/
+const usage_dimension_credential = /** @type {__ParaglideOptionalMessage<Usage_Dimension_CredentialInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_dimension_credential", () => /** @type {LocalizedString} */ (`歸屬對象`), () => /** @type {LocalizedString} */ (`Owner`), () => /** @type {LocalizedString} */ (`Propietario`), () => /** @type {LocalizedString} */ (`所有者`)));
+export { usage_dimension_credential as "usage_dimension_credential" };
+
+/** @typedef {{}} Usage_Dimension_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Breakdown" |
+**/
+const usage_dimension_label = /** @type {__ParaglideOptionalMessage<Usage_Dimension_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_dimension_label", () => /** @type {LocalizedString} */ (`分組維度`), () => /** @type {LocalizedString} */ (`Breakdown`), () => /** @type {LocalizedString} */ (`Desglose`), () => /** @type {LocalizedString} */ (`グループ化軸`)));
+export { usage_dimension_label as "usage_dimension_label" };
+
+/** @typedef {{}} Usage_Dimension_ModelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Model" |
+**/
+const usage_dimension_model = /** @type {__ParaglideOptionalMessage<Usage_Dimension_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_dimension_model", () => /** @type {LocalizedString} */ (`模型`), () => /** @type {LocalizedString} */ (`Model`), () => /** @type {LocalizedString} */ (`Modelo`), () => /** @type {LocalizedString} */ (`モデル`)));
+export { usage_dimension_model as "usage_dimension_model" };
+
+/** @typedef {{}} Usage_Dimension_ProviderInputs */
+
+/**
+* | output |
+* | --- |
+* | "Provider" |
+**/
+const usage_dimension_provider = /** @type {__ParaglideOptionalMessage<Usage_Dimension_ProviderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_dimension_provider", () => /** @type {LocalizedString} */ (`供應商`), () => /** @type {LocalizedString} */ (`Provider`), () => /** @type {LocalizedString} */ (`Proveedor`), () => /** @type {LocalizedString} */ (`プロバイダー`)));
+export { usage_dimension_provider as "usage_dimension_provider" };
+
+/** @typedef {{}} Usage_Email_OffInputs */
+
+/**
+* | output |
+* | --- |
+* | "Email delivery is not switched on yet, so alerts only show here and in the admin console for now." |
+**/
+const usage_email_off = /** @type {__ParaglideOptionalMessage<Usage_Email_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_email_off", () => /** @type {LocalizedString} */ (`Email 寄送尚未啟用，警示目前只顯示在這裡和管理後台。`), () => /** @type {LocalizedString} */ (`Email delivery is not switched on yet, so alerts only show here and in the admin console for now.`), () => /** @type {LocalizedString} */ (`El envío de correo aún no está activado; por ahora los avisos solo se muestran aquí y en el panel de administración.`), () => /** @type {LocalizedString} */ (`メール送信はまだ有効になっていないため、アラートは当面ここと管理コンソールにのみ表示されます。`)));
+export { usage_email_off as "usage_email_off" };
+
+/** @typedef {{}} Usage_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No usage in this range yet." |
+**/
+const usage_empty = /** @type {__ParaglideOptionalMessage<Usage_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_empty", () => /** @type {LocalizedString} */ (`此區間尚無用量。`), () => /** @type {LocalizedString} */ (`No usage in this range yet.`), () => /** @type {LocalizedString} */ (`Aún no hay uso en este rango.`), () => /** @type {LocalizedString} */ (`この期間の使用量はまだありません。`)));
+export { usage_empty as "usage_empty" };
+
+/** @typedef {{}} Usage_ErrorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Couldn't load usage data." |
+**/
+const usage_error = /** @type {__ParaglideOptionalMessage<Usage_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_error", () => /** @type {LocalizedString} */ (`用量資料載入失敗。`), () => /** @type {LocalizedString} */ (`Couldn't load usage data.`), () => /** @type {LocalizedString} */ (`No se pudieron cargar los datos de uso.`), () => /** @type {LocalizedString} */ (`使用量データを読み込めませんでした。`)));
+export { usage_error as "usage_error" };
+
+/** @typedef {{}} Usage_Load_MoreInputs */
+
+/**
+* | output |
+* | --- |
+* | "Load more" |
+**/
+const usage_load_more = /** @type {__ParaglideOptionalMessage<Usage_Load_MoreInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_load_more", () => /** @type {LocalizedString} */ (`載入更多`), () => /** @type {LocalizedString} */ (`Load more`), () => /** @type {LocalizedString} */ (`Cargar más`), () => /** @type {LocalizedString} */ (`さらに読み込む`)));
+export { usage_load_more as "usage_load_more" };
+
+/** @typedef {{}} Usage_LoadingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Loading…" |
+**/
+const usage_loading = /** @type {__ParaglideOptionalMessage<Usage_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_loading", () => /** @type {LocalizedString} */ (`載入中⋯`), () => /** @type {LocalizedString} */ (`Loading…`), () => /** @type {LocalizedString} */ (`Cargando…`), () => /** @type {LocalizedString} */ (`読み込み中…`)));
+export { usage_loading as "usage_loading" };
+
+/** @typedef {{}} Usage_Metric_CostInputs */
+
+/**
+* | output |
+* | --- |
+* | "Cost (USD)" |
+**/
+const usage_metric_cost = /** @type {__ParaglideOptionalMessage<Usage_Metric_CostInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_cost", () => /** @type {LocalizedString} */ (`花費（USD）`), () => /** @type {LocalizedString} */ (`Cost (USD)`), () => /** @type {LocalizedString} */ (`Costo (USD)`), () => /** @type {LocalizedString} */ (`費用（USD）`)));
+export { usage_metric_cost as "usage_metric_cost" };
+
+/** @typedef {{}} Usage_Metric_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Metric" |
+**/
+const usage_metric_label = /** @type {__ParaglideOptionalMessage<Usage_Metric_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_label", () => /** @type {LocalizedString} */ (`指標`), () => /** @type {LocalizedString} */ (`Metric`), () => /** @type {LocalizedString} */ (`Métrica`), () => /** @type {LocalizedString} */ (`指標`)));
+export { usage_metric_label as "usage_metric_label" };
+
+/** @typedef {{}} Usage_Metric_RequestsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Requests" |
+**/
+const usage_metric_requests = /** @type {__ParaglideOptionalMessage<Usage_Metric_RequestsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_requests", () => /** @type {LocalizedString} */ (`請求數`), () => /** @type {LocalizedString} */ (`Requests`), () => /** @type {LocalizedString} */ (`Solicitudes`), () => /** @type {LocalizedString} */ (`リクエスト数`)));
+export { usage_metric_requests as "usage_metric_requests" };
+
+/** @typedef {{}} Usage_Metric_TokensInputs */
+
+/**
+* | output |
+* | --- |
+* | "Tokens" |
+**/
+const usage_metric_tokens = /** @type {__ParaglideOptionalMessage<Usage_Metric_TokensInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_tokens", () => /** @type {LocalizedString} */ (`Tokens`), () => /** @type {LocalizedString} */ (`Tokens`), () => /** @type {LocalizedString} */ (`Tokens`), () => /** @type {LocalizedString} */ (`トークン数`)));
+export { usage_metric_tokens as "usage_metric_tokens" };
+
+/** @typedef {{}} Usage_Metric_Tokens_InInputs */
+
+/**
+* | output |
+* | --- |
+* | "Input tokens" |
+**/
+const usage_metric_tokens_in = /** @type {__ParaglideOptionalMessage<Usage_Metric_Tokens_InInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_tokens_in", () => /** @type {LocalizedString} */ (`輸入 tokens`), () => /** @type {LocalizedString} */ (`Input tokens`), () => /** @type {LocalizedString} */ (`Tokens de entrada`), () => /** @type {LocalizedString} */ (`入力トークン`)));
+export { usage_metric_tokens_in as "usage_metric_tokens_in" };
+
+/** @typedef {{}} Usage_Metric_Tokens_OutInputs */
+
+/**
+* | output |
+* | --- |
+* | "Output tokens" |
+**/
+const usage_metric_tokens_out = /** @type {__ParaglideOptionalMessage<Usage_Metric_Tokens_OutInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_tokens_out", () => /** @type {LocalizedString} */ (`輸出 tokens`), () => /** @type {LocalizedString} */ (`Output tokens`), () => /** @type {LocalizedString} */ (`Tokens de salida`), () => /** @type {LocalizedString} */ (`出力トークン`)));
+export { usage_metric_tokens_out as "usage_metric_tokens_out" };
+
+/** @typedef {{}} Usage_Metric_Tokens_TotalInputs */
+
+/**
+* | output |
+* | --- |
+* | "Total tokens" |
+**/
+const usage_metric_tokens_total = /** @type {__ParaglideOptionalMessage<Usage_Metric_Tokens_TotalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_metric_tokens_total", () => /** @type {LocalizedString} */ (`總 tokens`), () => /** @type {LocalizedString} */ (`Total tokens`), () => /** @type {LocalizedString} */ (`Tokens totales`), () => /** @type {LocalizedString} */ (`合計トークン`)));
+export { usage_metric_tokens_total as "usage_metric_tokens_total" };
+
 /** @typedef {{}} Usage_MonthInputs */
 
 /**
@@ -187,343 +527,3 @@ export { usage_quota_invalid as "usage_quota_invalid" };
 **/
 const usage_quota_label = /** @type {__ParaglideOptionalMessage<Usage_Quota_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_quota_label", () => /** @type {LocalizedString} */ (`每月額度（tokens）`), () => /** @type {LocalizedString} */ (`Monthly quota (tokens)`), () => /** @type {LocalizedString} */ (`Cuota mensual (tokens)`), () => /** @type {LocalizedString} */ (`月次クォータ（トークン）`)));
 export { usage_quota_label as "usage_quota_label" };
-
-/** @typedef {{}} Usage_Quota_RemoveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Remove quota" |
-**/
-const usage_quota_remove = /** @type {__ParaglideOptionalMessage<Usage_Quota_RemoveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_quota_remove", () => /** @type {LocalizedString} */ (`移除額度`), () => /** @type {LocalizedString} */ (`Remove quota`), () => /** @type {LocalizedString} */ (`Quitar cuota`), () => /** @type {LocalizedString} */ (`クォータを削除`)));
-export { usage_quota_remove as "usage_quota_remove" };
-
-/** @typedef {{ from: NonNullable<unknown>, to: NonNullable<unknown> }} Usage_RangeInputs */
-
-/**
-* | output |
-* | --- |
-* | "{from} to {to}" |
-**/
-const usage_range = /** @type {__ParaglideMessage<Usage_RangeInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_range", i => /** @type {LocalizedString} */ (`${i?.from} 至 ${i?.to}`), i => /** @type {LocalizedString} */ (`${i?.from} to ${i?.to}`), i => /** @type {LocalizedString} */ (`${i?.from} a ${i?.to}`), i => /** @type {LocalizedString} */ (`${i?.from} 〜 ${i?.to}`)));
-export { usage_range as "usage_range" };
-
-/** @typedef {{ date: NonNullable<unknown> }} Usage_ResetsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Resets {date}" |
-**/
-const usage_resets = /** @type {__ParaglideMessage<Usage_ResetsInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_resets", i => /** @type {LocalizedString} */ (`${i?.date} 重置`), i => /** @type {LocalizedString} */ (`Resets ${i?.date}`), i => /** @type {LocalizedString} */ (`Se reinicia el ${i?.date}`), i => /** @type {LocalizedString} */ (`${i?.date} にリセット`)));
-export { usage_resets as "usage_resets" };
-
-/** @typedef {{}} Usage_RetryInputs */
-
-/**
-* | output |
-* | --- |
-* | "Retry" |
-**/
-const usage_retry = /** @type {__ParaglideOptionalMessage<Usage_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
-export { usage_retry as "usage_retry" };
-
-/** @typedef {{}} Usage_Source_AllInputs */
-
-/**
-* | output |
-* | --- |
-* | "All" |
-**/
-const usage_source_all = /** @type {__ParaglideOptionalMessage<Usage_Source_AllInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_source_all", () => /** @type {LocalizedString} */ (`全部`), () => /** @type {LocalizedString} */ (`All`), () => /** @type {LocalizedString} */ (`Todo`), () => /** @type {LocalizedString} */ (`すべて`)));
-export { usage_source_all as "usage_source_all" };
-
-/** @typedef {{}} Usage_Source_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Source pool" |
-**/
-const usage_source_label = /** @type {__ParaglideOptionalMessage<Usage_Source_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_source_label", () => /** @type {LocalizedString} */ (`來源池`), () => /** @type {LocalizedString} */ (`Source pool`), () => /** @type {LocalizedString} */ (`Pool de origen`), () => /** @type {LocalizedString} */ (`ソースプール`)));
-export { usage_source_label as "usage_source_label" };
-
-/** @typedef {{}} Usage_Source_PlatformInputs */
-
-/**
-* | output |
-* | --- |
-* | "Platform keys" |
-**/
-const usage_source_platform = /** @type {__ParaglideOptionalMessage<Usage_Source_PlatformInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_source_platform", () => /** @type {LocalizedString} */ (`平台 key`), () => /** @type {LocalizedString} */ (`Platform keys`), () => /** @type {LocalizedString} */ (`Keys de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォームキー`)));
-export { usage_source_platform as "usage_source_platform" };
-
-/** @typedef {{}} Usage_Source_TeacherInputs */
-
-/**
-* | output |
-* | --- |
-* | "Teacher keys" |
-**/
-const usage_source_teacher = /** @type {__ParaglideOptionalMessage<Usage_Source_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_source_teacher", () => /** @type {LocalizedString} */ (`老師 key`), () => /** @type {LocalizedString} */ (`Teacher keys`), () => /** @type {LocalizedString} */ (`Keys de profesores`), () => /** @type {LocalizedString} */ (`教師キー`)));
-export { usage_source_teacher as "usage_source_teacher" };
-
-/** @typedef {{ platform: NonNullable<unknown>, platformPct: NonNullable<unknown>, teacher: NonNullable<unknown>, teacherPct: NonNullable<unknown> }} Usage_SplitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Platform keys {platform} ({platformPct}%) · Teacher keys {teacher} ({teacherPct}%)" |
-**/
-const usage_split = /** @type {__ParaglideMessage<Usage_SplitInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_split", i => /** @type {LocalizedString} */ (`平台 key ${i?.platform}（${i?.platformPct}%）· 老師 key ${i?.teacher}（${i?.teacherPct}%）`), i => /** @type {LocalizedString} */ (`Platform keys ${i?.platform} (${i?.platformPct}%) · Teacher keys ${i?.teacher} (${i?.teacherPct}%)`), i => /** @type {LocalizedString} */ (`Keys de plataforma ${i?.platform} (${i?.platformPct}%) · Keys de profesores ${i?.teacher} (${i?.teacherPct}%)`), i => /** @type {LocalizedString} */ (`プラットフォームキー ${i?.platform}（${i?.platformPct}%）· 教師キー ${i?.teacher}（${i?.teacherPct}%）`)));
-export { usage_split as "usage_split" };
-
-/** @typedef {{}} Usage_Threshold_EmailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Email sent" |
-**/
-const usage_threshold_emailed = /** @type {__ParaglideOptionalMessage<Usage_Threshold_EmailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_threshold_emailed", () => /** @type {LocalizedString} */ (`已寄出通知`), () => /** @type {LocalizedString} */ (`Email sent`), () => /** @type {LocalizedString} */ (`Correo enviado`), () => /** @type {LocalizedString} */ (`メール送信済み`)));
-export { usage_threshold_emailed as "usage_threshold_emailed" };
-
-/** @typedef {{}} Usage_Threshold_PendingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Reached, email pending" |
-**/
-const usage_threshold_pending = /** @type {__ParaglideOptionalMessage<Usage_Threshold_PendingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_threshold_pending", () => /** @type {LocalizedString} */ (`已到達，待寄送`), () => /** @type {LocalizedString} */ (`Reached, email pending`), () => /** @type {LocalizedString} */ (`Alcanzado, correo pendiente`), () => /** @type {LocalizedString} */ (`到達済み、送信待ち`)));
-export { usage_threshold_pending as "usage_threshold_pending" };
-
-/** @typedef {{}} Usage_Threshold_WaitingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Not reached" |
-**/
-const usage_threshold_waiting = /** @type {__ParaglideOptionalMessage<Usage_Threshold_WaitingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_threshold_waiting", () => /** @type {LocalizedString} */ (`未到達`), () => /** @type {LocalizedString} */ (`Not reached`), () => /** @type {LocalizedString} */ (`No alcanzado`), () => /** @type {LocalizedString} */ (`未到達`)));
-export { usage_threshold_waiting as "usage_threshold_waiting" };
-
-/** @typedef {{}} Usage_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Usage" |
-**/
-const usage_title = /** @type {__ParaglideOptionalMessage<Usage_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_title", () => /** @type {LocalizedString} */ (`用量`), () => /** @type {LocalizedString} */ (`Usage`), () => /** @type {LocalizedString} */ (`Uso`), () => /** @type {LocalizedString} */ (`使用量`)));
-export { usage_title as "usage_title" };
-
-/** @typedef {{ tokens: NonNullable<unknown>, requests: NonNullable<unknown> }} Usage_TokensInputs */
-
-/**
-* | output |
-* | --- |
-* | "{tokens} tokens · {requests} turns" |
-**/
-const usage_tokens = /** @type {__ParaglideMessage<Usage_TokensInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_tokens", i => /** @type {LocalizedString} */ (`${i?.tokens} tokens · ${i?.requests} 輪對話`), i => /** @type {LocalizedString} */ (`${i?.tokens} tokens · ${i?.requests} turns`), i => /** @type {LocalizedString} */ (`${i?.tokens} tokens · ${i?.requests} turnos`), i => /** @type {LocalizedString} */ (`${i?.tokens} トークン · ${i?.requests} ラウンド`)));
-export { usage_tokens as "usage_tokens" };
-
-/** @typedef {{}} Verify_Account_CaptionInputs */
-
-/**
-* | output |
-* | --- |
-* | "This link belongs to the account:" |
-**/
-const verify_account_caption = /** @type {__ParaglideOptionalMessage<Verify_Account_CaptionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_account_caption", () => /** @type {LocalizedString} */ (`這個連結屬於以下帳號：`), () => /** @type {LocalizedString} */ (`This link belongs to the account:`), () => /** @type {LocalizedString} */ (`Este enlace pertenece a la cuenta:`), () => /** @type {LocalizedString} */ (`このリンクは次のアカウントのものです：`)));
-export { verify_account_caption as "verify_account_caption" };
-
-/** @typedef {{}} Verify_Account_WarningInputs */
-
-/**
-* | output |
-* | --- |
-* | "If you did not register this account, do not verify it." |
-**/
-const verify_account_warning = /** @type {__ParaglideOptionalMessage<Verify_Account_WarningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_account_warning", () => /** @type {LocalizedString} */ (`如果這個帳號不是你註冊的，請不要按驗證。`), () => /** @type {LocalizedString} */ (`If you did not register this account, do not verify it.`), () => /** @type {LocalizedString} */ (`Si no registraste esta cuenta, no la verifiques.`), () => /** @type {LocalizedString} */ (`このアカウントを登録した覚えがない場合は、認証しないでください。`)));
-export { verify_account_warning as "verify_account_warning" };
-
-/** @typedef {{}} Verify_BusyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Verifying this link…" |
-**/
-const verify_busy = /** @type {__ParaglideOptionalMessage<Verify_BusyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_busy", () => /** @type {LocalizedString} */ (`正在驗證這個連結…`), () => /** @type {LocalizedString} */ (`Verifying this link…`), () => /** @type {LocalizedString} */ (`Verificando este enlace…`), () => /** @type {LocalizedString} */ (`このリンクを確認中…`)));
-export { verify_busy as "verify_busy" };
-
-/** @typedef {{}} Verify_Cancel_DoneInputs */
-
-/**
-* | output |
-* | --- |
-* | "The email change has been cancelled." |
-**/
-const verify_cancel_done = /** @type {__ParaglideOptionalMessage<Verify_Cancel_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_cancel_done", () => /** @type {LocalizedString} */ (`信箱變更已取消。`), () => /** @type {LocalizedString} */ (`The email change has been cancelled.`), () => /** @type {LocalizedString} */ (`El cambio de correo se ha cancelado.`), () => /** @type {LocalizedString} */ (`メール変更は取り消されました。`)));
-export { verify_cancel_done as "verify_cancel_done" };
-
-/** @typedef {{}} Verify_Cancel_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "This link cancels the requested email change." |
-**/
-const verify_cancel_hint = /** @type {__ParaglideOptionalMessage<Verify_Cancel_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_cancel_hint", () => /** @type {LocalizedString} */ (`這個連結會取消申請中的信箱變更。`), () => /** @type {LocalizedString} */ (`This link cancels the requested email change.`), () => /** @type {LocalizedString} */ (`Este enlace cancela el cambio de correo solicitado.`), () => /** @type {LocalizedString} */ (`このリンクは申請中のメール変更を取り消します。`)));
-export { verify_cancel_hint as "verify_cancel_hint" };
-
-/** @typedef {{}} Verify_Cancel_SubmitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Cancel the change" |
-**/
-const verify_cancel_submit = /** @type {__ParaglideOptionalMessage<Verify_Cancel_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_cancel_submit", () => /** @type {LocalizedString} */ (`取消變更`), () => /** @type {LocalizedString} */ (`Cancel the change`), () => /** @type {LocalizedString} */ (`Cancelar el cambio`), () => /** @type {LocalizedString} */ (`変更を取り消す`)));
-export { verify_cancel_submit as "verify_cancel_submit" };
-
-/** @typedef {{}} Verify_Cancel_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Cancel the email change" |
-**/
-const verify_cancel_title = /** @type {__ParaglideOptionalMessage<Verify_Cancel_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_cancel_title", () => /** @type {LocalizedString} */ (`取消信箱變更`), () => /** @type {LocalizedString} */ (`Cancel the email change`), () => /** @type {LocalizedString} */ (`Cancelar el cambio de correo`), () => /** @type {LocalizedString} */ (`メール変更の取り消し`)));
-export { verify_cancel_title as "verify_cancel_title" };
-
-/** @typedef {{}} Verify_Change_DoneInputs */
-
-/**
-* | output |
-* | --- |
-* | "The sign-in email has been updated." |
-**/
-const verify_change_done = /** @type {__ParaglideOptionalMessage<Verify_Change_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_change_done", () => /** @type {LocalizedString} */ (`登入信箱已更新。`), () => /** @type {LocalizedString} */ (`The sign-in email has been updated.`), () => /** @type {LocalizedString} */ (`El correo de acceso se ha actualizado.`), () => /** @type {LocalizedString} */ (`サインイン用メールアドレスを更新しました。`)));
-export { verify_change_done as "verify_change_done" };
-
-/** @typedef {{}} Verify_Change_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "This link switches the account sign-in email to this address." |
-**/
-const verify_change_hint = /** @type {__ParaglideOptionalMessage<Verify_Change_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_change_hint", () => /** @type {LocalizedString} */ (`這個連結會把帳號的登入信箱換成這個地址。`), () => /** @type {LocalizedString} */ (`This link switches the account sign-in email to this address.`), () => /** @type {LocalizedString} */ (`Este enlace cambia el correo de acceso de la cuenta a esta dirección.`), () => /** @type {LocalizedString} */ (`このリンクは、アカウントのサインイン用メールアドレスをこのアドレスに切り替えます。`)));
-export { verify_change_hint as "verify_change_hint" };
-
-/** @typedef {{}} Verify_Change_SubmitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Complete the change" |
-**/
-const verify_change_submit = /** @type {__ParaglideOptionalMessage<Verify_Change_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_change_submit", () => /** @type {LocalizedString} */ (`完成變更`), () => /** @type {LocalizedString} */ (`Complete the change`), () => /** @type {LocalizedString} */ (`Completar el cambio`), () => /** @type {LocalizedString} */ (`変更を完了`)));
-export { verify_change_submit as "verify_change_submit" };
-
-/** @typedef {{}} Verify_Change_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Confirm the email change" |
-**/
-const verify_change_title = /** @type {__ParaglideOptionalMessage<Verify_Change_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_change_title", () => /** @type {LocalizedString} */ (`確認信箱變更`), () => /** @type {LocalizedString} */ (`Confirm the email change`), () => /** @type {LocalizedString} */ (`Confirmar el cambio de correo`), () => /** @type {LocalizedString} */ (`メール変更の確認`)));
-export { verify_change_title as "verify_change_title" };
-
-/** @typedef {{}} Verify_ContinueInputs */
-
-/**
-* | output |
-* | --- |
-* | "Go to the classroom" |
-**/
-const verify_continue = /** @type {__ParaglideOptionalMessage<Verify_ContinueInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_continue", () => /** @type {LocalizedString} */ (`回到教室`), () => /** @type {LocalizedString} */ (`Go to the classroom`), () => /** @type {LocalizedString} */ (`Ir al aula`), () => /** @type {LocalizedString} */ (`教室へ戻る`)));
-export { verify_continue as "verify_continue" };
-
-/** @typedef {{}} Verify_DoneInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your email is verified. Password resets and notices will go to this address." |
-**/
-const verify_done = /** @type {__ParaglideOptionalMessage<Verify_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_done", () => /** @type {LocalizedString} */ (`信箱已驗證，之後的重設密碼與通知信都會寄到這裡。`), () => /** @type {LocalizedString} */ (`Your email is verified. Password resets and notices will go to this address.`), () => /** @type {LocalizedString} */ (`Tu correo está verificado. Los restablecimientos y avisos llegarán a esta dirección.`), () => /** @type {LocalizedString} */ (`メールアドレスの検証が完了しました。以後のパスワード再設定や通知はこのアドレスに届きます。`)));
-export { verify_done as "verify_done" };
-
-/** @typedef {{}} Verify_Gate_Email_ToInputs */
-
-/**
-* | output |
-* | --- |
-* | "We sent a verification email to" |
-**/
-const verify_gate_email_to = /** @type {__ParaglideOptionalMessage<Verify_Gate_Email_ToInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_email_to", () => /** @type {LocalizedString} */ (`驗證信已寄到`), () => /** @type {LocalizedString} */ (`We sent a verification email to`), () => /** @type {LocalizedString} */ (`Te enviamos un correo de verificación a`), () => /** @type {LocalizedString} */ (`確認メールを送信しました：`)));
-export { verify_gate_email_to as "verify_gate_email_to" };
-
-/** @typedef {{}} Verify_Gate_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Resend failed. Please try again later." |
-**/
-const verify_gate_failed = /** @type {__ParaglideOptionalMessage<Verify_Gate_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_failed", () => /** @type {LocalizedString} */ (`重寄失敗，請稍後再試。`), () => /** @type {LocalizedString} */ (`Resend failed. Please try again later.`), () => /** @type {LocalizedString} */ (`No se pudo reenviar. Inténtalo más tarde.`), () => /** @type {LocalizedString} */ (`再送に失敗しました。後ほどお試しください。`)));
-export { verify_gate_failed as "verify_gate_failed" };
-
-/** @typedef {{}} Verify_Gate_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Open the link in the email to finish verifying and continue. Didn't get it? Resend below." |
-**/
-const verify_gate_hint = /** @type {__ParaglideOptionalMessage<Verify_Gate_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_hint", () => /** @type {LocalizedString} */ (`點擊信中的連結完成驗證，即可繼續使用；若沒收到，可以重新寄送。`), () => /** @type {LocalizedString} */ (`Open the link in the email to finish verifying and continue. Didn't get it? Resend below.`), () => /** @type {LocalizedString} */ (`Abre el enlace del correo para terminar de verificar y continuar. ¿No llegó? Reenvíalo abajo.`), () => /** @type {LocalizedString} */ (`メール内のリンクを開いて認証を完了すると続行できます。届かない場合は下から再送できます。`)));
-export { verify_gate_hint as "verify_gate_hint" };
-
-/** @typedef {{}} Verify_Gate_LogoutInputs */
-
-/**
-* | output |
-* | --- |
-* | "Log out" |
-**/
-const verify_gate_logout = /** @type {__ParaglideOptionalMessage<Verify_Gate_LogoutInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_logout", () => /** @type {LocalizedString} */ (`登出`), () => /** @type {LocalizedString} */ (`Log out`), () => /** @type {LocalizedString} */ (`Cerrar sesión`), () => /** @type {LocalizedString} */ (`サインアウト`)));
-export { verify_gate_logout as "verify_gate_logout" };
-
-/** @typedef {{}} Verify_Gate_ResendInputs */
-
-/**
-* | output |
-* | --- |
-* | "Resend verification email" |
-**/
-const verify_gate_resend = /** @type {__ParaglideOptionalMessage<Verify_Gate_ResendInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_resend", () => /** @type {LocalizedString} */ (`重新寄送驗證信`), () => /** @type {LocalizedString} */ (`Resend verification email`), () => /** @type {LocalizedString} */ (`Reenviar correo de verificación`), () => /** @type {LocalizedString} */ (`確認メールを再送`)));
-export { verify_gate_resend as "verify_gate_resend" };
-
-/** @typedef {{}} Verify_Gate_SentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Resent" |
-**/
-const verify_gate_sent = /** @type {__ParaglideOptionalMessage<Verify_Gate_SentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_sent", () => /** @type {LocalizedString} */ (`已重新寄送`), () => /** @type {LocalizedString} */ (`Resent`), () => /** @type {LocalizedString} */ (`Reenviado`), () => /** @type {LocalizedString} */ (`再送しました`)));
-export { verify_gate_sent as "verify_gate_sent" };
-
-/** @typedef {{}} Verify_Gate_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Verify your email first" |
-**/
-const verify_gate_title = /** @type {__ParaglideOptionalMessage<Verify_Gate_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_gate_title", () => /** @type {LocalizedString} */ (`請先驗證信箱`), () => /** @type {LocalizedString} */ (`Verify your email first`), () => /** @type {LocalizedString} */ (`Verifica tu correo primero`), () => /** @type {LocalizedString} */ (`先にメールアドレスを検証してください`)));
-export { verify_gate_title as "verify_gate_title" };

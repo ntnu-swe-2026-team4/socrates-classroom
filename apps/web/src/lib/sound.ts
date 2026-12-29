@@ -10,8 +10,11 @@ export const SOUND_EFFECTS = {
   click: "/sounds/tap_01.mp3",
   tap2: "/sounds/tap_02.mp3",
   swipe: "/sounds/swipe_01.mp3",
+  select: "/sounds/select.mp3",
   toggleOn: "/sounds/toggle_on.mp3",
   toggleOff: "/sounds/toggle_off.mp3",
+  transitionUp: "/sounds/transition_up.mp3",
+  transitionDown: "/sounds/transition_down.mp3",
   send: "/sounds/send.mp3",
   reply: "/sounds/reply.mp3",
   success: "/sounds/success.mp3",
@@ -32,6 +35,10 @@ export const SOUND_EFFECTS = {
 } as const;
 
 export type SoundName = keyof typeof SOUND_EFFECTS;
+
+export function isSoundName(value: string): value is SoundName {
+  return Object.hasOwn(SOUND_EFFECTS, value);
+}
 
 const SCENE_AMBIENCE: Partial<Record<SoundName, SoundName>> = {
   comic1: "walk",

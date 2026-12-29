@@ -87,11 +87,20 @@ export const JoinActivitySchema = z.object({
 });
 export type JoinActivity = z.infer<typeof JoinActivitySchema>;
 
-export const JoinInfoSchema = z.object({
-  code: z.string(),
-  classroomName: z.string(),
-  activities: z.array(JoinActivitySchema),
-});
+export const JoinInfoSchema = z.discriminatedUnion("scope", [
+  z.strictObject({
+    scope: z.literal("activity"),
+    code: z.string(),
+    classroomName: z.string(),
+    activity: JoinActivitySchema,
+  }),
+  z.strictObject({
+    scope: z.literal("classroom"),
+    code: z.string(),
+    classroomName: z.string(),
+    activities: z.array(JoinActivitySchema),
+  }),
+]);
 export type JoinInfo = z.infer<typeof JoinInfoSchema>;
 
 export const ACTIVITY_MODES = ["live", "test"] as const;
@@ -109,12 +118,20 @@ export const ClassroomCreatedSchema = z.object({
 });
 export type ClassroomCreated = z.infer<typeof ClassroomCreatedSchema>;
 
+export const ClassroomJoinCodeSchema = z.discriminatedUnion("enabled", [
+  z.strictObject({ enabled: z.literal(true), code: z.string(), url: z.string() }),
+  z.strictObject({ enabled: z.literal(false), code: z.null(), url: z.null() }),
+]);
+export type ClassroomJoinCode = z.infer<typeof ClassroomJoinCodeSchema>;
+
 export const ActivityStartedSchema = z.object({
   classroomId: z.string(),
   code: z.string(),
   url: z.string(),
   activityId: z.string(),
   mode: ActivityModeSchema,
+  joinCode: z.string().nullable(),
+  joinUrl: z.string().nullable(),
 });
 export type ActivityStarted = z.infer<typeof ActivityStartedSchema>;
 
@@ -167,6 +184,8 @@ export const ActivityInfoSchema = withLifecycle({
   participantId: z.string().nullable(),
   participantKind: ParticipantKindSchema.nullable(),
   mode: ActivityModeSchema,
+  joinCode: z.string().nullable(),
+  joinUrl: z.string().nullable(),
   topic: TopicSchema,
 });
 export type ActivityInfo = z.infer<typeof ActivityInfoSchema>;
@@ -216,6 +235,12 @@ export const ByokQuotaStateSchema = z.discriminatedUnion("kind", [
 ]);
 export type ByokQuotaState = z.infer<typeof ByokQuotaStateSchema>;
 
+export const SOCRATES_MODE_KIND = "app.socrates_mode";
+export const SOCRATIC_MODES = ["probing", "challenging", "confirming", "thinking", "summarizing", "lookup"] as const;
+export const SocraticModeSchema = z.enum(SOCRATIC_MODES);
+export type SocraticMode = z.infer<typeof SocraticModeSchema>;
+export const DEFAULT_INITIAL_MODE: SocraticMode = "probing";
+
 export const StudentLiveSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -227,12 +252,15 @@ export const StudentLiveSchema = z.object({
   conclusionProposed: z.boolean(),
   flags: z.array(LiveFlagSchema).nullable(),
   tone: LiveToneSchema.nullable(),
+  mode: SocraticModeSchema.nullable(),
 });
 export type StudentLive = z.infer<typeof StudentLiveSchema>;
 
 export const ActivityLiveSchema = withLifecycle({
   activityId: z.string(),
   asOf: z.iso.datetime(),
+  joinCode: z.string().nullable(),
+  joinUrl: z.string().nullable(),
   systemHealth: SystemHealthSchema,
   byokQuota: ByokQuotaStateSchema,
   students: z.array(StudentLiveSchema),
@@ -245,7 +273,14 @@ export type Emotion = (typeof EMOTIONS)[number];
 export const CHAT_TURN_EVENT_VERSION = 1;
 export const CHAT_PROJECTOR_VERSION = 2;
 export const CHAT_PROJECTION_SCAN_INCOMPLETE = 0;
-export const CHAT_TURN_EVENT_KINDS = ["message", "emotion", "violation", "conclusion_proposed", "concluded"] as const;
+export const CHAT_TURN_EVENT_KINDS = [
+  "message",
+  "emotion",
+  "violation",
+  "conclusion_proposed",
+  "concluded",
+  "mode",
+] as const;
 export type ChatTurnEventKind = (typeof CHAT_TURN_EVENT_KINDS)[number];
 
 interface ChatTurnEventBase {
@@ -260,7 +295,8 @@ export type ChatTurnEvent =
   | (ChatTurnEventBase & { kind: "emotion"; emotion: Emotion; confidence: number | null })
   | (ChatTurnEventBase & { kind: "violation"; violationType: ViolationType; excerpt: string })
   | (ChatTurnEventBase & { kind: "conclusion_proposed" })
-  | (ChatTurnEventBase & { kind: "concluded" });
+  | (ChatTurnEventBase & { kind: "concluded" })
+  | (ChatTurnEventBase & { kind: "mode"; mode: SocraticMode });
 
 const ChatTurnEventBaseSchema = z.object({
   version: z.literal(CHAT_TURN_EVENT_VERSION),
@@ -283,6 +319,7 @@ export const ChatTurnEventSchema = z.discriminatedUnion("kind", [
   }),
   ChatTurnEventBaseSchema.extend({ kind: z.literal("conclusion_proposed") }),
   ChatTurnEventBaseSchema.extend({ kind: z.literal("concluded") }),
+  ChatTurnEventBaseSchema.extend({ kind: z.literal("mode"), mode: SocraticModeSchema }),
 ]);
 
 export const StudentReportEntrySchema = StudentReportEntryV1Schema;
@@ -360,12 +397,14 @@ export type FinishActivityResult = z.infer<typeof FinishActivityResultSchema>;
 const ReportReadyTeacherSchema = TeacherReportSchema.extend({ classReport: ClassReportSchema });
 const ReportPartialTeacherSchema = TeacherReportSchema.extend({ classReport: z.null() });
 
+export const ReportProgressSchema = z.number().int().min(0).max(100);
+
 export const ReportStatusResponseSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("pending") }),
   z.object({
     status: z.literal("generating"),
     startedAt: z.iso.datetime(),
-    progress: z.number().int().min(0).max(100),
+    progress: ReportProgressSchema,
   }),
   z.object({ status: z.literal("failed"), error: z.object({ code: ReportFailureCodeSchema }) }),
   z.object({
@@ -669,7 +708,7 @@ export const JoinInputSchema = z.object({
   tosAccepted: z.boolean(),
   activityId: z.string().min(1).optional(),
 });
-export const JoinResultSchema = z.discriminatedUnion("kind", [
+const ActivityJoinResultSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("member"),
     user: UserSchema,
@@ -691,6 +730,15 @@ export const JoinResultSchema = z.discriminatedUnion("kind", [
     user: UserSchema,
     activityId: z.string(),
     classroomId: z.string(),
+  }),
+]);
+export const JoinResultSchema = z.union([
+  ActivityJoinResultSchema,
+  z.strictObject({
+    kind: z.literal("classroom_only"),
+    user: UserSchema,
+    classroomId: z.string(),
+    activityId: z.null(),
   }),
 ]);
 export type JoinResult = z.infer<typeof JoinResultSchema>;
@@ -1384,6 +1432,7 @@ export function schemaApiErrorOf(issues: readonly unknown[]): ApiError | null {
 
 export * from "./reports";
 export * from "./conclusion";
+export * from "./judgment";
 export type { RateLimitPolicy } from "./orpc/contract-base";
 export { noLimit, perCaller, perIp, perUser } from "./orpc/contract-base";
 export * from "./diagram";

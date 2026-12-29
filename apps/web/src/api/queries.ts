@@ -5,6 +5,7 @@ import type {
   AdminUsageTotalsQuery,
   CalendarEvent,
   ClassroomSummary,
+  JoinInfo,
   Lang,
   ReportStatusResponse,
   Topic,
@@ -37,6 +38,7 @@ export const clientConfigOptions = queryOptions({
 
 export const classroomsScopeOptions = queryOptions({ queryKey: ["classrooms"] });
 
+const REPORT_REFRESH_MS = 4_000;
 const TRANSLATION_REFRESH_MS = 15_000;
 const FAILED_TRANSLATION_REFRESH_MS = 5 * 60_000;
 
@@ -202,7 +204,7 @@ export function reportOptions(id: string, lang: Lang) {
     staleTime: (query) => (query.state.data?.status === "failed" ? 0 : polling.staleTime(query)),
     refetchInterval: (query) =>
       query.state.data?.status === "pending" || query.state.data?.status === "generating"
-        ? 4000
+        ? REPORT_REFRESH_MS
         : polling.refetchInterval(query),
   });
 }
@@ -211,8 +213,8 @@ export function joinOptions(code: string, lang: Lang) {
   return queryOptions({
     queryKey: ["join", code, lang],
     queryFn: () => client.join.info({ code }, { context: { lang } }),
-    ...translationPolling((data: { activities: { topic: Topic }[] }) =>
-      data.activities.map((activity) => activity.topic),
+    ...translationPolling((data: JoinInfo) =>
+      data.scope === "activity" ? [data.activity.topic] : data.activities.map((activity) => activity.topic),
     ),
   });
 }
@@ -406,13 +408,23 @@ export function classroomActivitiesScopeOptions(id: string) {
   return queryOptions({ queryKey: ["classroom", id, "activities"] });
 }
 
-export function classroomActivitiesOptions(id: string, lang: Lang) {
+export function classroomActivitiesOptions(id: string, lang: Lang, { pollReports = true } = {}) {
   return infiniteQueryOptions({
     ...classroomPage,
     queryKey: [...classroomActivitiesScopeOptions(id).queryKey, lang],
     queryFn: ({ pageParam }: { pageParam: string }) =>
       client.community.activities({ id, cursor: pageParam || undefined }, { context: { lang } }),
     ...topicPagesPolling,
+    refetchInterval: (query) => {
+      if (liveActivityUnavailable(query.state.error)) return false;
+      if (
+        pollReports &&
+        query.state.data?.pages.some((page) => page.items.some((item) => item.reportProgress !== undefined))
+      ) {
+        return REPORT_REFRESH_MS;
+      }
+      return topicPagesPolling.refetchInterval(query);
+    },
   });
 }
 

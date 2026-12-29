@@ -19,6 +19,7 @@ import {
   ClassroomCreateInputSchema,
   ClassroomCreatedSchema,
   ClassroomInviteCreateSchema,
+  ClassroomJoinCodeSchema,
   ClassroomPageQuerySchema,
   ClassroomSummarySchema,
   EngagementVisibilitySchema,
@@ -54,15 +55,19 @@ import {
 } from "../../http-schemas";
 import { adminOc, noLimit, perIp, publicOc, sessionOc, userOc } from "../base";
 
+const REPORT_RETRY_DESCRIPTION =
+  "Returns started for a new run, generating for an active run, or the unchanged stored status (ready or partial). GET the report to see which sections are available to the viewer.";
+
 export const classroomContract = {
   join: {
     info: publicOc(perIp("join-code", 60))
       .route({
         method: "GET",
         path: "/join/{code}",
-        summary: "Join preview for a classroom code",
+        summary: "Join preview for an activity or classroom join code",
         tags: ["join"],
-        successDescription: "Classroom and current topic",
+        successDescription:
+          "Activity-scoped target for a live activity code, or classroom scope with active live activities, the last finished live activity, or an empty list before the first one",
       })
       .input(z.object({ code: z.string() }))
       .output(JoinInfoSchema),
@@ -70,7 +75,7 @@ export const classroomContract = {
       .route({
         method: "POST",
         path: "/join",
-        summary: "Join the current activity (member, guest, or classroom-only)",
+        summary: "Join a live activity by activity code or a classroom by classroom code",
         tags: ["join"],
         successDescription: "Joined now or idempotently re-joined",
       })
@@ -188,6 +193,26 @@ export const classroomContract = {
       })
       .input(ClassroomCreateInputSchema)
       .output(ClassroomCreatedSchema),
+    resetJoinCode: userOc(noLimit("own classroom write"))
+      .route({
+        method: "POST",
+        path: "/classrooms/{id}/join-code/reset",
+        summary: "Reset the classroom invite code and enable it (classroom owner)",
+        tags: ["classroom"],
+        successDescription: "Fresh invite code",
+      })
+      .input(z.object({ id: z.string() }))
+      .output(ClassroomJoinCodeSchema),
+    setJoinCodeEnabled: userOc(noLimit("own classroom write"))
+      .route({
+        method: "PUT",
+        path: "/classrooms/{id}/join-code",
+        summary: "Enable or disable the classroom invite code (classroom owner)",
+        tags: ["classroom"],
+        successDescription: "Updated invite code state",
+      })
+      .input(z.object({ id: z.string(), enabled: z.boolean() }))
+      .output(ClassroomJoinCodeSchema),
     topics: userOc(noLimit("read-only"))
       .route({
         method: "GET",
@@ -570,14 +595,14 @@ export const classroomContract = {
         method: "POST",
         path: "/activities/{id}/report/retry",
         outputStructure: "detailed",
-        summary: "Retry a failed report generation (classroom owner; only a failed run is restarted)",
+        summary: "Retry a missing, failed or unreadable report after an activity ends (classroom owner)",
         tags: ["report"],
-        successDescription: "Report regeneration accepted",
+        successDescription: REPORT_RETRY_DESCRIPTION,
       })
       .input(z.object({ id: z.string() }))
       .output(
         z.object({
-          status: z.literal(202).describe("Report regeneration accepted"),
+          status: z.literal(202).describe(REPORT_RETRY_DESCRIPTION),
           body: ReportRetryResultSchema,
         }),
       ),

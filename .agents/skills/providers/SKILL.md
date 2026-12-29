@@ -35,9 +35,11 @@ Detailed external-world tables (pricing, ZDR evidence, verification dates, the v
 
 Gateway decides *which members / whose credential / whose ledger*; pi natively owns member trial-and-error (`streamWithFallback`) and retry backoff — never re-implement either side.
 
+The platform layer resolves availability per traffic class: each `trafficClasses.<class>.availability` names either `defaults` or a chain declared under top-level `chains:` in `providers.config.yaml`. `trafficClasses.batch` uses its own lower-concurrency `batch` chain (4/4/8) so report batches cannot exhaust the `interactive` chain's slots (#983).
+
 ## Runbooks
 
-- **Add a platform provider member**: edit YAML (provider + credential env name + availability/traffic class) → `gen-config` → commit YAML + `config.gen.ts` together. If it needs a secret: declare `bindings.secret()` in `apps/web/cloudflare.config.ts`, feed via `--secrets-file`, and add a dummy value to the dry-run step in `.github/workflows/ci.yml` (missing dummies cause perpetual CI `::warning`).
+- **Add a platform provider member**: edit YAML (provider + credential env name + availability/traffic class, in `defaults` and/or a named `chains:` entry) → `gen-config` → commit YAML + `config.gen.ts` together. If it needs a secret: declare `bindings.secret()` in `apps/web/cloudflare.config.ts`, feed via `--secrets-file`, and add a dummy value to the dry-run step in `.github/workflows/ci.yml` (missing dummies cause perpetual CI `::warning`).
 - **Verify a new provider/retention claim**: record provider, ZDR/retention evidence (official URL), pricing, channel binding, and the verification date (YYYY-MM-DD) in [`./references/provider-specs.md`](./references/provider-specs.md). A month-only stamp or "recently" is not a date.
 - **Rotate Google/Facebook OAuth secrets**: see the `accounts` skill ([`../accounts/references/sso.md`](../accounts/references/sso.md)).
 - **New model that might not support tools**: check/extend `packages/gateway/src/tool-support.ts` — tool-less models fail *silently* (no conclusion, no violation reports, no report submission). The list is empirical (tested against real endpoints, 2026-12-04); a model page's schema is not evidence. BYOK model entries pointing at listed models get `422 byok_model_no_tools`; YAML platform members fail the config schema at gen time.

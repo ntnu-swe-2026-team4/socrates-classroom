@@ -7,6 +7,8 @@ import {
   fauxAssistantMessage,
   fauxProvider,
   fauxToolCall,
+  getCurrentSystemPrompt,
+  getCurrentTools,
   type Message,
   type TranscriptContext,
 } from "@earendil-works/pi-ai";
@@ -26,12 +28,18 @@ import { encryptKey } from "@socrates/gateway/secret-box";
 import { all, batch, one, run } from "@socrates/lib/d1";
 import type { Chat } from "@socrates/dialogue/chat";
 import { fauxSocraticReply } from "@socrates/dialogue/dialogue-core";
+import { MODE_SKILLS, modeSwitchHint } from "@socrates/dialogue/extensions/socrates-mode";
 import {
   SOCRATES_PROMPTS,
   socratesExtension,
   withReplyLanguageOnLastStudentMessage,
 } from "@socrates/dialogue/extensions/socrates";
-import { REPLY_LANGUAGE_LINES, topicBlock, type Topic } from "@socrates/dialogue/prompts/assemble";
+import {
+  openingQuestionBlock,
+  REPLY_LANGUAGE_LINES,
+  topicBlock,
+  type Topic,
+} from "@socrates/dialogue/prompts/assemble";
 import { BTW_THINKING_LEVEL, SOCRATES_THINKING_LEVEL } from "@socrates/dialogue/profiles";
 import {
   routeAgentRequest,
@@ -150,6 +158,16 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     );
     expect(withTopic.key).toBe("topic");
     expect(await withTopic.render(promptInputOf(), BACKGROUND_CONTEXT)).toBe(topicBlock(topic.title, topic.statement));
+    const withOpening = must(
+      socratesExtension(
+        () => "zh",
+        async () => ({ ...topic, openingPrompt: "你會拉桿嗎？" }),
+      ).sections?.[1],
+      "socrates topic section with opening question",
+    );
+    expect(await withOpening.render(promptInputOf(), BACKGROUND_CONTEXT)).toBe(
+      `${topicBlock(topic.title, topic.statement)}\n\n${openingQuestionBlock("你會拉桿嗎？")}`,
+    );
     const without = must(socratesExtension(() => "zh").sections?.[1], "socrates topic section without topic");
     expect(await without.render(promptInputOf(), BACKGROUND_CONTEXT)).toBeUndefined();
   });
@@ -170,6 +188,136 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     expect(await sessionContext(thread, ROOT_SESSION)).toContain(
       JSON.stringify(topicBlock(topic.title, topic.statement)).slice(1, -1),
     );
+  });
+
+  it("the opening question displayed before the first reply reaches Socrates' context (#805)", async () => {
+    const classroom = await createClassroom(teacherCookie, "開場題班");
+    const created = await call(`/api/classrooms/${classroom.classroomId}/topics`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({
+        title: "開場題目",
+        statement: "一輛失控電車即將撞上五個人。",
+        prompts: ["你的直覺是拉還是不拉？", "如果車上的人是你認識的呢？"],
+      }),
+    });
+    expect(created.status).toBe(201);
+    const topicId = str(await created.json(), "id");
+    const started = await startActivity(teacherCookie, classroom.classroomId, topicId, "live");
+    const guest = await joinGuest(started.code, "開場學生");
+    const thread = `${started.activityId}:${guest.participantId}`;
+    const stub = env.Chat.get(env.Chat.idFromName(thread));
+    const socket = await connect(thread, guest.cookie);
+    const rx = frames(socket);
+    try {
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+      socket.send(
+        JSON.stringify({
+          id: "s1",
+          method: "submit",
+          params: { input: "我會拉桿，因為五條命多於一條。", openingPromptIndex: 1 },
+        }),
+      );
+      await rx.until((f) => latestView(f)?.entries.some((entry) => entry.kind === "pi.assistant") === true);
+    } finally {
+      socket.close();
+    }
+
+    expect(await runInDurableObject(stub, (_instance, state) => state.storage.get<number>("openingPromptIndex"))).toBe(
+      1,
+    );
+    const context = await sessionContext(thread, ROOT_SESSION);
+    expect(context).toContain("如果車上的人是你認識的呢？");
+    expect(context).not.toContain("你的直覺是拉還是不拉？");
+  });
+
+  it("a resumed thread without a stored opening prompt ignores openingPromptIndex (#805)", async () => {
+    const classroom = await createClassroom(teacherCookie, "續談開場班");
+    const created = await call(`/api/classrooms/${classroom.classroomId}/topics`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({
+        title: "續談題目",
+        statement: "先前的對話已經開始了。",
+        prompts: ["不應注入的舊題目", "另一個舊題目"],
+      }),
+    });
+    expect(created.status).toBe(201);
+    const topicId = str(await created.json(), "id");
+    const started = await startActivity(teacherCookie, classroom.classroomId, topicId, "live");
+    const guest = await joinGuest(started.code, "續談學生");
+    const thread = `${started.activityId}:${guest.participantId}`;
+    const stub = env.Chat.get(env.Chat.idFromName(thread));
+    const socket = await connect(thread, guest.cookie);
+    const rx = frames(socket);
+    const submit = async (id: string, params: Record<string, unknown>, answers: number) => {
+      socket.send(JSON.stringify({ id, method: "submit", params }));
+      await rx.until((f) => f.some((m) => m.type === "response" && m.ok && m.id === id));
+      await rx.until(
+        (f) => (latestView(f)?.entries.filter((entry) => entry.kind === "pi.assistant").length ?? 0) >= answers,
+      );
+    };
+    try {
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+      await submit("s1", { input: "第一句" }, 1);
+      expect(
+        await runInDurableObject(stub, (_instance, state) => state.storage.get<number>("openingPromptIndex")),
+      ).toBeUndefined();
+      await submit("s2", { input: "第二句", openingPromptIndex: 0 }, 2);
+    } finally {
+      socket.close();
+    }
+    expect(
+      await runInDurableObject(stub, (_instance, state) => state.storage.get<number>("openingPromptIndex")),
+    ).toBeUndefined();
+    const context = await sessionContext(thread, ROOT_SESSION);
+    expect(context).not.toContain("不應注入的舊題目");
+    expect(context).not.toContain("The student was shown this opening question on screen before their first reply");
+  });
+
+  it("an out-of-range openingPromptIndex is never persisted in DO storage (#805)", async () => {
+    const classroom = await createClassroom(teacherCookie, "越界開場班");
+    const created = await call(`/api/classrooms/${classroom.classroomId}/topics`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({
+        title: "越界題目",
+        statement: "只有一個開場提示。",
+        prompts: ["唯一可用的開場提示"],
+      }),
+    });
+    expect(created.status).toBe(201);
+    const topicId = str(await created.json(), "id");
+    const started = await startActivity(teacherCookie, classroom.classroomId, topicId, "live");
+    const guest = await joinGuest(started.code, "越界學生");
+    const thread = `${started.activityId}:${guest.participantId}`;
+    const stub = env.Chat.get(env.Chat.idFromName(thread));
+    const socket = await connect(thread, guest.cookie);
+    const rx = frames(socket);
+    try {
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+      socket.send(
+        JSON.stringify({
+          id: "s1",
+          method: "submit",
+          params: { input: "我會拉桿。", openingPromptIndex: 3 },
+        }),
+      );
+      await rx.until((f) => latestView(f)?.entries.some((entry) => entry.kind === "pi.assistant") === true);
+    } finally {
+      socket.close();
+    }
+    expect(
+      await runInDurableObject(stub, (_instance, state) => state.storage.get<number>("openingPromptIndex")),
+    ).toBeUndefined();
+    const context = await sessionContext(thread, ROOT_SESSION);
+    expect(context).not.toContain("唯一可用的開場提示");
   });
 
   it("joining students see the requested topic translation on the preview and activity page", async () => {
@@ -282,7 +430,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     socket.close();
   });
 
-  it("hydrates the declared posture for the next model request without persisting instructions (#951)", async () => {
+  it("hydrates the switched posture and keeps all tools available without persisting instructions (#951, #961)", async () => {
     const student = await joinStudent("姿態生");
     const thread = `${activityId}:${student.participantId}`;
     const stub = env.Chat.get(env.Chat.idFromName(thread));
@@ -307,8 +455,15 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
         const view = latestView(f);
         return view !== undefined && assistantText(view).includes("What makes it fair?");
       });
-      const tool = requests[0]?.find((message) => message.role === "toolResult" && message.toolName === "set_mode");
-      expect(tool).toMatchObject({ isError: false, content: [{ text: expect.stringContaining("# Mode: probing") }] });
+      const captured = requests[0] ?? [];
+      expect(getCurrentTools(captured).map((entry) => entry.name)).toEqual(
+        expect.arrayContaining(["set_mode", "propose_conclusion", "report_violation"]),
+      );
+      const prompt = getCurrentSystemPrompt(captured);
+      expect(prompt).toContain(modeSwitchHint("probing", "en"));
+      expect(prompt).not.toContain(MODE_SKILLS.probing.en);
+      const tool = captured.find((message) => message.role === "toolResult" && message.toolName === "set_mode");
+      expect(tool).toMatchObject({ isError: false, content: [{ text: MODE_SKILLS.probing.en }] });
       const transcript = await sessionContext(thread, ROOT_SESSION);
       expect(transcript).toContain("set_mode");
       expect(transcript).not.toContain("# Mode: probing");
@@ -376,6 +531,23 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
       timestamp: 2,
     });
     expect(withReplyLanguageOnLastStudentMessage([], "zh")).toEqual([]);
+  });
+
+  it.each(["ja", "ja-JP"])("remembers Japanese for ?lang=%s across invalid reconnects", async (locale) => {
+    const student = await joinStudent(`日本語-${locale}`);
+    const thread = `${activityId}:${student.participantId}`;
+    const stub = env.Chat.get(env.Chat.idFromName(thread));
+
+    for (const lang of [locale, "fr", "english", undefined]) {
+      const socket = await connect(thread, student.cookie, lang);
+      try {
+        await frames(socket).until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+        const saved = await runInDurableObject(stub, (_instance, state) => state.storage.get<string>("studentLang"));
+        expect(saved, `lang=${lang}`).toBe("ja");
+      } finally {
+        socket.close();
+      }
+    }
   });
 
   it("the student's connection sets the language; a watching teacher's does not", async () => {

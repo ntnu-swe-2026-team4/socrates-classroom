@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CalendarEventSchema, ERROR_CODES, LangSchema, TopicSchema } from "./index";
+import { CalendarEventSchema, ERROR_CODES, LangSchema, ReportProgressSchema, TopicSchema } from "./index";
 import { stringCursorPage } from "./community";
 
 export {
@@ -14,14 +14,19 @@ export {
 
 export const ProviderRefSchema = z.object({ id: z.string(), name: z.string() });
 
-export const ListedActivitySchema = z.object({
-  id: z.string(),
-  mode: z.enum(["live", "test"]),
-  topicTitle: z.string(),
-  translationStatus: TopicSchema.shape.translationStatus,
-  createdAt: z.string(),
-  finishedAt: z.string().nullable(),
-});
+export const ListedActivitySchema = z
+  .object({
+    id: z.string(),
+    mode: z.enum(["live", "test"]),
+    topicTitle: z.string(),
+    translationStatus: TopicSchema.shape.translationStatus,
+    createdAt: z.string(),
+    finishedAt: z.string().nullable(),
+    reportProgress: ReportProgressSchema.optional().describe(
+      "Present only while the report is queued (0) or generating (0 to 100) after the activity ends.",
+    ),
+  })
+  .refine((activity) => activity.finishedAt !== null || activity.reportProgress === undefined);
 
 export const ListedActivityPageSchema = stringCursorPage(ListedActivitySchema);
 

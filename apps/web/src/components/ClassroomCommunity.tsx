@@ -22,7 +22,7 @@ export function PanelState({ pending, error, retry }: { pending: boolean; error:
   if (pending) return <Pending label={t("room_loading")} />;
   if (error) {
     return (
-      <div className="flex flex-wrap items-center gap-3 py-4">
+      <div className="flex flex-wrap items-center gap-stack py-4">
         <p role="alert" className="text-sm text-flag">
           {t("common_error")}
         </p>
@@ -37,7 +37,7 @@ export function PanelState({ pending, error, retry }: { pending: boolean; error:
 
 export function EmptyPanel({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-xl border border-dashed border-line-strong px-5 py-8 text-center text-sm text-ink-soft">
+    <p className="rounded-xl border border-dashed border-line-strong px-card py-8 text-center text-sm text-ink-soft">
       {children}
     </p>
   );
@@ -80,7 +80,7 @@ export function ClassroomFeed({
   });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-section">
       {(!announcements || teacher) && (
         <Composer
           placeholder={announcements ? t("room_announce_placeholder") : t("room_board_placeholder")}
@@ -99,7 +99,7 @@ export function ClassroomFeed({
       {messages.length > 0 && (
         <ol className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-paper">
           {messages.map((message) => (
-            <li key={message.id} className="p-4 sm:p-5">
+            <li key={message.id} className="p-card">
               {announcements ? (
                 <MessageBody
                   message={message}
@@ -177,7 +177,7 @@ function MessageBody({
   const name = message.authorName ?? t("room_removed_author");
   const mention = mentionable ? mentionOf(message.body, mentionable) : null;
   return (
-    <article className="flex min-w-0 gap-3">
+    <article className="flex min-w-0 gap-stack">
       <div className="flex shrink-0 flex-col items-center">
         <span
           aria-hidden
@@ -308,10 +308,10 @@ function Replies({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const names = [rootAuthor, ...items.map((reply) => reply.authorName)].filter((name) => name !== null);
   return (
-    <div className="space-y-3 pt-3">
+    <div className="space-y-stack pt-3">
       <PanelState pending={replies.isPending} error={replies.isError} retry={() => void replies.refetch()} />
       {items.length > 0 && (
-        <ol className="space-y-3">
+        <ol className="space-y-stack">
           {items.map((reply) => {
             const author = reply.authorName;
             return (
@@ -412,7 +412,7 @@ function Composer({
 
   return (
     <form
-      className="min-w-0 space-y-2"
+      className="min-w-0 space-y-inline"
       aria-busy={mutation.isPending}
       onSubmit={(event) => {
         event.preventDefault();
@@ -436,7 +436,7 @@ function Composer({
           </Button>
         </p>
       )}
-      <div className={cn("flex min-w-0 gap-2", compact ? "items-end" : "flex-col")}>
+      <div className={cn("flex min-w-0 gap-inline", compact ? "items-end" : "flex-col")}>
         <textarea
           ref={inputRef}
           aria-label={placeholder}

@@ -22,7 +22,7 @@ import { apiErrorMessage } from "@/api/errors";
 import { StanceConstellation } from "@/components/StanceConstellation";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
-import { Card, Checkbox, ProgressBar, Segmented, Spinner, cn } from "@/components/ui";
+import { Card, Checkbox, PageShell, ProgressBar, Segmented, Spinner, cn } from "@/components/ui";
 import { apiLangOf, useI18n, useT } from "@/i18n";
 import { ENGAGEMENT_DIMENSIONS } from "@/lib/engagement";
 import { indicatorsToGoals } from "@/lib/thinking";
@@ -67,22 +67,22 @@ function ReportPage() {
 
   if (failed && (activity.isPending || rooms.isPending)) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-5 py-8">
+      <PageShell>
         <h1 className="font-serif text-2xl font-semibold text-ink">{t("bg_task_report")}</h1>
-        <Card className="mt-6 p-5 text-sm text-ink-soft">
+        <Card className="text-sm text-ink-soft">
           <p role="status">{t("report_generating")}</p>
         </Card>
-      </div>
+      </PageShell>
     );
   }
   if (report.isError) {
     return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-stack px-gutter text-center text-[15px] text-ink-soft">
         <p>{apiErrorMessage(t, report.error)}</p>
         <button
           type="button"
           onClick={() => report.refetch()}
-          className="cursor-pointer rounded-full border border-line-strong bg-paper-deep px-4 py-1.5 text-[13px] text-ink transition-colors hover:text-ember"
+          className="cursor-pointer touch-target max-w-full rounded-full border border-line-strong bg-paper-deep px-4 py-1.5 text-[13px] text-ink transition-colors hover:text-ember"
         >
           {t("report_retry")}
         </button>
@@ -95,7 +95,7 @@ function ReportPage() {
       rooms.data?.some((room) => room.id === activity.data.classroomId && room.role === "teacher") === true;
     const failureCode = report.data?.status === "failed" ? report.data.error.code : null;
     return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-stack px-gutter text-center text-[15px] text-ink-soft">
         {isTeacher ? (
           <>
             <p>{failureCode === "generation_timeout" ? t("report_failed_timeout") : t("report_failed_other")}</p>
@@ -103,7 +103,7 @@ function ReportPage() {
               type="button"
               disabled={retry.isPending}
               onClick={() => retry.mutate()}
-              className="cursor-pointer rounded-full border border-line-strong bg-paper-deep px-4 py-1.5 text-[13px] text-ink transition-colors hover:text-ember disabled:cursor-not-allowed disabled:opacity-50"
+              className="cursor-pointer touch-target max-w-full rounded-full border border-line-strong bg-paper-deep px-4 py-1.5 text-[13px] text-ink transition-colors hover:text-ember disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t("report_regenerate")}
             </button>
@@ -123,12 +123,12 @@ function ReportPage() {
   if (!data) {
     const progress = report.data?.status === "generating" ? report.data.progress : 0;
     return (
-      <div className="mx-auto w-full max-w-4xl px-5 py-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 pl-12 md:pl-0">
+      <PageShell>
+        <div className="flex flex-wrap items-center justify-between gap-stack">
           <h1 className="font-serif text-2xl font-semibold text-ink">{t("bg_task_report")}</h1>
         </div>
-        <Card className="mt-6 flex flex-col gap-3 p-5">
-          <div className="flex items-center gap-2 text-[14px] text-ink-soft">
+        <Card className="flex flex-col gap-stack">
+          <div className="flex items-center gap-inline text-[14px] text-ink-soft">
             <Spinner className="size-4" />
             <p role="status">{t("report_generating")}</p>
           </div>
@@ -137,7 +137,7 @@ function ReportPage() {
           </div>
           <p className="text-[12.5px] text-ink-faint">{t("bg_task_report_hint")}</p>
         </Card>
-      </div>
+      </PageShell>
     );
   }
   const isTeacherView = data.role === "teacher";
@@ -151,15 +151,15 @@ function ReportPage() {
     : data;
   if (person === undefined && !isTeacherView) {
     return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-stack px-gutter text-center text-[15px] text-ink-soft">
         <p>{t("common_error")}</p>
       </div>
     );
   }
 
   return (
-    <div ref={reportRef} className="mx-auto w-full max-w-4xl px-5 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 pl-12 md:pl-0">
+    <PageShell ref={reportRef}>
+      <div className="flex flex-wrap items-center justify-between gap-stack">
         <div>
           <h1 className="font-serif text-2xl font-semibold text-ink">{t("report_title")}</h1>
           <p className="mt-1 text-[13px] text-ink-faint">{data.topicTitle}</p>
@@ -180,12 +180,12 @@ function ReportPage() {
 
       {isTeacherView && <EngagementSharing activityId={id} visibility={data.engagementVisibility} />}
 
-      <div className="mt-5 flex flex-wrap gap-2" aria-busy={exporting}>
+      <div className="flex flex-wrap gap-inline" aria-busy={exporting}>
         {isTeacherView && view === "group" && (
           <button
             type="button"
             disabled={exporting || savingVisibility}
-            className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50"
+            className="touch-target max-w-full rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50"
             onClick={() => {
               setExporting(true);
               setExportError(false);
@@ -206,7 +206,7 @@ function ReportPage() {
           <button
             type="button"
             disabled={exporting || savingVisibility}
-            className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50"
+            className="touch-target max-w-full rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50"
             onClick={() => {
               setExporting(true);
               setExportError(false);
@@ -222,7 +222,7 @@ function ReportPage() {
           <button
             type="button"
             disabled={exporting || savingVisibility}
-            className="rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50"
+            className="touch-target max-w-full rounded-full border border-line-strong px-4 py-2 text-sm disabled:opacity-50"
             onClick={() => {
               setExporting(true);
               setExportError(false);
@@ -239,7 +239,7 @@ function ReportPage() {
       </div>
 
       {!isTeacherView && person && (
-        <section className="mt-6 flex flex-col gap-6">
+        <section className="flex flex-col gap-section">
           <p className="text-[14px] text-ink-soft">{person.participantName}</p>
           <Positions positions={person.positions} />
           {person.indicators && <ThinkingHexagon goals={indicatorsToGoals(person.indicators)} />}
@@ -249,10 +249,10 @@ function ReportPage() {
       )}
 
       {isTeacherView && view === "group" && (
-        <section className="mt-6 flex flex-col gap-8">
+        <section className="flex flex-col gap-section">
           {data.classReport ? (
             <>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-inline">
                 <h2 className="font-serif text-lg font-semibold text-ink">{t("report_overview")}</h2>
                 {data.classReport.overview.map((line) => (
                   <p key={line} className="text-[14.5px] leading-relaxed text-ink-soft">
@@ -263,10 +263,10 @@ function ReportPage() {
 
               {data.classReport.axes.length > 0 && <StanceConstellation key={id} axes={data.classReport.axes} />}
 
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-stack">
                 <h2 className="font-serif text-lg font-semibold text-ink">{t("report_axes")}</h2>
                 {data.classReport.axes.map((axis) => (
-                  <div key={axis.name} className="rounded-2xl border border-line bg-card p-5">
+                  <div key={axis.name} className="rounded-2xl border border-line bg-card p-card">
                     <p className="text-[15px] font-medium text-ink">
                       {axis.name}：{axis.low} ↔ {axis.high}
                     </p>
@@ -290,14 +290,14 @@ function ReportPage() {
               </div>
 
               {data.classReport.unstated.length > 0 && (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-inline">
                   <h2 className="font-serif text-lg font-semibold text-ink">{t("report_unstated")}</h2>
                   <p className="text-[14px] text-ink-soft">{data.classReport.unstated.join("、")}</p>
                 </div>
               )}
             </>
           ) : (
-            <div className="rounded-2xl border border-line bg-card p-5">
+            <div className="rounded-2xl border border-line bg-card p-card">
               <p className="text-[14px] text-ink-soft">{t("report_partial")}</p>
             </div>
           )}
@@ -314,15 +314,15 @@ function ReportPage() {
       )}
 
       {isTeacherView && view === "individual" && person && (
-        <section className="mt-6 flex flex-col gap-6">
-          <div className="flex flex-wrap gap-2">
+        <section className="flex flex-col gap-section">
+          <div className="flex flex-wrap gap-inline">
             {data.students.map((student, index) => (
               <button
                 type="button"
                 key={student.participantId}
                 onClick={() => setStudentIdx(index)}
                 className={cn(
-                  "rounded-full border px-3.5 py-1.5 text-[13px] transition-colors",
+                  "touch-target max-w-full rounded-full border px-3.5 py-1.5 text-[13px] transition-colors",
                   index === studentIdx
                     ? "border-ember bg-ember-wash font-medium text-ember"
                     : "border-line bg-card text-ink-soft",
@@ -346,7 +346,7 @@ function ReportPage() {
           {person.engagement.visibility === "shown" && <EngagementPanel engagement={person.engagement.value} />}
         </section>
       )}
-    </div>
+    </PageShell>
   );
 }
 
@@ -377,7 +377,7 @@ function EngagementSharing({ activityId, visibility }: { activityId: string; vis
   return (
     <fieldset
       aria-busy={save.isPending}
-      className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-line bg-card px-4 py-3"
+      className="flex flex-wrap items-center gap-x-stack gap-y-inline rounded-2xl border border-line bg-card p-card"
     >
       <legend className="sr-only">{t("report_engagement_share")}</legend>
       <span aria-hidden className="text-[13px] font-medium text-ink">
@@ -406,17 +406,17 @@ function EngagementPanel({ engagement }: { engagement: Engagement | null }) {
   const t = useT();
   if (!engagement) return null;
   return (
-    <div className="flex max-w-2xl flex-col gap-3">
+    <div className="flex max-w-2xl flex-col gap-stack">
       <div>
         <h2 className="font-serif text-lg font-semibold text-ink">{t("report_engagement")}</h2>
         <p className="mt-1 text-[12.5px] text-ink-faint">{t("report_engagement_hint")}</p>
       </div>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-inline">
         {ENGAGEMENT_DIMENSIONS.map(([key, label]) => {
           const { level, turns, evidence } = engagement[key];
           return (
-            <li key={key} className="rounded-2xl border border-line bg-card px-4 py-3">
-              <p className="flex items-baseline justify-between gap-3 text-[13px] font-medium text-moss">
+            <li key={key} className="rounded-2xl border border-line bg-card p-card">
+              <p className="flex flex-wrap items-baseline justify-between gap-stack text-[13px] font-medium text-moss">
                 <span>{t(label)}</span>
                 <span className="tabular-nums text-ink">{t("report_engagement_level", { level })}</span>
               </p>
@@ -445,18 +445,18 @@ function ClassEngagement({
   );
   if (judged.length === 0) return null;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-inline">
       <h2 className="font-serif text-lg font-semibold text-ink">{t("report_engagement")}</h2>
       <p className="text-[12.5px] text-ink-faint">{t("report_engagement_hint")}</p>
       <div className="overflow-x-auto rounded-2xl border border-line bg-card">
         <table className="w-full text-left text-[13.5px]">
           <thead>
             <tr className="border-b border-line text-ink-faint">
-              <th scope="col" className="px-4 py-2 font-medium">
+              <th scope="col" className="px-2 py-stack sm:px-stack font-medium">
                 <span className="sr-only">{t("report_engagement_pseudonym")}</span>
               </th>
               {ENGAGEMENT_DIMENSIONS.map(([key, label]) => (
-                <th key={key} scope="col" className="px-4 py-2 font-medium">
+                <th key={key} scope="col" className="px-2 py-stack sm:px-stack font-medium">
                   {t(label)}
                 </th>
               ))}
@@ -465,7 +465,7 @@ function ClassEngagement({
           <tbody>
             {judged.map(({ pseudonym, isGuest, engagement }) => (
               <tr key={pseudonym} className="border-b border-line last:border-0">
-                <th scope="row" className="px-4 py-2 font-medium text-ink">
+                <th scope="row" className="px-2 py-stack sm:px-stack font-medium text-ink">
                   <span>{pseudonym}</span>
                   {isGuest && (
                     <span className="ml-1.5 inline-block border border-line-strong bg-ember-wash px-1.5 py-0.5 text-[11px] font-medium text-ink">
@@ -474,7 +474,7 @@ function ClassEngagement({
                   )}
                 </th>
                 {ENGAGEMENT_DIMENSIONS.map(([key]) => (
-                  <td key={key} className="px-4 py-2 tabular-nums text-ink-soft">
+                  <td key={key} className="px-2 py-stack sm:px-stack tabular-nums text-ink-soft">
                     {t("report_engagement_level", { level: engagement[key].level })}
                   </td>
                 ))}
@@ -491,11 +491,11 @@ function Positions({ positions }: { positions: ReportPosition[] }) {
   const t = useT();
   if (positions.length === 0) return null;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-inline">
       <h2 className="font-serif text-lg font-semibold text-ink">{t("report_positions")}</h2>
-      <ul className="flex max-w-2xl flex-col gap-2">
+      <ul className="flex max-w-2xl flex-col gap-stack">
         {positions.map((position) => (
-          <li key={position.axis} className="rounded-2xl border border-line bg-card px-4 py-3 text-[14px] text-ink">
+          <li key={position.axis} className="rounded-2xl border border-line bg-card p-card text-[14px] text-ink">
             <span className="font-medium">{position.axis}</span>
             <span className="text-ink-faint"> · {t("report_position", { at: position.at })}</span>
             <p className="mt-1 text-[13.5px] text-ink-soft">{position.view}</p>
@@ -513,22 +513,22 @@ function Analysis({ analysis, violations }: { analysis: StudentAnalysis | null; 
   }
   const turns = (ids: readonly number[]) => t("report_turn_ref", { turns: ids.join("、") });
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <div className="flex max-w-2xl flex-col gap-stack">
       <h2 className="font-serif text-lg font-semibold text-ink">{t("report_summary")}</h2>
       {analysis.stated ? (
-        <div className="flex flex-col gap-3">
-          <div className="rounded-2xl border border-line bg-card p-4">
+        <div className="flex flex-col gap-stack">
+          <div className="rounded-2xl border border-line bg-card p-card">
             <p className="text-[13px] font-medium text-moss">{t("report_claim")}</p>
             <p className="mt-1 text-[14.5px] text-ink">{analysis.claim.text}</p>
             <p className="mt-0.5 text-[12.5px] text-ink-faint">{turns(analysis.claim.turns)}</p>
           </div>
-          <div className="rounded-2xl border border-line bg-card p-4">
+          <div className="rounded-2xl border border-line bg-card p-card">
             <p className="text-[13px] font-medium text-moss">{t("report_reason")}</p>
             <p className="mt-1 text-[14.5px] text-ink">{analysis.reasons.text}</p>
             <p className="mt-0.5 text-[12.5px] text-ink-faint">{turns(analysis.reasons.turns)}</p>
           </div>
           {analysis.tension && (
-            <div className="rounded-2xl border border-line bg-card p-4">
+            <div className="rounded-2xl border border-line bg-card p-card">
               <p className="text-[13px] font-medium text-ember">{t("report_tension")}</p>
               <p className="mt-1 text-[14.5px] text-ink">{analysis.tension.text}</p>
               <p className="mt-0.5 text-[12.5px] text-ink-faint">{turns(analysis.tension.turns)}</p>
@@ -536,14 +536,14 @@ function Analysis({ analysis, violations }: { analysis: StudentAnalysis | null; 
           )}
         </div>
       ) : (
-        <div className="rounded-2xl border border-line bg-card p-4">
+        <div className="rounded-2xl border border-line bg-card p-card">
           <p className="text-[13px] font-medium text-moss">{t("report_doing")}</p>
           <p className="mt-1 text-[14.5px] text-ink">{analysis.doing.text}</p>
           <p className="mt-0.5 text-[12.5px] text-ink-faint">{turns(analysis.doing.turns)}</p>
         </div>
       )}
       {violations.length > 0 && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-inline">
           <h3 className="text-[14px] font-medium text-flag">{t("report_violations")}</h3>
           {violations.map((violation, index) => (
             <p

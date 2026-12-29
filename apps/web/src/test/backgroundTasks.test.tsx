@@ -117,6 +117,8 @@ test("shows running report progress and links to the report", async () => {
   expect(screen.getByText(/Generating/)).toBeTruthy();
   const bar = screen.getByRole("progressbar");
   expect(bar.getAttribute("aria-valuenow")).toBe("42");
+  expect(bar.getAttribute("aria-label")).toBe("42% complete");
+  expect(screen.getAllByText(/42% complete/)).toHaveLength(1);
   expect(screen.getByRole("link", { name: "View report" }).getAttribute("href")).toBe("/report/activity-1");
 });
 

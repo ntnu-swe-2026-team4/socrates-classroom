@@ -48,6 +48,26 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Bg_Tasks_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Running in background" |
+**/
+const bg_tasks_title = /** @type {__ParaglideOptionalMessage<Bg_Tasks_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_title", () => /** @type {LocalizedString} */ (`背景運行中`), () => /** @type {LocalizedString} */ (`Running in background`), () => /** @type {LocalizedString} */ (`En ejecución en segundo plano`), () => /** @type {LocalizedString} */ (`バックグラウンドで実行中`)));
+export { bg_tasks_title as "bg_tasks_title" };
+
+/** @typedef {{}} Bg_Tasks_UnseenInputs */
+
+/**
+* | output |
+* | --- |
+* | "Completed items to review" |
+**/
+const bg_tasks_unseen = /** @type {__ParaglideOptionalMessage<Bg_Tasks_UnseenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_unseen", () => /** @type {LocalizedString} */ (`有尚未檢視的完成項目`), () => /** @type {LocalizedString} */ (`Completed items to review`), () => /** @type {LocalizedString} */ (`Hay elementos completados sin revisar`), () => /** @type {LocalizedString} */ (`未確認の完了項目があります`)));
+export { bg_tasks_unseen as "bg_tasks_unseen" };
+
 /** @typedef {{}} Brand_NameInputs */
 
 /**
@@ -507,23 +527,3 @@ export { chat_delete as "chat_delete" };
 **/
 const chat_delete_body = /** @type {__ParaglideMessage<Chat_Delete_BodyInputs>} */ (/* @__PURE__ */ __paraglideMessage("chat_delete_body", i => /** @type {LocalizedString} */ (`「${i?.title}」會從對話列表移除。`), i => /** @type {LocalizedString} */ (`“${i?.title}” will be removed from your chat list.`), i => /** @type {LocalizedString} */ (`«${i?.title}» se quitará de tu lista de chats.`), i => /** @type {LocalizedString} */ (`「${i?.title}」がチャット一覧から削除されます。`)));
 export { chat_delete_body as "chat_delete_body" };
-
-/** @typedef {{}} Chat_Delete_ConfirmInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete this chat?" |
-**/
-const chat_delete_confirm = /** @type {__ParaglideOptionalMessage<Chat_Delete_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_delete_confirm", () => /** @type {LocalizedString} */ (`確定要刪除這段對話嗎？`), () => /** @type {LocalizedString} */ (`Delete this chat?`), () => /** @type {LocalizedString} */ (`¿Eliminar este chat?`), () => /** @type {LocalizedString} */ (`このチャットを削除しますか？`)));
-export { chat_delete_confirm as "chat_delete_confirm" };
-
-/** @typedef {{}} Chat_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No chats yet — ask a question to begin." |
-**/
-const chat_empty = /** @type {__ParaglideOptionalMessage<Chat_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_empty", () => /** @type {LocalizedString} */ (`還沒有對話，問一個問題開始吧。`), () => /** @type {LocalizedString} */ (`No chats yet — ask a question to begin.`), () => /** @type {LocalizedString} */ (`Aún no hay chats: haz una pregunta para empezar.`), () => /** @type {LocalizedString} */ (`チャットはまだありません。質問して始めましょう。`)));
-export { chat_empty as "chat_empty" };

@@ -15,6 +15,7 @@ export const WsEntryIdSchema = z.number().int().safe();
 const WsSubmitParamsSchema = z.object({
   input: z.string().trim().min(1).max(2000),
   operationId: z.string().min(1).optional(),
+  openingPromptIndex: z.number().int().min(0).max(5).optional(),
 });
 const WsEntriesParamsSchema = z.object({
   query: z.object({
@@ -98,8 +99,7 @@ export type WsRequestIssue =
   | { readonly kind: "invalid_params"; readonly id: string; readonly method: WsMethod; readonly message: string };
 
 export type WsRequestParseResult =
-  | { readonly ok: true; readonly request: WsRequestFrame }
-  | { readonly ok: false; readonly issue: WsRequestIssue };
+  { readonly ok: true; readonly request: WsRequestFrame } | { readonly ok: false; readonly issue: WsRequestIssue };
 
 export function parseWsRequest(raw: string): WsRequestParseResult {
   let parsed: unknown;

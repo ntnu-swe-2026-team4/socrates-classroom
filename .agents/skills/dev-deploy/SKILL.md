@@ -52,7 +52,7 @@ All `cf` commands run inside `apps/web` (where `cloudflare.config.ts` lives). Th
 
 ```bash
 cf auth login
-cf build                                        # one build → .cloudflare/output/v0/
+cf build                                        # one build → .cloudflare/output/v1/
 cf d1 migrations apply $D1_DATABASE_ID --dir ../server/migrations
 cf deploy --prebuilt --mode production --secrets-file .env.production.local
 ```
@@ -66,7 +66,7 @@ cf deploy --prebuilt --mode production --secrets-file .env.production.local
 
 Non-obvious judgments the workflow files cannot state inline:
 
-- **D1 migration IDs are read from the build artifact** (`worker.config.json` under the Build Output), never from env — this is what prevents cross-environment migration mistakes. The Build Output path is version-locked: `v0/` on the pinned `cf@1.0.0-beta.26`, `v1/` from cf ≥ 1.0.0 — bumping `cf` in `apps/web/package.json` requires updating the `deploy.yml` path in the same change.
+- **D1 migration IDs are read from the build artifact** (`worker.config.json` under the Build Output), never from env — this is what prevents cross-environment migration mistakes. The Build Output path is version-locked: `v0/` up to `cf@1.0.0-beta.26`, `v1/` from cf ≥ 1.0.0 (the repo pins `cf@1.4.0`) — bumping `cf` in `apps/web/package.json` across that boundary requires updating the path in `deploy.yml`, `ci.yml`, and `apps/web/dev/check-built-shell.ts` in the same change.
 - **Conditional secrets surface only at deploy preflight**: PR CI checks bindings the built output actually declares, so a secret enabled only in a remote environment passes PR CI and fails at deploy (`::error` on missing values). Secrets live in the `dev`/`production` GitHub Environments; dev uses independent values.
 - Release flow: Release PR titled `chore(release): vX.Y.Z` merged to main → `release.yml` tags + GitHub Release → `deploy.yml` production (Required Reviewers). Pushing a `v*` tag is the hotfix path.
 
@@ -122,3 +122,9 @@ cf rulesets create --zone g36maid.dev --body '{"name":"Redirects","kind":"zone",
 - Workers Custom Domains (verified 2026-12-01): https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
 - Zero Trust Access GitHub IdP (verified 2026-12-01): https://developers.cloudflare.com/cloudflare-one/identity/idp-integration/github/
 - Send Email bindings (domain onboarding + Workers Paid required before arbitrary recipients): https://developers.cloudflare.com/email-service/configuration/send-bindings/ , pricing: https://developers.cloudflare.com/email-service/platform/pricing/ (verified 2026-11-21)
+
+## Local tracing (#754)
+
+Set `SOCRATES_LOCAL_TRACES=true` in the launching shell for this run only. The opt-in deliberately ignores `.env.local` so later sessions cannot silently capture data. Launch the local dev server with `ENVIRONMENT=dev`, `LLM_PROVIDER=mock` and remote AI disabled. Use synthetic data only. The option is ignored in preview, shared dev and production builds. Local mock traces redact query strings, sample every request and have no persistent export destination. Paths, Durable Object IDs, system instructions, input and output messages, tool arguments and tool results can appear in spans. Disable the opt-in before using any real accounts, keys or classroom content.
+
+Run `pnpm --filter @socrates/server exec vitest run tests/tracing.test.ts` to check registration in workerd. Inspect [the span attributes](https://developers.cloudflare.com/workers/observability/traces/spans-and-attributes/) before using any wider environment.

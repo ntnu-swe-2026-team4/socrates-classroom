@@ -61,18 +61,22 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test("every control in the vermilion CTA section carries a surface-visible focus ring", async () => {
+test("the trial action stays distinct from the landing end surface", async () => {
   mount("/");
-  const tryLinks = await screen.findAllByRole("link", { name: /Try now — no sign-up/ });
-  const tryLink = must(
-    tryLinks.find((link) => link.closest("section")?.className.includes("bg-vermilion")),
-    "CTA try link",
-  );
-  const section = must(tryLink.closest("section"), "CTA section");
-  expect(section.className).toContain("bg-vermilion");
+  const input = await screen.findByRole("textbox", { name: "Enter your invite code" });
+  const section = must(input.closest("section"), "CTA section");
+  const trial = within(section).getByRole("link", { name: /Try now — no sign-up/ });
+  expect(section.classList.contains("bg-vermilion")).toBe(false);
+  expect(trial.classList.contains("bg-vermilion")).toBe(true);
+  expect(trial.classList.contains("text-comic-paper")).toBe(true);
+});
 
+test("every control in the landing end section carries a surface-visible focus ring", async () => {
+  mount("/");
+  const input = await screen.findByRole("textbox", { name: "Enter your invite code" });
+  const section = must(input.closest("section"), "CTA section");
   const controls = [...section.querySelectorAll<HTMLElement>("a, button, input")];
-  expect(controls.length).toBe(6);
+  expect(controls.length).toBe(7);
   expect(controls.map((control) => control.textContent || control.tagName)).toEqual([
     "Try now — no sign-up →",
     "Sign in to start →",
@@ -80,6 +84,7 @@ test("every control in the vermilion CTA section carries a surface-visible focus
     "Go",
     "Terms of Service",
     "Privacy Policy",
+    "User guide",
   ]);
 
   for (const control of controls) {
@@ -109,9 +114,7 @@ test("the join-code input keeps its label and invite-code semantics in the CTA s
 
 test("the landing page never suppresses the native focus indicator", async () => {
   mount("/");
-  const tryLinks = await screen.findAllByRole("link", { name: /Try now — no sign-up/ });
-  const inCta = tryLinks.filter((link) => link.closest("section")?.className.includes("bg-vermilion"));
-  expect(inCta.length).toBeGreaterThan(0);
+  await screen.findByRole("textbox", { name: "Enter your invite code" });
   const suppressed = [...document.body.querySelectorAll<HTMLElement>("*")].filter((element) =>
     (element.getAttribute("class") ?? "").includes("outline-none"),
   );

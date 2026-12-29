@@ -31,7 +31,7 @@ test("fixture teacher signs in through the real form and lands on home", async (
   await page.getByLabel(uiText("login_password")).fill(password);
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { name: uiText("nav_home") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: uiText("nav_home"), level: 1, exact: true })).toBeVisible();
 });
 
 test("wrong password shows the credentials error and stays on the form", async ({ page, request }) => {
@@ -160,6 +160,14 @@ test("/verify-email without a token shows the invalid state on the standalone au
   await expect(page.getByText(uiText("verify_invalid"))).toBeVisible();
   await expect(page.getByRole("link", { name: uiText("verify_continue") })).toBeVisible();
   await expect(page.getByRole("navigation")).toHaveCount(0);
+});
+
+test("/verify-email with a bind link asks before linking and rejects a bad token (#942)", async ({ page }) => {
+  await goto(page, "/verify-email#bind=not-a-token");
+  await expect(page.getByRole("heading", { name: uiText("verify_bind_title") })).toBeVisible();
+  await expect(page.getByText(uiText("verify_bind_hint"))).toBeVisible();
+  await page.getByRole("button", { name: uiText("verify_bind_submit") }).click();
+  await expect(page.getByText(uiText("verify_invalid"))).toBeVisible();
 });
 
 test("role boundaries: student cannot open /admin, guests are bounced from /home", async ({ browser, request }) => {

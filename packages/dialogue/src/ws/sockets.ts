@@ -44,7 +44,15 @@ export type Authorize = (request: Request) => Promise<SocketIdentity | null>;
 export type ReverifyOutcome = "member" | "revoked" | "error";
 export type Reverify = (identity: SocketIdentity) => ReverifyOutcome | Promise<ReverifyOutcome>;
 export type CanSubmit = (identity: SocketIdentity) => boolean | Promise<boolean>;
-export type SubmitRoute = (handle: PiSession, input: UserInput, options: PiSubmitOptions) => Promise<PiReceipt>;
+export interface SubmitContext {
+  readonly openingPromptIndex?: number;
+}
+export type SubmitRoute = (
+  handle: PiSession,
+  input: UserInput,
+  options: PiSubmitOptions,
+  context?: SubmitContext,
+) => Promise<PiReceipt>;
 export type OpenBtw = () => Promise<string>;
 export type Conclude = () => Promise<number>;
 export type ConclusionOf = () => ConclusionKind;
@@ -503,14 +511,18 @@ export class ChatSockets {
       ...(params.operationId === undefined ? {} : { operationId: params.operationId }),
       whenBusy: "reject",
     };
+    const context: SubmitContext = {
+      ...(params.openingPromptIndex === undefined ? {} : { openingPromptIndex: params.openingPromptIndex }),
+    };
     const receipt = submitRoute
-      ? await submitRoute(this.#sessionHandle(socket), params.input, options)
+      ? await submitRoute(this.#sessionHandle(socket), params.input, options, context)
       : await this.#sessionHandle(socket).submit(params.input, options);
     return { operationId: receipt.operationId, session: receipt.session };
   }
 
   async #abort(socket: Connection, _params: WsParams<"abort">) {
-    return { aborted: await this.#sessionHandle(socket).abort() };
+    await this.#sessionHandle(socket).abort();
+    return { aborted: true };
   }
 
   async #concludeDiscussion(socket: Connection, record: ConnectionState | undefined, _params: WsParams<"conclude">) {

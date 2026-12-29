@@ -33,9 +33,7 @@ interface ModelRow {
 }
 
 export type DisableState =
-  | { kind: "enabled" }
-  | { kind: "disabled"; by: string | null; at: string }
-  | { kind: "orphan_author"; by: string };
+  { kind: "enabled" } | { kind: "disabled"; by: string | null; at: string } | { kind: "orphan_author"; by: string };
 
 export function disableStateOf(row: { disabled_by: string | null; disabled_at: string | null }): DisableState {
   if (row.disabled_at !== null) return { kind: "disabled", by: row.disabled_by, at: row.disabled_at };

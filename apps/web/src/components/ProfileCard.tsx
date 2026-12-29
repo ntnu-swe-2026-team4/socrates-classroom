@@ -147,21 +147,21 @@ export function ProfileCard() {
   };
 
   return (
-    <Card className="flex flex-col gap-5 p-5">
+    <Card className="flex flex-col gap-stack">
       <div className="flex flex-col gap-1">
         <h3 className="font-serif text-[17px] font-semibold text-ink">{t("profile_title")}</h3>
         <p className="text-[13px] leading-relaxed text-ink-soft">{t("profile_desc")}</p>
       </div>
       <form
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-section"
         onSubmit={(event) => {
           event.preventDefault();
           void save();
         }}
       >
         {pending ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-col gap-stack">
+            <div className="flex flex-wrap items-center gap-stack">
               <canvas
                 ref={cropCanvas}
                 width={CROP_PREVIEW_SIZE}
@@ -193,13 +193,14 @@ export function ProfileCard() {
                   if (drag.current?.pointer === event.pointerId) drag.current = null;
                 }}
               />
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <div className="flex min-w-0 flex-[1_1_10rem] flex-col gap-inline">
                 <label className="text-xs text-ink-soft" htmlFor="avatar-zoom">
                   {t("profile_avatar_zoom")}
                 </label>
                 <input
                   id="avatar-zoom"
                   type="range"
+                  className="touch-target min-w-0"
                   min={1}
                   max={4}
                   step={0.05}
@@ -212,7 +213,7 @@ export function ProfileCard() {
                 />
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-inline">
               <Button type="button" size="sm" onClick={() => void applyCrop()}>
                 {t("profile_avatar_apply")}
               </Button>
@@ -222,13 +223,13 @@ export function ProfileCard() {
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap items-start gap-4">
+          <div className="flex flex-wrap items-start gap-stack">
             <ProfileAvatar
               profile={{ name: trimmed || profile.name, avatar, image: chosen?.src ?? null }}
               className="size-16 text-[26px]"
             />
-            <div className="flex min-w-0 flex-1 flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-w-0 flex-1 flex-col gap-stack">
+              <div className="flex flex-wrap items-center gap-inline">
                 <input
                   ref={picker}
                   type="file"
@@ -267,7 +268,7 @@ export function ProfileCard() {
               {!chosen && (
                 <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
                   <legend className="mb-2 p-0 text-xs text-ink-soft">{t("profile_avatar")}</legend>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-inline">
                     {AVATARS.map((option) => (
                       <button
                         key={option}
@@ -306,7 +307,7 @@ export function ProfileCard() {
             }}
           />
         </Field>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-stack">
           <Button type="submit" disabled={!trimmed || !changed || busy} aria-busy={busy}>
             {busy ? t("common_busy") : t("common_save")}
           </Button>

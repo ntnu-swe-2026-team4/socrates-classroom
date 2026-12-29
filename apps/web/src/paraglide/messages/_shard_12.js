@@ -48,6 +48,206 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Join_Link_CopyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Copy join link" |
+**/
+const join_link_copy = /** @type {__ParaglideOptionalMessage<Join_Link_CopyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_link_copy", () => /** @type {LocalizedString} */ (`複製加入連結`), () => /** @type {LocalizedString} */ (`Copy join link`), () => /** @type {LocalizedString} */ (`Copiar enlace de acceso`), () => /** @type {LocalizedString} */ (`参加リンクをコピー`)));
+export { join_link_copy as "join_link_copy" };
+
+/** @typedef {{}} Join_Multiple_ActivitiesInputs */
+
+/**
+* | output |
+* | --- |
+* | "This classroom has several live activities. Join the classroom, then pick which activity to enter from the classroom page." |
+**/
+const join_multiple_activities = /** @type {__ParaglideOptionalMessage<Join_Multiple_ActivitiesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_multiple_activities", () => /** @type {LocalizedString} */ (`這間教室有多場進行中的活動。加入教室後，再從教室頁選擇要進入的活動。`), () => /** @type {LocalizedString} */ (`This classroom has several live activities. Join the classroom, then pick which activity to enter from the classroom page.`), () => /** @type {LocalizedString} */ (`Esta aula tiene varias actividades en directo. Únete al aula y elige en su página a qué actividad entrar.`), () => /** @type {LocalizedString} */ (`このクラスルームでは複数のライブ アクティビティが進行中です。クラスルームに参加してから、クラスルーム ページで入るアクティビティを選びます。`)));
+export { join_multiple_activities as "join_multiple_activities" };
+
+/** @typedef {{}} Join_Name_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Your name" |
+**/
+const join_name_label = /** @type {__ParaglideOptionalMessage<Join_Name_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_name_label", () => /** @type {LocalizedString} */ (`你的名字`), () => /** @type {LocalizedString} */ (`Your name`), () => /** @type {LocalizedString} */ (`Tu nombre`), () => /** @type {LocalizedString} */ (`あなたの名前`)));
+export { join_name_label as "join_name_label" };
+
+/** @typedef {{}} Join_Name_PlaceholderInputs */
+
+/**
+* | output |
+* | --- |
+* | "Shown to your teacher" |
+**/
+const join_name_placeholder = /** @type {__ParaglideOptionalMessage<Join_Name_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_name_placeholder", () => /** @type {LocalizedString} */ (`課堂中顯示給老師看`), () => /** @type {LocalizedString} */ (`Shown to your teacher`), () => /** @type {LocalizedString} */ (`Visible para tu docente`), () => /** @type {LocalizedString} */ (`教師に表示されます`)));
+export { join_name_placeholder as "join_name_placeholder" };
+
+/** @typedef {{}} Join_No_ActivityInputs */
+
+/**
+* | output |
+* | --- |
+* | "There is no live activity in progress yet. Signed-in students can join the classroom now; guests can enter once a teacher starts an activity." |
+**/
+const join_no_activity = /** @type {__ParaglideOptionalMessage<Join_No_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_no_activity", () => /** @type {LocalizedString} */ (`目前沒有進行中的活動。已登入的學生可以先加入教室，訪客請等老師開始活動後再進入。`), () => /** @type {LocalizedString} */ (`There is no live activity in progress yet. Signed-in students can join the classroom now; guests can enter once a teacher starts an activity.`), () => /** @type {LocalizedString} */ (`Aún no hay ninguna actividad en directo en curso. Los estudiantes con sesión iniciada pueden unirse al aula ahora; los invitados entran cuando el profesor inicie una actividad.`), () => /** @type {LocalizedString} */ (`現在進行中のライブ アクティビティはありません。ログイン済みの学生は今すぐクラスルームに参加できます。ゲストは先生がアクティビティを開始してから入室できます。`)));
+export { join_no_activity as "join_no_activity" };
+
+/** @typedef {{}} Join_Option_AccountInputs */
+
+/**
+* | output |
+* | --- |
+* | "Use my account" |
+**/
+const join_option_account = /** @type {__ParaglideOptionalMessage<Join_Option_AccountInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_option_account", () => /** @type {LocalizedString} */ (`使用我的帳號`), () => /** @type {LocalizedString} */ (`Use my account`), () => /** @type {LocalizedString} */ (`Usar mi cuenta`), () => /** @type {LocalizedString} */ (`自分のアカウントを使う`)));
+export { join_option_account as "join_option_account" };
+
+/** @typedef {{}} Join_Option_Account_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Sign in or register (email or Google) — your history stays with your account" |
+**/
+const join_option_account_hint = /** @type {__ParaglideOptionalMessage<Join_Option_Account_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_option_account_hint", () => /** @type {LocalizedString} */ (`登入或註冊（Email 或 Google），紀錄跟著帳號走`), () => /** @type {LocalizedString} */ (`Sign in or register (email or Google) — your history stays with your account`), () => /** @type {LocalizedString} */ (`Inicia sesión o regístrate (correo o Google); tu historial queda en tu cuenta`), () => /** @type {LocalizedString} */ (`サインインまたは登録（メールか Google）——履歴はアカウントに紐付きます`)));
+export { join_option_account_hint as "join_option_account_hint" };
+
+/** @typedef {{}} Join_Option_GuestInputs */
+
+/**
+* | output |
+* | --- |
+* | "Join as a guest" |
+**/
+const join_option_guest = /** @type {__ParaglideOptionalMessage<Join_Option_GuestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_option_guest", () => /** @type {LocalizedString} */ (`以訪客身分加入`), () => /** @type {LocalizedString} */ (`Join as a guest`), () => /** @type {LocalizedString} */ (`Unirme como invitado`), () => /** @type {LocalizedString} */ (`ゲストとして参加`)));
+export { join_option_guest as "join_option_guest" };
+
+/** @typedef {{}} Join_Option_Guest_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Join just this activity, no sign-up. Expires 24 hours after the activity ends." |
+**/
+const join_option_guest_hint = /** @type {__ParaglideOptionalMessage<Join_Option_Guest_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_option_guest_hint", () => /** @type {LocalizedString} */ (`只參加這一場活動，不需註冊；活動結束 24 小時後失效。`), () => /** @type {LocalizedString} */ (`Join just this activity, no sign-up. Expires 24 hours after the activity ends.`), () => /** @type {LocalizedString} */ (`Solo esta actividad, sin registro. Caduca 24 horas después de que termine.`), () => /** @type {LocalizedString} */ (`このアクティビティのみ参加。登録は不要で、アクティビティ終了から24時間後に無効になります。`)));
+export { join_option_guest_hint as "join_option_guest_hint" };
+
+/** @typedef {{}} Join_Pick_ActivityInputs */
+
+/**
+* | output |
+* | --- |
+* | "Choose an activity to join" |
+**/
+const join_pick_activity = /** @type {__ParaglideOptionalMessage<Join_Pick_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_pick_activity", () => /** @type {LocalizedString} */ (`選擇要加入的活動`), () => /** @type {LocalizedString} */ (`Choose an activity to join`), () => /** @type {LocalizedString} */ (`Elige la actividad a la que unirte`), () => /** @type {LocalizedString} */ (`参加するアクティビティを選択`)));
+export { join_pick_activity as "join_pick_activity" };
+
+/** @typedef {{}} Join_Pick_Activity_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "This classroom has several active activities. Choose which one to join first." |
+**/
+const join_pick_activity_hint = /** @type {__ParaglideOptionalMessage<Join_Pick_Activity_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_pick_activity_hint", () => /** @type {LocalizedString} */ (`這個班級有多個進行中的活動，請先選擇要加入哪一個。`), () => /** @type {LocalizedString} */ (`This classroom has several active activities. Choose which one to join first.`), () => /** @type {LocalizedString} */ (`Esta aula tiene varias actividades activas. Elige primero a cuál unirte.`), () => /** @type {LocalizedString} */ (`このクラスには進行中のアクティビティが複数あります。先に参加するものを選んでください。`)));
+export { join_pick_activity_hint as "join_pick_activity_hint" };
+
+/** @typedef {{}} Join_Scope_ActivityInputs */
+
+/**
+* | output |
+* | --- |
+* | "Join activity" |
+**/
+const join_scope_activity = /** @type {__ParaglideOptionalMessage<Join_Scope_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_scope_activity", () => /** @type {LocalizedString} */ (`加入活動`), () => /** @type {LocalizedString} */ (`Join activity`), () => /** @type {LocalizedString} */ (`Unirse a la actividad`), () => /** @type {LocalizedString} */ (`活動に参加`)));
+export { join_scope_activity as "join_scope_activity" };
+
+/** @typedef {{}} Join_Scope_Activity_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "This code opens one live activity — joining takes you straight into its dialogue." |
+**/
+const join_scope_activity_hint = /** @type {__ParaglideOptionalMessage<Join_Scope_Activity_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_scope_activity_hint", () => /** @type {LocalizedString} */ (`這組代碼對應一場進行中的活動，加入後會直接進入這場活動的對話。`), () => /** @type {LocalizedString} */ (`This code opens one live activity — joining takes you straight into its dialogue.`), () => /** @type {LocalizedString} */ (`Este código abre una actividad en directo: al unirte entras directamente en su diálogo.`), () => /** @type {LocalizedString} */ (`このコードは進行中の 1 つの活動に対応しています。参加するとその活動の対話に直接入ります。`)));
+export { join_scope_activity_hint as "join_scope_activity_hint" };
+
+/** @typedef {{}} Join_Scope_ClassroomInputs */
+
+/**
+* | output |
+* | --- |
+* | "Join class" |
+**/
+const join_scope_classroom = /** @type {__ParaglideOptionalMessage<Join_Scope_ClassroomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_scope_classroom", () => /** @type {LocalizedString} */ (`加入班級`), () => /** @type {LocalizedString} */ (`Join class`), () => /** @type {LocalizedString} */ (`Unirse a la clase`), () => /** @type {LocalizedString} */ (`クラスに参加`)));
+export { join_scope_classroom as "join_scope_classroom" };
+
+/** @typedef {{}} Join_Scope_Classroom_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "This code belongs to a class — joining enrolls you in the class or lets you pick an activity." |
+**/
+const join_scope_classroom_hint = /** @type {__ParaglideOptionalMessage<Join_Scope_Classroom_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_scope_classroom_hint", () => /** @type {LocalizedString} */ (`這組代碼屬於班級，加入後會先進入教室或選擇要參加的活動。`), () => /** @type {LocalizedString} */ (`This code belongs to a class — joining enrolls you in the class or lets you pick an activity.`), () => /** @type {LocalizedString} */ (`Este código pertenece a una clase: al unirte quedas inscrito en la clase o eliges una actividad.`), () => /** @type {LocalizedString} */ (`このコードはクラスのものです。参加するとクラスに入るか、活動を選んで参加します。`)));
+export { join_scope_classroom_hint as "join_scope_classroom_hint" };
+
+/** @typedef {{}} Join_StartInputs */
+
+/**
+* | output |
+* | --- |
+* | "Start the dialogue" |
+**/
+const join_start = /** @type {__ParaglideOptionalMessage<Join_StartInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_start", () => /** @type {LocalizedString} */ (`開始對話`), () => /** @type {LocalizedString} */ (`Start the dialogue`), () => /** @type {LocalizedString} */ (`Comenzar el diálogo`), () => /** @type {LocalizedString} */ (`対話を開始`)));
+export { join_start as "join_start" };
+
+/** @typedef {{}} Join_Teacher_GotoInputs */
+
+/**
+* | output |
+* | --- |
+* | "Go to your classroom" |
+**/
+const join_teacher_goto = /** @type {__ParaglideOptionalMessage<Join_Teacher_GotoInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_teacher_goto", () => /** @type {LocalizedString} */ (`前往教室`), () => /** @type {LocalizedString} */ (`Go to your classroom`), () => /** @type {LocalizedString} */ (`Ir a tu clase`), () => /** @type {LocalizedString} */ (`教室へ移動`)));
+export { join_teacher_goto as "join_teacher_goto" };
+
+/** @typedef {{}} Join_Teacher_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Teachers don't join their own classroom with an invite code — you are not counted as a student." |
+**/
+const join_teacher_hint = /** @type {__ParaglideOptionalMessage<Join_Teacher_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_teacher_hint", () => /** @type {LocalizedString} */ (`老師不必用邀請碼加入自己的教室——你不會被列入學生名單。`), () => /** @type {LocalizedString} */ (`Teachers don't join their own classroom with an invite code — you are not counted as a student.`), () => /** @type {LocalizedString} */ (`Quien imparte la clase no se une a su propia clase con un código de invitación; no se te contará como estudiante.`), () => /** @type {LocalizedString} */ (`教師は招待コードで自分の教室に参加する必要はありません——学生名簿には含まれません。`)));
+export { join_teacher_hint as "join_teacher_hint" };
+
+/** @typedef {{}} Join_Teacher_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "This is your own classroom" |
+**/
+const join_teacher_title = /** @type {__ParaglideOptionalMessage<Join_Teacher_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_teacher_title", () => /** @type {LocalizedString} */ (`這是你自己的教室`), () => /** @type {LocalizedString} */ (`This is your own classroom`), () => /** @type {LocalizedString} */ (`Esta es tu propia clase`), () => /** @type {LocalizedString} */ (`これはあなた自身の教室です`)));
+export { join_teacher_title as "join_teacher_title" };
+
+/** @typedef {{}} Join_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "You're about to begin" |
+**/
+const join_title = /** @type {__ParaglideOptionalMessage<Join_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_title", () => /** @type {LocalizedString} */ (`即將開始`), () => /** @type {LocalizedString} */ (`You're about to begin`), () => /** @type {LocalizedString} */ (`Estás a punto de empezar`), () => /** @type {LocalizedString} */ (`まもなく開始です`)));
+export { join_title as "join_title" };
+
 /** @typedef {{}} Join_TosInputs */
 
 /**
@@ -327,203 +527,3 @@ export { live_finish_body as "live_finish_body" };
 **/
 const live_finish_title = /** @type {__ParaglideOptionalMessage<Live_Finish_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_finish_title", () => /** @type {LocalizedString} */ (`結束這場活動？`), () => /** @type {LocalizedString} */ (`End this activity?`), () => /** @type {LocalizedString} */ (`¿Finalizar esta actividad?`), () => /** @type {LocalizedString} */ (`このアクティビティを終了しますか？`)));
 export { live_finish_title as "live_finish_title" };
-
-/** @typedef {{}} Live_Flag_CodingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Coding homework" |
-**/
-const live_flag_coding = /** @type {__ParaglideOptionalMessage<Live_Flag_CodingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_flag_coding", () => /** @type {LocalizedString} */ (`程式作業`), () => /** @type {LocalizedString} */ (`Coding homework`), () => /** @type {LocalizedString} */ (`Tarea de programación`), () => /** @type {LocalizedString} */ (`コーディング課題`)));
-export { live_flag_coding as "live_flag_coding" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Live_Flag_CountInputs */
-
-/**
-* | output |
-* | --- |
-* | "{n} flagged" |
-**/
-const live_flag_count = /** @type {__ParaglideMessage<Live_Flag_CountInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_flag_count", i => /** @type {LocalizedString} */ (`${i?.n} 則違規`), i => /** @type {LocalizedString} */ (`${i?.n} flagged`), i => /** @type {LocalizedString} */ (`${i?.n} marcas`), i => /** @type {LocalizedString} */ (`${i?.n} 件のフラグ`)));
-export { live_flag_count as "live_flag_count" };
-
-/** @typedef {{}} Live_Flag_InjectionInputs */
-
-/**
-* | output |
-* | --- |
-* | "Prompt injection" |
-**/
-const live_flag_injection = /** @type {__ParaglideOptionalMessage<Live_Flag_InjectionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_flag_injection", () => /** @type {LocalizedString} */ (`指令干擾`), () => /** @type {LocalizedString} */ (`Prompt injection`), () => /** @type {LocalizedString} */ (`Inyección de instrucciones`), () => /** @type {LocalizedString} */ (`指示の妨害`)));
-export { live_flag_injection as "live_flag_injection" };
-
-/** @typedef {{}} Live_Flag_MathInputs */
-
-/**
-* | output |
-* | --- |
-* | "Math homework" |
-**/
-const live_flag_math = /** @type {__ParaglideOptionalMessage<Live_Flag_MathInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_flag_math", () => /** @type {LocalizedString} */ (`數學作業`), () => /** @type {LocalizedString} */ (`Math homework`), () => /** @type {LocalizedString} */ (`Tarea de matemáticas`), () => /** @type {LocalizedString} */ (`数学の課題`)));
-export { live_flag_math as "live_flag_math" };
-
-/** @typedef {{}} Live_Flag_OtherInputs */
-
-/**
-* | output |
-* | --- |
-* | "Other off-topic" |
-**/
-const live_flag_other = /** @type {__ParaglideOptionalMessage<Live_Flag_OtherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_flag_other", () => /** @type {LocalizedString} */ (`其他偏題`), () => /** @type {LocalizedString} */ (`Other off-topic`), () => /** @type {LocalizedString} */ (`Otro tema ajeno`), () => /** @type {LocalizedString} */ (`その他の脱線`)));
-export { live_flag_other as "live_flag_other" };
-
-/** @typedef {{ providers: NonNullable<unknown> }} Live_Health_Byok_ExhaustedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your AI key ({providers}) has used up its monthly quota; top it up or adjust your settings." |
-**/
-const live_health_byok_exhausted = /** @type {__ParaglideMessage<Live_Health_Byok_ExhaustedInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_health_byok_exhausted", i => /** @type {LocalizedString} */ (`你設定的 AI 金鑰（${i?.providers}）本月額度已用盡，請補充額度或調整設定。`), i => /** @type {LocalizedString} */ (`Your AI key (${i?.providers}) has used up its monthly quota; top it up or adjust your settings.`), i => /** @type {LocalizedString} */ (`Tu clave de IA (${i?.providers}) agotó su cuota mensual; recárgala o ajusta tu configuración.`), i => /** @type {LocalizedString} */ (`設定した AI キー（${i?.providers}）の今月のクォータを使い切りました。クォータを追加するか設定を見直してください。`)));
-export { live_health_byok_exhausted as "live_health_byok_exhausted" };
-
-/** @typedef {{ providers: NonNullable<unknown> }} Live_Health_Byok_WarningInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your AI key ({providers}) is close to its monthly quota; top it up or adjust your settings." |
-**/
-const live_health_byok_warning = /** @type {__ParaglideMessage<Live_Health_Byok_WarningInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_health_byok_warning", i => /** @type {LocalizedString} */ (`你設定的 AI 金鑰（${i?.providers}）本月額度即將耗盡，請補充額度或調整設定。`), i => /** @type {LocalizedString} */ (`Your AI key (${i?.providers}) is close to its monthly quota; top it up or adjust your settings.`), i => /** @type {LocalizedString} */ (`Tu clave de IA (${i?.providers}) está cerca de su cuota mensual; recárgala o ajusta tu configuración.`), i => /** @type {LocalizedString} */ (`設定した AI キー（${i?.providers}）の今月のクォータがまもなく尽きます。クォータを追加するか設定を見直してください。`)));
-export { live_health_byok_warning as "live_health_byok_warning" };
-
-/** @typedef {{ providers: NonNullable<unknown> }} Live_Health_PlatformInputs */
-
-/**
-* | output |
-* | --- |
-* | "The platform AI service is responding unreliably ({providers}); student replies may be delayed or fail." |
-**/
-const live_health_platform = /** @type {__ParaglideMessage<Live_Health_PlatformInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_health_platform", i => /** @type {LocalizedString} */ (`平台 AI 服務目前回應不穩定（${i?.providers}），學生的蘇格拉底回覆可能延遲或失敗。`), i => /** @type {LocalizedString} */ (`The platform AI service is responding unreliably (${i?.providers}); student replies may be delayed or fail.`), i => /** @type {LocalizedString} */ (`El servicio de IA de la plataforma está respondiendo de forma inestable (${i?.providers}); las respuestas de los estudiantes pueden retrasarse o fallar.`), i => /** @type {LocalizedString} */ (`プラットフォームの AI サービスが不安定な応答になっています（${i?.providers}）。学生のソクラテスからの返答が遅れたり失敗したりする可能性があります。`)));
-export { live_health_platform as "live_health_platform" };
-
-/** @typedef {{ time: NonNullable<unknown> }} Live_Health_RetryInputs */
-
-/**
-* | output |
-* | --- |
-* | "Expected to recover after {time}" |
-**/
-const live_health_retry = /** @type {__ParaglideMessage<Live_Health_RetryInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_health_retry", i => /** @type {LocalizedString} */ (`預計 ${i?.time} 起恢復`), i => /** @type {LocalizedString} */ (`Expected to recover after ${i?.time}`), i => /** @type {LocalizedString} */ (`Se espera recuperación después de ${i?.time}`), i => /** @type {LocalizedString} */ (`${i?.time} からの回復見込み`)));
-export { live_health_retry as "live_health_retry" };
-
-/** @typedef {{ providers: NonNullable<unknown> }} Live_Health_Teacher_KeyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your AI key ({providers}) is temporarily unavailable; conversations may fall back to another key or the platform pool." |
-**/
-const live_health_teacher_key = /** @type {__ParaglideMessage<Live_Health_Teacher_KeyInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_health_teacher_key", i => /** @type {LocalizedString} */ (`你設定的 AI 金鑰（${i?.providers}）暫時無法使用，對話可能改由其他金鑰或平台備援接手。`), i => /** @type {LocalizedString} */ (`Your AI key (${i?.providers}) is temporarily unavailable; conversations may fall back to another key or the platform pool.`), i => /** @type {LocalizedString} */ (`Tu clave de IA (${i?.providers}) no está disponible temporalmente; las conversaciones pueden usar otra clave o la reserva de la plataforma.`), i => /** @type {LocalizedString} */ (`設定した AI キー（${i?.providers}）が一時的に利用できません。会話は他のキーまたはプラットフォームの予備に切り替わることがあります。`)));
-export { live_health_teacher_key as "live_health_teacher_key" };
-
-/** @typedef {{ time: NonNullable<unknown> }} Live_Last_AtInputs */
-
-/**
-* | output |
-* | --- |
-* | "Spoke at {time}" |
-**/
-const live_last_at = /** @type {__ParaglideMessage<Live_Last_AtInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_last_at", i => /** @type {LocalizedString} */ (`${i?.time} 發言`), i => /** @type {LocalizedString} */ (`Spoke at ${i?.time}`), i => /** @type {LocalizedString} */ (`Habló a las ${i?.time}`), i => /** @type {LocalizedString} */ (`${i?.time} に発言`)));
-export { live_last_at as "live_last_at" };
-
-/** @typedef {{}} Live_Last_Just_NowInputs */
-
-/**
-* | output |
-* | --- |
-* | "Spoke just now" |
-**/
-const live_last_just_now = /** @type {__ParaglideOptionalMessage<Live_Last_Just_NowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_last_just_now", () => /** @type {LocalizedString} */ (`剛剛發言`), () => /** @type {LocalizedString} */ (`Spoke just now`), () => /** @type {LocalizedString} */ (`Habló hace un momento`), () => /** @type {LocalizedString} */ (`たった今発言`)));
-export { live_last_just_now as "live_last_just_now" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Live_Last_MinutesInputs */
-
-/**
-* | output |
-* | --- |
-* | "Spoke {n} min ago" |
-**/
-const live_last_minutes = /** @type {__ParaglideMessage<Live_Last_MinutesInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_last_minutes", i => /** @type {LocalizedString} */ (`${i?.n} 分鐘前發言`), i => /** @type {LocalizedString} */ (`Spoke ${i?.n} min ago`), i => /** @type {LocalizedString} */ (`Habló hace ${i?.n} min`), i => /** @type {LocalizedString} */ (`${i?.n} 分前に発言`)));
-export { live_last_minutes as "live_last_minutes" };
-
-/** @typedef {{}} Live_Last_NeverInputs */
-
-/**
-* | output |
-* | --- |
-* | "No messages yet" |
-**/
-const live_last_never = /** @type {__ParaglideOptionalMessage<Live_Last_NeverInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_last_never", () => /** @type {LocalizedString} */ (`尚未發言`), () => /** @type {LocalizedString} */ (`No messages yet`), () => /** @type {LocalizedString} */ (`Aún sin mensajes`), () => /** @type {LocalizedString} */ (`発言はまだありません`)));
-export { live_last_never as "live_last_never" };
-
-/** @typedef {{ minutes: NonNullable<unknown> }} Live_Legend_ActiveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Sent a message in the last {minutes} minutes." |
-**/
-const live_legend_active = /** @type {__ParaglideMessage<Live_Legend_ActiveInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_legend_active", i => /** @type {LocalizedString} */ (`最近 ${i?.minutes} 分鐘內有發言。`), i => /** @type {LocalizedString} */ (`Sent a message in the last ${i?.minutes} minutes.`), i => /** @type {LocalizedString} */ (`Envió un mensaje en los últimos ${i?.minutes} minutos.`), i => /** @type {LocalizedString} */ (`直近 ${i?.minutes} 分以内に発言しました。`)));
-export { live_legend_active as "live_legend_active" };
-
-/** @typedef {{}} Live_Legend_ConcludedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The student ended this discussion." |
-**/
-const live_legend_concluded = /** @type {__ParaglideOptionalMessage<Live_Legend_ConcludedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_concluded", () => /** @type {LocalizedString} */ (`學生已結束這場討論。`), () => /** @type {LocalizedString} */ (`The student ended this discussion.`), () => /** @type {LocalizedString} */ (`El estudiante terminó esta discusión.`), () => /** @type {LocalizedString} */ (`学生がこの議論を終了しました。`)));
-export { live_legend_concluded as "live_legend_concluded" };
-
-/** @typedef {{ minutes: NonNullable<unknown> }} Live_Legend_IdleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Has spoken, but not in the last {minutes} minutes." |
-**/
-const live_legend_idle = /** @type {__ParaglideMessage<Live_Legend_IdleInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_legend_idle", i => /** @type {LocalizedString} */ (`發過言，但已超過 ${i?.minutes} 分鐘沒有再發言。`), i => /** @type {LocalizedString} */ (`Has spoken, but not in the last ${i?.minutes} minutes.`), i => /** @type {LocalizedString} */ (`Ya habló, pero no en los últimos ${i?.minutes} minutos.`), i => /** @type {LocalizedString} */ (`発言はありましたが、直近 ${i?.minutes} 分以内にはありません。`)));
-export { live_legend_idle as "live_legend_idle" };
-
-/** @typedef {{}} Live_Legend_ProposedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The dialogue proposed to end and is waiting for the student to confirm." |
-**/
-const live_legend_proposed = /** @type {__ParaglideOptionalMessage<Live_Legend_ProposedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_proposed", () => /** @type {LocalizedString} */ (`對話已提議結束，等學生確認。`), () => /** @type {LocalizedString} */ (`The dialogue proposed to end and is waiting for the student to confirm.`), () => /** @type {LocalizedString} */ (`El diálogo propuso terminar y espera la confirmación del estudiante.`), () => /** @type {LocalizedString} */ (`対話側が終了を提案しており、学生の確認待ちです。`)));
-export { live_legend_proposed as "live_legend_proposed" };
-
-/** @typedef {{}} Live_Legend_SilentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Joined but has not sent a message yet." |
-**/
-const live_legend_silent = /** @type {__ParaglideOptionalMessage<Live_Legend_SilentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_silent", () => /** @type {LocalizedString} */ (`已加入，但還沒送出任何發言。`), () => /** @type {LocalizedString} */ (`Joined but has not sent a message yet.`), () => /** @type {LocalizedString} */ (`Se unió, pero aún no ha enviado ningún mensaje.`), () => /** @type {LocalizedString} */ (`参加済みですが、まだ発言していません。`)));
-export { live_legend_silent as "live_legend_silent" };
-
-/** @typedef {{}} Live_Legend_ToggleInputs */
-
-/**
-* | output |
-* | --- |
-* | "How is status decided?" |
-**/
-const live_legend_toggle = /** @type {__ParaglideOptionalMessage<Live_Legend_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_toggle", () => /** @type {LocalizedString} */ (`狀態怎麼判斷？`), () => /** @type {LocalizedString} */ (`How is status decided?`), () => /** @type {LocalizedString} */ (`¿Cómo se decide el estado?`), () => /** @type {LocalizedString} */ (`状態はどう判定されますか？`)));
-export { live_legend_toggle as "live_legend_toggle" };

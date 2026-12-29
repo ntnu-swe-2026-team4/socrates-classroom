@@ -29,10 +29,13 @@ import {
 } from "@socrates/contract";
 import { expect, type APIRequestContext, type APIResponse } from "@playwright/test";
 import { z } from "zod";
+import { sleep } from "./navigate";
 
 export const STRONG_E2E_PASSWORD = "Pw7qx9Kz2Vt!mQe";
 
-const pageOf = (response: APIResponse, statuses: readonly number[], what: string) => {
+type JsonResponse = Pick<APIResponse, "status" | "json">;
+
+const pageOf = (response: JsonResponse, statuses: readonly number[], what: string) => {
   expect(
     statuses.includes(response.status()),
     `${what}: expected ${statuses.join(" or ")}, got ${response.status()}`,
@@ -134,8 +137,22 @@ export async function activityLive(request: APIRequestContext, activityId: strin
   return ActivityLiveSchema.parse(body);
 }
 
-export async function finishActivity(request: APIRequestContext, activityId: string): Promise<void> {
-  const body = await pageOf(await request.post(`/api/activities/${activityId}/finish`), [202], "finish activity");
+const FINISH_RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 15_000, 15_000, 15_000];
+const RateLimited = z.object({ code: z.literal("rate_limited") });
+
+export async function finishActivity(
+  request: { post(path: string): Promise<JsonResponse> },
+  activityId: string,
+): Promise<void> {
+  const path = `/api/activities/${activityId}/finish`;
+  let response = await request.post(path);
+  for (const delay of FINISH_RETRY_DELAYS_MS) {
+    if (response.status() !== 429) break;
+    RateLimited.parse(await response.json());
+    await sleep(delay);
+    response = await request.post(path);
+  }
+  const body = await pageOf(response, [202], "finish activity");
   z.object({ status: z.string() }).parse(body);
 }
 

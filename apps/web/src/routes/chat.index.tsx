@@ -13,19 +13,19 @@ function NewChatPage() {
   const t = useT();
   const { soloUserId } = Route.useRouteContext();
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-paper pr-3 pl-14 md:pl-2">
+    <div className="@container/chat flex min-h-0 flex-1 flex-col">
+      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-inline border-b border-line bg-paper py-1 pr-3 pl-14 md:pl-stack">
         <SidebarToggle />
         <h1 className="truncate pl-1 text-[14.5px] font-medium text-ink">
           <Truncate text={t("chat_new")} kind="title" />
         </h1>
       </header>
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden @2xl/chat:flex-row-reverse">
         <SocratesWindow />
-        <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-4 py-8">
-          <div className="w-full max-w-2xl">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center overflow-y-auto px-gutter py-section wrap-anywhere">
+          <div className="my-auto w-full max-w-2xl">
             <p className="text-[12.5px] text-ember">{t("dlg_socrates")}</p>
-            <h2 className="mt-1 mb-4 font-serif text-[28px] leading-snug text-ink">{t("home_question")}</h2>
+            <h2 className="mt-1 mb-stack font-serif text-[28px] leading-snug text-ink">{t("home_question")}</h2>
             <StartChat userId={soloUserId} />
           </div>
         </div>

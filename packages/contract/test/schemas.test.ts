@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   ActivityInfoSchema,
   BackgroundTaskSchema,
+  ChatTurnEventSchema,
   ActivityLiveSchema,
   AdminHealthSchema,
   AdminKeyStatusSchema,
@@ -14,11 +15,13 @@ import {
   ApiError,
   BindEmailInputSchema,
   CalendarEventSchema,
+  ClassroomJoinCodeSchema,
   ClassroomSummarySchema,
   GuestSoloSessionSchema,
   GuestSoloStartInputSchema,
   IdentitySummarySchema,
   InviteInfoSchema,
+  JoinInfoSchema,
   JoinResultSchema,
   LoginInputSchema,
   NewPasswordFieldSchema,
@@ -35,6 +38,7 @@ import {
   sanitizePreferences,
   schemaApiErrorOf,
   SignupInputSchema,
+  SocraticModeSchema,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   StudentLiveSchema,
@@ -43,6 +47,7 @@ import {
   TeacherStudentEntrySchema,
   TtsInputSchema,
 } from "../src/index";
+import { ListedActivitySchema } from "../src/http-schemas";
 import { withLifecycle } from "../src/lifecycle";
 
 describe("withLifecycle", () => {
@@ -73,6 +78,49 @@ describe("withLifecycle", () => {
 });
 
 describe("JoinResultSchema", () => {
+  it("#569 accepts an empty preview and requires a classroom destination without a participant", () => {
+    const topic = { id: "t_1", classroomId: "c_1", title: "T", statement: "S", prompts: [], axes: [] };
+    const preview = { scope: "classroom", code: "abcdef", classroomName: "Class", activities: [] };
+    const activityPreview = {
+      scope: "activity",
+      code: "ghjkmn",
+      classroomName: "Class",
+      activity: { activityId: "a_1", topic },
+    };
+    const user = { id: "u_1", name: "小明", isAdmin: false, emailVerified: true };
+    const result = { kind: "classroom_only", user, classroomId: "c_1", activityId: null };
+    expect(JoinInfoSchema.parse(preview)).toEqual(preview);
+    expect(JoinInfoSchema.parse(activityPreview)).toEqual(activityPreview);
+    expect(JoinInfoSchema.safeParse({ ...activityPreview, activities: [] }).success).toBe(false);
+    expect(JoinInfoSchema.safeParse({ ...preview, activity: activityPreview.activity }).success).toBe(false);
+    expect(JoinInfoSchema.safeParse({ code: "abcdef", classroomName: "Class", activities: [] }).success).toBe(false);
+    expect(JoinResultSchema.parse(result)).toEqual(result);
+    expect(JoinResultSchema.safeParse({ kind: "classroom_only", user, activityId: null }).success).toBe(false);
+    expect(JoinResultSchema.safeParse({ ...result, activityId: "a_1" }).success).toBe(false);
+    expect(JoinResultSchema.safeParse({ ...result, participantId: "p_1" }).success).toBe(false);
+    expect(JoinResultSchema.safeParse({ kind: "guest", activityId: null, participantId: "p_1" }).success).toBe(false);
+    expect(JoinResultSchema.safeParse({ kind: "member", user, activityId: null, participantId: "p_1" }).success).toBe(
+      false,
+    );
+  });
+
+  it("#569 keeps the join code state exhaustive for enabled and disabled classrooms", () => {
+    expect(ClassroomJoinCodeSchema.parse({ enabled: true, code: "abcdef", url: "/join/abcdef" })).toEqual({
+      enabled: true,
+      code: "abcdef",
+      url: "/join/abcdef",
+    });
+    expect(ClassroomJoinCodeSchema.parse({ enabled: false, code: null, url: null })).toEqual({
+      enabled: false,
+      code: null,
+      url: null,
+    });
+    expect(ClassroomJoinCodeSchema.safeParse({ enabled: true, code: null, url: null }).success).toBe(false);
+    expect(ClassroomJoinCodeSchema.safeParse({ enabled: false, code: "abcdef", url: "/join/abcdef" }).success).toBe(
+      false,
+    );
+  });
+
   it("accepts each kind with exactly its legal fields", () => {
     const user = { id: "u_1", name: "小明", isAdmin: false, emailVerified: true };
     expect(JoinResultSchema.parse({ kind: "member", user, activityId: "a_1", participantId: "p_1" })).toEqual({
@@ -426,6 +474,20 @@ describe("report response schemas", () => {
     ).toEqual({ visibility: "hidden" });
   });
 
+  it("#435: activity history accepts percentages only on finished activities", () => {
+    const at = "2026-12-01T00:00:00.000Z";
+    const finished = { id: "a", mode: "live", topicTitle: "Justice", createdAt: at, finishedAt: at };
+    expect(ListedActivitySchema.parse(finished)).toEqual(finished);
+    for (const reportProgress of [0, 64, 100]) {
+      const entry = { ...finished, reportProgress };
+      expect(ListedActivitySchema.parse(entry)).toEqual(entry);
+      expect(ListedActivitySchema.safeParse({ ...entry, finishedAt: null }).success).toBe(false);
+    }
+    for (const reportProgress of [-1, 0.5, 101]) {
+      expect(ListedActivitySchema.safeParse({ ...finished, reportProgress }).success).toBe(false);
+    }
+  });
+
   it("ReportStatusResponseSchema rejects illegal state combinations", () => {
     const studentReport = {
       role: "student" as const,
@@ -549,17 +611,34 @@ describe("lifecycle applied across the wire types", () => {
         participantId: null,
         participantKind: null,
         mode: "live",
+        joinCode: "abcdef",
+        joinUrl: "/join/abcdef",
         topic,
         status: "active",
         finishedAt: null,
       }).success,
     ).toBe(true);
     expect(
+      ActivityInfoSchema.safeParse({
+        id: "a_1",
+        classroomId: "c_1",
+        classroomName: "c",
+        participantId: null,
+        participantKind: null,
+        mode: "live",
+        topic,
+        status: "active",
+        finishedAt: null,
+      }).success,
+    ).toBe(false);
+    expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
+        joinCode: null,
+        joinUrl: null,
         systemHealth: { kind: "healthy" },
         byokQuota: { kind: "unused" },
         students: [],
@@ -571,6 +650,8 @@ describe("lifecycle applied across the wire types", () => {
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
+        joinCode: null,
+        joinUrl: null,
         systemHealth: { kind: "degraded", scope: "teacher", providers: ["glm"], retryableAt: null },
         byokQuota: { kind: "exhausted", providers: ["glm"] },
         students: [],
@@ -881,6 +962,7 @@ describe("guest solo and participant kind schemas", () => {
         conclusionProposed: false,
         flags: [],
         tone: null,
+        mode: null,
       }).success,
     ).toBe(true);
     expect(
@@ -1119,5 +1201,67 @@ describe("BackgroundTaskSchema", () => {
       BackgroundTaskSchema.safeParse({ ...base, kind: "other", classroomId: null, direction: "x", drafts: null })
         .success,
     ).toBe(false);
+  });
+});
+
+describe("socratic mode projection", () => {
+  it("accepts the six canonical modes and rejects anything else", () => {
+    for (const mode of ["probing", "challenging", "confirming", "thinking", "summarizing", "lookup"]) {
+      expect(SocraticModeSchema.safeParse(mode).success).toBe(true);
+    }
+    for (const bad of ["prodding", "", "PROBING", null]) {
+      expect(SocraticModeSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  it("ChatTurnEventSchema carries a mode declaration event with its mode", () => {
+    const parsed = ChatTurnEventSchema.safeParse({
+      version: 1,
+      entryId: 3,
+      turn: 1,
+      occurredAt: 1_800_000_000_000,
+      kind: "mode",
+      mode: "challenging",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.kind === "mode" && parsed.data.mode).toBe("challenging");
+    expect(
+      ChatTurnEventSchema.safeParse({
+        version: 1,
+        entryId: 3,
+        turn: 1,
+        occurredAt: 1_800_000_000_000,
+        kind: "mode",
+      }).success,
+    ).toBe(false);
+    expect(
+      ChatTurnEventSchema.safeParse({
+        version: 1,
+        entryId: 3,
+        turn: 1,
+        occurredAt: 1_800_000_000_000,
+        kind: "mode",
+        mode: "nonsense",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("StudentLiveSchema exposes the latest declared mode, nullable for never-declared students", () => {
+    const base = {
+      id: "s1",
+      name: "王小明",
+      kind: "member",
+      status: "active",
+      rounds: 2,
+      lastActiveAt: "2025-01-01T00:00:00Z",
+      concludedAt: null,
+      conclusionProposed: false,
+      flags: null,
+      tone: null,
+    };
+    expect(StudentLiveSchema.safeParse({ ...base, mode: "thinking" }).success).toBe(true);
+    expect(StudentLiveSchema.safeParse({ ...base, mode: null }).success).toBe(true);
+    expect(StudentLiveSchema.safeParse({ ...base, mode: "daydreaming" }).success).toBe(false);
+    expect(StudentLiveSchema.safeParse(base).success).toBe(false);
   });
 });

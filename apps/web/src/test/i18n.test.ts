@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { byCodeUnit, LANGUAGES } from "@socrates/contract";
+import { m } from "@/paraglide/messages";
 import { locales as paraglideLocales } from "@/paraglide/runtime";
 import { describe, expect, it } from "vitest";
 import {
@@ -36,12 +37,34 @@ describe("i18n", () => {
     }
   });
 
+  it.each(locales)("includes the visible landing actions in their accessible names for %s", (locale) => {
+    const normalize = (value: string) => value.toLocaleLowerCase(locale).replace(/\s+/g, "");
+    for (const action of ["comic_hold", "comic_spin"] as const) {
+      const visible = normalize(translate(locale, action));
+      const name = normalize(translate(locale, `${action}_label`));
+      expect(visible.length).toBeGreaterThan(0);
+      expect(name).toContain(visible);
+    }
+  });
+
   it("every locale exposes the identical key set", () => {
     const keys = Object.keys(catalogOf("zh-TW")).sort(byCodeUnit);
     expect(keys.length).toBeGreaterThan(1000);
     for (const locale of locales) {
       if (locale === "zh-TW") continue;
       expect(Object.keys(catalogOf(locale)).sort(byCodeUnit)).toEqual(keys);
+    }
+  });
+
+  it.each(locales)("renders each compiled message from its %s catalog with intact placeholders", (locale) => {
+    const catalog = catalogOf(locale);
+    for (const [key, source] of Object.entries(catalog)) {
+      if (key === "$schema") continue;
+      const format: unknown = Reflect.get(m, key);
+      if (typeof source !== "string" || typeof format !== "function")
+        throw new Error(`Invalid ${locale} message ${key}`);
+      const vars = Object.fromEntries([...source.matchAll(/\{(\w+)\}/g)].map(([token]) => [token.slice(1, -1), token]));
+      expect(format(vars, { locale }), key).toBe(source);
     }
   });
 
@@ -63,6 +86,13 @@ describe("i18n", () => {
         expect(localized.get(key), `${locale} ${key}`).toEqual(placeholders);
       }
     }
+  });
+
+  it("translates the user guide link label in every locale", () => {
+    expect(translate("zh-TW", "nav_user_guide")).toBe("操作指南");
+    expect(translate("en", "nav_user_guide")).toBe("User guide");
+    expect(translate("es", "nav_user_guide")).toBe("Guía de uso");
+    expect(translate("ja", "nav_user_guide")).toBe("利用ガイド");
   });
 
   it("substitutes {n} style placeholders", () => {
@@ -112,6 +142,8 @@ describe("i18n", () => {
       expect(navigatorLocale()).toBe("zh-TW");
       Object.defineProperty(navigator, "languages", { value: ["ja-JP", "en-US"], configurable: true });
       expect(navigatorLocale()).toBe("ja");
+      Object.defineProperty(navigator, "languages", { value: ["ja-", "es-AR"], configurable: true });
+      expect(navigatorLocale()).toBe("es");
     } finally {
       if (descriptor) Object.defineProperty(navigator, "languages", descriptor);
       else Reflect.deleteProperty(navigator, "languages");

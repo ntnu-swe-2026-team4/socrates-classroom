@@ -20,6 +20,7 @@
     "./gateway/router": "./src/gateway/router.ts",
     "./gateway/quota-window": "./src/gateway/quota-window.ts",
     "./gateway/usage": "./src/gateway/usage.ts",
+    "./judgment": "./src/judgment.ts",
     "./keyable-providers": "./src/keyable-providers.ts",
     "./routing-ledger": "./src/routing-ledger.ts",
     "./secret-box": "./src/secret-box.ts",

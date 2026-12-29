@@ -24,9 +24,9 @@ export function MonthlyUsageCard({ now = new Date() }: { now?: Date }) {
   if (!hasKeys) return null;
 
   return (
-    <Card className="p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="flex items-center gap-2 font-serif text-base text-ink">
+    <Card>
+      <div className="flex flex-wrap items-baseline justify-between gap-inline">
+        <h3 className="flex items-center gap-inline font-serif text-base text-ink">
           <Wallet className="size-4 text-ink-soft" aria-hidden />
           {t("usage_month_title")}
         </h3>
@@ -36,7 +36,10 @@ export function MonthlyUsageCard({ now = new Date() }: { now?: Date }) {
       </div>
       <p className="mt-1 text-[13px] text-ink-soft">{t("usage_month_subtitle")}</p>
       {totalsQuery.isError ? (
-        <div role="alert" className="flex flex-wrap items-center justify-center gap-3 py-3 text-[13px] text-ink-faint">
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-center gap-stack py-3 text-[13px] text-ink-faint"
+        >
           <span>{t("usage_error")}</span>
           <button
             type="button"
@@ -53,7 +56,7 @@ export function MonthlyUsageCard({ now = new Date() }: { now?: Date }) {
       ) : totals.requests === 0 ? (
         <p className="py-3 text-center text-[13px] text-ink-faint">{t("usage_month_empty")}</p>
       ) : (
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-2 gap-stack sm:grid-cols-3">
           <UsageMetricTile label={t("usage_metric_cost")} value={formatUsd(totals.costUsd)} />
           <UsageMetricTile label={t("usage_metric_requests")} value={totals.requests.toLocaleString()} />
           <UsageMetricTile label={t("usage_metric_tokens_total")} value={totals.totalTokens.toLocaleString()} />

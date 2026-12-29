@@ -26,6 +26,8 @@ const activity = {
   classroomName: "Class",
   participantId: "p_1",
   participantKind: "member",
+  joinCode: null,
+  joinUrl: null,
   mode: "live",
   topic,
   status: "finished",

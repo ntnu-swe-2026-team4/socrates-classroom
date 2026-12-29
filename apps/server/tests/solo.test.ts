@@ -258,6 +258,29 @@ describe("Solo chat WebSocket communication", () => {
     expect(closeCode).toBe(1008);
   });
 
+  it.each(["ja", "ja-JP"])("remembers Japanese for ?lang=%s across invalid reconnects", async (locale) => {
+    const created = await call("/api/solo/threads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: userCookie },
+      body: JSON.stringify({}),
+    });
+    expect(created.status).toBe(201);
+    const { id } = SoloThreadSchema.parse(await created.json());
+    const thread = `${userId}:${id}`;
+    const stub = env.SoloChat.get(env.SoloChat.idFromName(thread));
+
+    for (const lang of [locale, "fr", "english", undefined]) {
+      const socket = await connectSolo(thread, userCookie, lang);
+      try {
+        await waitMessage(socket, isHelloEvent);
+        const saved = await runInDurableObject(stub, (_instance, state) => state.storage.get<string>("studentLang"));
+        expect(saved, `lang=${lang}`).toBe("ja");
+      } finally {
+        socket.close();
+      }
+    }
+  });
+
   it("establishes connection and handles Socratic dialogue roundtrip", async () => {
     const createRes = await call("/api/solo/threads", {
       method: "POST",
@@ -353,13 +376,14 @@ describe("Solo chat WebSocket communication", () => {
           .find((message) => message.role === "assistant");
       await rx.until((messages) => assistant(messages) !== undefined);
       expect(assistant(rx.list)).toMatchObject({ provider, model: "owner-model" });
-      const extensions = await runInDurableObject(stub, (instance) =>
+      const installed = await runInDurableObject(stub, (instance) =>
         instance.core.registry
           .snapshot()
           .installed()
-          .map((extension) => extension.name),
+          .map((extension) => ({ name: extension.name, tools: extension.tools?.map((tool) => tool.name) ?? [] })),
       );
-      expect(extensions).toContain("socrates-mode");
+      const modes = installed.find((extension) => extension.name === "socrates-mode");
+      expect(modes).toEqual({ name: "socrates-mode", tools: ["set_mode"] });
       await expect
         .poll(() =>
           all(env.DB, "SELECT user_id, model FROM teacher_key_usage WHERE provider_id = $provider", { provider }),
