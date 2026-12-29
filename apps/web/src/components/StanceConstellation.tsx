@@ -11,6 +11,7 @@ import { RotateCcw } from "lucide-react";
 import { Segmented, cn } from "@/components/ui";
 import { useMediaQuery } from "@/hooks/useSubscription";
 import { useT } from "@/i18n";
+import { fitSvgLines } from "@/lib/ellipsis";
 import { createFrameLoop, type FrameLoop } from "@/lib/frameLoop";
 import {
   type ClusterMode,
@@ -40,8 +41,11 @@ const LABELLED_LIMIT = 14;
 const LABELLED_LIMIT_NARROW = 8;
 const KEY_TURN = 0.12;
 const DRAG_TURN = 0.008;
-const WIDE = { width: 640, height: 480, flat: 140, cube: 112, step: 15, radius: 6, chars: 12 };
-const NARROW = { width: 360, height: 340, flat: 84, cube: 78, step: 12, radius: 5, chars: 6 };
+const WIDE = { width: 640, height: 480, flat: 140, cube: 112, step: 15, radius: 6 };
+const NARROW = { width: 360, height: 340, flat: 84, cube: 78, step: 12, radius: 5 };
+const END_FONT_SIZE = 12;
+const END_LINE_HEIGHT = 16;
+const END_PADDING = 8;
 const CLUSTER_FILL = ["fill-stance-1", "fill-stance-2", "fill-stance-3", "fill-stance-4", "fill-stance-5"];
 const CLUSTER_STROKE = ["stroke-stance-1", "stroke-stance-2", "stroke-stance-3", "stroke-stance-4", "stroke-stance-5"];
 const CLUSTER_MODES: ClusterMode[] = ["off", "auto", "2", "3", "4"];
@@ -60,12 +64,54 @@ interface Tween {
 }
 
 const progress = (tween: Tween, now: number) => Math.min(1, Math.max(0, (now - tween.start) / DURATION));
-const shorten = (text: string, chars: number) => (text.length > chars ? `${text.slice(0, chars)}…` : text);
 
-function labelLean(offset: readonly [number, number], axes: number): readonly [number, number] {
-  if (axes === 1) return [1, 0];
+function labelLean(offset: readonly [number, number]): readonly [number, number] {
   const length = Math.hypot(offset[0], offset[1]);
   return length < 0.01 ? [0, -1] : [offset[0] / length, offset[1] / length];
+}
+
+function AxisEnd({
+  name,
+  text,
+  x,
+  y,
+  width,
+  multiline,
+}: {
+  name: string;
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  multiline: boolean;
+}) {
+  const anchor = x > 24 ? "start" : x < -24 ? "end" : "middle";
+  const space = width / 2 - Math.abs(x) - END_PADDING;
+  const available = Math.floor(anchor === "middle" ? space * 2 : space);
+  const maxLines = multiline && anchor !== "middle" ? 3 : 1;
+  const lines = useMemo(() => fitSvgLines(text, available, maxLines, END_FONT_SIZE), [text, available, maxLines]);
+  return (
+    <text
+      textAnchor={anchor}
+      dominantBaseline="middle"
+      className="fill-ink-soft"
+      fontSize={END_FONT_SIZE}
+      data-stance-end={name}
+    >
+      <title>{text}</title>
+      {lines.map((line, index) => (
+        <tspan
+          key={line.start}
+          x={x}
+          y={y + (index - (lines.length - 1) / 2) * END_LINE_HEIGHT}
+          textLength={line.width}
+          lengthAdjust="spacingAndGlyphs"
+        >
+          {line.text}
+        </tspan>
+      ))}
+    </text>
+  );
 }
 
 function polygon(sides: number, radius: number, turn: number): string {
@@ -190,8 +236,12 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
   }
 
   const axisByName = new Map(axes.map((axis) => [axis.name, axis]));
-  const shown = students
-    .filter((student) => isVisible(student, picked))
+  const visible = students.filter((student) => isVisible(student, picked));
+  const labelled = visible.length <= (narrow ? LABELLED_LIMIT_NARROW : LABELLED_LIMIT);
+  const singleAxis = picked.length === 1;
+  const nameOffset = size.radius + 10;
+  const verticalStep = singleAxis && labelled ? 2 * nameOffset : size.step;
+  const shown = visible
     .map((student) => {
       const coords: Record<string, number> = {};
       for (const name of names) coords[name] = coordOf(student.at[name]);
@@ -200,8 +250,8 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
       return {
         student,
         x: at.x + offset[0] * size.step,
-        y: at.y + offset[1] * size.step,
-        lean: labelLean(offset, picked.length),
+        y: at.y + offset[1] * verticalStep,
+        lean: labelLean(offset),
         depth: at.depth,
         scale: at.scale,
         complete: isComplete(student, picked),
@@ -209,7 +259,7 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
       };
     })
     .sort((a, b) => a.depth - b.depth);
-  const order = students.filter((student) => isVisible(student, picked)).map((student) => student.id);
+  const order = visible.map((student) => student.id);
   const tabStop = cursor !== null && order.includes(cursor) ? cursor : (order[0] ?? null);
   const pointKey = (event: KeyboardEvent<SVGGElement>, id: string) => {
     if (event.key === "Enter" || event.key === " ") {
@@ -233,7 +283,6 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
       if (node.dataset.stancePoint === next) node.focus();
     }
   };
-  const labelled = shown.length <= (narrow ? LABELLED_LIMIT_NARROW : LABELLED_LIMIT);
   const hasPartial = shown.some((entry) => !entry.complete) && picked.length > 1;
   const focus = students.find((student) => student.id === (hovered ?? selected)) ?? null;
   const pinned = students.find((student) => student.id === selected) ?? null;
@@ -336,27 +385,27 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
               if (weight < 0.02) return null;
               const low = point(placeIn(layout, { [name]: -1.1 }));
               const high = point(placeIn(layout, { [name]: 1.1 }));
-              const ends = [
-                { at: point(placeIn(layout, { [name]: -1.28 })), text: axis.low },
-                { at: point(placeIn(layout, { [name]: 1.28 })), text: axis.high },
-              ];
+              const lowLabel = point(placeIn(layout, { [name]: -1.28 }));
+              const highLabel = point(placeIn(layout, { [name]: 1.28 }));
               return (
                 <g key={name} opacity={weight}>
                   <line x1={low.x} y1={low.y} x2={high.x} y2={high.y} className="stroke-ink" strokeWidth={1.4} />
-                  {ends.map((end) => (
-                    <text
-                      key={end.text}
-                      x={end.at.x}
-                      y={end.at.y}
-                      textAnchor={end.at.x > 24 ? "start" : end.at.x < -24 ? "end" : "middle"}
-                      dominantBaseline="middle"
-                      className="fill-ink-soft text-[12px]"
-                      data-stance-end={name}
-                    >
-                      <title>{end.text}</title>
-                      {shorten(end.text, size.chars)}
-                    </text>
-                  ))}
+                  <AxisEnd
+                    name={name}
+                    text={axis.low}
+                    x={lowLabel.x}
+                    y={lowLabel.y}
+                    width={size.width}
+                    multiline={!spatial}
+                  />
+                  <AxisEnd
+                    name={name}
+                    text={axis.high}
+                    x={highLabel.x}
+                    y={highLabel.y}
+                    width={size.width}
+                    multiline={!spatial}
+                  />
                 </g>
               );
             })}
@@ -421,9 +470,9 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
                   {(labelled || active) && (
                     <text
                       x={entry.lean[0] * (size.radius * entry.scale + 5)}
-                      y={entry.lean[1] * (size.radius * entry.scale + 9)}
+                      y={entry.lean[1] * (singleAxis ? nameOffset : size.radius * entry.scale + 9)}
                       textAnchor={entry.lean[0] > 0.3 ? "start" : entry.lean[0] < -0.3 ? "end" : "middle"}
-                      dominantBaseline="middle"
+                      dominantBaseline={singleAxis ? "central" : "middle"}
                       className={cn("text-[11px]", active ? "fill-ink font-semibold" : "fill-ink-soft")}
                     >
                       {entry.student.id}
