@@ -345,8 +345,8 @@ importers:
         specifier: 'catalog:'
         version: 1.9.1(@smithy/signature-v4@5.7.5)(esbuild@0.28.2)(google-auth-library@10.9.1(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(undici@8.12.4)(ws@8.23.4)(zod@4.6.6)
       '@fontsource-variable/noto-sans-tc':
-        specifier: ^5.2.5
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource-variable/noto-serif-tc':
         specifier: ^5.2.5
         version: 5.3.1
@@ -1514,8 +1514,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource-variable/noto-sans-tc@5.3.1':
-    resolution: {integrity: sha512-gueh+AySNkihE+HvizXLHltxt5/xVFSvw6ISnKTlpb/lG5QQm6u/KwuempTJ/jDYMST3xwiERYTTyseoJ/Kxew==}
+  '@fontsource-variable/noto-sans-tc@6.0.0':
+    resolution: {integrity: sha512-Y0QVinX6hqwY0rfvG7i1P7STAGylEu654PUwlkNHoCTuUJNVGuIivsUHoeQxiw+/TD1FuJt4CN9QBPO1QctcRQ==}
 
   '@fontsource-variable/noto-serif-tc@5.3.1':
     resolution: {integrity: sha512-IW3Pydbc5NWA5JNPyk2SST3x85STRtakYXs4HQKU2cv3xB4Y192z1OV2z09XOS9TcZckbPPzagpQ1lgeBjSFNw==}
@@ -5565,7 +5565,7 @@ snapshots:
     optionalDependencies:
       '@noble/hashes': 2.4.0
 
-  '@fontsource-variable/noto-sans-tc@5.3.1': {}
+  '@fontsource-variable/noto-sans-tc@6.0.0': {}
 
   '@fontsource-variable/noto-serif-tc@5.3.1': {}
 
