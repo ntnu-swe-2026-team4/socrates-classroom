@@ -7,7 +7,7 @@ export default defineConfig({
   testDir: "./e2e",
   testIgnore: /strict-csp\.spec\.ts/,
   fullyParallel: true,
-  workers: 2,
+  workers: 4,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   timeout: 90_000,
@@ -44,7 +44,7 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
   webServer: {
-    command: `pnpm exec vite --port ${devServerPort} --strictPort`,
+    command: `pnpm migrate && pnpm exec vite build --mode development && pnpm exec vite preview --port ${devServerPort} --strictPort`,
     cwd: import.meta.dirname,
     url: `${BASE_URL}/health`,
     reuseExistingServer: !process.env.CI,

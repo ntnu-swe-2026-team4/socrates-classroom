@@ -25,7 +25,7 @@ pnpm verify                         # pre-demo walkthrough (login -> classroom -
 pnpm test:unit                      # all 7 packages' pure Node unit tests (turbo, no workerd) — seconds
 pnpm --filter @socrates/<pkg> test  # single-package TDD loop
 pnpm test                           # full test graph via Turborepo (packages unit + server workerd + web)
-pnpm --filter @socrates/web test:e2e # Playwright e2e across chromium/firefox/webkit (boots pnpm dev, zero Cloudflare credentials); add -- --project=chromium for the fastest local loop
+pnpm --filter @socrates/web test:e2e # Playwright e2e across chromium/firefox/webkit (vite preview build, zero Cloudflare credentials, reuses a running pnpm dev locally); add -- --project=chromium for the fastest local loop
 pnpm lint && pnpm typecheck         # Biome (incl. noImportCycles) + TS across workspace (turbo)
 pnpm docs:check                     # agent-context layout gate (see Rule table)
 pnpm specs:check                    # generated OpenAPI/AsyncAPI in sync with the oRPC contract
@@ -67,7 +67,7 @@ Every rule below names the mechanism that fails when the rule is broken. If a mi
 | API errors render through `API_ERROR_KEYS`, never raw server `message`                                                       | `API_ERROR_KEYS satisfies Record<ErrorCode, MessageKey>` + `api-errors.test.ts` + `raw-error-message.test.ts` oxc-AST ratchet over `apps/web/src` (excluding `src/test`)                                                   |
 | E2E tests use web-first Playwright assertions (no `waitForTimeout` / `page.pause` / `networkidle`)                           | Biome built-in Playwright rules (`noPlaywrightWaitForTimeout`/`noPlaywrightNetworkidle`/`noPlaywrightPagePause`, scoped to `apps/web/e2e/**`) + `e2e-hygiene.test.ts` (setTimeout / CSS selectors / testid)                |
 | E2E account creation uses the single SSOT strong password constant                                                           | `apps/web/src/test/review/e2e-passwords.test.ts` (AST ratchet via `vite` `parseSync` over `apps/web/e2e/**/*.ts`) + `STRONG_E2E_PASSWORD` exported from `apps/web/e2e/utils/api.ts`                                        |
-| Formal verification models (`.agents/skills/verify-*/model`) pass TLC on every change                                        | `pnpm formal:check` (auto-discovers `verify-*/model/*.tla`, runs TLC with `/statechart`-pinned flags) + the `formal` CI job gated by `CI gate`                                                                             |
+| Formal verification models (`.agents/skills/verify-*/model`) pass TLC on modeled-file changes and every `main` push          | `pnpm formal:check` (auto-discovers `verify-*/model/*.tla`, runs TLC with `/statechart`-pinned flags) + the `formal` CI job path-gated on PRs and always on `main`, gated by `CI gate`                                     |
 | Root-cause fixes; make illegal states unrepresentable; test discrimination                                                   | judgment — enforced by review and the PR template's Design Review section                                                                                                                                                  |
 
 Stored-JSON codec column coverage remains the only pending row (tracked in #869); everything else above fails CI or a typed boundary when broken.
