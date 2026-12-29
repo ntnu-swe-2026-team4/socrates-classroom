@@ -583,6 +583,7 @@
   "join_failed": "参加できませんでした。後ほどお試しください。",
   "join_invalid": "招待コードが無効か、有効期限が切れています",
   "join_link_copy": "参加リンクをコピー",
+  "join_link_share": "参加リンクを共有",
   "join_multiple_activities": "このクラスルームでは複数のライブ アクティビティが進行中です。クラスルームに参加してから、クラスルーム ページで入るアクティビティを選びます。",
   "join_name_label": "あなたの名前",
   "join_name_placeholder": "教師に表示されます",
