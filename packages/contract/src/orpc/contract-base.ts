@@ -53,6 +53,7 @@ export const UserSchema = z.object({
   name: z.string(),
   isAdmin: z.boolean(),
   emailVerified: z.boolean(),
+  isAnonymous: z.boolean().default(false),
 });
 export type User = z.infer<typeof UserSchema>;
 

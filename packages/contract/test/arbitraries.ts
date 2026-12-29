@@ -149,6 +149,7 @@ export const userArb: fc.Arbitrary<z.infer<typeof UserSchema>> = fc.record({
   name: textArb,
   isAdmin: fc.boolean(),
   emailVerified: fc.boolean(),
+  isAnonymous: fc.boolean(),
 });
 
 const teacherStudentEntryArb = fc.record({
@@ -235,8 +236,7 @@ export const identitySummaryArb = fc
     const methods = [...(email !== null ? ["email" as const] : []), ...Object.keys(oauth)];
     const conflicting = pendingEmail !== null && email !== null && pendingEmail === email.email;
     return { email, pendingEmail: conflicting ? null : pendingEmail, oauth, methods, reauthExpiresAt };
-  })
-  .filter((identity) => identity.methods.length >= 1) as fc.Arbitrary<z.infer<typeof IdentitySummarySchema>>;
+  }) as fc.Arbitrary<z.infer<typeof IdentitySummarySchema>>;
 
 const zdrVerificationArb = fc.oneof(
   fc.record({ status: fc.constant("unverified") }),

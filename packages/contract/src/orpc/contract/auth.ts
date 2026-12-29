@@ -83,7 +83,7 @@ import {
   ModelRefSchema,
   ProviderRefSchema,
 } from "../../http-schemas";
-import { adminOc, devOc, exemptSessionOc, noLimit, perIp, perUser, publicOc, userOc } from "../base";
+import { adminOc, claimedOc, devOc, exemptSessionOc, noLimit, perIp, perUser, publicOc, userOc } from "../base";
 
 const providerParam = z.object({ provider: z.string().min(1).max(32) });
 
@@ -439,7 +439,7 @@ export const authContract = {
       .output(NotificationSchema),
   },
   teacherKeys: {
-    list: userOc(noLimit("read-only"))
+    list: claimedOc(noLimit("read-only"))
       .route({
         method: "GET",
         path: "/settings/keys",
@@ -447,10 +447,10 @@ export const authContract = {
         tags: ["teacher-keys"],
       })
       .output(z.array(TeacherKeyStatusSchema)),
-    providers: userOc(noLimit("read-only"))
+    providers: claimedOc(noLimit("read-only"))
       .route({ method: "GET", path: "/settings/keys/providers", summary: "Keyable providers", tags: ["teacher-keys"] })
       .output(z.array(ProviderRefSchema)),
-    providerModels: userOc(noLimit("read-only"))
+    providerModels: claimedOc(noLimit("read-only"))
       .route({
         method: "GET",
         path: "/settings/keys/providers/{provider}/models",
@@ -459,7 +459,7 @@ export const authContract = {
       })
       .input(providerParam)
       .output(z.array(ModelRefSchema)),
-    order: userOc(noLimit("own teacher-key write"))
+    order: claimedOc(noLimit("own teacher-key write"))
       .route({
         method: "PUT",
         path: "/settings/keys/order",
@@ -469,7 +469,7 @@ export const authContract = {
       })
       .input(z.object({ providers: z.array(z.string()).max(50) }))
       .output(KeyOrderEchoSchema),
-    providerModelsOrder: userOc(noLimit("own teacher-key write"))
+    providerModelsOrder: claimedOc(noLimit("own teacher-key write"))
       .route({
         method: "PUT",
         path: "/settings/keys/{provider}/models/order",
@@ -479,7 +479,7 @@ export const authContract = {
       })
       .input(AdminKeyModelOrderInputSchema.extend({ provider: z.string() }))
       .output(ModelOrderEchoSchema),
-    modelUpsert: userOc(noLimit("own teacher-key write"))
+    modelUpsert: claimedOc(noLimit("own teacher-key write"))
       .route({
         method: "PUT",
         path: "/settings/keys/{provider}/models",
@@ -489,7 +489,7 @@ export const authContract = {
       })
       .input(AdminKeyModelInputSchema.extend({ provider: z.string() }))
       .output(TeacherKeyModelEchoSchema),
-    modelRemove: userOc(noLimit("own teacher-key write"))
+    modelRemove: claimedOc(noLimit("own teacher-key write"))
       .route({
         method: "DELETE",
         path: "/settings/keys/{provider}/models/{model}",
@@ -499,7 +499,7 @@ export const authContract = {
       })
       .input(providerParam.extend({ model: z.string() }))
       .output(z.void()),
-    upsert: userOc(noLimit("own teacher-key write"))
+    upsert: claimedOc(noLimit("own teacher-key write"))
       .route({
         method: "PUT",
         path: "/settings/keys/{provider}",
@@ -509,7 +509,7 @@ export const authContract = {
       })
       .input(AdminKeyUpdateInputSchema.and(z.object({ provider: z.string() })))
       .output(TeacherKeyEchoSchema),
-    remove: userOc(noLimit("own teacher-key write"))
+    remove: claimedOc(noLimit("own teacher-key write"))
       .route({
         method: "DELETE",
         path: "/settings/keys/{provider}",
@@ -521,7 +521,7 @@ export const authContract = {
       .output(z.void()),
   },
   routing: {
-    settings: userOc(noLimit("read-only"))
+    settings: claimedOc(noLimit("read-only"))
       .route({
         method: "GET",
         path: "/settings/routing",
@@ -530,7 +530,7 @@ export const authContract = {
         successDescription: "Routing groups with members and bindings",
       })
       .output(RoutingSettingsSchema),
-    groupCreate: userOc(noLimit("own routing write"))
+    groupCreate: claimedOc(noLimit("own routing write"))
       .route({
         method: "POST",
         path: "/settings/routing/groups",
@@ -540,7 +540,7 @@ export const authContract = {
       })
       .input(RoutingGroupInputSchema)
       .output(RoutingGroupSchema),
-    groupRename: userOc(noLimit("own routing write"))
+    groupRename: claimedOc(noLimit("own routing write"))
       .route({
         method: "PUT",
         path: "/settings/routing/groups/{id}",
@@ -550,7 +550,7 @@ export const authContract = {
       })
       .input(RoutingGroupUpdateInputSchema.extend({ id: z.string() }))
       .output(RoutingGroupSchema),
-    groupDelete: userOc(noLimit("own routing write"))
+    groupDelete: claimedOc(noLimit("own routing write"))
       .route({
         method: "DELETE",
         path: "/settings/routing/groups/{id}",
@@ -560,7 +560,7 @@ export const authContract = {
       })
       .input(z.object({ id: z.string() }))
       .output(z.void()),
-    groupMembers: userOc(noLimit("own routing write"))
+    groupMembers: claimedOc(noLimit("own routing write"))
       .route({
         method: "PUT",
         path: "/settings/routing/groups/{id}/members",
@@ -570,7 +570,7 @@ export const authContract = {
       })
       .input(RoutingMembersInputSchema.extend({ id: z.string() }))
       .output(RoutingGroupSchema),
-    bindings: userOc(noLimit("own routing write"))
+    bindings: claimedOc(noLimit("own routing write"))
       .route({
         method: "PUT",
         path: "/settings/routing/bindings",

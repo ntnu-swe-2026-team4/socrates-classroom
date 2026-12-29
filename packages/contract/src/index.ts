@@ -587,7 +587,7 @@ export const IdentitySummarySchema = z
     email: z.object({ email: EmailSchema, verified: z.boolean() }).nullable(),
     pendingEmail: EmailSchema.nullable(),
     oauth: z.partialRecord(z.enum(OAUTH_PROVIDERS), z.object({ email: z.string().nullable(), linkedAt: z.string() })),
-    methods: z.array(LoginMethodSchema).nonempty(),
+    methods: z.array(LoginMethodSchema),
     reauthExpiresAt: z.iso.datetime().nullable(),
   })
   .refine(

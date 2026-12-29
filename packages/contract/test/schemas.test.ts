@@ -187,7 +187,7 @@ describe("JoinResultSchema", () => {
   });
 
   it("accepts each kind with exactly its legal fields", () => {
-    const user = { id: "u_1", name: "小明", isAdmin: false, emailVerified: true };
+    const user = { id: "u_1", name: "小明", isAdmin: false, emailVerified: true, isAnonymous: false };
     expect(JoinResultSchema.parse({ kind: "member", user, activityId: "a_1", participantId: "p_1" })).toEqual({
       kind: "member",
       user,
@@ -217,7 +217,7 @@ describe("JoinResultSchema", () => {
     expect(
       JoinResultSchema.safeParse({
         kind: "teacher",
-        user: { id: "u_1", name: "x", isAdmin: false, emailVerified: true },
+        user: { id: "u_1", name: "x", isAdmin: false, emailVerified: true, isAnonymous: false },
         activityId: "a_1",
         participantId: "p_1",
       }).success,
@@ -226,7 +226,7 @@ describe("JoinResultSchema", () => {
     expect(
       JoinResultSchema.safeParse({
         kind: "classroom_only",
-        user: { id: "u_1", name: "x", isAdmin: false, emailVerified: true },
+        user: { id: "u_1", name: "x", isAdmin: false, emailVerified: true, isAnonymous: false },
         activityId: "a_1",
         participantId: "p_1",
       }).success,
@@ -375,7 +375,7 @@ describe("IdentitySummarySchema", () => {
     ).toBe(true);
   });
 
-  it("requires at least one sign-in method", () => {
+  it("accepts an anonymous account with no sign-in methods yet", () => {
     expect(
       IdentitySummarySchema.safeParse({
         email: null,
@@ -384,7 +384,7 @@ describe("IdentitySummarySchema", () => {
         methods: [],
         reauthExpiresAt: null,
       }).success,
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("rejects methods outside the provider set and duplicate provider links via the map shape", () => {
