@@ -21,7 +21,9 @@ import {
   AdminUserBulkCreateInputSchema,
   AdminUserBulkCreateResultSchema,
   AdminUserCreateInputSchema,
+  AdminUserListQuerySchema,
   AdminUserSchema,
+  AdminUserSetAdminInputSchema,
   AdminUserUpdateInputSchema,
   BindEmailInputSchema,
   BindEmailResultSchema,
@@ -618,7 +620,8 @@ export const authContract = {
       .output(AdminActionPageSchema),
     users: {
       list: adminOc(noLimit("admin read-only"))
-        .route({ method: "GET", path: "/admin/users", summary: "All users", tags: ["admin"] })
+        .route({ method: "GET", path: "/admin/users", summary: "Search or list users", tags: ["admin"] })
+        .input(AdminUserListQuerySchema)
         .output(z.array(AdminUserSchema)),
       create: adminOc(perIp("admin-create-user", 30))
         .route({
@@ -650,6 +653,16 @@ export const authContract = {
           successDescription: "User updated",
         })
         .input(AdminUserUpdateInputSchema.extend({ id: z.string() }))
+        .output(AdminUserSchema),
+      setAdmin: adminOc(perUser("admin-user-role", 30))
+        .route({
+          method: "PATCH",
+          path: "/admin/users/{id}/admin",
+          summary: "Promote or demote a user",
+          tags: ["admin"],
+          successDescription: "User updated",
+        })
+        .input(AdminUserSetAdminInputSchema.extend({ id: z.string() }))
         .output(AdminUserSchema),
     },
     settings: {

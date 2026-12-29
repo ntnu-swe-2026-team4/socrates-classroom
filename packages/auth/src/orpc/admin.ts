@@ -10,7 +10,9 @@ import {
 import { attestationCutoff } from "@socrates/gateway/credentials";
 import { getRouter } from "@socrates/gateway/gateway/router";
 import {
+  adminActionEntry,
   all,
+  batch,
   batchWithAdminAction,
   fail,
   hashPassword,
@@ -208,11 +210,18 @@ export function registerAdmin(implementer: AuthImplementer) {
     return { ledger, storage };
   });
 
-  const usersList = implementer.platform.users.list.handler(async ({ context }): Promise<AdminUser[]> => {
+  const usersList = implementer.platform.users.list.handler(async ({ input, context }): Promise<AdminUser[]> => {
     requireAdminOf(context);
+    const search = input.search?.trim() || null;
+    const pattern = search === null ? null : `%${search.replace(/[\\%_]/g, "\\$&")}%`;
     const rows = await all<AdminUserRow>(
       context.authPorts.db,
-      `SELECT ${ADMIN_USER_COLUMNS} FROM users ORDER BY is_admin DESC, created_at, name`,
+      `SELECT ${ADMIN_USER_COLUMNS} FROM users
+       WHERE ($search IS NULL
+              OR name LIKE $search ESCAPE '\\'
+              OR COALESCE(email, '') LIKE $search ESCAPE '\\')
+       ORDER BY is_admin DESC, created_at, name`,
+      { search: pattern },
     );
     return rows.map(toAdminUser);
   });
@@ -261,29 +270,110 @@ export function registerAdmin(implementer: AuthImplementer) {
     if (!target) fail(404, "not_found");
     const disabled = input.disabled;
     if (disabled && target.id === actor.id) fail(409, "conflict");
-    await batchWithAdminAction(
-      ports.db,
-      [
-        {
-          sql: `UPDATE users SET disabled_at = $disabled, session_version = session_version + 1 WHERE id = $id`,
-          params: {
-            id: target.id,
-            disabled: disabled ? (target.disabled_at ?? nowIso()) : null,
-          },
-        },
-      ],
+    const updateSql = disabled
+      ? `UPDATE users SET disabled_at = $disabled, session_version = session_version + 1
+         WHERE id = $id
+           AND (is_admin = 0
+                OR disabled_at IS NOT NULL
+                OR EXISTS (
+                  SELECT 1 FROM users AS other
+                  WHERE other.is_admin = 1 AND other.disabled_at IS NULL AND other.id IS NOT $id
+                ))`
+      : `UPDATE users SET disabled_at = $disabled, session_version = session_version + 1 WHERE id = $id`;
+    const results = await batch(ports.db, [
       {
-        actorId: actor.id,
-        action: disabled ? "admin_user.disable" : "admin_user.enable",
-        target: `user:${target.id}`,
-        before: { disabled: target.disabled_at !== null },
-        after: { disabled },
+        sql: updateSql,
+        params: {
+          id: target.id,
+          disabled: disabled ? (target.disabled_at ?? nowIso()) : null,
+        },
       },
-    );
+      adminActionEntry(
+        {
+          actorId: actor.id,
+          action: disabled ? "admin_user.disable" : "admin_user.enable",
+          target: `user:${target.id}`,
+          before: { disabled: target.disabled_at !== null },
+          after: { disabled },
+        },
+        { sql: "changes() > 0" },
+      ),
+    ]);
+    if ((results[0]?.meta.changes ?? 0) === 0) fail(409, "last_admin");
     const updated = await loadAdminUser(ports.db, target.id);
     if (!updated) fail(500, "internal_error");
     if (disabled) await ports.revokeUserSessions(target.id);
     return updated;
+  });
+
+  const usersSetAdmin = implementer.platform.users.setAdmin.handler(async ({ input, context }): Promise<AdminUser> => {
+    const ports = context.authPorts;
+    const actor = requireAdminOf(context);
+    const target = await one<AdminUserRow>(ports.db, `SELECT ${ADMIN_USER_COLUMNS} FROM users WHERE id = $id`, {
+      id: input.id,
+    });
+    if (!target) fail(404, "not_found");
+    const wasAdmin = target.is_admin === 1;
+    if (wasAdmin === input.isAdmin) return toAdminUser(target);
+    if (input.isAdmin) {
+      const results = await batch(ports.db, [
+        {
+          sql: "UPDATE users SET is_admin = 1 WHERE id = $id AND is_admin = 0",
+          params: { id: target.id },
+        },
+        adminActionEntry(
+          {
+            actorId: actor.id,
+            action: "admin_user.promote",
+            target: `user:${target.id}`,
+            before: { isAdmin: false },
+            after: { isAdmin: true },
+          },
+          { sql: "changes() > 0" },
+        ),
+      ]);
+      if ((results[0]?.meta.changes ?? 0) === 0) {
+        const current = await loadAdminUser(ports.db, target.id);
+        if (!current) fail(404, "not_found");
+        return current;
+      }
+      const promoted = await loadAdminUser(ports.db, target.id);
+      if (!promoted) fail(500, "internal_error");
+      return promoted;
+    }
+    const results = await batch(ports.db, [
+      {
+        sql: `UPDATE users SET is_admin = 0, session_version = session_version + 1
+                WHERE id = $id
+                  AND is_admin = 1
+                  AND (disabled_at IS NOT NULL
+                       OR EXISTS (
+                         SELECT 1 FROM users AS other
+                         WHERE other.is_admin = 1 AND other.disabled_at IS NULL AND other.id IS NOT $id
+                       ))`,
+        params: { id: target.id },
+      },
+      adminActionEntry(
+        {
+          actorId: actor.id,
+          action: "admin_user.demote",
+          target: `user:${target.id}`,
+          before: { isAdmin: true },
+          after: { isAdmin: false },
+        },
+        { sql: "changes() > 0" },
+      ),
+    ]);
+    if ((results[0]?.meta.changes ?? 0) === 0) {
+      const current = await loadAdminUser(ports.db, target.id);
+      if (!current) fail(404, "not_found");
+      if (current.isAdmin) fail(409, "last_admin");
+      return current;
+    }
+    await ports.revokeUserSessions(target.id);
+    const demoted = await loadAdminUser(ports.db, target.id);
+    if (!demoted) fail(500, "internal_error");
+    return demoted;
   });
 
   const settingsGet = implementer.platform.settings.get.handler(async ({ context }): Promise<AdminSettings> => {
@@ -311,7 +401,7 @@ export function registerAdmin(implementer: AuthImplementer) {
     overview,
     systemHealth,
     actions,
-    users: { list: usersList, create: usersCreate, bulk: usersBulk, update: usersUpdate },
+    users: { list: usersList, create: usersCreate, bulk: usersBulk, update: usersUpdate, setAdmin: usersSetAdmin },
     settings: { get: settingsGet, update: settingsUpdate },
   };
 }

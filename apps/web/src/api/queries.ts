@@ -14,7 +14,7 @@ import type {
   UsageSeriesQuery,
   UsageTotalsQuery,
 } from "@socrates/contract";
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { ApiError, client } from "@/api";
 import {
@@ -279,10 +279,16 @@ export function adminActionsOptions(filters: AdminActionFilters = {}) {
   });
 }
 
-export const adminUsersOptions = queryOptions({
-  queryKey: ["admin-users"],
-  queryFn: () => client.platform.users.list(),
-});
+export const adminUsersScopeOptions = queryOptions({ queryKey: ["admin-users"] });
+
+export function adminUsersOptions(search = "") {
+  const term = search.trim();
+  return queryOptions({
+    queryKey: [...adminUsersScopeOptions.queryKey, term],
+    queryFn: () => client.platform.users.list({ search: term || undefined }),
+    placeholderData: keepPreviousData,
+  });
+}
 
 export const adminOverviewOptions = queryOptions({
   queryKey: ["admin-overview"],

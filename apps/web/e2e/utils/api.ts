@@ -271,9 +271,19 @@ export async function adminActions(request: APIRequestContext) {
   return AdminActionPageSchema.parse(body);
 }
 
-export async function adminUsers(request: APIRequestContext): Promise<AdminUser[]> {
-  const body = await pageOf(await request.get("/api/admin/users"), [200], "admin users");
+export async function adminUsers(request: APIRequestContext, search?: string): Promise<AdminUser[]> {
+  const path = search === undefined ? "/api/admin/users" : `/api/admin/users?search=${encodeURIComponent(search)}`;
+  const body = await pageOf(await request.get(path), [200], "admin users");
   return parseArray(AdminUserSchema, body);
+}
+
+export async function setAdminUser(request: APIRequestContext, id: string, isAdmin: boolean): Promise<AdminUser> {
+  const body = await pageOf(
+    await request.patch(`/api/admin/users/${id}/admin`, { data: { isAdmin } }),
+    [200],
+    "set admin role",
+  );
+  return AdminUserSchema.parse(body);
 }
 
 export async function usageTotals(request: APIRequestContext, scope: "teacher" | "admin") {

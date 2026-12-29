@@ -305,13 +305,13 @@ describe("admin account management (no-mode, #210)", () => {
     for (const row of created) expect(row.action).toBe("admin_user.create");
   });
 
-  test("admin cannot disable itself and cannot grant is_admin through the API", async () => {
+  test("admin cannot disable itself and the disable endpoint rejects a role-only payload", async () => {
     const self = await patchUser(admin, "u_fx_admin", { disabled: true });
     expect(self.status).toBe(409);
 
-    const escalate = await patchUser(admin, "u_fx_student_a", { isAdmin: true });
-    expect(escalate.status).toBe(422);
-    expect(str(await escalate.json(), "code")).toBe("validation");
+    const roleOnly = await patchUser(admin, "u_fx_student_a", { isAdmin: true });
+    expect(roleOnly.status).toBe(422);
+    expect(str(await roleOnly.json(), "code")).toBe("validation");
   });
 });
 
