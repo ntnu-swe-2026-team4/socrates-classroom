@@ -4,7 +4,7 @@ import { apiErrorMessage } from "@/api/errors";
 import { soloReportOptions, soloThreadOptions } from "@/api/queries";
 import { SoloReportPdfButton } from "@/components/SoloReportPdfButton";
 import { SoloReportView } from "@/components/SoloReportView";
-import { Button, Pending } from "@/components/ui";
+import { Button, Pending, ProgressBar } from "@/components/ui";
 import { useCreateSoloReport } from "@/hooks/useCreateSoloReport";
 import { useT } from "@/i18n";
 
@@ -59,7 +59,18 @@ function SoloReportPage() {
           {(data?.status === "pending" || data?.status === "generating") && (
             <>
               <p className="text-[14px] text-ink">{t("solo_report_length", { n: data.turns })}</p>
-              <Pending label={t("solo_report_generating")} />
+              <div className="w-full">
+                <ProgressBar
+                  value={data.draft ? 50 : data.status === "generating" ? 10 : 0}
+                  label={t(
+                    data.draft
+                      ? "solo_report_stage_indicators"
+                      : data.status === "generating"
+                        ? "solo_report_stage_review"
+                        : "solo_report_stage_pending",
+                  )}
+                />
+              </div>
             </>
           )}
           {data?.status === "failed" && (

@@ -1456,7 +1456,6 @@
   "solo_report_view": "レポートを見る",
   "solo_report_title": "あなたの思考のふりかえり",
   "solo_report_back": "会話に戻る",
-  "solo_report_generating": "考えを整理しています…",
   "solo_report_failed": "レポートを作成できませんでした。",
   "solo_report_timeout": "作成に時間がかかりすぎたため中止しました。",
   "solo_report_retry": "もう一度試す",
@@ -1479,5 +1478,8 @@
   "bg_tasks_section_failed": "失敗 {n}",
   "solo_report_length": "この対話は全 {n} ターンです。ターンが多いほど、レポートの作成に時間がかかることがあります。",
   "solo_report_indicators_pending": "思考の評価中です…",
-  "solo_report_pdf": "PDF を書き出す"
+  "solo_report_pdf": "PDF を書き出す",
+  "solo_report_stage_pending": "待機中",
+  "solo_report_stage_review": "あなたの考えを整理しています",
+  "solo_report_stage_indicators": "思考を評価しています"
 }

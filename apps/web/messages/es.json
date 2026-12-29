@@ -1456,7 +1456,6 @@
   "solo_report_view": "Ver informe",
   "solo_report_title": "Repaso de tu razonamiento",
   "solo_report_back": "Volver a la conversación",
-  "solo_report_generating": "Organizando tus ideas…",
   "solo_report_failed": "No se pudo crear el informe.",
   "solo_report_timeout": "La creación del informe tardó demasiado y se detuvo.",
   "solo_report_retry": "Reintentar",
@@ -1479,5 +1478,8 @@
   "bg_tasks_section_failed": "Fallidas: {n}",
   "solo_report_length": "Esta conversación tiene {n} turnos. Cuantos más turnos, más puede tardar el informe.",
   "solo_report_indicators_pending": "Evaluando tu razonamiento…",
-  "solo_report_pdf": "Exportar PDF"
+  "solo_report_pdf": "Exportar PDF",
+  "solo_report_stage_pending": "En espera",
+  "solo_report_stage_review": "Ordenando tus ideas",
+  "solo_report_stage_indicators": "Evaluando tu razonamiento"
 }

@@ -323,14 +323,16 @@ interface SoloTaskRow {
   created_at: string;
   updated_at: string;
   title: string;
+  has_draft: number;
 }
 
-const SOLO_TASK_SQL = `SELECT t.id, r.status, r.failure_code, r.created_at, r.updated_at, t.title
+const SOLO_TASK_SQL = `SELECT t.id, r.status, r.failure_code, r.created_at, r.updated_at, t.title,
+  r.content IS NOT NULL AS has_draft
   FROM solo_reports r
   JOIN solo_threads t ON t.id = r.thread_id
   WHERE t.user_id = $uid`;
 
-const SOLO_PROGRESS = { pending: 0, running: 50, ready: 100, failed: 0 } as const;
+const SOLO_PROGRESS = { pending: 0, running: 10, ready: 100, failed: 0 } as const;
 
 function taskOfSoloRow(row: SoloTaskRow, now: number): SoloBackgroundTask {
   const active = row.status === "pending" || row.status === "generating";
@@ -341,7 +343,7 @@ function taskOfSoloRow(row: SoloTaskRow, now: number): SoloBackgroundTask {
     id: row.id,
     kind: "solo_report",
     status,
-    progress: SOLO_PROGRESS[status],
+    progress: status === "running" && row.has_draft ? 50 : SOLO_PROGRESS[status],
     title: row.title,
     threadId: row.id,
     createdAt: row.created_at,

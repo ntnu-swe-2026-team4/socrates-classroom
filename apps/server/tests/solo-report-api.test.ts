@@ -166,6 +166,13 @@ describe("solo report API (#1021)", () => {
     expect(await soloTask(threadId, otherCookie)).toBeUndefined();
     expect((await retryTask(threadId)).status).toBe(409);
 
+    await env.DB.prepare("UPDATE solo_reports SET status = 'generating', content = NULL WHERE thread_id = ?1")
+      .bind(threadId)
+      .run();
+    expect(await soloTask(threadId)).toMatchObject({ status: "running", progress: 10 });
+    await env.DB.prepare("UPDATE solo_reports SET content = '{}' WHERE thread_id = ?1").bind(threadId).run();
+    expect(await soloTask(threadId)).toMatchObject({ status: "running", progress: 50 });
+
     await env.DB.prepare("UPDATE solo_reports SET status = 'generating', updated_at = ?2 WHERE thread_id = ?1")
       .bind(threadId, "2000-01-01T00:00:00.000Z")
       .run();

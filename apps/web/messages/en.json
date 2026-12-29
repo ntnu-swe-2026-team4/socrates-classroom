@@ -1456,7 +1456,6 @@
   "solo_report_view": "View report",
   "solo_report_title": "Your thinking review",
   "solo_report_back": "Back to the conversation",
-  "solo_report_generating": "Putting your thinking together…",
   "solo_report_failed": "The report could not be created.",
   "solo_report_timeout": "Creating the report took too long and was stopped.",
   "solo_report_retry": "Try again",
@@ -1479,5 +1478,8 @@
   "bg_tasks_section_failed": "{n} failed",
   "solo_report_length": "This conversation has {n} turns. The more turns, the longer the report may take.",
   "solo_report_indicators_pending": "Assessing your reasoning…",
-  "solo_report_pdf": "Export PDF"
+  "solo_report_pdf": "Export PDF",
+  "solo_report_stage_pending": "Waiting",
+  "solo_report_stage_review": "Putting your thinking together",
+  "solo_report_stage_indicators": "Assessing your reasoning"
 }
