@@ -1,4 +1,4 @@
-import { goto } from "./utils/navigate";
+import { goto, reload } from "./utils/navigate";
 import { expect, test } from "./utils/fixtures";
 import { BASE_URL } from "./utils/env";
 import {
@@ -41,6 +41,70 @@ test("profile display-name change persists across reload (#712)", async ({ brows
       .getByLabel(uiText("profile_name")),
   ).toHaveValue(newName);
   await closeSession(student);
+});
+
+test("a zoomed avatar follows the full drag and saves the previewed crop (#1038)", async ({ adminApi, page }) => {
+  const email = `${uniqueName("avatar")}@socrates.tw`;
+  const password = STRONG_E2E_PASSWORD;
+  const created = await adminApi.post("/api/admin/users", { data: { name: "頭像測試", email, password } });
+  expect(created.status()).toBe(201);
+  expect((await page.request.post("/api/auth/login", { data: { email, password } })).status()).toBe(200);
+  expect((await page.request.patch("/api/me/preferences", { data: { tourSeen: true } })).status()).toBe(200);
+  await goto(page, "/settings?section=account");
+  const form = page.locator("form").filter({ has: page.getByLabel(uiText("profile_name")) });
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 160;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas unavailable");
+    context.fillStyle = "navy";
+    context.fillRect(0, 0, 320, 160);
+    context.fillStyle = "gold";
+    context.fillRect(132, 56, 16, 16);
+    return canvas.toDataURL().slice("data:image/png;base64,".length);
+  });
+  await form.getByLabel(uiText("profile_avatar_upload")).setInputFiles({
+    name: "avatar.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png, "base64"),
+  });
+  const preview = form.getByLabel(uiText("profile_avatar_preview"));
+  const zoom = form.getByRole("slider", { name: uiText("profile_avatar_zoom") });
+  await zoom.fill("2");
+  const centreRed = () =>
+    preview.evaluate(
+      (canvas: HTMLCanvasElement) =>
+        canvas.getContext("2d")?.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[0],
+    );
+  const dragFromCentre = async (dx: number, dy: number) => {
+    await preview.hover();
+    const box = await preview.boundingBox();
+    if (!box) throw new Error("Missing crop preview");
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * (0.5 + dx), box.y + box.height * (0.5 + dy), { steps: 8 });
+    await page.mouse.up();
+  };
+  await expect.poll(centreRed).toBe(0);
+  await dragFromCentre(0.25, 0.2);
+  await expect.poll(centreRed).toBe(255);
+  const recrop = form.getByRole("button", { name: uiText("profile_avatar_recrop") });
+  const save = form.getByRole("button", { name: uiText("common_save"), exact: true });
+  await form.getByRole("button", { name: uiText("profile_avatar_apply") }).click();
+  await recrop.click();
+  await expect(zoom).toHaveValue("2");
+  await expect.poll(centreRed).toBe(255);
+  await expect(save).toBeDisabled();
+  await form.getByRole("button", { name: uiText("profile_avatar_discard") }).click();
+  await save.click();
+  await expect(form.getByText(uiText("profile_saved"))).toBeVisible();
+  await reload(page);
+  await recrop.click();
+  await expect(zoom).toHaveValue("1");
+  await expect.poll(centreRed).toBeGreaterThan(230);
+  await zoom.fill("2");
+  await dragFromCentre(0.6, 0);
+  await expect.poll(centreRed).toBeLessThan(30);
 });
 
 test("the settings password card shows the 15-128 rule before input on the new-password field (#612)", async ({
