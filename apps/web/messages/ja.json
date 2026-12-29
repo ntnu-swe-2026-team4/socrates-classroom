@@ -629,7 +629,7 @@
   "live_legend_toggle": "状態はどう判定されますか？",
   "live_legend_unknown": "この学生のデータは準備中です。まもなく更新されます。",
   "live_live_badge": "本番アクティビティ",
-  "live_invite": "生徒を招待",
+  "live_invite": "学生を招待",
   "live_invite_close": "閉じる",
   "live_invite_share": "参加リンクを共有",
   "live_load_failed": "現在、学生名簿を取得できません。",

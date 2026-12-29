@@ -465,7 +465,7 @@ export { live_health_teacher_key as "live_health_teacher_key" };
 * | --- |
 * | "Invite students" |
 **/
-const live_invite = /** @type {__ParaglideOptionalMessage<Live_InviteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_invite", () => /** @type {LocalizedString} */ (`邀請學生`), () => /** @type {LocalizedString} */ (`Invite students`), () => /** @type {LocalizedString} */ (`Invitar estudiantes`), () => /** @type {LocalizedString} */ (`生徒を招待`)));
+const live_invite = /** @type {__ParaglideOptionalMessage<Live_InviteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_invite", () => /** @type {LocalizedString} */ (`邀請學生`), () => /** @type {LocalizedString} */ (`Invite students`), () => /** @type {LocalizedString} */ (`Invitar estudiantes`), () => /** @type {LocalizedString} */ (`学生を招待`)));
 export { live_invite as "live_invite" };
 
 /** @typedef {{}} Live_Invite_CloseInputs */
