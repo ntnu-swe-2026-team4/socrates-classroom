@@ -142,8 +142,11 @@ function SettingsPage() {
   const chooseLocale = useChooseLocale();
   const navigate = useNavigate();
   const wanted = Route.useSearch().section ?? "general";
-  const section = SECTIONS.some((item) => item.id === wanted) ? wanted : "general";
-  const current = SECTIONS.find((item) => item.id === section) ?? SECTIONS[1];
+  const me = useQuery(meQueryOptions);
+  const visibleSections =
+    me.data?.isAnonymous === true ? SECTIONS.filter((item) => item.id !== "keys" && item.id !== "routing") : SECTIONS;
+  const section = visibleSections.some((item) => item.id === wanted) ? wanted : "general";
+  const current = visibleSections.find((item) => item.id === section) ?? SECTIONS[1];
   const hasOwnHeading = section === "keys" || section === "routing";
 
   return (
@@ -155,7 +158,7 @@ function SettingsPage() {
             aria-label={t("settings_title")}
             className="flex min-w-0 flex-wrap gap-inline md:sticky md:top-section md:flex-col md:self-start"
           >
-            {SECTIONS.map((item) => {
+            {visibleSections.map((item) => {
               const Icon = item.icon;
               return (
                 <button

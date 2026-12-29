@@ -403,23 +403,6 @@ function LoginPage() {
       </section>
 
       <section className="relative mx-auto flex w-full max-w-[560px] flex-col justify-center gap-section px-gutter py-section lg:mx-0 lg:max-w-none lg:px-12 lg:py-12 lg:short:py-stack lg:*:mx-auto lg:*:w-full lg:*:max-w-[460px]">
-        <div className={cn(BOX, "flex flex-wrap items-center justify-between gap-stack bg-comic-paper p-card")}>
-          <div className="min-w-0 flex-[1_1_7rem]">
-            <p className="text-[13px] font-bold text-comic-ink">{t("guest_login_alt")}</p>
-            <p className="text-[12px] text-comic-soft">{t("guest_try_sub")}</p>
-          </div>
-          <Link
-            to="/try"
-            className={cn(
-              BOX,
-              "comic-sink touch-target inline-flex max-w-full items-center justify-center bg-vermilion px-4 py-2 text-center text-[13px] font-bold text-comic-paper wrap-anywhere",
-              FOCUS,
-            )}
-          >
-            {t("guest_try_cta")} →
-          </Link>
-        </div>
-
         <div className="[perspective:1600px]">
           <div ref={cardRef} className={cn(BOX, "bg-comic-paper p-card")}>
             <div className="flex flex-wrap items-center justify-between gap-stack">
@@ -628,6 +611,25 @@ function LoginPage() {
                 linkClassName="text-comic-ink underline underline-offset-4 hover:text-comic-graphite"
               />
             </form>
+            <div className="mt-stack border-t-2 border-dotted border-comic-ink pt-stack">
+              <p className="text-[13px] font-bold text-comic-ink">{t("guest_login_alt")}</p>
+              <p className="mt-1 text-[12px] leading-relaxed text-comic-soft">{t("guest_try_sub")}</p>
+              <Link
+                to="/try"
+                className={cn(
+                  BOX,
+                  "touch-target mt-inline flex h-10 w-full items-center justify-between bg-comic-paper px-3.5 text-[13.5px] font-bold text-comic-ink hover:bg-comic-ink hover:text-comic-paper",
+                  FOCUS,
+                )}
+              >
+                <span className="min-w-0 truncate">
+                  <Truncate text={t("guest_try_cta")} kind="title" />
+                </span>
+                <span aria-hidden className="shrink-0 pl-inline">
+                  →
+                </span>
+              </Link>
+            </div>
           </div>
         </div>
 

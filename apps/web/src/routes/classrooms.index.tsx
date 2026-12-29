@@ -59,6 +59,7 @@ function ClassroomsPage() {
   const all = classrooms.data ?? [];
   const view: View = requireView(search.view);
   const teaching = view === "teaching";
+  const anonymous = me.data?.isAnonymous === true;
   const list = all.filter((room) => (room.role === "teacher") === teaching);
 
   const create = useMutation({
@@ -83,7 +84,7 @@ function ClassroomsPage() {
         title={t(teaching ? "classrooms_manage" : "classrooms_enrolled")}
         description={teaching ? t("classrooms_intro_teacher") : t("classrooms_intro_student")}
         actions={
-          teaching ? (
+          teaching && !anonymous ? (
             <Button
               onClick={() => {
                 create.reset();
@@ -94,7 +95,7 @@ function ClassroomsPage() {
               <Plus className="size-4" />
               {t("nav_setup")}
             </Button>
-          ) : (
+          ) : !teaching ? (
             <form
               className="flex w-full min-w-0 items-center gap-inline sm:w-auto"
               onSubmit={(event) => {
@@ -116,7 +117,7 @@ function ClassroomsPage() {
                 {t("join_code_go")}
               </Button>
             </form>
-          )
+          ) : null
         }
       />
       <div className="grid gap-stack sm:grid-cols-2 lg:grid-cols-3">

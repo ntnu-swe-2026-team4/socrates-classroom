@@ -33,6 +33,7 @@ export function LoginMethods() {
   const formatDate = useFormatDate();
   const queryClient = useQueryClient();
   const identities = useQuery(identitiesOptions);
+  const me = useQuery(meQueryOptions);
   const providers = useQuery(authProvidersOptions);
 
   const [busy, setBusy] = useState<string | null>(null);
@@ -54,6 +55,8 @@ export function LoginMethods() {
   const pendingEmail = data?.pendingEmail ?? null;
   const bindPending = pendingEmail !== null && email === null;
   const reauthActive = data?.reauthExpiresAt != null;
+  const anonymous = me.data?.isAnonymous === true;
+  const canClaim = anonymous || reauthActive;
   const methodCount = data?.methods.length ?? 0;
   const lastVerifiedProvider = email !== null && !email.verified && linkedProviders.length === 1;
 
@@ -157,6 +160,18 @@ export function LoginMethods() {
         </p>
       ) : (
         <>
+          {anonymous && (
+            <section
+              aria-label={t("identity_claim_title")}
+              className="flex flex-col gap-stack rounded-lg border border-line-strong bg-paper-deep/60 p-card"
+            >
+              <p className="text-[13.5px] font-semibold text-ink">{t("identity_claim_title")}</p>
+              <p className="text-[12.5px] leading-relaxed text-ink-soft">{t("identity_claim_desc")}</p>
+              <p className="text-[12.5px] leading-relaxed text-ink-soft">{t("identity_claim_sso_hint")}</p>
+            </section>
+          )}
+
+          {!anonymous && (
           <section
             aria-label={t("identity_reauth_title")}
             className={cn(
@@ -226,6 +241,7 @@ export function LoginMethods() {
               </div>
             )}
           </section>
+          )}
 
           {pendingEmail && (
             <div className="flex flex-col gap-2.5 rounded-lg border border-line-strong bg-paper-deep/60 p-3.5">
@@ -244,7 +260,7 @@ export function LoginMethods() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={busy !== null || !reauthActive}
+                  disabled={busy !== null || !canClaim}
                   aria-busy={busy === "cancel-email"}
                   onClick={() => void cancelPendingEmail()}
                 >
@@ -392,7 +408,7 @@ export function LoginMethods() {
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={busy !== null || !enabled || !reauthActive}
+                      disabled={busy !== null || !enabled || !canClaim}
                       title={enabled ? undefined : t("login_provider_off")}
                       onClick={() => void startBind(provider)}
                     >
@@ -417,7 +433,9 @@ export function LoginMethods() {
               <div className="flex flex-col gap-1">
                 <p className="text-[13.5px] font-semibold text-ink">{t("identity_bind_email_title")}</p>
                 <p className="text-[12.5px] leading-relaxed text-ink-soft">
-                  {t("identity_bind_email_hint", { minutes: EMAIL_CHANGE_TTL_MINUTES })}
+                  {anonymous
+                    ? t("identity_claim_email_hint")
+                    : t("identity_bind_email_hint", { minutes: EMAIL_CHANGE_TTL_MINUTES })}
                 </p>
               </div>
               <Field label={t("identity_email_label")}>
@@ -461,21 +479,20 @@ export function LoginMethods() {
                   type="submit"
                   size="sm"
                   disabled={
-                    busy !== null ||
-                    !reauthActive ||
-                    bindEmail.trim().length === 0 ||
-                    bindPassword.length < PASSWORD_MIN
+                    busy !== null || !canClaim || bindEmail.trim().length === 0 || bindPassword.length < PASSWORD_MIN
                   }
                   aria-busy={busy === "bind-email"}
                 >
                   {t("identity_bind_email_submit")}
                 </Button>
-                {!reauthActive && <span className="text-[12px] text-ink-faint">{t("identity_reauth_first")}</span>}
+                {!canClaim && <span className="text-[12px] text-ink-faint">{t("identity_reauth_first")}</span>}
               </div>
             </form>
           )}
 
-          {methodCount === 1 && <p className="text-[12px] text-ink-faint">{t("identity_last_method_hint")}</p>}
+          {methodCount === 1 && !anonymous && (
+            <p className="text-[12px] text-ink-faint">{t("identity_last_method_hint")}</p>
+          )}
         </>
       )}
 

@@ -49,7 +49,7 @@ function InvitePage() {
         to: "/dialogue",
         search: { activityId: joined.activityId, ...(draft ? { q: draft } : {}) },
       });
-      void queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey });
+      await queryClient.refetchQueries({ queryKey: meQueryOptions.queryKey, exact: true });
     } catch (error) {
       const code = error instanceof ApiError ? error.code : null;
       setFailed(

@@ -79,6 +79,13 @@ function DialoguePage() {
             </span>
             <span className="min-w-0 text-ink-soft">{t("guest_mode_classroom_hint")}</span>
           </div>
+          <Link
+            to="/settings"
+            search={{ section: "account" }}
+            className="inline-flex shrink-0 items-center gap-1.5 border border-line-strong bg-paper px-2.5 py-1 text-[12px] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper"
+          >
+            {t("guest_trial_login")}
+          </Link>
         </div>
       )}
       {topic && topic.translationStatus !== "ready" && (
