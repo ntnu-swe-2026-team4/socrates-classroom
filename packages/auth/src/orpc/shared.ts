@@ -1,10 +1,10 @@
 import {
-  AvatarTokenSchema,
   AVATAR_IMAGE_VERSION_PATTERN,
   EMAIL_CHANGE_TTL_MINUTES,
   EMAIL_VERIFY_TTL_HOURS,
   PASSWORD_RESET_TTL_MINUTES,
   REAUTH_TTL_SECONDS,
+  coerceAvatarOrNull,
   coerceLang,
   type Lang,
   type Profile,
@@ -73,7 +73,7 @@ export function profileOf(row: UserProfileRow): Profile {
     name: row.name,
     email: row.email,
     lang: coerceLang(row.lang),
-    avatar: AvatarTokenSchema.safeParse(row.avatar).success ? row.avatar : null,
+    avatar: coerceAvatarOrNull(row.avatar),
   };
 }
 

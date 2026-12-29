@@ -1,4 +1,4 @@
-import type { ActivityMode } from "@socrates/contract";
+import { coerceAvatarOrNull, type ActivityMode } from "@socrates/contract";
 import { all, fail, fetchPage, nowIso, one, run } from "@socrates/lib";
 import { publishClassroom } from "../classroom-events";
 import { reportLaunchExpired, type ReportStatus } from "../report-store";
@@ -12,10 +12,18 @@ import {
 import { topicTranslationsFor } from "../services/topic-translation-jobs";
 import { requireUserOf, translationContextOf, type ClassroomImplementer, type ClassroomPorts } from "./ports";
 
-interface RosterMember {
+interface RosterPerson {
   id: string;
   name: string;
+  avatar: string | null;
+}
+
+interface RosterMember extends RosterPerson {
   joined_at: string;
+}
+
+function rosterPerson({ id, name, avatar }: RosterPerson) {
+  return { id, name, avatar: coerceAvatarOrNull(avatar) };
 }
 
 interface ListedActivity extends ActivityTopicRow {
@@ -62,7 +70,7 @@ export function registerCommunity(implementer: ClassroomImplementer) {
     const ports = context.classroomPorts;
     const { id, ...query } = input;
     const { classroom } = await classroomAccess(ports.db, id, requireUserOf(context));
-    const teacher = await one<{ id: string; name: string }>(ports.db, "SELECT id, name FROM users WHERE id = $id", {
+    const teacher = await one<RosterPerson>(ports.db, "SELECT id, name, avatar FROM users WHERE id = $id", {
       id: classroom.teacher_id,
     });
     if (!teacher) fail(404, "not_found");
@@ -70,15 +78,17 @@ export function registerCommunity(implementer: ClassroomImplementer) {
       (limit, at, after) =>
         all<RosterMember>(
           ports.db,
-          `SELECT user_id AS id, name, joined_at FROM members
-           WHERE classroom_id = $cid AND user_id IS NOT $teacher AND ($at IS NULL OR (joined_at, user_id) > ($at, $after))
-           ORDER BY joined_at, user_id LIMIT $limit`,
+          `SELECT m.user_id AS id, m.name, m.joined_at, u.avatar FROM members m
+           LEFT JOIN users u ON u.id = m.user_id
+           WHERE m.classroom_id = $cid AND m.user_id IS NOT $teacher
+             AND ($at IS NULL OR (m.joined_at, m.user_id) > ($at, $after))
+           ORDER BY m.joined_at, m.user_id LIMIT $limit`,
           { cid: classroom.id, teacher: teacher.id, at, after, limit },
         ),
       query,
       (row) => [row.joined_at, row.id],
-      (row) => ({ id: row.id, name: row.name, joinedAt: row.joined_at }),
-    ).then((page) => ({ teacher, ...page }));
+      (row) => ({ ...rosterPerson(row), joinedAt: row.joined_at }),
+    ).then((page) => ({ teacher: rosterPerson(teacher), ...page }));
   });
 
   const removeMember = implementer.community.removeMember.handler(async ({ input, context }) => {
