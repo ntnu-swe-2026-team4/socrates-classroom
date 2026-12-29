@@ -150,7 +150,7 @@ test("registered but unverified account hits the verification gate on protected 
         .getByRole("heading", { name: uiText("verify_gate_title") })
         .evaluate((element) => getComputedStyle(element).fontFamily),
     )
-    .toContain("Songti");
+    .toContain("GenSenRounded2 TW");
   await context.close();
 });
 

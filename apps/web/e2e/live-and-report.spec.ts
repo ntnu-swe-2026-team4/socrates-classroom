@@ -482,6 +482,10 @@ test("dialogue opens with a static opening question, cycles it without sending, 
   expect(submits.inputs()).toEqual(["我認為懲罰必須與過錯對等。"]);
   await expect(student.page.getByText(uiText("bubble_me"), { exact: true })).toHaveCount(1);
   await expect(opening).toHaveCount(0);
+  const bodyOf = (label: string) =>
+    student.page.getByText(label, { exact: true }).last().locator("xpath=following-sibling::div[1]");
+  await expect(bodyOf(uiText("bubble_me"))).toHaveCSS("font-family", /^"Fraunces Variable", "GenSenRounded2 TW"/);
+  await expect(bodyOf(uiText("bubble_socrates"))).toHaveCSS("font-family", /^"Noto Sans TC Variable"/);
 
   await closeSessions([student]);
 });

@@ -755,10 +755,10 @@ export function Turn({ speaker, text, caret }: { speaker: "user" | "assistant"; 
       </span>
       <div
         className={cn(
-          "min-w-0 font-serif text-[14.5px] leading-7 wrap-anywhere text-ink",
+          "min-w-0 text-[14.5px] leading-7 wrap-anywhere text-ink",
           mine
-            ? "max-w-[min(80%,56rem)] rounded-2xl border border-line bg-ember-wash px-4 py-2.5"
-            : "max-w-[56rem] flex-1 pt-0.5",
+            ? "font-serif max-w-[min(80%,56rem)] rounded-2xl border border-line bg-ember-wash px-4 py-2.5"
+            : "font-comic-sans max-w-[56rem] flex-1 pt-0.5",
           caret && "caret",
         )}
       >

@@ -7,11 +7,24 @@ Facts verified against upstream sources; each carries its verification date. Re-
 | Asset | Upstream source | Weight | Bytes | cmap code points |
 | --- | --- | --- | --- | --- |
 | `NotoSansTC-Regular.woff` | [Google Fonts `3be1884`](https://github.com/google/fonts/blob/3be1884c48c3e45b52ecc725676a08f87776373e/ofl/notosanstc/NotoSansTC%5Bwght%5D.ttf) | 400 | 4,277,192 | 20,745 |
-| `NotoSerifTC-SemiBold.woff` | [Google Fonts `8b0a1d0`](https://github.com/google/fonts/blob/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/notoseriftc/NotoSerifTC%5Bwght%5D.ttf) | 600 | 5,883,572 | 20,748 |
+| `GenSenRounded2TW-Bold.woff` | [ButTaiwan `d347d3f`](https://github.com/ButTaiwan/gensen-font/blob/d347d3fffcb45e08857052433a0b432ed4f7ace8/otf/TW/GenSenRounded2TW-B.otf) | 700 | 10,406,052 | 35,382 |
 
-Conversion (FontTools 4.69.1, verified 2026-12-08): open the source with `TTFont(source)`, call `instantiateVariableFont(font, {"wght": weight}, inplace=True, updateFontNames=True)`, set `font.flavor = "woff"`, `save(target)`. Verify: no `fvar` in the output, `OS/2.usWeightClass` equals the target weight, cmap identical to the source. Both SIL OFL licenses ship as `public/NotoSansTC-OFL.txt` and `public/NotoSerifTC-OFL.txt`. First full PDF export downloads at most 10,160,764 bytes (~15% less than the original 11,941,968). WOFF (not TTF) reduces transfer; WOFF2 was rejected because the current pdfmake/fontkit combination cannot effectively glyph-subset it — small text already produced ~19 MB PDFs.
+Noto Sans conversion (FontTools 4.69.1, verified 2026-12-08): open the source with `TTFont(source)`, call `instantiateVariableFont(font, {"wght": weight}, inplace=True, updateFontNames=True)`, set `font.flavor = "woff"`, `save(target)`. Verify: no `fvar` in the output, `OS/2.usWeightClass` equals the target weight, cmap identical to the source. GenSen Bold is the upstream OTF saved with `flavor = "woff"`, cmap untouched. The SIL OFL licenses ship as `public/NotoSansTC-OFL.txt`, `public/GenSenRounded2TW-OFL.txt`, and `public/Fraunces-OFL.txt`. First full PDF export downloads at most 14,683,244 bytes. WOFF (not TTF) reduces transfer; WOFF2 was rejected because the current pdfmake/fontkit combination cannot effectively glyph-subset it — small text already produced ~19 MB PDFs.
 
-PDF layout: A4, light print palette independent of screen theme, colors read from `index.css` comic tokens and `stance-base-*` tokens (Tailwind `@theme static` keeps them readable from JS). Cluster dots/outlines/centers reuse the shared light-theme base tokens so dark-mode tints never land on white paper. Body 10.5 pt; pdfmake `lineHeight: 1.18` yields ~17.9 pt baseline distance with these font metrics. `pageBreakBefore` keeps labels, explanations, and evidence openings on the same page; the engagement table repeats its header. Each student starts a new document section with an identity header; footers show export kind and file-wide page numbers. PDF export dynamically imports pdfmake and downloads fonts only at export time via Vite asset URL imports (content-hashed `/assets/` URLs, one-year `immutable` `_headers` cache).
+## Fonts (display text)
+
+`--font-serif` in `src/index.css` points at `--font-comic-serif`: Fraunces (`@fontsource-variable/fraunces`), then GenSen Rounded 2 TW 400/700 (v2.100, same upstream commit as the PDF font). GenSen has no npm package and each OTF is ~16 MB, so `src/assets/gensen/` holds WOFF2 slices: the first groups reuse the `unicode-range` partition of `@fontsource-variable/noto-sans-tc`, and every remaining upstream code point goes into 300-character groups, so the union equals the full cmap. `AppShell` aliases `--font-serif` to the sans stack for its chrome and `.ht-theme` restores it, so both assignments must stay. Upstream reserves only the name "Source", so the slices keep the GenSen name.
+
+Regenerate (FontTools 4.60.2 with brotli, verified 2026-12-30) from a directory holding `GenSenRounded2TW-R.otf` and `GenSenRounded2TW-B.otf`:
+
+```bash
+python3 .agents/skills/web-assets/scripts/build-gensen.py <otf-dir> apps/web/node_modules/@fontsource-variable/noto-sans-tc/index.css apps/web/src/assets
+pnpm exec biome format --write apps/web/src/assets/gensen/index.css
+```
+
+## PDF layout
+
+A4, light print palette independent of screen theme, colors read from `index.css` comic tokens and `stance-base-*` tokens (Tailwind `@theme static` keeps them readable from JS). Cluster dots/outlines/centers reuse the shared light-theme base tokens so dark-mode tints never land on white paper. Body 10.5 pt; pdfmake `lineHeight: 1.18` yields ~17.9 pt baseline distance with these font metrics. `pageBreakBefore` keeps labels, explanations, and evidence openings on the same page; the engagement table repeats its header. Each student starts a new document section with an identity header; footers show export kind and file-wide page numbers. PDF export dynamically imports pdfmake and downloads fonts only at export time via Vite asset URL imports (content-hashed `/assets/` URLs, one-year `immutable` `_headers` cache).
 
 ## 3D avatar (three.js)
 
