@@ -15,12 +15,12 @@ test("home redirects to classrooms, role toggle switches to default panel, and r
   await roleGroup.getByRole("button", { name: uiText("rail_role_teacher") }).click();
   await expect(page).toHaveURL(/\/classrooms\?view=teaching/);
   await expect(page.getByRole("heading", { name: uiText("classrooms_manage") })).toBeVisible();
-  await expect(page.getByRole("link", { name: uiText("nav_classrooms_manage") })).toBeVisible();
-  await expect(page.getByRole("link", { name: uiText("room_my_reports") })).toBeHidden();
+  await expect(page.getByRole("link", { name: uiText("nav_classrooms_manage"), exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: uiText("room_my_reports"), exact: true })).toBeHidden();
 
   await roleGroup.getByRole("button", { name: uiText("rail_role_student") }).click();
   await expect(page).toHaveURL(/\/classrooms\?view=enrolled/);
-  await page.getByRole("link", { name: uiText("room_my_reports") }).click();
+  await page.getByRole("link", { name: uiText("room_my_reports"), exact: true }).click();
   await expect(page).toHaveURL(/\/reports$/);
   await expect(page.getByRole("heading", { name: uiText("room_my_reports") })).toBeVisible();
 
