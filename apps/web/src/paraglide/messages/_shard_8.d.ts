@@ -2,6 +2,34 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "What is retained" |
+*
+*/
+export const datadeletion_retained_title: __ParaglideOptionalMessage<Datadeletion_Retained_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Data deletion instructions" |
+*
+*/
+export const datadeletion_title: __ParaglideOptionalMessage<Datadeletion_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "All conversations, solo threads, BYOK keys, and classrooms you own will be deleted and cannot be recovered. Identity re-verification is required first (box a..." |
+*
+*/
+export const delete_confirm_body: __ParaglideOptionalMessage<Delete_Confirm_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete permanently" |
+*
+*/
+export const delete_confirm_submit: __ParaglideOptionalMessage<Delete_Confirm_SubmitInputs>;
+/**
+* | output |
+* | --- |
 * | "Permanently delete this account?" |
 *
 */
@@ -307,35 +335,11 @@ export const dlg_retry: __ParaglideOptionalMessage<Dlg_RetryInputs>;
 *
 */
 export const dlg_socrates: __ParaglideOptionalMessage<Dlg_SocratesInputs>;
-/**
-* | output |
-* | --- |
-* | "Speaking…" |
-*
-*/
-export const dlg_speaking: __ParaglideOptionalMessage<Dlg_SpeakingInputs>;
-/**
-* | output |
-* | --- |
-* | "Writing the reply…" |
-*
-*/
-export const dlg_streaming: __ParaglideOptionalMessage<Dlg_StreamingInputs>;
-/**
-* | output |
-* | --- |
-* | "Tap to interrupt" |
-*
-*/
-export const dlg_tap_to_interrupt: __ParaglideOptionalMessage<Dlg_Tap_To_InterruptInputs>;
-/**
-* | output |
-* | --- |
-* | "Type instead" |
-*
-*/
-export const dlg_text_mode: __ParaglideOptionalMessage<Dlg_Text_ModeInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Datadeletion_Retained_TitleInputs = {};
+export type Datadeletion_TitleInputs = {};
+export type Delete_Confirm_BodyInputs = {};
+export type Delete_Confirm_SubmitInputs = {};
 export type Delete_Confirm_TitleInputs = {};
 export type Delete_DescInputs = {};
 export type Delete_Err_Activity_RunningInputs = {};
@@ -380,7 +384,3 @@ export type Dlg_ReconnectInputs = {};
 export type Dlg_ReplayInputs = {};
 export type Dlg_RetryInputs = {};
 export type Dlg_SocratesInputs = {};
-export type Dlg_SpeakingInputs = {};
-export type Dlg_StreamingInputs = {};
-export type Dlg_Tap_To_InterruptInputs = {};
-export type Dlg_Text_ModeInputs = {};

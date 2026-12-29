@@ -45,6 +45,8 @@ const activityBody = (topic: Record<string, unknown>) => ({
   classroomName: "Ethics seminar",
   participantId: null,
   participantKind: null,
+  joinCode: null,
+  joinUrl: null,
   mode: "live",
   topic: { id: "ethics", classroomId: "room", prompts: [], axes: [], ...topic },
   status: "active",
@@ -80,6 +82,8 @@ function mount(
           classroomName: "Ethics",
           participantId: null,
           participantKind: "member",
+          joinCode: null,
+          joinUrl: null,
           mode: "live",
           topic: {
             id: "ethics",
@@ -500,7 +504,15 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
       startBody = JSON.parse(typeof init.body === "string" ? init.body : "{}");
       event = { ...event, activity: { id: "activity", status: "active", finishedAt: null } };
       return Response.json(
-        { activityId: "activity", classroomId: "room", mode: "live", code: "code", url: "/join/code" },
+        {
+          activityId: "activity",
+          classroomId: "room",
+          mode: "live",
+          code: "code",
+          url: "/join/code",
+          joinCode: null,
+          joinUrl: null,
+        },
         { status: 201 },
       );
     }
@@ -556,11 +568,11 @@ test("a student uses the same calendar event to join and later find the report",
   expect(report.getAttribute("href")).toBe("/report/activity");
 });
 
-test("#459 #569: the teacher can share the code and explain sign-in before the first activity", async () => {
+test("#459 #569: the teacher can share the class join code and project it before the first activity", async () => {
   const teacherRoom = { ...room, role: "teacher", code: "abc234", url: "/join/abc234" };
   const writeText = vi.fn(async () => {});
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-  const { router } = mount("/classrooms/room", (url) => {
+  mount("/classrooms/room?tab=members", (url) => {
     if (url.pathname === "/api/classrooms") return Response.json([teacherRoom]);
     if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
     if (url.pathname === "/api/topics") return Response.json([]);
@@ -569,13 +581,15 @@ test("#459 #569: the teacher can share the code and explain sign-in before the f
       return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
   });
-  expect(await screen.findByText("abc234")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+  expect(await screen.findAllByText("abc234")).toHaveLength(2);
+  fireEvent.click(must(screen.getAllByRole("button", { name: "Copy code" })[0], "copy code button"));
   await waitFor(() => expect(writeText).toHaveBeenCalledWith("abc234"));
-  fireEvent.click(screen.getByRole("link", { name: "QR & links" }));
-  await waitFor(() => expect(router.state.location.searchStr).toBe("?tab=members"));
-  expect(await screen.findByRole("heading", { name: "Classroom invite code" })).toBeTruthy();
-  expect(screen.getByText(`${window.location.origin}/join/abc234`)).toBeTruthy();
+  fireEvent.click(must(screen.getAllByRole("button", { name: "Projection mode" })[0], "projection button"));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByRole("heading", { name: "Class join code" })).toBeTruthy();
+  expect(within(dialog).getByText(`${window.location.origin}/join/abc234`)).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   const hint = screen.getByRole("note");
   expect(hint.textContent).toMatch(/Before any live activity starts/);
   expect(screen.queryByText(/students can’t join with the code/i)).toBeNull();
@@ -607,7 +621,7 @@ test("#459 #569: the early enrollment note is hidden during a live activity and 
       return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
   });
-  expect(await screen.findByRole("heading", { name: "Classroom invite code" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Class join code" })).toBeTruthy();
   expect(screen.queryByRole("note")).toBeNull();
 
   cleanup();
@@ -617,7 +631,7 @@ test("#459 #569: the early enrollment note is hidden during a live activity and 
       return Response.json({ teacher: { id: "t", name: "Socrates" }, ...page([]) });
   });
   expect(await screen.findByText("Socrates")).toBeTruthy();
-  expect(screen.queryByRole("heading", { name: "Classroom invite code" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Class join code" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Copy code" })).toBeNull();
 });
 
@@ -647,7 +661,7 @@ test("#569: the teacher disables and re-enables the classroom invite code from t
   });
   expect(await screen.findAllByText("abc234")).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "Turn off code" }));
-  expect(await screen.findByText(/The invite code is turned off/)).toBeTruthy();
+  expect(await screen.findByText(/The class code is turned off/)).toBeTruthy();
   expect(screen.queryAllByText("abc234")).toEqual([]);
   expect(mutations).toEqual([{ path: "/api/classrooms/room/join-code", method: "PUT", body: { enabled: false } }]);
   fireEvent.click(screen.getByRole("button", { name: "Turn on code" }));
@@ -678,7 +692,7 @@ test("#569: the teacher resets the classroom invite code after confirmation", as
   expect(await screen.findAllByText("abc234")).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "Reset code" }));
   const dialog = await screen.findByRole("alertdialog");
-  expect(within(dialog).getByText("Reset the classroom invite code?")).toBeTruthy();
+  expect(within(dialog).getByText("Reset the class join code?")).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "Reset code" }));
   await waitFor(() => expect(resetBodies).toHaveLength(1));
   expect(resetBodies).toEqual([{}]);
@@ -738,6 +752,7 @@ test("#459: invite code form routes pasted invitation URLs and spaced codes to t
   const direct = mount("/classrooms?view=enrolled", (url) => {
     if (url.pathname === "/api/join/abc234") {
       return Response.json({
+        scope: "classroom",
         code: "abc234",
         classroomName: room.name,
         activities: [

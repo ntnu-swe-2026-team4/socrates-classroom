@@ -88,6 +88,7 @@ async function mountRoute(url: string) {
 }
 
 const joinInfo: JoinInfo = {
+  scope: "classroom",
   code: "ABC123",
   classroomName: "Philosophy 101",
   activities: [

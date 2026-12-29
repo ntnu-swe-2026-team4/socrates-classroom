@@ -88,6 +88,26 @@ export { account_role as "account_role" };
 const account_title = /** @type {__ParaglideOptionalMessage<Account_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("account_title", () => /** @type {LocalizedString} */ (`帳號`), () => /** @type {LocalizedString} */ (`Account`), () => /** @type {LocalizedString} */ (`Cuenta`), () => /** @type {LocalizedString} */ (`アカウント`)));
 export { account_title as "account_title" };
 
+/** @typedef {{}} Activity_Code_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Students enter this activity code or scan the QR code to enter this exact activity. It stops working as soon as the activity finishes." |
+**/
+const activity_code_hint = /** @type {__ParaglideOptionalMessage<Activity_Code_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("activity_code_hint", () => /** @type {LocalizedString} */ (`學生輸入這組活動邀請碼或掃描 QR code，就會直接進入這場活動；活動結束後立即失效。`), () => /** @type {LocalizedString} */ (`Students enter this activity code or scan the QR code to enter this exact activity. It stops working as soon as the activity finishes.`), () => /** @type {LocalizedString} */ (`El alumnado introduce este código de actividad o escanea el código QR para entrar en esta actividad concreta. Deja de funcionar en cuanto termina la actividad.`), () => /** @type {LocalizedString} */ (`生徒はこの活動コードを入力するか QR コードを読み取ると、この活動に直接参加できます。活動が終了すると直ちに無効になります。`)));
+export { activity_code_hint as "activity_code_hint" };
+
+/** @typedef {{}} Activity_Code_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Activity invite code" |
+**/
+const activity_code_title = /** @type {__ParaglideOptionalMessage<Activity_Code_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("activity_code_title", () => /** @type {LocalizedString} */ (`活動邀請碼`), () => /** @type {LocalizedString} */ (`Activity invite code`), () => /** @type {LocalizedString} */ (`Código de actividad`), () => /** @type {LocalizedString} */ (`活動の招待コード`)));
+export { activity_code_title as "activity_code_title" };
+
 /** @typedef {{}} Admin_Audit_ActorInputs */
 
 /**
@@ -507,23 +527,3 @@ export { admin_eyebrow as "admin_eyebrow" };
 **/
 const admin_list_title = /** @type {__ParaglideOptionalMessage<Admin_List_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_list_title", () => /** @type {LocalizedString} */ (`所有帳號`), () => /** @type {LocalizedString} */ (`All accounts`), () => /** @type {LocalizedString} */ (`Todas las cuentas`), () => /** @type {LocalizedString} */ (`すべてのアカウント`)));
 export { admin_list_title as "admin_list_title" };
-
-/** @typedef {{}} Admin_Providers_AddInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add key" |
-**/
-const admin_providers_add = /** @type {__ParaglideOptionalMessage<Admin_Providers_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_add", () => /** @type {LocalizedString} */ (`新增 key`), () => /** @type {LocalizedString} */ (`Add key`), () => /** @type {LocalizedString} */ (`Añadir clave`), () => /** @type {LocalizedString} */ (`キーを追加`)));
-export { admin_providers_add as "admin_providers_add" };
-
-/** @typedef {{}} Admin_Providers_Chain_DescInputs */
-
-/**
-* | output |
-* | --- |
-* | "The build-time fallback chain; changes go through a providers.config.yaml PR." |
-**/
-const admin_providers_chain_desc = /** @type {__ParaglideOptionalMessage<Admin_Providers_Chain_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_chain_desc", () => /** @type {LocalizedString} */ (`build-time 設定的保底鏈；修改走 providers.config.yaml PR。`), () => /** @type {LocalizedString} */ (`The build-time fallback chain; changes go through a providers.config.yaml PR.`), () => /** @type {LocalizedString} */ (`La cadena de respaldo definida en build; los cambios van por PR de providers.config.yaml.`), () => /** @type {LocalizedString} */ (`ビルド時に設定されるフォールバックチェーン。変更は providers.config.yaml の PR で行います。`)));
-export { admin_providers_chain_desc as "admin_providers_chain_desc" };

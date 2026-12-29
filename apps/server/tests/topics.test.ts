@@ -132,7 +132,12 @@ describe("classroom / topic decoupling (#135)", () => {
     );
     const preview = await call(`/api/join/${code.join_code}`);
     expect(preview.status).toBe(200);
-    expect(await preview.json()).toEqual({ code: code.join_code, classroomName: "空班", activities: [] });
+    expect(await preview.json()).toEqual({
+      scope: "classroom",
+      code: code.join_code,
+      classroomName: "空班",
+      activities: [],
+    });
     const invalid = await call("/api/join/missing-code");
     expect(invalid.status).toBe(404);
     expect(str(await invalid.json(), "code")).toBe("join_code_invalid");

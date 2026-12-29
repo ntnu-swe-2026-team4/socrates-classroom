@@ -87,11 +87,20 @@ export const JoinActivitySchema = z.object({
 });
 export type JoinActivity = z.infer<typeof JoinActivitySchema>;
 
-export const JoinInfoSchema = z.object({
-  code: z.string(),
-  classroomName: z.string(),
-  activities: z.array(JoinActivitySchema),
-});
+export const JoinInfoSchema = z.discriminatedUnion("scope", [
+  z.strictObject({
+    scope: z.literal("activity"),
+    code: z.string(),
+    classroomName: z.string(),
+    activity: JoinActivitySchema,
+  }),
+  z.strictObject({
+    scope: z.literal("classroom"),
+    code: z.string(),
+    classroomName: z.string(),
+    activities: z.array(JoinActivitySchema),
+  }),
+]);
 export type JoinInfo = z.infer<typeof JoinInfoSchema>;
 
 export const ACTIVITY_MODES = ["live", "test"] as const;
@@ -121,6 +130,8 @@ export const ActivityStartedSchema = z.object({
   url: z.string(),
   activityId: z.string(),
   mode: ActivityModeSchema,
+  joinCode: z.string().nullable(),
+  joinUrl: z.string().nullable(),
 });
 export type ActivityStarted = z.infer<typeof ActivityStartedSchema>;
 
@@ -173,6 +184,8 @@ export const ActivityInfoSchema = withLifecycle({
   participantId: z.string().nullable(),
   participantKind: ParticipantKindSchema.nullable(),
   mode: ActivityModeSchema,
+  joinCode: z.string().nullable(),
+  joinUrl: z.string().nullable(),
   topic: TopicSchema,
 });
 export type ActivityInfo = z.infer<typeof ActivityInfoSchema>;
@@ -246,6 +259,8 @@ export type StudentLive = z.infer<typeof StudentLiveSchema>;
 export const ActivityLiveSchema = withLifecycle({
   activityId: z.string(),
   asOf: z.iso.datetime(),
+  joinCode: z.string().nullable(),
+  joinUrl: z.string().nullable(),
   systemHealth: SystemHealthSchema,
   byokQuota: ByokQuotaStateSchema,
   students: z.array(StudentLiveSchema),

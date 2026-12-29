@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "That password is not correct." |
+*
+*/
+export const api_err_invalid_credentials: __ParaglideOptionalMessage<Api_Err_Invalid_CredentialsInputs>;
+/**
+* | output |
+* | --- |
+* | "This activity invite link has expired." |
+*
+*/
+export const api_err_invite_expired: __ParaglideOptionalMessage<Api_Err_Invite_ExpiredInputs>;
+/**
+* | output |
+* | --- |
 * | "This activity invite link is not valid." |
 *
 */
@@ -321,21 +335,9 @@ export const bg_tasks_empty: __ParaglideOptionalMessage<Bg_Tasks_EmptyInputs>;
 *
 */
 export const bg_tasks_running: __ParaglideOptionalMessage<Bg_Tasks_RunningInputs>;
-/**
-* | output |
-* | --- |
-* | "Running in background" |
-*
-*/
-export const bg_tasks_title: __ParaglideOptionalMessage<Bg_Tasks_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Completed items to review" |
-*
-*/
-export const bg_tasks_unseen: __ParaglideOptionalMessage<Bg_Tasks_UnseenInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Api_Err_Invalid_CredentialsInputs = {};
+export type Api_Err_Invite_ExpiredInputs = {};
 export type Api_Err_Invite_InvalidInputs = {};
 export type Api_Err_Invite_RevokedInputs = {};
 export type Api_Err_Join_Code_InvalidInputs = {};
@@ -382,5 +384,3 @@ export type Bg_Task_TopicInputs = {};
 export type Bg_Task_View_DraftsInputs = {};
 export type Bg_Tasks_EmptyInputs = {};
 export type Bg_Tasks_RunningInputs = {};
-export type Bg_Tasks_TitleInputs = {};
-export type Bg_Tasks_UnseenInputs = {};

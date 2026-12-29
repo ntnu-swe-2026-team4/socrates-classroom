@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Delete this chat?" |
+*
+*/
+export const chat_delete_confirm: __ParaglideOptionalMessage<Chat_Delete_ConfirmInputs>;
+/**
+* | output |
+* | --- |
+* | "No chats yet — ask a question to begin." |
+*
+*/
+export const chat_empty: __ParaglideOptionalMessage<Chat_EmptyInputs>;
+/**
+* | output |
+* | --- |
 * | "Older" |
 *
 */
@@ -177,7 +191,7 @@ export const classroom_back_to_room: __ParaglideOptionalMessage<Classroom_Back_T
 /**
 * | output |
 * | --- |
-* | "Before any live activity starts, signed-in students can join the classroom with this code." |
+* | "Before any live activity starts, signed-in students can join the class with this code." |
 *
 */
 export const classroom_code_before_activity: __ParaglideOptionalMessage<Classroom_Code_Before_ActivityInputs>;
@@ -205,7 +219,7 @@ export const classroom_code_disable: __ParaglideOptionalMessage<Classroom_Code_D
 /**
 * | output |
 * | --- |
-* | "The invite code is turned off. Turn it on to let students join the classroom with a code again." |
+* | "The class code is turned off. Turn it on to let students join the class with a code again." |
 *
 */
 export const classroom_code_disabled: __ParaglideOptionalMessage<Classroom_Code_DisabledInputs>;
@@ -219,7 +233,7 @@ export const classroom_code_enable: __ParaglideOptionalMessage<Classroom_Code_En
 /**
 * | output |
 * | --- |
-* | "Students enter this code or scan the QR code to join the classroom. With one live activity running they enter it directly; otherwise they land on the classro..." |
+* | "Students enter this class code or scan the QR code to join the class. With exactly one live activity running they enter it directly; otherwise they land on t..." |
 *
 */
 export const classroom_code_hint: __ParaglideOptionalMessage<Classroom_Code_HintInputs>;
@@ -230,6 +244,13 @@ export const classroom_code_hint: __ParaglideOptionalMessage<Classroom_Code_Hint
 *
 */
 export const classroom_code_label: __ParaglideOptionalMessage<Classroom_Code_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Projection mode" |
+*
+*/
+export const classroom_code_project: __ParaglideOptionalMessage<Classroom_Code_ProjectInputs>;
 /**
 * | output |
 * | --- |
@@ -254,14 +275,14 @@ export const classroom_code_reset_body: __ParaglideOptionalMessage<Classroom_Cod
 /**
 * | output |
 * | --- |
-* | "Reset the classroom invite code?" |
+* | "Reset the class join code?" |
 *
 */
 export const classroom_code_reset_title: __ParaglideOptionalMessage<Classroom_Code_Reset_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Classroom invite code" |
+* | "Class join code" |
 *
 */
 export const classroom_code_title: __ParaglideOptionalMessage<Classroom_Code_TitleInputs>;
@@ -314,28 +335,9 @@ export const classroom_delete_body: __ParaglideMessage<Classroom_Delete_BodyInpu
 *
 */
 export const classroom_delete_title: __ParaglideOptionalMessage<Classroom_Delete_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Join the discussion" |
-*
-*/
-export const classroom_enter: __ParaglideOptionalMessage<Classroom_EnterInputs>;
-/**
-* | output |
-* | --- |
-* | "Ended" |
-*
-*/
-export const classroom_finished: __ParaglideOptionalMessage<Classroom_FinishedInputs>;
-/**
-* | output |
-* | --- |
-* | "Choose the first topic" |
-*
-*/
-export const classroom_first_topic: __ParaglideOptionalMessage<Classroom_First_TopicInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Chat_Delete_ConfirmInputs = {};
+export type Chat_EmptyInputs = {};
 export type Chat_Group_OlderInputs = {};
 export type Chat_Group_TodayInputs = {};
 export type Chat_Group_WeekInputs = {};
@@ -369,6 +371,7 @@ export type Classroom_Code_DisabledInputs = {};
 export type Classroom_Code_EnableInputs = {};
 export type Classroom_Code_HintInputs = {};
 export type Classroom_Code_LabelInputs = {};
+export type Classroom_Code_ProjectInputs = {};
 export type Classroom_Code_QrInputs = {};
 export type Classroom_Code_ResetInputs = {};
 export type Classroom_Code_Reset_BodyInputs = {};
@@ -381,6 +384,3 @@ export type Classroom_CurrentInputs = {};
 export type Classroom_DeleteInputs = {};
 export type Classroom_Delete_BodyInputs = { name: NonNullable<unknown> };
 export type Classroom_Delete_TitleInputs = {};
-export type Classroom_EnterInputs = {};
-export type Classroom_FinishedInputs = {};
-export type Classroom_First_TopicInputs = {};

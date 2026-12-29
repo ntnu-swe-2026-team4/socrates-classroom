@@ -48,6 +48,46 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Dlg_SpeakingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Speaking…" |
+**/
+const dlg_speaking = /** @type {__ParaglideOptionalMessage<Dlg_SpeakingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_speaking", () => /** @type {LocalizedString} */ (`回應中…`), () => /** @type {LocalizedString} */ (`Speaking…`), () => /** @type {LocalizedString} */ (`Respondiendo…`), () => /** @type {LocalizedString} */ (`応答中…`)));
+export { dlg_speaking as "dlg_speaking" };
+
+/** @typedef {{}} Dlg_StreamingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Writing the reply…" |
+**/
+const dlg_streaming = /** @type {__ParaglideOptionalMessage<Dlg_StreamingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_streaming", () => /** @type {LocalizedString} */ (`輸入回應中…`), () => /** @type {LocalizedString} */ (`Writing the reply…`), () => /** @type {LocalizedString} */ (`Escribiendo la respuesta…`), () => /** @type {LocalizedString} */ (`回答を書いています…`)));
+export { dlg_streaming as "dlg_streaming" };
+
+/** @typedef {{}} Dlg_Tap_To_InterruptInputs */
+
+/**
+* | output |
+* | --- |
+* | "Tap to interrupt" |
+**/
+const dlg_tap_to_interrupt = /** @type {__ParaglideOptionalMessage<Dlg_Tap_To_InterruptInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tap_to_interrupt", () => /** @type {LocalizedString} */ (`輕觸可打斷`), () => /** @type {LocalizedString} */ (`Tap to interrupt`), () => /** @type {LocalizedString} */ (`Toca para interrumpir`), () => /** @type {LocalizedString} */ (`タップで遮る`)));
+export { dlg_tap_to_interrupt as "dlg_tap_to_interrupt" };
+
+/** @typedef {{}} Dlg_Text_ModeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Type instead" |
+**/
+const dlg_text_mode = /** @type {__ParaglideOptionalMessage<Dlg_Text_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_text_mode", () => /** @type {LocalizedString} */ (`改用文字輸入`), () => /** @type {LocalizedString} */ (`Type instead`), () => /** @type {LocalizedString} */ (`Escribir en su lugar`), () => /** @type {LocalizedString} */ (`入力に切り替える`)));
+export { dlg_text_mode as "dlg_text_mode" };
+
 /** @typedef {{}} Dlg_ThinkingInputs */
 
 /**
@@ -487,43 +527,3 @@ export { health_in_flight as "health_in_flight" };
 **/
 const health_ledger_degraded = /** @type {__ParaglideOptionalMessage<Health_Ledger_DegradedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_ledger_degraded", () => /** @type {LocalizedString} */ (`AI 路由狀態暫時無法完整讀取，以下資料可能缺漏。`), () => /** @type {LocalizedString} */ (`AI routing status is temporarily incomplete; the data below may be missing entries.`), () => /** @type {LocalizedString} */ (`El estado del enrutamiento de IA está temporalmente incompleto; los datos pueden faltar.`), () => /** @type {LocalizedString} */ (`AI ルーティングの状態を一時的に完全には取得できません。以下のデータに欠落がある可能性があります。`)));
 export { health_ledger_degraded as "health_ledger_degraded" };
-
-/** @typedef {{}} Health_Ledger_HealthyInputs */
-
-/**
-* | output |
-* | --- |
-* | "AI routing is healthy; no provider is cooling down." |
-**/
-const health_ledger_healthy = /** @type {__ParaglideOptionalMessage<Health_Ledger_HealthyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_ledger_healthy", () => /** @type {LocalizedString} */ (`AI 路由正常，目前沒有冷卻中的供應商。`), () => /** @type {LocalizedString} */ (`AI routing is healthy; no provider is cooling down.`), () => /** @type {LocalizedString} */ (`El enrutamiento de IA está sano; ningún proveedor está en enfriamiento.`), () => /** @type {LocalizedString} */ (`AI ルーティングは正常です。クールダウン中のプロバイダーはありません。`)));
-export { health_ledger_healthy as "health_ledger_healthy" };
-
-/** @typedef {{}} Health_Ledger_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "AI provider routing" |
-**/
-const health_ledger_title = /** @type {__ParaglideOptionalMessage<Health_Ledger_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_ledger_title", () => /** @type {LocalizedString} */ (`AI 供應商路由`), () => /** @type {LocalizedString} */ (`AI provider routing`), () => /** @type {LocalizedString} */ (`Enrutamiento de proveedores de IA`), () => /** @type {LocalizedString} */ (`AI プロバイダーのルーティング`)));
-export { health_ledger_title as "health_ledger_title" };
-
-/** @typedef {{}} Health_LoadingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Loading…" |
-**/
-const health_loading = /** @type {__ParaglideOptionalMessage<Health_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_loading", () => /** @type {LocalizedString} */ (`載入中…`), () => /** @type {LocalizedString} */ (`Loading…`), () => /** @type {LocalizedString} */ (`Cargando…`), () => /** @type {LocalizedString} */ (`読み込み中…`)));
-export { health_loading as "health_loading" };
-
-/** @typedef {{}} Health_Panel_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "System health" |
-**/
-const health_panel_title = /** @type {__ParaglideOptionalMessage<Health_Panel_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_panel_title", () => /** @type {LocalizedString} */ (`系統健康`), () => /** @type {LocalizedString} */ (`System health`), () => /** @type {LocalizedString} */ (`Salud del sistema`), () => /** @type {LocalizedString} */ (`システムヘルス`)));
-export { health_panel_title as "health_panel_title" };

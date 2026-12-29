@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Classroom_EnterInputs */
+
+/**
+* | output |
+* | --- |
+* | "Join the discussion" |
+**/
+const classroom_enter = /** @type {__ParaglideOptionalMessage<Classroom_EnterInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_enter", () => /** @type {LocalizedString} */ (`進入討論`), () => /** @type {LocalizedString} */ (`Join the discussion`), () => /** @type {LocalizedString} */ (`Entrar a la discusión`), () => /** @type {LocalizedString} */ (`議論に参加`)));
+export { classroom_enter as "classroom_enter" };
+
+/** @typedef {{}} Classroom_FinishedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Ended" |
+**/
+const classroom_finished = /** @type {__ParaglideOptionalMessage<Classroom_FinishedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_finished", () => /** @type {LocalizedString} */ (`已結束`), () => /** @type {LocalizedString} */ (`Ended`), () => /** @type {LocalizedString} */ (`Terminado`), () => /** @type {LocalizedString} */ (`終了`)));
+export { classroom_finished as "classroom_finished" };
+
+/** @typedef {{}} Classroom_First_TopicInputs */
+
+/**
+* | output |
+* | --- |
+* | "Choose the first topic" |
+**/
+const classroom_first_topic = /** @type {__ParaglideOptionalMessage<Classroom_First_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_first_topic", () => /** @type {LocalizedString} */ (`選擇第一個主題`), () => /** @type {LocalizedString} */ (`Choose the first topic`), () => /** @type {LocalizedString} */ (`Elige el primer tema`), () => /** @type {LocalizedString} */ (`最初の題材を選ぶ`)));
+export { classroom_first_topic as "classroom_first_topic" };
+
 /** @typedef {{}} Classroom_First_Topic_HintInputs */
 
 /**
@@ -497,33 +527,3 @@ export { comic_6 as "comic_6" };
 **/
 const comic_7 = /** @type {__ParaglideOptionalMessage<Comic_7Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_7", () => /** @type {LocalizedString} */ (`卻沒有伸手指向任何答案。`), () => /** @type {LocalizedString} */ (`And pointed to no answer at all.`), () => /** @type {LocalizedString} */ (`Y no señaló ninguna respuesta.`), () => /** @type {LocalizedString} */ (`しかし、どの答えも指し示しませんでした。`)));
 export { comic_7 as "comic_7" };
-
-/** @typedef {{}} Comic_8Inputs */
-
-/**
-* | output |
-* | --- |
-* | "With one question after another, he walks you up to your own answer." |
-**/
-const comic_8 = /** @type {__ParaglideOptionalMessage<Comic_8Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_8", () => /** @type {LocalizedString} */ (`他只用一個又一個提問，陪你走到自己的答案面前。`), () => /** @type {LocalizedString} */ (`With one question after another, he walks you up to your own answer.`), () => /** @type {LocalizedString} */ (`Con una pregunta tras otra, te acompaña hasta tu propia respuesta.`), () => /** @type {LocalizedString} */ (`問いを重ねるごとに、彼はあなたを自分自身の答えへと導いていきます。`)));
-export { comic_8 as "comic_8" };
-
-/** @typedef {{}} Comic_8_QuoteInputs */
-
-/**
-* | output |
-* | --- |
-* | "“When you say ‘justice’, what do you mean?”" |
-**/
-const comic_8_quote = /** @type {__ParaglideOptionalMessage<Comic_8_QuoteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_8_quote", () => /** @type {LocalizedString} */ (`「你說的『正義』，是什麼意思？」`), () => /** @type {LocalizedString} */ (`“When you say ‘justice’, what do you mean?”`), () => /** @type {LocalizedString} */ (`«Cuando dices “justicia”, ¿a qué te refieres?»`), () => /** @type {LocalizedString} */ (`「あなたの言う『正義』とは、どういう意味ですか？」`)));
-export { comic_8_quote as "comic_8_quote" };
-
-/** @typedef {{}} Comic_BandInputs */
-
-/**
-* | output |
-* | --- |
-* | "Twenty-four centuries later" |
-**/
-const comic_band = /** @type {__ParaglideOptionalMessage<Comic_BandInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_band", () => /** @type {LocalizedString} */ (`兩千四百年後`), () => /** @type {LocalizedString} */ (`Twenty-four centuries later`), () => /** @type {LocalizedString} */ (`Veinticuatro siglos después`), () => /** @type {LocalizedString} */ (`24世紀後`)));
-export { comic_band as "comic_band" };

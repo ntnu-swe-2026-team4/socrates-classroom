@@ -307,6 +307,8 @@ export const activityInfoArb: fc.Arbitrary<z.infer<typeof ActivityInfoSchema>> =
     participantId: fc.option(idArb, { nil: null }),
     participantKind: fc.option(fc.constantFrom("member", "guest", "teacher"), { nil: null }),
     mode: fc.constantFrom("live", "test"),
+    joinCode: fc.option(idArb, { nil: null }),
+    joinUrl: fc.option(idArb, { nil: null }),
     topic: topicArb,
   }),
 ) as fc.Arbitrary<z.infer<typeof ActivityInfoSchema>>;
@@ -360,6 +362,8 @@ export const activityLiveArb: fc.Arbitrary<z.infer<typeof ActivityLiveSchema>> =
   fc.record({
     activityId: idArb,
     asOf: isoArb,
+    joinCode: fc.option(idArb, { nil: null }),
+    joinUrl: fc.option(idArb, { nil: null }),
     systemHealth: systemHealthArb,
     byokQuota: byokQuotaArb,
     students: fc.array(studentLiveArb, { maxLength: 4 }),

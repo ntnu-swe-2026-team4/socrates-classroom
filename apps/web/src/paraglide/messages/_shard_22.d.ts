@@ -2,6 +2,111 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Dialogue" |
+*
+*/
+export const settings_nav_dialogue: __ParaglideOptionalMessage<Settings_Nav_DialogueInputs>;
+/**
+* | output |
+* | --- |
+* | "General" |
+*
+*/
+export const settings_nav_general: __ParaglideOptionalMessage<Settings_Nav_GeneralInputs>;
+/**
+* | output |
+* | --- |
+* | "API keys" |
+*
+*/
+export const settings_nav_keys: __ParaglideOptionalMessage<Settings_Nav_KeysInputs>;
+/**
+* | output |
+* | --- |
+* | "Routing" |
+*
+*/
+export const settings_nav_routing: __ParaglideOptionalMessage<Settings_Nav_RoutingInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher mode" |
+*
+*/
+export const settings_nav_teacher: __ParaglideOptionalMessage<Settings_Nav_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "Profile" |
+*
+*/
+export const settings_profile: __ParaglideOptionalMessage<Settings_ProfileInputs>;
+/**
+* | output |
+* | --- |
+* | "Your display name appears in the sidebar and in classes you join from now on." |
+*
+*/
+export const settings_profile_hint: __ParaglideOptionalMessage<Settings_Profile_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Saved." |
+*
+*/
+export const settings_profile_saved: __ParaglideOptionalMessage<Settings_Profile_SavedInputs>;
+/**
+* | output |
+* | --- |
+* | "Add group" |
+*
+*/
+export const settings_routing_add_group: __ParaglideOptionalMessage<Settings_Routing_Add_GroupInputs>;
+/**
+* | output |
+* | --- |
+* | "Add member" |
+*
+*/
+export const settings_routing_add_member: __ParaglideOptionalMessage<Settings_Routing_Add_MemberInputs>;
+/**
+* | output |
+* | --- |
+* | "Default key order" |
+*
+*/
+export const settings_routing_binding_fallback: __ParaglideOptionalMessage<Settings_Routing_Binding_FallbackInputs>;
+/**
+* | output |
+* | --- |
+* | "Traffic class bindings" |
+*
+*/
+export const settings_routing_bindings: __ParaglideOptionalMessage<Settings_Routing_BindingsInputs>;
+/**
+* | output |
+* | --- |
+* | "Which group serves each traffic class; choose the default key order to leave a class unbound." |
+*
+*/
+export const settings_routing_bindings_desc: __ParaglideOptionalMessage<Settings_Routing_Bindings_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Batch" |
+*
+*/
+export const settings_routing_class_batch: __ParaglideOptionalMessage<Settings_Routing_Class_BatchInputs>;
+/**
+* | output |
+* | --- |
+* | "Interactive" |
+*
+*/
+export const settings_routing_class_interactive: __ParaglideOptionalMessage<Settings_Routing_Class_InteractiveInputs>;
+/**
+* | output |
+* | --- |
 * | "Judgment" |
 *
 */
@@ -230,112 +335,22 @@ export const settings_voice_hint: __ParaglideOptionalMessage<Settings_Voice_Hint
 *
 */
 export const settings_voice_natural: __ParaglideOptionalMessage<Settings_Voice_NaturalInputs>;
-/**
-* | output |
-* | --- |
-* | "Off" |
-*
-*/
-export const settings_voice_off: __ParaglideOptionalMessage<Settings_Voice_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "On" |
-*
-*/
-export const settings_voice_on: __ParaglideOptionalMessage<Settings_Voice_OnInputs>;
-/**
-* | output |
-* | --- |
-* | "Preview" |
-*
-*/
-export const settings_voice_preview: __ParaglideOptionalMessage<Settings_Voice_PreviewInputs>;
-/**
-* | output |
-* | --- |
-* | "Preview failed. Please try again later." |
-*
-*/
-export const settings_voice_preview_failed: __ParaglideOptionalMessage<Settings_Voice_Preview_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "What is justice? Let us think about this question together." |
-*
-*/
-export const settings_voice_preview_line: __ParaglideOptionalMessage<Settings_Voice_Preview_LineInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading preview" |
-*
-*/
-export const settings_voice_preview_loading: __ParaglideOptionalMessage<Settings_Voice_Preview_LoadingInputs>;
-/**
-* | output |
-* | --- |
-* | "Stop preview" |
-*
-*/
-export const settings_voice_preview_stop: __ParaglideOptionalMessage<Settings_Voice_Preview_StopInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice" |
-*
-*/
-export const settings_voice_style: __ParaglideOptionalMessage<Settings_Voice_StyleInputs>;
-/**
-* | output |
-* | --- |
-* | "Read Socrates’ replies aloud" |
-*
-*/
-export const settings_voice_toggle: __ParaglideOptionalMessage<Settings_Voice_ToggleInputs>;
-/**
-* | output |
-* | --- |
-* | "Volume" |
-*
-*/
-export const settings_voice_volume: __ParaglideOptionalMessage<Settings_Voice_VolumeInputs>;
-/**
-* | output |
-* | --- |
-* | "Pick a topic to start this classroom's dialogue." |
-*
-*/
-export const setup_activity_hint: __ParaglideOptionalMessage<Setup_Activity_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Start activity" |
-*
-*/
-export const setup_activity_start: __ParaglideOptionalMessage<Setup_Activity_StartInputs>;
-/**
-* | output |
-* | --- |
-* | "The report places every student on these axes. Write what each one asks, and the position at each end." |
-*
-*/
-export const setup_axes_hint: __ParaglideOptionalMessage<Setup_Axes_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Value axes (1–3)" |
-*
-*/
-export const setup_axes_label: __ParaglideOptionalMessage<Setup_Axes_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Value axes language" |
-*
-*/
-export const setup_axes_language: __ParaglideOptionalMessage<Setup_Axes_LanguageInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Nav_DialogueInputs = {};
+export type Settings_Nav_GeneralInputs = {};
+export type Settings_Nav_KeysInputs = {};
+export type Settings_Nav_RoutingInputs = {};
+export type Settings_Nav_TeacherInputs = {};
+export type Settings_ProfileInputs = {};
+export type Settings_Profile_HintInputs = {};
+export type Settings_Profile_SavedInputs = {};
+export type Settings_Routing_Add_GroupInputs = {};
+export type Settings_Routing_Add_MemberInputs = {};
+export type Settings_Routing_Binding_FallbackInputs = {};
+export type Settings_Routing_BindingsInputs = {};
+export type Settings_Routing_Bindings_DescInputs = {};
+export type Settings_Routing_Class_BatchInputs = {};
+export type Settings_Routing_Class_InteractiveInputs = {};
 export type Settings_Routing_Class_JudgmentInputs = {};
 export type Settings_Routing_Confirm_Delete_MessageInputs = {};
 export type Settings_Routing_Confirm_Delete_TitleInputs = { name: NonNullable<unknown> };
@@ -369,18 +384,3 @@ export type Settings_VoiceInputs = {};
 export type Settings_Voice_ElderInputs = {};
 export type Settings_Voice_HintInputs = {};
 export type Settings_Voice_NaturalInputs = {};
-export type Settings_Voice_OffInputs = {};
-export type Settings_Voice_OnInputs = {};
-export type Settings_Voice_PreviewInputs = {};
-export type Settings_Voice_Preview_FailedInputs = {};
-export type Settings_Voice_Preview_LineInputs = {};
-export type Settings_Voice_Preview_LoadingInputs = {};
-export type Settings_Voice_Preview_StopInputs = {};
-export type Settings_Voice_StyleInputs = {};
-export type Settings_Voice_ToggleInputs = {};
-export type Settings_Voice_VolumeInputs = {};
-export type Setup_Activity_HintInputs = {};
-export type Setup_Activity_StartInputs = {};
-export type Setup_Axes_HintInputs = {};
-export type Setup_Axes_LabelInputs = {};
-export type Setup_Axes_LanguageInputs = {};

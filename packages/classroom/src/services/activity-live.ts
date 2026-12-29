@@ -187,7 +187,7 @@ interface SnapshotRow extends EventRow {
 
 export type ActivityLiveRoster = ActivityLive extends infer T
   ? T extends { status: "active" | "finished" }
-    ? Omit<T, "systemHealth" | "byokQuota">
+    ? Omit<T, "systemHealth" | "byokQuota" | "joinCode" | "joinUrl">
     : never
   : never;
 

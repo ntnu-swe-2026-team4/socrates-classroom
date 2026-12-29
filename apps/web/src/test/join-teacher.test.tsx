@@ -90,6 +90,7 @@ test("the join code page tells the teacher they own the classroom and routes the
     if (pathname === "/api/me") return Response.json(me);
     if (pathname === "/api/join/abcdef") {
       return Response.json({
+        scope: "classroom",
         code: "abcdef",
         classroomName: "Ethics",
         activities: [{ activityId: "act-1", topic }],
@@ -182,6 +183,7 @@ test("#569: a signed-in student with several live activities joins the classroom
     if (pathname === "/api/me") return Response.json(user);
     if (pathname === "/api/join/abcdef") {
       return Response.json({
+        scope: "classroom",
         code: "abcdef",
         classroomName: "Ethics",
         activities: [

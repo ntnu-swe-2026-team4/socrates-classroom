@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Comic_8Inputs */
+
+/**
+* | output |
+* | --- |
+* | "With one question after another, he walks you up to your own answer." |
+**/
+const comic_8 = /** @type {__ParaglideOptionalMessage<Comic_8Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_8", () => /** @type {LocalizedString} */ (`他只用一個又一個提問，陪你走到自己的答案面前。`), () => /** @type {LocalizedString} */ (`With one question after another, he walks you up to your own answer.`), () => /** @type {LocalizedString} */ (`Con una pregunta tras otra, te acompaña hasta tu propia respuesta.`), () => /** @type {LocalizedString} */ (`問いを重ねるごとに、彼はあなたを自分自身の答えへと導いていきます。`)));
+export { comic_8 as "comic_8" };
+
+/** @typedef {{}} Comic_8_QuoteInputs */
+
+/**
+* | output |
+* | --- |
+* | "“When you say ‘justice’, what do you mean?”" |
+**/
+const comic_8_quote = /** @type {__ParaglideOptionalMessage<Comic_8_QuoteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_8_quote", () => /** @type {LocalizedString} */ (`「你說的『正義』，是什麼意思？」`), () => /** @type {LocalizedString} */ (`“When you say ‘justice’, what do you mean?”`), () => /** @type {LocalizedString} */ (`«Cuando dices “justicia”, ¿a qué te refieres?»`), () => /** @type {LocalizedString} */ (`「あなたの言う『正義』とは、どういう意味ですか？」`)));
+export { comic_8_quote as "comic_8_quote" };
+
+/** @typedef {{}} Comic_BandInputs */
+
+/**
+* | output |
+* | --- |
+* | "Twenty-four centuries later" |
+**/
+const comic_band = /** @type {__ParaglideOptionalMessage<Comic_BandInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_band", () => /** @type {LocalizedString} */ (`兩千四百年後`), () => /** @type {LocalizedString} */ (`Twenty-four centuries later`), () => /** @type {LocalizedString} */ (`Veinticuatro siglos después`), () => /** @type {LocalizedString} */ (`24世紀後`)));
+export { comic_band as "comic_band" };
+
 /** @typedef {{}} Comic_DesertInputs */
 
 /**
@@ -276,6 +306,16 @@ export { common_busy as "common_busy" };
 const common_cancel = /** @type {__ParaglideOptionalMessage<Common_CancelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_cancel", () => /** @type {LocalizedString} */ (`取消`), () => /** @type {LocalizedString} */ (`Cancel`), () => /** @type {LocalizedString} */ (`Cancelar`), () => /** @type {LocalizedString} */ (`キャンセル`)));
 export { common_cancel as "common_cancel" };
 
+/** @typedef {{}} Common_CloseInputs */
+
+/**
+* | output |
+* | --- |
+* | "Close" |
+**/
+const common_close = /** @type {__ParaglideOptionalMessage<Common_CloseInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("common_close", () => /** @type {LocalizedString} */ (`關閉`), () => /** @type {LocalizedString} */ (`Close`), () => /** @type {LocalizedString} */ (`Cerrar`), () => /** @type {LocalizedString} */ (`閉じる`)));
+export { common_close as "common_close" };
+
 /** @typedef {{}} Common_ErrorInputs */
 
 /**
@@ -495,43 +535,3 @@ export { datadeletion_removed_title as "datadeletion_removed_title" };
 **/
 const datadeletion_retained_body = /** @type {__ParaglideOptionalMessage<Datadeletion_Retained_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("datadeletion_retained_body", () => /** @type {LocalizedString} */ (`已完成活動的匿名化報告屬教室資料，會以代號（pseudonym）保留，刪除後不再與任何身分連結；你參與過的活動參與紀錄與你在班級布告欄留下的公告、發文會與帳號脫鉤（user_id／author_id 清空）。`), () => /** @type {LocalizedString} */ (`Pseudonymized reports of finished activities are classroom data and remain under a pseudonym no longer linked to any identity; activity participation records and the announcements and posts you left on a classroom's board are detached from the account (user_id/author_id cleared).`), () => /** @type {LocalizedString} */ (`Los informes seudonimizados de actividades finalizadas son datos del aula y se conservan bajo un seudónimo que ya no está vinculado a ninguna identidad; los registros de participación y los anuncios y publicaciones que dejaste en el tablero de un aula se desvinculan de la cuenta (user_id/author_id vaciados).`), () => /** @type {LocalizedString} */ (`完了したアクティビティの匿名化レポートは教室データとして符号（pseudonym）で保持され、削除後はどの身元とも結び付かなくなります。参加したアクティビティの参加記録や、クラスの掲示板に残したお知らせ・投稿はアカウントから切り離されます（user_id／author_id は空になります）。`)));
 export { datadeletion_retained_body as "datadeletion_retained_body" };
-
-/** @typedef {{}} Datadeletion_Retained_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "What is retained" |
-**/
-const datadeletion_retained_title = /** @type {__ParaglideOptionalMessage<Datadeletion_Retained_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("datadeletion_retained_title", () => /** @type {LocalizedString} */ (`會保留的資料`), () => /** @type {LocalizedString} */ (`What is retained`), () => /** @type {LocalizedString} */ (`Qué se conserva`), () => /** @type {LocalizedString} */ (`保持されるデータ`)));
-export { datadeletion_retained_title as "datadeletion_retained_title" };
-
-/** @typedef {{}} Datadeletion_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Data deletion instructions" |
-**/
-const datadeletion_title = /** @type {__ParaglideOptionalMessage<Datadeletion_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("datadeletion_title", () => /** @type {LocalizedString} */ (`資料刪除說明`), () => /** @type {LocalizedString} */ (`Data deletion instructions`), () => /** @type {LocalizedString} */ (`Instrucciones para eliminar datos`), () => /** @type {LocalizedString} */ (`データ削除の説明`)));
-export { datadeletion_title as "datadeletion_title" };
-
-/** @typedef {{}} Delete_Confirm_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "All conversations, solo threads, BYOK keys, and classrooms you own will be deleted and cannot be recovered. Identity re-verification is required first (box a..." |
-**/
-const delete_confirm_body = /** @type {__ParaglideOptionalMessage<Delete_Confirm_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_confirm_body", () => /** @type {LocalizedString} */ (`所有對話、單人提問紀錄、自備金鑰與你開設的班級都會刪除，無法復原。系統會先要求身分再驗證（上方或下方表單），確認後立即生效。`), () => /** @type {LocalizedString} */ (`All conversations, solo threads, BYOK keys, and classrooms you own will be deleted and cannot be recovered. Identity re-verification is required first (box above), then the deletion takes effect immediately.`), () => /** @type {LocalizedString} */ (`Se eliminarán todas las conversaciones, los hilos individuales, las claves propias y las aulas que administras, sin posibilidad de recuperación. Primero se requiere una nueva verificación de identidad (recuadro superior); la eliminación surte efecto de inmediato.`), () => /** @type {LocalizedString} */ (`すべての会話、ソロ質問の記録、独自のキー、所有するクラスが削除され、復旧できません。先に本人再認証が必要です（上のフォームまたは下のフォーム）。確認後すぐに有効になります。`)));
-export { delete_confirm_body as "delete_confirm_body" };
-
-/** @typedef {{}} Delete_Confirm_SubmitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete permanently" |
-**/
-const delete_confirm_submit = /** @type {__ParaglideOptionalMessage<Delete_Confirm_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_confirm_submit", () => /** @type {LocalizedString} */ (`永久刪除`), () => /** @type {LocalizedString} */ (`Delete permanently`), () => /** @type {LocalizedString} */ (`Eliminar permanentemente`), () => /** @type {LocalizedString} */ (`完全に削除`)));
-export { delete_confirm_submit as "delete_confirm_submit" };

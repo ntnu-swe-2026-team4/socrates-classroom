@@ -42,6 +42,7 @@ export interface ActivityRow {
   topic_axes: string;
   engagement_to_class: 0 | 1;
   engagement_to_student: 0 | 1;
+  join_code: string | null;
   created_at: string;
   finished_at: string | null;
 }

@@ -184,7 +184,15 @@ describe("oRPC client contract (browser-side actual code)", () => {
         return json({ id: "t_2", classroomId: "c_2", title: "題", statement: "述", prompts: [], axes: [] }, 201);
       if (path === "/api/classrooms/c_1/activities")
         return json(
-          { classroomId: "c_1", code: "abcdef", url: "https://x/join/abcdef", activityId: "a_1", mode: "live" },
+          {
+            classroomId: "c_1",
+            code: "abcdef",
+            url: "https://x/join/abcdef",
+            activityId: "a_1",
+            mode: "live",
+            joinCode: "ghjkmn",
+            joinUrl: "https://x/join/ghjkmn",
+          },
           201,
         );
       return json([]);
@@ -360,6 +368,8 @@ describe("oRPC client contract (browser-side actual code)", () => {
         classroomName: "X",
         participantId: null,
         participantKind: null,
+        joinCode: null,
+        joinUrl: null,
         mode: "live",
         topic: { id: "t_1", title: "T", statement: "S", prompts: [], axes: [], classroomId: null },
         status: "active",

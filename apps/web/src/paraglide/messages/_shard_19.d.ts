@@ -2,6 +2,111 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Delete this reply?" |
+*
+*/
+export const room_board_delete_reply_title: __ParaglideOptionalMessage<Room_Board_Delete_Reply_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "All of its replies will be deleted too. This can't be undone." |
+*
+*/
+export const room_board_delete_thread_body: __ParaglideOptionalMessage<Room_Board_Delete_Thread_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete this thread?" |
+*
+*/
+export const room_board_delete_thread_title: __ParaglideOptionalMessage<Room_Board_Delete_Thread_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "No discussions yet — start the first one." |
+*
+*/
+export const room_board_empty: __ParaglideOptionalMessage<Room_Board_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Hide replies" |
+*
+*/
+export const room_board_hide_replies: __ParaglideOptionalMessage<Room_Board_Hide_RepliesInputs>;
+/**
+* | output |
+* | --- |
+* | "Ask a question or share an idea with the class…" |
+*
+*/
+export const room_board_placeholder: __ParaglideOptionalMessage<Room_Board_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "Post" |
+*
+*/
+export const room_board_post: __ParaglideOptionalMessage<Room_Board_PostInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} replies" |
+*
+*/
+export const room_board_replies: __ParaglideMessage<Room_Board_RepliesInputs>;
+/**
+* | output |
+* | --- |
+* | "Reply" |
+*
+*/
+export const room_board_reply: __ParaglideOptionalMessage<Room_Board_ReplyInputs>;
+/**
+* | output |
+* | --- |
+* | "Write a reply…" |
+*
+*/
+export const room_board_reply_placeholder: __ParaglideOptionalMessage<Room_Board_Reply_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "Couldn’t copy the link. Select it above to copy it manually." |
+*
+*/
+export const room_copy_failed: __ParaglideOptionalMessage<Room_Copy_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete" |
+*
+*/
+export const room_delete: __ParaglideOptionalMessage<Room_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "This can't be undone." |
+*
+*/
+export const room_delete_body: __ParaglideOptionalMessage<Room_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Join classroom" |
+*
+*/
+export const room_invite_accept_classroom: __ParaglideOptionalMessage<Room_Invite_Accept_ClassroomInputs>;
+/**
+* | output |
+* | --- |
+* | "Join classroom and activity" |
+*
+*/
+export const room_invite_accept_combined: __ParaglideOptionalMessage<Room_Invite_Accept_CombinedInputs>;
+/**
+* | output |
+* | --- |
 * | "Activity" |
 *
 */
@@ -230,112 +335,22 @@ export const room_remove_named: __ParaglideMessage<Room_Remove_NamedInputs>;
 *
 */
 export const room_removed_author: __ParaglideOptionalMessage<Room_Removed_AuthorInputs>;
-/**
-* | output |
-* | --- |
-* | "Try again" |
-*
-*/
-export const room_retry: __ParaglideOptionalMessage<Room_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "Send" |
-*
-*/
-export const room_send: __ParaglideOptionalMessage<Room_SendInputs>;
-/**
-* | output |
-* | --- |
-* | "Ctrl + Enter to send" |
-*
-*/
-export const room_submit_hint: __ParaglideOptionalMessage<Room_Submit_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Activities" |
-*
-*/
-export const room_tab_activity: __ParaglideOptionalMessage<Room_Tab_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "Announcements" |
-*
-*/
-export const room_tab_announcements: __ParaglideOptionalMessage<Room_Tab_AnnouncementsInputs>;
-/**
-* | output |
-* | --- |
-* | "Discussion" |
-*
-*/
-export const room_tab_board: __ParaglideOptionalMessage<Room_Tab_BoardInputs>;
-/**
-* | output |
-* | --- |
-* | "Calendar" |
-*
-*/
-export const room_tab_calendar: __ParaglideOptionalMessage<Room_Tab_CalendarInputs>;
-/**
-* | output |
-* | --- |
-* | "Members" |
-*
-*/
-export const room_tab_members: __ParaglideOptionalMessage<Room_Tab_MembersInputs>;
-/**
-* | output |
-* | --- |
-* | "Topics" |
-*
-*/
-export const room_tab_topics: __ParaglideOptionalMessage<Room_Tab_TopicsInputs>;
-/**
-* | output |
-* | --- |
-* | "Classroom sections" |
-*
-*/
-export const room_tabs: __ParaglideOptionalMessage<Room_TabsInputs>;
-/**
-* | output |
-* | --- |
-* | "Teacher" |
-*
-*/
-export const room_teacher_badge: __ParaglideOptionalMessage<Room_Teacher_BadgeInputs>;
-/**
-* | output |
-* | --- |
-* | "Review the current version and what changed across releases." |
-*
-*/
-export const settings_changelog_desc: __ParaglideOptionalMessage<Settings_Changelog_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "View release notes" |
-*
-*/
-export const settings_changelog_open: __ParaglideOptionalMessage<Settings_Changelog_OpenInputs>;
-/**
-* | output |
-* | --- |
-* | "Release notes" |
-*
-*/
-export const settings_changelog_title: __ParaglideOptionalMessage<Settings_Changelog_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Add a key or model" |
-*
-*/
-export const settings_keys_add: __ParaglideOptionalMessage<Settings_Keys_AddInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Board_Delete_Reply_TitleInputs = {};
+export type Room_Board_Delete_Thread_BodyInputs = {};
+export type Room_Board_Delete_Thread_TitleInputs = {};
+export type Room_Board_EmptyInputs = {};
+export type Room_Board_Hide_RepliesInputs = {};
+export type Room_Board_PlaceholderInputs = {};
+export type Room_Board_PostInputs = {};
+export type Room_Board_RepliesInputs = { n: NonNullable<unknown> };
+export type Room_Board_ReplyInputs = {};
+export type Room_Board_Reply_PlaceholderInputs = {};
+export type Room_Copy_FailedInputs = {};
+export type Room_DeleteInputs = {};
+export type Room_Delete_BodyInputs = {};
+export type Room_Invite_Accept_ClassroomInputs = {};
+export type Room_Invite_Accept_CombinedInputs = {};
 export type Room_Invite_ActivityInputs = {};
 export type Room_Invite_ClassroomInputs = {};
 export type Room_Invite_Classroom_ActivityInputs = {};
@@ -369,18 +384,3 @@ export type Room_My_ReportsInputs = {};
 export type Room_My_Reports_EmptyInputs = {};
 export type Room_Remove_NamedInputs = { name: NonNullable<unknown> };
 export type Room_Removed_AuthorInputs = {};
-export type Room_RetryInputs = {};
-export type Room_SendInputs = {};
-export type Room_Submit_HintInputs = {};
-export type Room_Tab_ActivityInputs = {};
-export type Room_Tab_AnnouncementsInputs = {};
-export type Room_Tab_BoardInputs = {};
-export type Room_Tab_CalendarInputs = {};
-export type Room_Tab_MembersInputs = {};
-export type Room_Tab_TopicsInputs = {};
-export type Room_TabsInputs = {};
-export type Room_Teacher_BadgeInputs = {};
-export type Settings_Changelog_DescInputs = {};
-export type Settings_Changelog_OpenInputs = {};
-export type Settings_Changelog_TitleInputs = {};
-export type Settings_Keys_AddInputs = {};

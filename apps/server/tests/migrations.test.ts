@@ -817,7 +817,7 @@ describe("migration 040: chat projector version (#704)", () => {
   });
 });
 
-describe("migration 053: classroom join code enabled flag (#569)", () => {
+describe("migration 054: classroom and activity join codes (#569)", () => {
   it("adds join_code_enabled defaulting to enabled and constrained to 0 or 1", async () => {
     await applyD1Migrations(env.DB, migrations);
     const columns = await all<{ name: string; notnull: number; dflt_value: string | null }>(
@@ -825,6 +825,16 @@ describe("migration 053: classroom join code enabled flag (#569)", () => {
       "SELECT name, \"notnull\", dflt_value FROM pragma_table_info('classrooms') WHERE name = 'join_code_enabled'",
     );
     expect(columns).toEqual([{ name: "join_code_enabled", notnull: 1, dflt_value: "1" }]);
+    const activityColumns = await all<{ name: string; notnull: number; dflt_value: string | null }>(
+      env.DB,
+      "SELECT name, \"notnull\", dflt_value FROM pragma_table_info('activities') WHERE name = 'join_code'",
+    );
+    expect(activityColumns).toEqual([{ name: "join_code", notnull: 0, dflt_value: null }]);
+    const indexes = await all<{ name: string; partial: number }>(
+      env.DB,
+      "SELECT name, \"partial\" FROM pragma_index_list('activities') WHERE name = 'activities_join_code'",
+    );
+    expect(indexes).toEqual([{ name: "activities_join_code", partial: 1 }]);
 
     const at = "2026-12-01T00:00:00.000Z";
     await run(
@@ -847,5 +857,48 @@ describe("migration 053: classroom join code enabled flag (#569)", () => {
       await all<{ join_code_enabled: number }>(env.DB, "SELECT join_code_enabled FROM classrooms WHERE id = 'c53'"),
     ).toEqual([{ join_code_enabled: 0 }]);
     await expect(run(env.DB, "UPDATE classrooms SET join_code_enabled = 2 WHERE id = 'c53'")).rejects.toThrow();
+
+    await run(
+      env.DB,
+      `INSERT INTO topics (id, owner_id, title, statement, prompts, axes, created_at)
+       VALUES ('t54', 'u_t53', '活動題', '陳述', '[]', '[]', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO activities (id, classroom_id, topic_id, created_at, join_code)
+       VALUES ('a54a', 'c53', 't54', $at, 'abc234')`,
+      { at },
+    );
+    await expect(
+      run(
+        env.DB,
+        `INSERT INTO activities (id, classroom_id, topic_id, created_at, join_code)
+         VALUES ('a54b', 'c53', 't54', $at, 'abc234')`,
+        { at },
+      ),
+    ).rejects.toThrow();
+    await run(
+      env.DB,
+      `INSERT INTO activities (id, classroom_id, topic_id, created_at, join_code)
+       VALUES ('a54c', 'c53', 't54', $at, NULL)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO activities (id, classroom_id, topic_id, created_at, join_code)
+       VALUES ('a54d', 'c53', 't54', $at, NULL)`,
+      { at },
+    );
+    expect(
+      await all<{ id: string; join_code: string | null }>(
+        env.DB,
+        "SELECT id, join_code FROM activities WHERE classroom_id = 'c53' ORDER BY id",
+      ),
+    ).toEqual([
+      { id: "a54a", join_code: "abc234" },
+      { id: "a54c", join_code: null },
+      { id: "a54d", join_code: null },
+    ]);
   });
 });

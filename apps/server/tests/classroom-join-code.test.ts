@@ -3,7 +3,14 @@ import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
 import { all } from "@socrates/lib/d1";
-import { ClassroomJoinCodeSchema, ClassroomSummarySchema, JoinInfoSchema, JoinResultSchema } from "@socrates/contract";
+import {
+  ActivityInfoSchema,
+  ActivityLiveSchema,
+  ClassroomJoinCodeSchema,
+  ClassroomSummarySchema,
+  JoinInfoSchema,
+  JoinResultSchema,
+} from "@socrates/contract";
 import { z } from "zod";
 import { seedFixture } from "../src/seed";
 import { call, cookieOf, createClassroom, startActivity, str, systemTopicId } from "./helpers";
@@ -67,6 +74,7 @@ describe("#569 classroom join code on empty and multi-activity classrooms", () =
     const preview = await call(`/api/join/${classroom.code}`);
     expect(preview.status).toBe(200);
     expect(JoinInfoSchema.parse(await preview.json())).toEqual({
+      scope: "classroom",
       code: classroom.code,
       classroomName: "空教室入班",
       activities: [],
@@ -140,6 +148,8 @@ describe("#569 classroom join code on empty and multi-activity classrooms", () =
     const activityB = await startActivity(teacher, classroom.classroomId, str(await topicB.json(), "id"));
 
     const preview = JoinInfoSchema.parse(await (await call(`/api/join/${classroom.code}`)).json());
+    expect(preview.scope).toBe("classroom");
+    if (preview.scope !== "classroom") throw new Error("expected classroom scope");
     expect(preview.activities.map((activity) => activity.activityId)).toEqual([
       activityA.activityId,
       activityB.activityId,
@@ -216,6 +226,159 @@ describe("#569 classroom join code on empty and multi-activity classrooms", () =
       expect(str(await response.json(), "code")).toBe("not_found");
     }
     expect(await memberRows(classroom.classroomId)).toEqual([]);
+  });
+
+  it("issues a collision-free activity six-code and exposes activity vs classroom scope", async () => {
+    const classroom = await createClassroom(teacher, "活動碼預覽");
+    const liveA = await startActivity(teacher, classroom.classroomId, systemTopic, "live");
+    const liveB = await startActivity(teacher, classroom.classroomId, systemTopic, "live");
+    const test = await startActivity(teacher, classroom.classroomId, systemTopic, "test");
+    expect(liveA.joinCode).toMatch(/^[a-z2-9]{6}$/);
+    expect(liveA.joinCode).not.toBe(classroom.code);
+    expect(liveA.joinUrl?.endsWith(`/join/${liveA.joinCode}`)).toBe(true);
+    expect(liveB.joinCode).not.toBe(liveA.joinCode);
+    expect(test.joinCode).toBeNull();
+    expect(test.joinUrl).toBeNull();
+
+    const activityPreview = JoinInfoSchema.parse(await (await call(`/api/join/${liveA.joinCode}`)).json());
+    expect(activityPreview).toMatchObject({ scope: "activity", code: liveA.joinCode, classroomName: "活動碼預覽" });
+    if (activityPreview.scope !== "activity") throw new Error("expected activity scope");
+    expect(activityPreview.activity.activityId).toBe(liveA.activityId);
+
+    const classroomPreview = JoinInfoSchema.parse(await (await call(`/api/join/${classroom.code}`)).json());
+    expect(classroomPreview).toMatchObject({ scope: "classroom", code: classroom.code });
+    if (classroomPreview.scope !== "classroom") throw new Error("expected classroom scope");
+    expect(classroomPreview.activities.map((activity) => activity.activityId)).toEqual([
+      liveA.activityId,
+      liveB.activityId,
+    ]);
+
+    const teacherInfo = ActivityInfoSchema.parse(
+      await (await call(`/api/activities/${liveA.activityId}`, { headers: { Cookie: teacher } })).json(),
+    );
+    expect(teacherInfo).toMatchObject({ status: "active", joinCode: liveA.joinCode });
+    if (teacherInfo.joinCode === null) throw new Error("expected teacher join code");
+    expect(teacherInfo.joinUrl?.endsWith(`/join/${teacherInfo.joinCode}`)).toBe(true);
+    const liveBoard = ActivityLiveSchema.parse(
+      await (await call(`/api/activities/${liveA.activityId}/live`, { headers: { Cookie: teacher } })).json(),
+    );
+    expect(liveBoard).toMatchObject({ status: "active", joinCode: liveA.joinCode });
+
+    const enrolled = await call("/api/join", jsonInit({ code: classroom.code, tosAccepted: true }, student));
+    expect(enrolled.status).toBe(200);
+    const studentInfo = ActivityInfoSchema.parse(
+      await (await call(`/api/activities/${liveA.activityId}`, { headers: { Cookie: student } })).json(),
+    );
+    expect(studentInfo).toMatchObject({ status: "active", joinCode: null, joinUrl: null });
+  });
+
+  it("routes activity codes straight into the exact activity for guests, members and teachers", async () => {
+    const classroom = await createClassroom(teacher, "活動碼加入");
+    const topicB = await call(
+      `/api/classrooms/${classroom.classroomId}/topics`,
+      jsonInit(
+        { title: "活動乙", statement: "乙", prompts: [], axes: [{ name: "乙", left: "左", right: "右" }] },
+        teacher,
+      ),
+    );
+    expect(topicB.status).toBe(201);
+    const liveA = await startActivity(teacher, classroom.classroomId, systemTopic, "live");
+    const liveB = await startActivity(teacher, classroom.classroomId, str(await topicB.json(), "id"), "live");
+    if (!liveA.joinCode || !liveB.joinCode) throw new Error("expected activity join codes");
+
+    const preview = JoinInfoSchema.parse(await (await call(`/api/join/${liveB.joinCode}`)).json());
+    expect(preview).toMatchObject({ scope: "activity", code: liveB.joinCode, classroomName: "活動碼加入" });
+    if (preview.scope !== "activity") throw new Error("expected activity scope");
+    expect(preview.activity.activityId).toBe(liveB.activityId);
+    expect(preview.activity.topic.title).toBe("活動乙");
+
+    const guest = await call("/api/join", jsonInit({ code: liveB.joinCode, name: "乙場訪客", tosAccepted: true }));
+    expect(guest.status).toBe(200);
+    expect(await guest.json()).toMatchObject({ kind: "guest", activityId: liveB.activityId });
+    expect(await participantRows(liveA.activityId)).toEqual([]);
+    expect(await participantRows(liveB.activityId)).toEqual([{ user_id: null, kind: "guest" }]);
+
+    const memberJoin = await call("/api/join", jsonInit({ code: liveA.joinCode, tosAccepted: true }, student));
+    expect(memberJoin.status).toBe(200);
+    expect(JoinResultSchema.parse(await memberJoin.json())).toMatchObject({
+      kind: "member",
+      activityId: liveA.activityId,
+    });
+    expect(await memberRows(classroom.classroomId)).toEqual([{ user_id: "u_fx_student_a" }]);
+    expect(await participantRows(liveA.activityId)).toEqual([{ user_id: "u_fx_student_a", kind: "member" }]);
+
+    const teacherJoin = await call("/api/join", jsonInit({ code: liveA.joinCode, tosAccepted: true }, teacher));
+    expect(teacherJoin.status).toBe(200);
+    expect(await teacherJoin.json()).toMatchObject({
+      kind: "teacher",
+      activityId: liveA.activityId,
+      classroomId: classroom.classroomId,
+    });
+
+    const mismatch = await call(
+      "/api/join",
+      jsonInit({ code: liveB.joinCode, activityId: liveA.activityId, tosAccepted: true }, student),
+    );
+    expect(mismatch.status).toBe(404);
+    expect(str(await mismatch.json(), "code")).toBe("not_found");
+  });
+
+  it("rejects joins through a finished activity code while the classroom code keeps enrolling", async () => {
+    const classroom = await createClassroom(teacher, "活動碼結束");
+    const started = await startActivity(teacher, classroom.classroomId, systemTopic, "live");
+    if (!started.joinCode) throw new Error("expected activity join code");
+    const finish = await call(`/api/activities/${started.activityId}/finish`, jsonInit({}, teacher));
+    expect(finish.status).toBe(202);
+
+    const preview = await call(`/api/join/${started.joinCode}`);
+    expect(preview.status).toBe(409);
+    expect(str(await preview.json(), "code")).toBe("activity_finished");
+    const guest = await call("/api/join", jsonInit({ code: started.joinCode, name: "遲到訪客", tosAccepted: true }));
+    expect(guest.status).toBe(409);
+    expect(str(await guest.json(), "code")).toBe("activity_finished");
+    const member = await call("/api/join", jsonInit({ code: started.joinCode, tosAccepted: true }, student));
+    expect(member.status).toBe(409);
+    expect(str(await member.json(), "code")).toBe("activity_finished");
+    expect(await participantRows(started.activityId)).toEqual([]);
+    expect(await memberRows(classroom.classroomId)).toEqual([]);
+
+    const info = ActivityInfoSchema.parse(
+      await (await call(`/api/activities/${started.activityId}`, { headers: { Cookie: teacher } })).json(),
+    );
+    expect(info).toMatchObject({ status: "finished", joinCode: null, joinUrl: null });
+    const live = ActivityLiveSchema.parse(
+      await (await call(`/api/activities/${started.activityId}/live`, { headers: { Cookie: teacher } })).json(),
+    );
+    expect(live).toMatchObject({ status: "finished", joinCode: null, joinUrl: null });
+
+    const classroomJoin = await call("/api/join", jsonInit({ code: classroom.code, tosAccepted: true }, otherTeacher));
+    expect(classroomJoin.status).toBe(200);
+    expect(await classroomJoin.json()).toMatchObject({
+      kind: "classroom_only",
+      user: { id: "u_fx_chen" },
+      activityId: started.activityId,
+    });
+  });
+
+  it("registers a new student directly through an activity code", async () => {
+    const classroom = await createClassroom(teacher, "活動碼註冊");
+    const started = await startActivity(teacher, classroom.classroomId, systemTopic, "live");
+    if (!started.joinCode) throw new Error("expected activity join code");
+    const registered = await call(
+      "/api/auth/register",
+      jsonInit({
+        code: started.joinCode,
+        email: `act-${Date.now()}@socrates.tw`,
+        password: "Pw7qx9Kz2Vt!mQe",
+        name: "活動碼註冊生",
+        tosAccepted: true,
+      }),
+    );
+    expect(registered.status).toBe(200);
+    const account = await registered.json();
+    const userId = str(account, "id");
+    expect(await memberRows(classroom.classroomId)).toEqual([{ user_id: userId }]);
+    expect(await participantRows(started.activityId)).toEqual([{ user_id: userId, kind: "member" }]);
   });
 
   it("lets the teacher reset, disable and re-enable the classroom join code", async () => {

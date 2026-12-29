@@ -85,6 +85,7 @@ beforeEach(() => {
         const responses: Record<string, unknown> = {
           "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: false },
           "/api/join/abcdef": {
+            scope: "classroom",
             code: "abcdef",
             classroomName: "Class",
             activities: [{ activityId: "activity-1", topic }],
@@ -95,6 +96,8 @@ beforeEach(() => {
             classroomName: "Class",
             participantId: "p_1",
             participantKind: "member",
+            joinCode: null,
+            joinUrl: null,
             mode: "live",
             topic,
             status: "active",
@@ -121,6 +124,8 @@ const liveActivity = {
   classroomName: "Class",
   participantId: "p_1",
   participantKind: "member",
+  joinCode: null,
+  joinUrl: null,
   mode: "live",
   topic,
   status: "active",
@@ -198,6 +203,7 @@ test("F01: a signed-out visitor picks guest and gets the name field and required
         const responses: Record<string, unknown> = {
           "/api/me": null,
           "/api/join/abcdef": {
+            scope: "classroom",
             code: "abcdef",
             classroomName: "Class",
             activities: [{ activityId: "activity-1", topic }],
@@ -256,7 +262,7 @@ test("#569: a visitor to an empty classroom sees a sign-in prompt that preserves
         const path = fetchPath(input);
         const responses: Record<string, unknown> = {
           "/api/me": null,
-          "/api/join/abcdef": { code: "abcdef", classroomName: "Class", activities: [] },
+          "/api/join/abcdef": { scope: "classroom", code: "abcdef", classroomName: "Class", activities: [] },
         };
         if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
         return Response.json(responses[path]);
@@ -290,7 +296,7 @@ test("#569: consent enrolls a signed-in student in an empty classroom without st
         requests.push(url.pathname);
         if (url.pathname === "/api/me") return Response.json(user);
         if (url.pathname === "/api/join/abcdef")
-          return Response.json({ code: "abcdef", classroomName: "Class", activities: [] });
+          return Response.json({ scope: "classroom", code: "abcdef", classroomName: "Class", activities: [] });
         if (url.pathname === "/api/join" && init.method === "POST") {
           joinBody = JSON.parse(typeof init.body === "string" ? init.body : "{}");
           return Response.json({ kind: "classroom_only", user, classroomId: "class-1", activityId: null });
@@ -331,7 +337,7 @@ test("#569: if sign-in expires before enrolling in an empty classroom, the page 
           );
         }
         if (url.pathname === "/api/join/abcdef") {
-          return Response.json({ code: "abcdef", classroomName: "Class", activities: [] });
+          return Response.json({ scope: "classroom", code: "abcdef", classroomName: "Class", activities: [] });
         }
         if (url.pathname === "/api/join") {
           expired = true;
@@ -359,7 +365,7 @@ test("#569: a provider login landing restores a remembered six-code invite with 
   rememberClassroomInvite("/join/abc123?draft=why%20so");
   const location = await loadLocation("/home", {
     "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: true },
-    "/api/join/abc123": { code: "abc123", classroomName: "Class", activities: [] },
+    "/api/join/abc123": { scope: "classroom", code: "abc123", classroomName: "Class", activities: [] },
   });
   expect(location.pathname).toBe("/join/abc123");
   expect(location.search).toMatchObject({ draft: "why so" });
@@ -473,6 +479,8 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
     url: "http://localhost/join/code999",
     activityId: "activity-9",
     mode: "live",
+    joinCode: "ghjkmn",
+    joinUrl: "http://localhost/join/ghjkmn",
   };
   const calls: Array<{ path: string; body: unknown }> = [];
   let generated = false;
@@ -820,6 +828,7 @@ test("join error surfaces the code-specific message (ApiError from @/api, not sh
         if (path === "/api/join/abcdef") {
           return new Response(
             JSON.stringify({
+              scope: "classroom",
               code: "abcdef",
               classroomName: "Class",
               activities: [{ activityId: "activity-1", topic }],
@@ -1397,6 +1406,7 @@ test("#243 review: a signed-in join hitting name_taken shows account guidance, n
         if (path === "/api/join/abcdef") {
           return new Response(
             JSON.stringify({
+              scope: "classroom",
               code: "abcdef",
               classroomName: "Class",
               activities: [{ activityId: "activity-1", topic }],
@@ -1443,6 +1453,7 @@ test("#243 review: a signed-in join still reaches home when fetching the activit
         if (path === "/api/join/abcdef") {
           return new Response(
             JSON.stringify({
+              scope: "classroom",
               code: "abcdef",
               classroomName: "Class",
               activities: [{ activityId: "activity-1", topic }],
@@ -1509,6 +1520,7 @@ test("F01c: a signed-in join posts without a name", async () => {
         const responses: Record<string, unknown> = {
           "/api/me": me,
           "/api/join/abcdef": {
+            scope: "classroom",
             code: "abcdef",
             classroomName: "Class",
             activities: [{ activityId: "activity-1", topic }],
@@ -1519,6 +1531,8 @@ test("F01c: a signed-in join posts without a name", async () => {
             classroomName: "Class",
             participantId: "p_2",
             participantKind: "member",
+            joinCode: null,
+            joinUrl: null,
             mode: "live",
             topic,
             status: "active",
@@ -1559,244 +1573,6 @@ test("F01c: a signed-in join posts without a name", async () => {
   }
 });
 
-function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<Response> | Response) {
-  const topicA = {
-    id: "topic-a",
-    classroomId: "class-1",
-    title: "Topic A",
-    statement: "Statement A",
-    prompts: [],
-    axes: [],
-  };
-  const topicB = {
-    id: "topic-b",
-    classroomId: "class-1",
-    title: "Topic B",
-    statement: "Statement B",
-    prompts: [],
-    axes: [],
-  };
-  let currentActivities = [
-    {
-      activityId: "activity-a",
-      topicId: topicA.id,
-      topicTitle: topicA.title,
-      topicStatement: topicA.statement,
-      translationStatus: "ready",
-      mode: "live",
-      createdAt: "2026-01-01T00:00:00.000Z",
-    },
-  ];
-  let activities = [
-    {
-      id: "activity-a",
-      mode: "live",
-      topicTitle: topicA.title,
-      createdAt: "2026-01-01T00:00:00.000Z",
-      finishedAt: null,
-    },
-  ];
-  class TestSocket extends EventTarget {
-    close() {}
-  }
-  vi.stubGlobal("WebSocket", TestSocket);
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(
-      fetchMockOf(async (url, init) => {
-        const path = url.pathname;
-        const json = (body: unknown, status = 200) =>
-          new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-        if (path === "/api/me") return json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false });
-        if (path === "/api/classrooms") return json([{ ...roomSummary("teacher"), currentActivities }]);
-        if (path === "/api/classrooms/class-1/topics") return json([topicA, topicB]);
-        if (path === "/api/topics") return json([]);
-        if (path === "/api/config") return json({ reportAxes: "ai" });
-        if (path === "/api/classrooms/class-1/members") {
-          return json({ items: [], nextCursor: null, teacher: { id: "teacher-1", name: "Teacher" } });
-        }
-        if (path === "/api/classrooms/class-1/invites" && init.method === "GET") {
-          return json({ items: [], nextCursor: null });
-        }
-        if (path === "/api/classrooms/class-1/activities" && init.method === "GET") {
-          return json({ items: activities, nextCursor: null });
-        }
-        if (path === "/api/activities/activity-b") {
-          return json({
-            id: "activity-b",
-            classroomId: "class-1",
-            classroomName: "Class",
-            participantId: null,
-            participantKind: "member",
-            mode: "live",
-            topic: topicB,
-            status: "active",
-            finishedAt: null,
-          });
-        }
-        if (path === "/api/activities/activity-b/live") return json({ message: "Conflict", code: "conflict" }, 409);
-        if (path === "/api/classrooms/class-1/activities" && init.method === "POST") {
-          currentActivities = [
-            ...currentActivities,
-            {
-              activityId: "activity-b",
-              topicId: topicB.id,
-              topicTitle: topicB.title,
-              topicStatement: topicB.statement,
-              translationStatus: "ready",
-              mode: "live",
-              createdAt: "2026-01-02T00:00:00.000Z",
-            },
-          ];
-          activities = [
-            {
-              id: "activity-b",
-              mode: "live",
-              topicTitle: topicB.title,
-              createdAt: "2026-01-02T00:00:00.000Z",
-              finishedAt: null,
-            },
-            ...activities,
-          ];
-          return json(
-            {
-              classroomId: "class-1",
-              code: "abcdef",
-              url: "http://localhost/join/abcdef",
-              activityId: "activity-b",
-              mode: "live",
-            },
-            201,
-          );
-        }
-        if (path === "/api/classrooms/class-1/invites" && init.method === "POST") {
-          const parsed: unknown = JSON.parse(typeof init.body === "string" ? init.body : "{}");
-          const activityId: unknown =
-            typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "activityId") : undefined;
-          if (typeof activityId !== "string" || activityId.length === 0) {
-            throw new Error("Expected activityId in classroom invite payload");
-          }
-          return await onInvite(activityId);
-        }
-        throw new Error(`Unexpected request: ${path}`);
-      }),
-    ),
-  );
-}
-
-test("#314: starting a new live activity on the classroom page resets the activity invite card", async () => {
-  const inviteCalls: string[] = [];
-  stubClassroomActivitySwitch((activityId) => {
-    inviteCalls.push(activityId);
-    const token = activityId === "activity-a" ? "tok-a" : "tok-b";
-    return new Response(
-      JSON.stringify({
-        id: `iv_${token}`,
-        classroomId: "class-1",
-        activityId,
-        scope: "activity_guest",
-        token,
-        url: `/join/i/${token}`,
-        createdAt: "2026-01-01T00:00:00.000Z",
-        expiresAt: "2026-12-01T00:00:00.000Z",
-        revokedAt: null,
-      }),
-      { status: 201, headers: { "Content-Type": "application/json" } },
-    );
-  });
-  const dispose = await mountRoute("/classrooms/class-1?tab=members");
-  try {
-    const scope = await screen.findByLabelText("Invitation type");
-    fireEvent.change(scope, { target: { value: "activity_guest" } });
-    const create = screen.getByRole("button", { name: "Create an invite link" });
-    await waitFor(() => expect(create).toHaveProperty("disabled", false));
-    fireEvent.click(create);
-    expect(await screen.findByText(/\/join\/i\/tok-a/)).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("link", { name: "Activities" }));
-    expect(await screen.findByRole("heading", { name: "Topic A" })).toBeTruthy();
-    const startSection = screen.getByRole("heading", { name: "Start a new topic" }).closest("section");
-    if (!(startSection instanceof HTMLElement)) throw new Error("start activity section not found");
-    fireEvent.click(await within(startSection).findByRole("button", { name: /Topic B/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
-    expect(await screen.findByRole("heading", { name: "Live dashboard" })).toBeTruthy();
-    fireEvent.click(await screen.findByRole("link", { name: "Back to classroom" }));
-    expect(await screen.findByRole("heading", { name: "Topic B" })).toBeTruthy();
-
-    fireEvent.click(await screen.findByRole("link", { name: "Members" }));
-    fireEvent.change(await screen.findByLabelText("Invitation type"), { target: { value: "activity_guest" } });
-    const nextCreate = screen.getByRole("button", { name: "Create an invite link" });
-    await waitFor(() => expect(nextCreate).toHaveProperty("disabled", false));
-    expect(screen.queryByText(/\/join\/i\/tok-a/)).toBeNull();
-    fireEvent.click(nextCreate);
-    expect(await screen.findByText(/\/join\/i\/tok-b/)).toBeTruthy();
-
-    fireEvent.change(screen.getByLabelText("Activity"), { target: { value: "activity-a" } });
-    expect(screen.queryByText(/\/join\/i\/tok-b/)).toBeNull();
-    expect(inviteCalls).toEqual(["activity-a", "activity-b"]);
-  } finally {
-    dispose();
-    vi.unstubAllGlobals();
-  }
-});
-
-test("#314: an in-flight invite creation for the previous activity does not populate the new activity card", async () => {
-  const pending: { resolve: ((response: Response) => void) | null } = { resolve: null };
-  stubClassroomActivitySwitch((activityId) => {
-    if (activityId !== "activity-a") throw new Error(`Unexpected invite activity: ${activityId}`);
-    return new Promise<Response>((resolve) => {
-      pending.resolve = resolve;
-    });
-  });
-  const dispose = await mountRoute("/classrooms/class-1?tab=members");
-  try {
-    fireEvent.change(await screen.findByLabelText("Invitation type"), { target: { value: "activity_guest" } });
-    const create = screen.getByRole("button", { name: "Create an invite link" });
-    await waitFor(() => expect(create).toHaveProperty("disabled", false));
-    fireEvent.click(create);
-    await waitFor(() => expect(pending.resolve).not.toBeNull());
-
-    fireEvent.click(screen.getByRole("link", { name: "Activities" }));
-    expect(await screen.findByRole("heading", { name: "Topic A" })).toBeTruthy();
-    const startSection = screen.getByRole("heading", { name: "Start a new topic" }).closest("section");
-    if (!(startSection instanceof HTMLElement)) throw new Error("start activity section not found");
-    fireEvent.click(await within(startSection).findByRole("button", { name: /Topic B/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
-    expect(await screen.findByRole("heading", { name: "Live dashboard" })).toBeTruthy();
-    fireEvent.click(await screen.findByRole("link", { name: "Back to classroom" }));
-    expect(await screen.findByRole("heading", { name: "Topic B" })).toBeTruthy();
-
-    fireEvent.click(await screen.findByRole("link", { name: "Members" }));
-    fireEvent.change(await screen.findByLabelText("Invitation type"), { target: { value: "activity_guest" } });
-    const nextCreate = screen.getByRole("button", { name: "Create an invite link" });
-    await waitFor(() => expect(nextCreate).toHaveProperty("disabled", false));
-
-    pending.resolve?.(
-      new Response(
-        JSON.stringify({
-          id: "iv_tok-a",
-          classroomId: "class-1",
-          activityId: "activity-a",
-          scope: "activity_guest",
-          token: "tok-a",
-          url: "/join/i/tok-a",
-          createdAt: "2026-01-01T00:00:00.000Z",
-          expiresAt: "2026-12-01T00:00:00.000Z",
-          revokedAt: null,
-        }),
-        { status: 201, headers: { "Content-Type": "application/json" } },
-      ),
-    );
-    await new Promise((resolve) => setTimeout(resolve, 20));
-
-    expect(screen.queryByText(/\/join\/i\/tok-a/)).toBeNull();
-    expect(nextCreate).toHaveProperty("disabled", false);
-  } finally {
-    dispose();
-    vi.unstubAllGlobals();
-  }
-});
-
 test("#182: prioritizes flags, pages a large roster, and searches all students", async () => {
   const user = userEvent.setup();
   const asOf = "2026-11-23T01:00:00.000Z";
@@ -1826,6 +1602,8 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
             activityId: "activity-1",
             status: "active",
             finishedAt: null,
+            joinCode: null,
+            joinUrl: null,
             asOf,
             systemHealth: { kind: "healthy" },
             byokQuota: { kind: "unused" },
@@ -1896,6 +1674,8 @@ async function mountLiveRoster(students: unknown[]) {
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/live": {
             activityId: "activity-1",
+            joinCode: null,
+            joinUrl: null,
             asOf: LIVE_ASOF,
             status: "active",
             finishedAt: null,
@@ -2062,6 +1842,8 @@ function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished"
           }
           return Response.json({
             activityId: "activity-1",
+            joinCode: null,
+            joinUrl: null,
             asOf: LIVE_ASOF,
             status: state.lifecycle,
             finishedAt: state.lifecycle === "finished" ? LIVE_ASOF : null,
@@ -2245,6 +2027,8 @@ test("#182: announces only new flags and hides the roster after permission is re
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/live": {
             activityId: "activity-1",
+            joinCode: null,
+            joinUrl: null,
             asOf,
             status: "active",
             finishedAt: null,
@@ -3638,6 +3422,7 @@ test("#318: the join page sends account holders to login with the invite address
         const responses: Record<string, unknown> = {
           "/api/me": null,
           "/api/join/abcdef": {
+            scope: "classroom",
             code: "abcdef",
             classroomName: "Class",
             activities: [{ activityId: "activity-1", topic }],
@@ -3667,6 +3452,8 @@ function finishedActivity(participantId: string | null) {
     classroomName: "Class",
     participantId,
     participantKind: participantId ? "member" : null,
+    joinCode: null,
+    joinUrl: null,
     mode: "live",
     topic,
     status: "finished",

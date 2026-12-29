@@ -48,6 +48,46 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Datadeletion_Retained_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "What is retained" |
+**/
+const datadeletion_retained_title = /** @type {__ParaglideOptionalMessage<Datadeletion_Retained_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("datadeletion_retained_title", () => /** @type {LocalizedString} */ (`會保留的資料`), () => /** @type {LocalizedString} */ (`What is retained`), () => /** @type {LocalizedString} */ (`Qué se conserva`), () => /** @type {LocalizedString} */ (`保持されるデータ`)));
+export { datadeletion_retained_title as "datadeletion_retained_title" };
+
+/** @typedef {{}} Datadeletion_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Data deletion instructions" |
+**/
+const datadeletion_title = /** @type {__ParaglideOptionalMessage<Datadeletion_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("datadeletion_title", () => /** @type {LocalizedString} */ (`資料刪除說明`), () => /** @type {LocalizedString} */ (`Data deletion instructions`), () => /** @type {LocalizedString} */ (`Instrucciones para eliminar datos`), () => /** @type {LocalizedString} */ (`データ削除の説明`)));
+export { datadeletion_title as "datadeletion_title" };
+
+/** @typedef {{}} Delete_Confirm_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "All conversations, solo threads, BYOK keys, and classrooms you own will be deleted and cannot be recovered. Identity re-verification is required first (box a..." |
+**/
+const delete_confirm_body = /** @type {__ParaglideOptionalMessage<Delete_Confirm_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_confirm_body", () => /** @type {LocalizedString} */ (`所有對話、單人提問紀錄、自備金鑰與你開設的班級都會刪除，無法復原。系統會先要求身分再驗證（上方或下方表單），確認後立即生效。`), () => /** @type {LocalizedString} */ (`All conversations, solo threads, BYOK keys, and classrooms you own will be deleted and cannot be recovered. Identity re-verification is required first (box above), then the deletion takes effect immediately.`), () => /** @type {LocalizedString} */ (`Se eliminarán todas las conversaciones, los hilos individuales, las claves propias y las aulas que administras, sin posibilidad de recuperación. Primero se requiere una nueva verificación de identidad (recuadro superior); la eliminación surte efecto de inmediato.`), () => /** @type {LocalizedString} */ (`すべての会話、ソロ質問の記録、独自のキー、所有するクラスが削除され、復旧できません。先に本人再認証が必要です（上のフォームまたは下のフォーム）。確認後すぐに有効になります。`)));
+export { delete_confirm_body as "delete_confirm_body" };
+
+/** @typedef {{}} Delete_Confirm_SubmitInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete permanently" |
+**/
+const delete_confirm_submit = /** @type {__ParaglideOptionalMessage<Delete_Confirm_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_confirm_submit", () => /** @type {LocalizedString} */ (`永久刪除`), () => /** @type {LocalizedString} */ (`Delete permanently`), () => /** @type {LocalizedString} */ (`Eliminar permanentemente`), () => /** @type {LocalizedString} */ (`完全に削除`)));
+export { delete_confirm_submit as "delete_confirm_submit" };
+
 /** @typedef {{}} Delete_Confirm_TitleInputs */
 
 /**
@@ -487,43 +527,3 @@ export { dlg_retry as "dlg_retry" };
 **/
 const dlg_socrates = /** @type {__ParaglideOptionalMessage<Dlg_SocratesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_socrates", () => /** @type {LocalizedString} */ (`蘇格拉底`), () => /** @type {LocalizedString} */ (`Socrates`), () => /** @type {LocalizedString} */ (`Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテス`)));
 export { dlg_socrates as "dlg_socrates" };
-
-/** @typedef {{}} Dlg_SpeakingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Speaking…" |
-**/
-const dlg_speaking = /** @type {__ParaglideOptionalMessage<Dlg_SpeakingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_speaking", () => /** @type {LocalizedString} */ (`回應中…`), () => /** @type {LocalizedString} */ (`Speaking…`), () => /** @type {LocalizedString} */ (`Respondiendo…`), () => /** @type {LocalizedString} */ (`応答中…`)));
-export { dlg_speaking as "dlg_speaking" };
-
-/** @typedef {{}} Dlg_StreamingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Writing the reply…" |
-**/
-const dlg_streaming = /** @type {__ParaglideOptionalMessage<Dlg_StreamingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_streaming", () => /** @type {LocalizedString} */ (`輸入回應中…`), () => /** @type {LocalizedString} */ (`Writing the reply…`), () => /** @type {LocalizedString} */ (`Escribiendo la respuesta…`), () => /** @type {LocalizedString} */ (`回答を書いています…`)));
-export { dlg_streaming as "dlg_streaming" };
-
-/** @typedef {{}} Dlg_Tap_To_InterruptInputs */
-
-/**
-* | output |
-* | --- |
-* | "Tap to interrupt" |
-**/
-const dlg_tap_to_interrupt = /** @type {__ParaglideOptionalMessage<Dlg_Tap_To_InterruptInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tap_to_interrupt", () => /** @type {LocalizedString} */ (`輕觸可打斷`), () => /** @type {LocalizedString} */ (`Tap to interrupt`), () => /** @type {LocalizedString} */ (`Toca para interrumpir`), () => /** @type {LocalizedString} */ (`タップで遮る`)));
-export { dlg_tap_to_interrupt as "dlg_tap_to_interrupt" };
-
-/** @typedef {{}} Dlg_Text_ModeInputs */
-
-/**
-* | output |
-* | --- |
-* | "Type instead" |
-**/
-const dlg_text_mode = /** @type {__ParaglideOptionalMessage<Dlg_Text_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_text_mode", () => /** @type {LocalizedString} */ (`改用文字輸入`), () => /** @type {LocalizedString} */ (`Type instead`), () => /** @type {LocalizedString} */ (`Escribir en su lugar`), () => /** @type {LocalizedString} */ (`入力に切り替える`)));
-export { dlg_text_mode as "dlg_text_mode" };

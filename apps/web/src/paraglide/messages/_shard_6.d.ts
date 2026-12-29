@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Join the discussion" |
+*
+*/
+export const classroom_enter: __ParaglideOptionalMessage<Classroom_EnterInputs>;
+/**
+* | output |
+* | --- |
+* | "Ended" |
+*
+*/
+export const classroom_finished: __ParaglideOptionalMessage<Classroom_FinishedInputs>;
+/**
+* | output |
+* | --- |
+* | "Choose the first topic" |
+*
+*/
+export const classroom_first_topic: __ParaglideOptionalMessage<Classroom_First_TopicInputs>;
+/**
+* | output |
+* | --- |
 * | "Pick one from the library, write your own, or let AI generate one — students can join with the invite code once it starts." |
 *
 */
@@ -314,28 +335,10 @@ export const comic_6: __ParaglideOptionalMessage<Comic_6Inputs>;
 *
 */
 export const comic_7: __ParaglideOptionalMessage<Comic_7Inputs>;
-/**
-* | output |
-* | --- |
-* | "With one question after another, he walks you up to your own answer." |
-*
-*/
-export const comic_8: __ParaglideOptionalMessage<Comic_8Inputs>;
-/**
-* | output |
-* | --- |
-* | "“When you say ‘justice’, what do you mean?”" |
-*
-*/
-export const comic_8_quote: __ParaglideOptionalMessage<Comic_8_QuoteInputs>;
-/**
-* | output |
-* | --- |
-* | "Twenty-four centuries later" |
-*
-*/
-export const comic_band: __ParaglideOptionalMessage<Comic_BandInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Classroom_EnterInputs = {};
+export type Classroom_FinishedInputs = {};
+export type Classroom_First_TopicInputs = {};
 export type Classroom_First_Topic_HintInputs = {};
 export type Classroom_MembersInputs = { n: NonNullable<unknown> };
 export type Classroom_Members_LabelInputs = {};
@@ -381,6 +384,3 @@ export type Comic_4Inputs = {};
 export type Comic_5Inputs = {};
 export type Comic_6Inputs = {};
 export type Comic_7Inputs = {};
-export type Comic_8Inputs = {};
-export type Comic_8_QuoteInputs = {};
-export type Comic_BandInputs = {};

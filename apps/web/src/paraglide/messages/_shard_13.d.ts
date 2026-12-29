@@ -2,6 +2,104 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "{n} flagged" |
+*
+*/
+export const live_flag_count: __ParaglideMessage<Live_Flag_CountInputs>;
+/**
+* | output |
+* | --- |
+* | "Prompt injection" |
+*
+*/
+export const live_flag_injection: __ParaglideOptionalMessage<Live_Flag_InjectionInputs>;
+/**
+* | output |
+* | --- |
+* | "Math homework" |
+*
+*/
+export const live_flag_math: __ParaglideOptionalMessage<Live_Flag_MathInputs>;
+/**
+* | output |
+* | --- |
+* | "Other off-topic" |
+*
+*/
+export const live_flag_other: __ParaglideOptionalMessage<Live_Flag_OtherInputs>;
+/**
+* | output |
+* | --- |
+* | "Your AI key ({providers}) has used up its monthly quota; top it up or adjust your settings." |
+*
+*/
+export const live_health_byok_exhausted: __ParaglideMessage<Live_Health_Byok_ExhaustedInputs>;
+/**
+* | output |
+* | --- |
+* | "Your AI key ({providers}) is close to its monthly quota; top it up or adjust your settings." |
+*
+*/
+export const live_health_byok_warning: __ParaglideMessage<Live_Health_Byok_WarningInputs>;
+/**
+* | output |
+* | --- |
+* | "The platform AI service is responding unreliably ({providers}); student replies may be delayed or fail." |
+*
+*/
+export const live_health_platform: __ParaglideMessage<Live_Health_PlatformInputs>;
+/**
+* | output |
+* | --- |
+* | "Expected to recover after {time}" |
+*
+*/
+export const live_health_retry: __ParaglideMessage<Live_Health_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "Your AI key ({providers}) is temporarily unavailable; conversations may fall back to another key or the platform pool." |
+*
+*/
+export const live_health_teacher_key: __ParaglideMessage<Live_Health_Teacher_KeyInputs>;
+/**
+* | output |
+* | --- |
+* | "Invite students" |
+*
+*/
+export const live_invite_students: __ParaglideOptionalMessage<Live_Invite_StudentsInputs>;
+/**
+* | output |
+* | --- |
+* | "Invite students to this activity" |
+*
+*/
+export const live_invite_title: __ParaglideOptionalMessage<Live_Invite_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Spoke at {time}" |
+*
+*/
+export const live_last_at: __ParaglideMessage<Live_Last_AtInputs>;
+/**
+* | output |
+* | --- |
+* | "Spoke just now" |
+*
+*/
+export const live_last_just_now: __ParaglideOptionalMessage<Live_Last_Just_NowInputs>;
+/**
+* | output |
+* | --- |
+* | "Spoke {n} min ago" |
+*
+*/
+export const live_last_minutes: __ParaglideMessage<Live_Last_MinutesInputs>;
+/**
+* | output |
+* | --- |
 * | "No messages yet" |
 *
 */
@@ -237,105 +335,21 @@ export const live_slot_rounds: __ParaglideMessage<Live_Slot_RoundsInputs>;
 *
 */
 export const live_slots_cap: __ParaglideMessage<Live_Slots_CapInputs>;
-/**
-* | output |
-* | --- |
-* | "After adding: {n} student analyses in the report" |
-*
-*/
-export const live_slots_cost: __ParaglideMessage<Live_Slots_CostInputs>;
-/**
-* | output |
-* | --- |
-* | "How many to add" |
-*
-*/
-export const live_slots_count: __ParaglideOptionalMessage<Live_Slots_CountInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter a whole number from 1 to {max}" |
-*
-*/
-export const live_slots_count_invalid: __ParaglideMessage<Live_Slots_Count_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "Add test dialogues" |
-*
-*/
-export const live_slots_create: __ParaglideOptionalMessage<Live_Slots_CreateInputs>;
-/**
-* | output |
-* | --- |
-* | "No test dialogues yet. Add one, then open its window." |
-*
-*/
-export const live_slots_empty: __ParaglideOptionalMessage<Live_Slots_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "One fewer" |
-*
-*/
-export const live_slots_fewer: __ParaglideOptionalMessage<Live_Slots_FewerInputs>;
-/**
-* | output |
-* | --- |
-* | "The activity has ended; no more test dialogues can be added. The report is generated as usual." |
-*
-*/
-export const live_slots_finished: __ParaglideOptionalMessage<Live_Slots_FinishedInputs>;
-/**
-* | output |
-* | --- |
-* | "One more" |
-*
-*/
-export const live_slots_more: __ParaglideOptionalMessage<Live_Slots_MoreInputs>;
-/**
-* | output |
-* | --- |
-* | "Test dialogues" |
-*
-*/
-export const live_slots_title: __ParaglideOptionalMessage<Live_Slots_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Updates unavailable. Showing the roster from {time}." |
-*
-*/
-export const live_stale: __ParaglideMessage<Live_StaleInputs>;
-/**
-* | output |
-* | --- |
-* | "Recently active" |
-*
-*/
-export const live_stat_active: __ParaglideOptionalMessage<Live_Stat_ActiveInputs>;
-/**
-* | output |
-* | --- |
-* | "Flagged" |
-*
-*/
-export const live_stat_flagged: __ParaglideOptionalMessage<Live_Stat_FlaggedInputs>;
-/**
-* | output |
-* | --- |
-* | "Idle" |
-*
-*/
-export const live_stat_idle: __ParaglideOptionalMessage<Live_Stat_IdleInputs>;
-/**
-* | output |
-* | --- |
-* | "Not started" |
-*
-*/
-export const live_stat_silent: __ParaglideOptionalMessage<Live_Stat_SilentInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Flag_CountInputs = { n: NonNullable<unknown> };
+export type Live_Flag_InjectionInputs = {};
+export type Live_Flag_MathInputs = {};
+export type Live_Flag_OtherInputs = {};
+export type Live_Health_Byok_ExhaustedInputs = { providers: NonNullable<unknown> };
+export type Live_Health_Byok_WarningInputs = { providers: NonNullable<unknown> };
+export type Live_Health_PlatformInputs = { providers: NonNullable<unknown> };
+export type Live_Health_RetryInputs = { time: NonNullable<unknown> };
+export type Live_Health_Teacher_KeyInputs = { providers: NonNullable<unknown> };
+export type Live_Invite_StudentsInputs = {};
+export type Live_Invite_TitleInputs = {};
+export type Live_Last_AtInputs = { time: NonNullable<unknown> };
+export type Live_Last_Just_NowInputs = {};
+export type Live_Last_MinutesInputs = { n: NonNullable<unknown> };
 export type Live_Last_NeverInputs = {};
 export type Live_Legend_ActiveInputs = { minutes: NonNullable<unknown> };
 export type Live_Legend_ConcludedInputs = {};
@@ -370,17 +384,3 @@ export type Live_Slot_OpenInputs = {};
 export type Live_Slot_Open_NamedInputs = { name: NonNullable<unknown> };
 export type Live_Slot_RoundsInputs = { n: NonNullable<unknown> };
 export type Live_Slots_CapInputs = { max: NonNullable<unknown> };
-export type Live_Slots_CostInputs = { n: NonNullable<unknown> };
-export type Live_Slots_CountInputs = {};
-export type Live_Slots_Count_InvalidInputs = { max: NonNullable<unknown> };
-export type Live_Slots_CreateInputs = {};
-export type Live_Slots_EmptyInputs = {};
-export type Live_Slots_FewerInputs = {};
-export type Live_Slots_FinishedInputs = {};
-export type Live_Slots_MoreInputs = {};
-export type Live_Slots_TitleInputs = {};
-export type Live_StaleInputs = { time: NonNullable<unknown> };
-export type Live_Stat_ActiveInputs = {};
-export type Live_Stat_FlaggedInputs = {};
-export type Live_Stat_IdleInputs = {};
-export type Live_Stat_SilentInputs = {};

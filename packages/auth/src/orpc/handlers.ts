@@ -512,14 +512,31 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     const ports = context.authPorts;
     if (!input.tosAccepted) fail(422, "tos_required");
     await enforcePasswordPolicy(input);
-    const classroom = await one<{ id: string; teacher_id: string }>(
+    const activityCode = await one<{ id: string; classroom_id: string; finished_at: string | null }>(
       ports.db,
-      "SELECT id, teacher_id FROM classrooms WHERE join_code = $code AND join_code_enabled = 1",
+      "SELECT id, classroom_id, finished_at FROM activities WHERE join_code = $code AND mode = 'live'",
       { code: input.code },
     );
+    if (activityCode) {
+      if (activityCode.finished_at) fail(409, "activity_finished");
+      if (input.activityId !== undefined && input.activityId !== activityCode.id) fail(404, "not_found");
+    }
+    const classroom = activityCode
+      ? await one<{ id: string; teacher_id: string }>(
+          ports.db,
+          "SELECT id, teacher_id FROM classrooms WHERE id = $id",
+          { id: activityCode.classroom_id },
+        )
+      : await one<{ id: string; teacher_id: string }>(
+          ports.db,
+          "SELECT id, teacher_id FROM classrooms WHERE join_code = $code AND join_code_enabled = 1",
+          { code: input.code },
+        );
     if (!classroom) fail(404, "join_code_invalid");
     let activity: { id: string; finished_at: string | null } | null;
-    if (input.activityId !== undefined) {
+    if (activityCode) {
+      activity = { id: activityCode.id, finished_at: activityCode.finished_at };
+    } else if (input.activityId !== undefined) {
       activity = await one<{ id: string; finished_at: string | null }>(
         ports.db,
         "SELECT id, finished_at FROM activities WHERE classroom_id = $cid AND id = $id AND mode = 'live'",
@@ -544,9 +561,8 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
            ORDER BY created_at DESC, id DESC LIMIT 1`,
           { cid: classroom.id },
         ));
-      if (!activity) fail(404, "join_code_invalid");
     }
-    if (activity.finished_at) fail(409, "activity_finished");
+    if (activity?.finished_at) fail(409, "activity_finished");
     const hash = await hashPassword(input.password);
     await releaseStaleLinkedEmail(ports.db, input.email);
     const emailTaken = await one<EmailClaimRow>(
@@ -604,7 +620,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     await ports.publishClassroom(classroom.id, "members");
     queueVerificationMail(ports, context, { id, email: input.email, lang: context.lang });
     const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
-    await ports.ensureParticipant(activity.id, user, at);
+    if (activity) await ports.ensureParticipant(activity.id, user, at);
     if ((await startSession(ports.db, cookieScopeOf(ports, context), sinkOf(context), user)).kind === "user_missing") {
       fail(500, "internal_error");
     }

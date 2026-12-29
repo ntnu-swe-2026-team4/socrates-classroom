@@ -18,6 +18,12 @@
               "id": {
                 "type": "string"
               },
+              "joinCode": {
+                "type": ["string", "null"]
+              },
+              "joinUrl": {
+                "type": ["string", "null"]
+              },
               "mode": {
                 "enum": ["live", "test"],
                 "type": "string"
@@ -51,6 +57,8 @@
               "participantId",
               "participantKind",
               "mode",
+              "joinCode",
+              "joinUrl",
               "topic",
               "status",
               "finishedAt"
@@ -73,6 +81,12 @@
               },
               "id": {
                 "type": "string"
+              },
+              "joinCode": {
+                "type": ["string", "null"]
+              },
+              "joinUrl": {
+                "type": ["string", "null"]
               },
               "mode": {
                 "enum": ["live", "test"],
@@ -107,6 +121,8 @@
               "participantId",
               "participantKind",
               "mode",
+              "joinCode",
+              "joinUrl",
               "topic",
               "status",
               "finishedAt"
@@ -215,6 +231,12 @@
               "finishedAt": {
                 "type": "null"
               },
+              "joinCode": {
+                "type": ["string", "null"]
+              },
+              "joinUrl": {
+                "type": ["string", "null"]
+              },
               "status": {
                 "const": "active",
                 "type": "string"
@@ -390,7 +412,17 @@
                 ]
               }
             },
-            "required": ["activityId", "asOf", "systemHealth", "byokQuota", "students", "status", "finishedAt"],
+            "required": [
+              "activityId",
+              "asOf",
+              "joinCode",
+              "joinUrl",
+              "systemHealth",
+              "byokQuota",
+              "students",
+              "status",
+              "finishedAt"
+            ],
             "type": "object"
           },
           {
@@ -470,6 +502,12 @@
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                 "type": "string"
+              },
+              "joinCode": {
+                "type": ["string", "null"]
+              },
+              "joinUrl": {
+                "type": ["string", "null"]
               },
               "status": {
                 "const": "finished",
@@ -646,7 +684,17 @@
                 ]
               }
             },
-            "required": ["activityId", "asOf", "systemHealth", "byokQuota", "students", "status", "finishedAt"],
+            "required": [
+              "activityId",
+              "asOf",
+              "joinCode",
+              "joinUrl",
+              "systemHealth",
+              "byokQuota",
+              "students",
+              "status",
+              "finishedAt"
+            ],
             "type": "object"
           }
         ]
@@ -718,6 +766,12 @@
           "code": {
             "type": "string"
           },
+          "joinCode": {
+            "type": ["string", "null"]
+          },
+          "joinUrl": {
+            "type": ["string", "null"]
+          },
           "mode": {
             "enum": ["live", "test"],
             "type": "string"
@@ -726,7 +780,7 @@
             "type": "string"
           }
         },
-        "required": ["classroomId", "code", "url", "activityId", "mode"],
+        "required": ["classroomId", "code", "url", "activityId", "mode", "joinCode", "joinUrl"],
         "type": "object"
       },
       "AdminAction": {
@@ -2003,23 +2057,51 @@
         "type": "object"
       },
       "JoinInfo": {
-        "additionalProperties": false,
-        "properties": {
-          "activities": {
-            "items": {
-              "$ref": "#/components/schemas/JoinActivity"
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activity": {
+                "$ref": "#/components/schemas/JoinActivity"
+              },
+              "classroomName": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "scope": {
+                "const": "activity",
+                "type": "string"
+              }
             },
-            "type": "array"
+            "required": ["scope", "code", "classroomName", "activity"],
+            "type": "object"
           },
-          "classroomName": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string"
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activities": {
+                "items": {
+                  "$ref": "#/components/schemas/JoinActivity"
+                },
+                "type": "array"
+              },
+              "classroomName": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "scope": {
+                "const": "classroom",
+                "type": "string"
+              }
+            },
+            "required": ["scope", "code", "classroomName", "activities"],
+            "type": "object"
           }
-        },
-        "required": ["code", "classroomName", "activities"],
-        "type": "object"
+        ]
       },
       "JoinResult": {
         "anyOf": [
@@ -11920,7 +12002,7 @@
           }
         },
         "security": [],
-        "summary": "Join a classroom by code or enter a selected live activity",
+        "summary": "Join a live activity by activity code or a classroom by classroom code",
         "tags": ["join"],
         "x-socrates-auth": "public"
       }
@@ -11947,7 +12029,7 @@
                 }
               }
             },
-            "description": "Classroom with active live activities, the last finished live activity, or an empty list before the first one"
+            "description": "Activity-scoped target for a live activity code, or classroom scope with active live activities, the last finished live activity, or an empty list before the first one"
           },
           "default": {
             "content": {
@@ -11961,7 +12043,7 @@
           }
         },
         "security": [],
-        "summary": "Join preview for a classroom code",
+        "summary": "Join preview for an activity or classroom join code",
         "tags": ["join"],
         "x-socrates-auth": "public"
       }
