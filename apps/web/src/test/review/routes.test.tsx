@@ -2717,6 +2717,8 @@ test("#185: the overview tab shows account-level counts", async () => {
       return within(card).getByText(/^[0-9]+$/).textContent;
     };
     expect(await screen.findByText("Registered accounts")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Administration Overview" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Admin sections" })).toBeNull();
     expect(statOf("Registered accounts")).toBe("12");
     expect(statOf("Classrooms")).toBe("3");
     expect(statOf("Activities running")).toBe("2");

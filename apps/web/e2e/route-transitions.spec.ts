@@ -57,10 +57,10 @@ test("cross-section navigation remounts the route content while same-section nav
   expect(await probe()).toBe("first");
   const roleGroup = page.getByRole("group", { name: uiText("rail_role_label") });
   await roleGroup.getByRole("button", { name: uiText("rail_role_teacher") }).click();
-  await page.getByRole("link", { name: uiText("nav_classrooms_manage") }).click();
   await expect(page).toHaveURL(/view=teaching/);
   expect(await probe()).toBe("first");
   await roleGroup.getByRole("button", { name: uiText("rail_role_student") }).click();
+  await expect(page).toHaveURL(/view=enrolled/);
   await page.getByRole("link", { name: uiText("nav_chat") }).click();
   await expect(page).toHaveURL(/\/chat/);
   expect(await probe()).toBeNull();

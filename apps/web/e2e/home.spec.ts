@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { uiText } from "./utils/i18n";
 import { closeSession, openSessionAs, openSessionAsEmail } from "./utils/server";
 
-test("home redirects to classrooms, role toggle switches rail only, and reports live on their own page", async ({
+test("home redirects to classrooms, role toggle switches to default panel, and reports live on their own page", async ({
   browser,
   request,
 }) => {
@@ -13,18 +13,20 @@ test("home redirects to classrooms, role toggle switches rail only, and reports 
 
   const roleGroup = page.getByRole("group", { name: uiText("rail_role_label") });
   await roleGroup.getByRole("button", { name: uiText("rail_role_teacher") }).click();
-  await expect(page).toHaveURL(/\/classrooms\?view=enrolled/);
-  await expect(page.getByRole("heading", { name: uiText("classrooms_enrolled") })).toBeVisible();
+  await expect(page).toHaveURL(/\/classrooms\?view=teaching/);
+  await expect(page.getByRole("heading", { name: uiText("classrooms_manage") })).toBeVisible();
   await expect(page.getByRole("link", { name: uiText("nav_classrooms_manage") })).toBeVisible();
+  await expect(page.getByRole("link", { name: uiText("room_my_reports") })).toBeHidden();
 
   await roleGroup.getByRole("button", { name: uiText("rail_role_student") }).click();
+  await expect(page).toHaveURL(/\/classrooms\?view=enrolled/);
   await page.getByRole("link", { name: uiText("room_my_reports") }).click();
   await expect(page).toHaveURL(/\/reports$/);
   await expect(page.getByRole("heading", { name: uiText("room_my_reports") })).toBeVisible();
 
   await page.getByRole("button", { name: student.account.name }).click();
   const popup = page.getByRole("dialog", { name: uiText("account_title") });
-  await expect(popup.getByRole("link", { name: uiText("settings_title") })).toBeVisible();
+  await expect(popup.getByRole("link", { name: new RegExp(uiText("settings_title")) })).toBeVisible();
   await expect(popup.getByRole("button", { name: uiText("notify_bell") })).toBeVisible();
   await expect(popup.getByRole("button", { name: uiText("sound_on") })).toBeVisible();
   await expect(popup.getByRole("button", { name: uiText("theme_toggle") })).toBeVisible();

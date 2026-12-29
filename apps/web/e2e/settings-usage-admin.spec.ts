@@ -337,7 +337,9 @@ test("admin console renders overview, users, audit, topics, and providers; stude
   adminApi,
 }) => {
   const admin = await openSessionAs(browser, request, "admin", "/admin");
-  await expect(admin.page.getByRole("heading", { name: uiText("admin_title") })).toBeVisible();
+  await expect(
+    admin.page.getByRole("heading", { name: `${uiText("admin_eyebrow")} ${uiText("admin_tab_overview")}` }),
+  ).toBeVisible();
   await expect(admin.page.getByText(uiText("admin_stat_users"))).toBeVisible();
   await expect(admin.page.getByRole("main").getByText(uiText("admin_stat_classrooms"), { exact: true })).toBeVisible();
 
@@ -397,7 +399,9 @@ test("admin provider console shows the teacher key quota water level (#360)", as
 
 test("admin bulk-creates accounts from CSV and reports per-row conflicts (#800)", async ({ browser, request }) => {
   const admin = await openSessionAs(browser, request, "admin", "/admin?tab=users");
-  await expect(admin.page.getByRole("heading", { name: uiText("admin_title") })).toBeVisible();
+  await expect(
+    admin.page.getByRole("heading", { name: `${uiText("admin_eyebrow")} ${uiText("admin_tab_users")}` }),
+  ).toBeVisible();
 
   const stamp = uniqueName("bulk");
   const firstEmail = `${stamp}-a@socrates.tw`;
