@@ -33,6 +33,8 @@ Detailed external-world tables (pricing, ZDR evidence, verification dates, the v
 2. **Admin BYOK** (platform pool keyed members, #354–#360) — monthly quota is a hard stop (skip until the UTC month window resets); cooldowns are per-credential, so teacher and admin keys on the same provider never interfere.
 3. **Platform binding members** from YAML availability — disaster fallback, immutable at build time, not editable in any UI.
 
+**Failure to load the keyed candidate list**: group streams and capacity checks keep available platform bindings. Each request reads candidates again. The endpoint warns once per traffic class and error category, without including the teacher ID or error message. A failed key read after selecting a keyed member still fails that call to preserve attribution.
+
 Gateway decides *which members / whose credential / whose ledger*; pi natively owns member trial-and-error (`streamWithFallback`) and retry backoff — never re-implement either side.
 
 The platform layer resolves availability per traffic class: each `trafficClasses.<class>.availability` names either `defaults` or a chain declared under top-level `chains:` in `providers.config.yaml`. `trafficClasses.batch` uses its own lower-concurrency `batch` chain (4/4/8) so report batches cannot exhaust the `interactive` chain's slots (#983).
@@ -44,3 +46,5 @@ The platform layer resolves availability per traffic class: each `trafficClasses
 - **Rotate Google/Facebook OAuth secrets**: see the `accounts` skill ([`../accounts/references/sso.md`](../accounts/references/sso.md)).
 - **New model that might not support tools**: check/extend `packages/gateway/src/tool-support.ts` — tool-less models fail *silently* (no conclusion, no violation reports, no report submission). The list is empirical (tested against real endpoints, 2026-12-04); a model page's schema is not evidence. BYOK model entries pointing at listed models get `422 byok_model_no_tools`; YAML platform members fail the config schema at gen time.
 - **Upstream failures are never new API error codes** (#221): everything reaching the API layer is `llm_unavailable` (REST 502 / WS error frame). Cooldown failure classification (credit/quota/rate_limit/general with magpie-style rest ladders) lives in `packages/gateway/src/gateway/failure-class.ts`.
+
+- **Violation classifier**: decode choices with `ViolationChoiceSchema` from `@socrates/contract`. Only `VIOLATION_TYPES` can produce a flag. The fallback for a missing or invalid model score is zero.
