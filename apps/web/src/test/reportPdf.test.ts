@@ -353,6 +353,37 @@ test("the exported single-axis chart excludes empty vertical space without clipp
   expect(viewBox[3]).toBeLessThan(150);
 });
 
+test("the printed chart keeps both long labels inside its margins and the report retains their full descriptions", async () => {
+  const group = report.classReport;
+  const axis = group?.axes[0];
+  if (!group || !axis) throw new Error("Missing test axis");
+  const low = "優先保障每個人自由選擇的權利";
+  const high = "優先考量整體社會的長期利益";
+  const axes = [{ ...axis, low, high }];
+  const { container } = render(createElement(StanceConstellation, { axes }));
+  try {
+    const svg = container.querySelector("svg[data-stance-stage]");
+    if (!svg) throw new Error("Missing chart");
+    Object.defineProperty(svg, "getBBox", { value: () => ({ x: -320, y: -24, width: 640, height: 48 }) });
+    const chart = reportChartSvg(container);
+    if (!chart) throw new Error("Chart was not exported");
+    const expanded = { ...report, classReport: { ...group, axes, emergentAxes: [] } };
+    const pages = await readPdfPages(reportPdfDefinition({ kind: "group", report: expanded, chart }, "zh-TW"));
+    const text = pages.map((page) => page.text).join("");
+    expect(text).toContain(`${low} ↔ ${high}`);
+    const first = pages[0];
+    if (!first) throw new Error("Missing chart page");
+    const labels = first.items.filter((item) => item.str.startsWith("優先"));
+    expect(labels.length).toBeGreaterThanOrEqual(3);
+    for (const item of labels) {
+      expect(item.transform[4]).toBeGreaterThanOrEqual(52);
+      expect(item.transform[4] + item.width).toBeLessThanOrEqual(first.width - 52);
+    }
+  } finally {
+    cleanup();
+  }
+}, 30_000);
+
 test("chart export preserves the original view when geometry is unavailable or multiple axes are selected", () => {
   const container = document.createElement("div");
   container.innerHTML = '<svg data-stance-stage="1" viewBox="-320 -240 640 480"></svg>';
