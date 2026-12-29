@@ -9,12 +9,13 @@ import type {
   Lang,
   ReportStatusResponse,
   Topic,
+  TopicListQuery,
   UsageBreakdownQuery,
   UsageDetailQuery,
   UsageSeriesQuery,
   UsageTotalsQuery,
 } from "@socrates/contract";
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { ApiError, client } from "@/api";
 import {
@@ -37,6 +38,8 @@ export const clientConfigOptions = queryOptions({
 });
 
 export const classroomsScopeOptions = queryOptions({ queryKey: ["classrooms"] });
+
+export const classroomScopeOptions = queryOptions({ queryKey: ["classroom"] });
 
 const REPORT_REFRESH_MS = 4_000;
 const TRANSLATION_REFRESH_MS = 15_000;
@@ -75,10 +78,10 @@ export function classroomsOptions(lang: Lang) {
 
 export const topicsScopeOptions = queryOptions({ queryKey: ["topics"] });
 
-export function topicsOptions(lang: Lang) {
+export function topicsOptions(lang: Lang, scope?: TopicListQuery["scope"]) {
   return queryOptions({
-    queryKey: [...topicsScopeOptions.queryKey, lang],
-    queryFn: () => client.topics.list({}, { context: { lang } }),
+    queryKey: [...topicsScopeOptions.queryKey, scope ?? "all", lang],
+    queryFn: () => client.topics.list(scope ? { scope } : {}, { context: { lang } }),
     ...topicListPolling,
   });
 }
@@ -96,9 +99,13 @@ export function classroomTopicsOptions(classroomId: string | null, lang: Lang) {
   });
 }
 
+export function activityScopeOptions(activityId: string) {
+  return queryOptions({ queryKey: ["activity", activityId] });
+}
+
 export function activityOptions(activityId: string, lang: Lang, participantId?: string) {
   return queryOptions({
-    queryKey: ["activity", activityId, participantId ?? null, lang],
+    queryKey: [...activityScopeOptions(activityId).queryKey, participantId ?? null, lang],
     queryFn: () => client.activity.info({ id: activityId, participantId }, { context: { lang } }),
     ...translationPolling((data: { topic: Topic }) => [data.topic], Infinity),
     refetchOnWindowFocus: false,
@@ -108,7 +115,7 @@ export function activityOptions(activityId: string, lang: Lang, participantId?: 
 
 export function teacherActivityOptions(activityId: string, lang: Lang) {
   return queryOptions({
-    queryKey: ["activity", activityId, "teacher", lang],
+    queryKey: [...activityScopeOptions(activityId).queryKey, "teacher", lang],
     queryFn: () => client.activity.info({ id: activityId, participantId: undefined }, { context: { lang } }),
     ...topicPolling,
   });
@@ -275,10 +282,16 @@ export function adminActionsOptions(filters: AdminActionFilters = {}) {
   });
 }
 
-export const adminUsersOptions = queryOptions({
-  queryKey: ["admin-users"],
-  queryFn: () => client.platform.users.list(),
-});
+export const adminUsersScopeOptions = queryOptions({ queryKey: ["admin-users"] });
+
+export function adminUsersOptions(search = "") {
+  const term = search.trim();
+  return queryOptions({
+    queryKey: [...adminUsersScopeOptions.queryKey, term],
+    queryFn: () => client.platform.users.list({ search: term || undefined }),
+    placeholderData: keepPreviousData,
+  });
+}
 
 export const adminOverviewOptions = queryOptions({
   queryKey: ["admin-overview"],

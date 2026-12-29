@@ -1,4 +1,4 @@
-import { goto } from "./utils/navigate";
+import { goto, reload } from "./utils/navigate";
 import { expect, test } from "./utils/fixtures";
 import { BASE_URL } from "./utils/env";
 import {
@@ -41,6 +41,103 @@ test("profile display-name change persists across reload (#712)", async ({ brows
       .getByLabel(uiText("profile_name")),
   ).toHaveValue(newName);
   await closeSession(student);
+});
+
+test("a zoomed avatar follows the full drag and saves the previewed crop (#1038)", async ({ adminApi, page }) => {
+  const email = `${uniqueName("avatar")}@socrates.tw`;
+  const password = STRONG_E2E_PASSWORD;
+  const created = await adminApi.post("/api/admin/users", { data: { name: "頭像測試", email, password } });
+  expect(created.status()).toBe(201);
+  expect((await page.request.post("/api/auth/login", { data: { email, password } })).status()).toBe(200);
+  expect((await page.request.patch("/api/me/preferences", { data: { tourSeen: true } })).status()).toBe(200);
+  await goto(page, "/settings?section=account");
+  const form = page.locator("form").filter({ has: page.getByLabel(uiText("profile_name")) });
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 160;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas unavailable");
+    context.fillStyle = "navy";
+    context.fillRect(0, 0, 320, 160);
+    context.fillStyle = "gold";
+    context.fillRect(132, 56, 16, 16);
+    return canvas.toDataURL().slice("data:image/png;base64,".length);
+  });
+  await form.getByLabel(uiText("profile_avatar_upload")).setInputFiles({
+    name: "avatar.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png, "base64"),
+  });
+  const preview = form.getByLabel(uiText("profile_avatar_preview"));
+  const zoom = form.getByRole("slider", { name: uiText("profile_avatar_zoom") });
+  await zoom.fill("2");
+  const centreRed = () =>
+    preview.evaluate(
+      (canvas: HTMLCanvasElement) =>
+        canvas.getContext("2d")?.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[0],
+    );
+  const dragFromCentre = async (dx: number, dy: number) => {
+    await preview.hover();
+    const box = await preview.boundingBox();
+    if (!box) throw new Error("Missing crop preview");
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * (0.5 + dx), box.y + box.height * (0.5 + dy), { steps: 8 });
+    await page.mouse.up();
+  };
+  await expect.poll(centreRed).toBe(0);
+  await dragFromCentre(0.25, 0.2);
+  await expect.poll(centreRed).toBe(255);
+  const recrop = form.getByRole("button", { name: uiText("profile_avatar_recrop") });
+  const save = form.getByRole("button", { name: uiText("common_save"), exact: true });
+  await form.getByRole("button", { name: uiText("profile_avatar_apply") }).click();
+  await recrop.click();
+  await expect(zoom).toHaveValue("2");
+  await expect.poll(centreRed).toBe(255);
+  await expect(save).toBeDisabled();
+  await form.getByRole("button", { name: uiText("profile_avatar_discard") }).click();
+  await save.click();
+  await expect(form.getByText(uiText("profile_saved"))).toBeVisible();
+  await reload(page);
+  await recrop.click();
+  await expect(zoom).toHaveValue("1");
+  await expect.poll(centreRed).toBeGreaterThan(230);
+  await zoom.fill("2");
+  await dragFromCentre(0.6, 0);
+  await expect.poll(centreRed).toBeLessThan(30);
+});
+
+test("a renamed member sees the new display name in the classroom roster (#1035)", async ({
+  browser,
+  teacherApi,
+  adminApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("rename-roster"));
+  const email = `${uniqueName("roster")}@socrates.tw`;
+  const created = await adminApi.post("/api/admin/users", {
+    data: { name: `原名 ${uniqueName("old")}`, email, password: STRONG_E2E_PASSWORD },
+  });
+  expect(created.status()).toBe(201);
+  const context = await browser.newContext({ baseURL: BASE_URL, locale: "zh-TW", timezoneId: "Asia/Taipei" });
+  try {
+    const login = await context.request.post("/api/auth/login", { data: { email, password: STRONG_E2E_PASSWORD } });
+    expect(login.status()).toBe(200);
+    const preferences = await context.request.patch("/api/me/preferences", { data: { tourSeen: true } });
+    expect([200, 201]).toContain(preferences.status());
+    const joined = await context.request.post("/api/join", { data: { code: classroom.code, tosAccepted: true } });
+    expect(joined.status()).toBe(200);
+    const page = await context.newPage();
+    await goto(page, "/settings?section=account");
+    const newName = `新名字 ${uniqueName("rename")}`;
+    const profileForm = page.locator("form").filter({ has: page.getByLabel(uiText("profile_name")) });
+    await profileForm.getByLabel(uiText("profile_name")).fill(newName);
+    await profileForm.getByRole("button", { name: uiText("common_save"), exact: true }).click();
+    await expect(page.getByText(uiText("profile_saved"))).toBeVisible({ timeout: 15_000 });
+    await goto(page, `/classrooms/${classroom.classroomId}?tab=members`);
+    await expect(page.getByRole("main").getByText(newName)).toBeVisible({ timeout: 15_000 });
+  } finally {
+    await context.close();
+  }
 });
 
 test("the settings password card shows the 15-128 rule before input on the new-password field (#612)", async ({
@@ -91,9 +188,9 @@ test("locale choice is stored on the account and adopted on a fresh sign-in (#71
   await page.getByLabel(uiText("login_email")).fill("student-e@socrates.tw");
   await page.getByLabel(uiText("login_password")).fill(await fixturePassword(request));
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/classrooms\?view=/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { name: uiTextIn("en", "nav_home") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: uiTextIn("en", "classrooms_enrolled"), level: 1 })).toBeVisible();
   await fresh.close();
 });
 
@@ -103,7 +200,7 @@ test("a Japanese fixture saves ja on the account and restores it after a fresh s
   page,
 }) => {
   const email = "student-d@socrates.tw";
-  const student = await openSessionAsEmail(browser, request, email, "/home", { locale: "ja" });
+  const student = await openSessionAsEmail(browser, request, email, "/classrooms", { locale: "ja" });
   try {
     const profile = await student.context.request.get("/api/me/profile");
     expect(profile.status()).toBe(200);
@@ -118,9 +215,9 @@ test("a Japanese fixture saves ja on the account and restores it after a fresh s
   await page.getByLabel(uiText("login_email")).fill(email);
   await page.getByLabel(uiText("login_password")).fill(await fixturePassword(request));
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/classrooms\?view=/);
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-  await expect(page.getByRole("heading", { name: uiTextIn("ja", "nav_home") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: uiTextIn("ja", "classrooms_enrolled"), level: 1 })).toBeVisible();
 });
 
 test("classrooms viewpoint preference is applied on the next visit (#649)", async ({ browser, request }) => {
@@ -218,7 +315,7 @@ test("BYOK model picker pre-lists the whole provider catalog before search input
     webkit: "student-e@socrates.tw",
   };
   const email = engineAccounts[browser.browserType().name()] ?? "chen@socrates.tw";
-  const teacher = await openSessionAsEmail(browser, request, email, "/home");
+  const teacher = await openSessionAsEmail(browser, request, email, "/classrooms");
   const api = teacher.context.request;
   await api.delete("/api/settings/keys/openrouter");
   const page = teacher.page;
@@ -277,9 +374,9 @@ test("BYOK model picker pre-lists the whole provider catalog before search input
 test("settings tour can be replayed from the general section (#489)", async ({ browser, request }) => {
   const teacher = await openSessionAs(browser, request, "teacher", "/settings?section=general");
   await teacher.page.getByRole("button", { name: uiText("settings_tour_replay") }).click();
-  await expect(teacher.page.getByText(uiText("tour_home_body"))).toBeVisible({ timeout: 15_000 });
+  await expect(teacher.page.getByText(uiText("tour_classrooms_body"))).toBeVisible({ timeout: 15_000 });
   await teacher.page.getByRole("button", { name: uiText("tour_skip") }).click();
-  await expect(teacher.page.getByText(uiText("tour_home_body"))).toBeHidden();
+  await expect(teacher.page.getByText(uiText("tour_classrooms_body"))).toBeHidden();
   await closeSession(teacher);
 });
 
@@ -337,7 +434,9 @@ test("admin console renders overview, users, audit, topics, and providers; stude
   adminApi,
 }) => {
   const admin = await openSessionAs(browser, request, "admin", "/admin");
-  await expect(admin.page.getByRole("heading", { name: uiText("admin_title") })).toBeVisible();
+  await expect(
+    admin.page.getByRole("heading", { name: `${uiText("admin_eyebrow")} ${uiText("admin_tab_overview")}` }),
+  ).toBeVisible();
   await expect(admin.page.getByText(uiText("admin_stat_users"))).toBeVisible();
   await expect(admin.page.getByRole("main").getByText(uiText("admin_stat_classrooms"), { exact: true })).toBeVisible();
 
@@ -397,7 +496,9 @@ test("admin provider console shows the teacher key quota water level (#360)", as
 
 test("admin bulk-creates accounts from CSV and reports per-row conflicts (#800)", async ({ browser, request }) => {
   const admin = await openSessionAs(browser, request, "admin", "/admin?tab=users");
-  await expect(admin.page.getByRole("heading", { name: uiText("admin_title") })).toBeVisible();
+  await expect(
+    admin.page.getByRole("heading", { name: `${uiText("admin_eyebrow")} ${uiText("admin_tab_users")}` }),
+  ).toBeVisible();
 
   const stamp = uniqueName("bulk");
   const firstEmail = `${stamp}-a@socrates.tw`;
@@ -440,7 +541,7 @@ test("admin bulk-creates accounts from CSV and reports per-row conflicts (#800)"
   await page.getByLabel(uiText("login_email")).fill(secondEmail);
   await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/classrooms\?view=enrolled/);
   await student.close();
 });
 

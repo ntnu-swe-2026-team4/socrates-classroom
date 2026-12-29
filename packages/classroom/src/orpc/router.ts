@@ -54,6 +54,7 @@ export function createClassroomRouter() {
         finish: activity.finish,
         retry: activity.retry,
         setEngagementVisibility: activity.setEngagementVisibility,
+        setIdleTimeout: activity.setIdleTimeout,
         report: activity.report,
       },
       reports: {

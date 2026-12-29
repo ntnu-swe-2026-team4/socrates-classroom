@@ -20,9 +20,11 @@ import { Route as HomeRouteImport } from './routes/home'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TopicsRouteImport } from './routes/topics'
 import { Route as TryRouteImport } from './routes/try'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as ChatIndexRouteImport } from './routes/chat.index'
@@ -92,6 +94,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -105,6 +112,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TopicsRoute = TopicsRouteImport.update({
+  id: '/topics',
+  path: '/topics',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TryRoute = TryRouteImport.update({
@@ -185,9 +197,11 @@ export interface FileRoutesByFullPath {
   '/join': typeof JoinRouteWithChildren
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
+  '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
+  '/topics': typeof TopicsRoute
   '/try': typeof TryRoute
   '/verify-email': typeof VerifyEmailRoute
   '/chat/$chatId': typeof ChatChatIdRoute
@@ -212,9 +226,11 @@ export interface FileRoutesByTo {
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
+  '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
+  '/topics': typeof TopicsRoute
   '/try': typeof TryRoute
   '/verify-email': typeof VerifyEmailRoute
   '/chat/$chatId': typeof ChatChatIdRoute
@@ -242,9 +258,11 @@ export interface FileRoutesById {
   '/join': typeof JoinRouteWithChildren
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
+  '/reports': typeof ReportsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
+  '/topics': typeof TopicsRoute
   '/try': typeof TryRoute
   '/verify-email': typeof VerifyEmailRoute
   '/chat/$chatId': typeof ChatChatIdRoute
@@ -273,9 +291,11 @@ export interface FileRouteTypes {
     | '/join'
     | '/login'
     | '/privacy'
+    | '/reports'
     | '/reset-password'
     | '/settings'
     | '/terms'
+    | '/topics'
     | '/try'
     | '/verify-email'
     | '/chat/$chatId'
@@ -300,9 +320,11 @@ export interface FileRouteTypes {
     | '/home'
     | '/login'
     | '/privacy'
+    | '/reports'
     | '/reset-password'
     | '/settings'
     | '/terms'
+    | '/topics'
     | '/try'
     | '/verify-email'
     | '/chat/$chatId'
@@ -329,9 +351,11 @@ export interface FileRouteTypes {
     | '/join'
     | '/login'
     | '/privacy'
+    | '/reports'
     | '/reset-password'
     | '/settings'
     | '/terms'
+    | '/topics'
     | '/try'
     | '/verify-email'
     | '/chat/$chatId'
@@ -359,9 +383,11 @@ export interface RootRouteChildren {
   JoinRoute: typeof JoinRouteWithChildren
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
+  ReportsRoute: typeof ReportsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
   TermsRoute: typeof TermsRoute
+  TopicsRoute: typeof TopicsRoute
   TryRoute: typeof TryRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   ClassroomsClassroomIdRoute: typeof ClassroomsClassroomIdRoute
@@ -450,6 +476,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -469,6 +502,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/topics': {
+      id: '/topics'
+      path: '/topics'
+      fullPath: '/topics'
+      preLoaderRoute: typeof TopicsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/try': {
@@ -605,9 +645,11 @@ const rootRouteChildren: RootRouteChildren = {
   JoinRoute: JoinRouteWithChildren,
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
+  ReportsRoute: ReportsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
   TermsRoute: TermsRoute,
+  TopicsRoute: TopicsRoute,
   TryRoute: TryRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   ClassroomsClassroomIdRoute: ClassroomsClassroomIdRoute,

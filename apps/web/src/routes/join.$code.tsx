@@ -119,7 +119,9 @@ function JoinPage() {
       }
       const activity = await client.activity.info({ id: enrolledActivityId }).catch(() => null);
       await navigate(
-        activity ? { to: "/classrooms/$classroomId", params: { classroomId: activity.classroomId } } : { to: "/home" },
+        activity
+          ? { to: "/classrooms/$classroomId", params: { classroomId: activity.classroomId } }
+          : { to: "/classrooms" },
       );
     } catch (error) {
       const errorCode = error instanceof ApiError ? error.code : null;

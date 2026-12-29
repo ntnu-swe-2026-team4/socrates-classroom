@@ -31,6 +31,12 @@ const scopeSql: Record<TopicScope, (subject: TopicSubject) => SqlEntry> = {
   }),
 };
 
+export function topicListScopes(scope?: "system" | "personal"): readonly TopicScope[] {
+  if (scope === "personal") return ["personal"];
+  if (scope === "system") return ["system"];
+  return ["system", "personal"];
+}
+
 export function topicPoolSql(scopes: readonly TopicScope[], subject: TopicSubject): SqlEntry {
   const entries = scopes.map((scope) => scopeSql[scope](subject));
   const params: Record<string, unknown> = {};

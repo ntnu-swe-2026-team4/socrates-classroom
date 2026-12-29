@@ -62,7 +62,15 @@ function validAxesPayload(): ToolPayload {
     teacherAxes: [
       { positions: [{ id: "學生1", turns: [1], view: "先守約", side: "left", strength: 2 }], why: "多數守約" },
     ],
-    addedAxes: [],
+    emergentAxes: [
+      {
+        name: "誠實與效率",
+        left: "誠實優先",
+        right: "效率優先",
+        positions: [{ id: "學生1", turns: [1], view: "先誠實", side: "left", strength: 2 }],
+        why: "新浮現的取捨",
+      },
+    ],
     overview: ["多數先守約"],
   };
 }

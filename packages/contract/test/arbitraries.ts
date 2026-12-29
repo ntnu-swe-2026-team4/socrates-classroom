@@ -117,6 +117,14 @@ export const classPositionArb = fc.record({
   at: fc.integer({ min: 0, max: 100 }),
 });
 
+const classAxisArb = fc.record({
+  name: textArb,
+  low: textArb,
+  high: textArb,
+  positions: fc.array(classPositionArb, { minLength: 1, maxLength: 4 }),
+  why: fc.string({ maxLength: 60 }),
+});
+
 export const classReportArb: fc.Arbitrary<z.infer<typeof ClassReportSchema>> = fc.record({
   students: fc.array(
     fc.record({
@@ -126,16 +134,8 @@ export const classReportArb: fc.Arbitrary<z.infer<typeof ClassReportSchema>> = f
     { maxLength: 4 },
   ),
   unstated: fc.array(fc.string({ maxLength: 40 }), { maxLength: 4 }),
-  axes: fc.array(
-    fc.record({
-      name: textArb,
-      low: textArb,
-      high: textArb,
-      positions: fc.array(classPositionArb, { minLength: 1, maxLength: 4 }),
-      why: fc.string({ maxLength: 60 }),
-    }),
-    { maxLength: 3 },
-  ),
+  axes: fc.array(classAxisArb, { maxLength: 3 }),
+  emergentAxes: fc.array(classAxisArb, { maxLength: 3 }),
   overview: fc.array(textArb, { minLength: 1, maxLength: 4 }),
 });
 
@@ -309,6 +309,7 @@ export const activityInfoArb: fc.Arbitrary<z.infer<typeof ActivityInfoSchema>> =
     mode: fc.constantFrom("live", "test"),
     joinCode: fc.option(idArb, { nil: null }),
     joinUrl: fc.option(idArb, { nil: null }),
+    idleTimeoutMinutes: fc.integer({ min: 1, max: 120 }),
     topic: topicArb,
   }),
 ) as fc.Arbitrary<z.infer<typeof ActivityInfoSchema>>;
@@ -361,6 +362,7 @@ function lifecycleOf<S>(shapeArb: fc.Arbitrary<S>) {
 export const activityLiveArb: fc.Arbitrary<z.infer<typeof ActivityLiveSchema>> = lifecycleOf(
   fc.record({
     activityId: idArb,
+    idleTimeoutMinutes: fc.integer({ min: 1, max: 120 }),
     asOf: isoArb,
     joinCode: fc.option(idArb, { nil: null }),
     joinUrl: fc.option(idArb, { nil: null }),

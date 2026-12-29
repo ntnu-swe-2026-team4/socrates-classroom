@@ -35,10 +35,26 @@ const StudentReportEntryV0Schema = z.object({
 
 const TeacherReportV1Schema = z.object({
   topicTitle: z.string(),
+  classReport: ClassReportSchema.omit({ emergentAxes: true }).nullable(),
+});
+
+const TeacherReportV2Schema = z.object({
+  topicTitle: z.string(),
   classReport: ClassReportSchema.nullable(),
 });
 
+type TeacherReportV2 = z.infer<typeof TeacherReportV2Schema>;
+
+function upcastTeacherReportV1(raw: unknown): TeacherReportV2 {
+  const report = TeacherReportV1Schema.parse(raw);
+  return {
+    topicTitle: report.topicTitle,
+    classReport: report.classReport === null ? null : { ...report.classReport, emergentAxes: [] },
+  };
+}
+
 function versionedStoredJson<Out, Payload extends z.core.$ZodType<Out, Out>>(config: {
+  version?: number;
   payload: Payload;
   upcast: (data: unknown, version: number) => Out;
   upcastLegacy: (raw: unknown) => Out;
@@ -51,17 +67,19 @@ function versionedStoredJson<Out, Payload extends z.core.$ZodType<Out, Out>>(con
       }
       return config.upcastLegacy(raw) as z.input<Payload>;
     },
-    encode: (payload) => ({ v: 1, data: payload }),
+    encode: (payload) => ({ v: config.version ?? 1, data: payload }),
   });
 }
 
 export const StoredTeacherReportCodec = versionedStoredJson({
-  payload: TeacherReportV1Schema,
+  version: 2,
+  payload: TeacherReportV2Schema,
   upcast: (data, version) => {
-    if (version !== 1) throw new Error(`unsupported teacher_report envelope version: ${version}`);
-    return TeacherReportV1Schema.parse(data);
+    if (version === 1) return upcastTeacherReportV1(data);
+    if (version === 2) return TeacherReportV2Schema.parse(data);
+    throw new Error(`unsupported teacher_report envelope version: ${version}`);
   },
-  upcastLegacy: (raw) => TeacherReportV1Schema.parse(raw),
+  upcastLegacy: (raw) => upcastTeacherReportV1(raw),
 });
 
 export const StoredStudentReportsCodec = versionedStoredJson({

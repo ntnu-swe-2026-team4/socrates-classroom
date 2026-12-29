@@ -37,6 +37,18 @@ export const ReportPositionSchema = z.object({
 });
 export type ReportPosition = z.infer<typeof ReportPositionSchema>;
 
+export const EMERGENT_AXES_MAX = 3;
+
+export const ClassReportAxisSchema = z.object({
+  name: z.string(),
+  low: z.string(),
+  high: z.string(),
+  positions: z.array(position).min(1),
+  why: z.string(),
+});
+
+export type ClassReportAxis = z.infer<typeof ClassReportAxisSchema>;
+
 export const ClassReportSchema = z.object({
   students: z.array(
     z.object({
@@ -45,40 +57,38 @@ export const ClassReportSchema = z.object({
     }),
   ),
   unstated: z.array(z.string()),
-  axes: z.array(
-    z.object({
-      name: z.string(),
-      low: z.string(),
-      high: z.string(),
-      positions: z.array(position).min(1),
-      why: z.string(),
-    }),
-  ),
+  axes: z.array(ClassReportAxisSchema),
+  emergentAxes: z.array(ClassReportAxisSchema),
   overview: z.array(z.string()).min(1),
 });
 
 export type ClassReport = z.infer<typeof ClassReportSchema>;
 
-export const ClassReportSubmissionSchema = ClassReportSchema.extend({
-  axes: z.array(
-    z.object({
-      name: z.string(),
-      left: z.string(),
-      right: z.string(),
-      positions: z
-        .array(
-          z.object({
-            id: z.string(),
-            turns,
-            view: z.string(),
-            side: z.enum(["left", "middle", "right"]),
-            strength: z.number().int().min(1).max(5),
-          }),
-        )
-        .min(1),
-      why: z.string(),
-    }),
-  ),
+export const ReportAxisSubmissionSchema = z.object({
+  name: z.string(),
+  left: z.string(),
+  right: z.string(),
+  positions: z
+    .array(
+      z.object({
+        id: z.string(),
+        turns,
+        view: z.string(),
+        side: z.enum(["left", "middle", "right"]),
+        strength: z.number().int().min(1).max(5),
+      }),
+    )
+    .min(1),
+  why: z.string(),
+});
+
+export type ReportAxisSubmission = z.infer<typeof ReportAxisSubmissionSchema>;
+
+export const ClassReportSubmissionSchema = z.object({
+  students: ClassReportSchema.shape.students,
+  unstated: ClassReportSchema.shape.unstated,
+  emergentAxes: z.array(ReportAxisSubmissionSchema).max(EMERGENT_AXES_MAX),
+  overview: ClassReportSchema.shape.overview,
 });
 
 export type ClassReportSubmission = z.infer<typeof ClassReportSubmissionSchema>;

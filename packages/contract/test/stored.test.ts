@@ -39,10 +39,27 @@ const validEntry = {
 };
 
 describe("StoredTeacherReportCodec", () => {
-  it("round-trips decode(encode(x)) == x", () => {
-    const report = { topicTitle: "電車難題", classReport: null };
+  const axis = {
+    name: "契約與人情",
+    low: "契約至上",
+    high: "人情優先",
+    positions: [{ id: "學生1", turns: [1], view: "先守約", end: "low" as const, at: 30 }],
+    why: "班級主要分歧",
+  };
+
+  it("round-trips decode(encode(x)) == x with emergent axes", () => {
+    const report = {
+      topicTitle: "電車難題",
+      classReport: {
+        students: [{ id: "學生1", summary: [{ step: "守約→會拉", turns: [1] }] }],
+        unstated: [],
+        axes: [axis],
+        emergentAxes: [{ ...axis, name: "生命權重", low: "個人", high: "群體" }],
+        overview: ["主要分歧在契約與人情"],
+      },
+    };
     const stored = encode(StoredTeacherReportCodec, report);
-    expect(stored).toEqual({ v: 1, data: report });
+    expect(stored).toEqual({ v: 2, data: report });
     expect(decode(StoredTeacherReportCodec, JSON.parse(JSON.stringify(stored)))).toEqual(report);
   });
 
@@ -51,9 +68,29 @@ describe("StoredTeacherReportCodec", () => {
     expect(decode(StoredTeacherReportCodec, legacy)).toEqual(legacy);
   });
 
+  it("upcasts a v1 envelope by preserving preset axes and adding an empty emergent axes list", () => {
+    const v1 = {
+      topicTitle: "電車難題",
+      classReport: {
+        students: [{ id: "學生1", summary: [{ step: "守約→會拉", turns: [1] }] }],
+        unstated: [],
+        axes: [axis],
+        overview: ["主要分歧在契約與人情"],
+      },
+    };
+    expect(decode(StoredTeacherReportCodec, { v: 1, data: v1 })).toEqual({
+      ...v1,
+      classReport: { ...v1.classReport, emergentAxes: [] },
+    });
+    expect(decode(StoredTeacherReportCodec, v1)).toEqual({
+      ...v1,
+      classReport: { ...v1.classReport, emergentAxes: [] },
+    });
+  });
+
   it("rejects unknown envelope versions and corrupted payloads", () => {
     expectReject(StoredTeacherReportCodec, { v: 999, data: { topicTitle: "t", classReport: null } });
-    expectReject(StoredTeacherReportCodec, { v: 2, data: { topicTitle: "t", classReport: null } });
+    expectReject(StoredTeacherReportCodec, { v: 3, data: { topicTitle: "t", classReport: null } });
     expectReject(StoredTeacherReportCodec, { v: 1, data: { topicTitle: 3, classReport: null } });
     expectReject(StoredTeacherReportCodec, { topicTitle: 3, classReport: null });
     expectReject(StoredTeacherReportCodec, "not json at all");

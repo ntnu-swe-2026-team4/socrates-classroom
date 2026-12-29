@@ -62,14 +62,23 @@ function transcriptDepsOf(
 
 function classPayloadOf(mode: ClassMode, studentId = "Student1"): Parameters<typeof fauxToolCall>[1] {
   const common = { students: [], unstated: [], overview: ["valid class report"] };
+  const emergentAxes = [
+    {
+      name: "emergent",
+      left: "left",
+      right: "right",
+      positions: [{ id: studentId, turns: [1], view: "view", side: "middle", strength: 1 }],
+      why: "why",
+    },
+  ];
   return mode === "open"
-    ? { ...common, axes: [] }
+    ? { ...common, emergentAxes }
     : {
         ...common,
         teacherAxes: [
           { positions: [{ id: studentId, turns: [1], view: "view", side: "left", strength: 1 }], why: "why" },
         ],
-        addedAxes: [],
+        emergentAxes,
       };
 }
 

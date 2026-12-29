@@ -46,9 +46,29 @@ import {
   TeacherReportSchema,
   TeacherStudentEntrySchema,
   TtsInputSchema,
+  VIOLATION_TYPES,
+  ViolationChoiceSchema,
 } from "../src/index";
 import { ListedActivitySchema } from "../src/http-schemas";
 import { withLifecycle } from "../src/lifecycle";
+
+describe("ViolationChoiceSchema (#102)", () => {
+  it("uses the same choices as reports, including on_topic", () => {
+    for (const type of VIOLATION_TYPES) {
+      for (const probability of [0, 0.5, 1]) {
+        const choice = { type, probability };
+        expect(ViolationChoiceSchema.parse(choice)).toEqual(choice);
+      }
+    }
+    expect(ViolationChoiceSchema.safeParse({ type: "unlisted", probability: 1 }).success).toBe(false);
+  });
+
+  it("rejects invalid scores even for known labels", () => {
+    for (const probability of [-1, 1.01, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(ViolationChoiceSchema.safeParse({ type: "on_topic", probability }).success).toBe(false);
+    }
+  });
+});
 
 describe("withLifecycle", () => {
   const Schema = withLifecycle({ id: z.string() });
@@ -476,7 +496,14 @@ describe("report response schemas", () => {
 
   it("#435: activity history accepts percentages only on finished activities", () => {
     const at = "2026-12-01T00:00:00.000Z";
-    const finished = { id: "a", mode: "live", topicTitle: "Justice", createdAt: at, finishedAt: at };
+    const finished = {
+      id: "a",
+      mode: "live",
+      topicTitle: "Justice",
+      idleTimeoutMinutes: 5,
+      createdAt: at,
+      finishedAt: at,
+    };
     expect(ListedActivitySchema.parse(finished)).toEqual(finished);
     for (const reportProgress of [0, 64, 100]) {
       const entry = { ...finished, reportProgress };
@@ -513,7 +540,7 @@ describe("report response schemas", () => {
         report: {
           role: "teacher",
           topicTitle: "t",
-          classReport: { students: [], unstated: [], axes: [], overview: ["o"] },
+          classReport: { students: [], unstated: [], axes: [], emergentAxes: [], overview: ["o"] },
           engagementVisibility: { classReport: false, student: false },
           students: [],
         },
@@ -550,7 +577,7 @@ describe("report response schemas", () => {
 });
 
 describe("Stored* codecs", () => {
-  it("StoredTeacherReportCodec parses bare legacy JSON and enveloped v1 JSON", () => {
+  it("StoredTeacherReportCodec parses bare legacy JSON, enveloped v1 JSON, and current v2 JSON", () => {
     expect(StoredTeacherReportCodec.decode({ topicTitle: "t", classReport: null })).toEqual({
       topicTitle: "t",
       classReport: null,
@@ -559,10 +586,14 @@ describe("Stored* codecs", () => {
       topicTitle: "t",
       classReport: null,
     });
-    expect(() => StoredTeacherReportCodec.decode({ v: 2, data: { topicTitle: "t", classReport: null } })).toThrow();
+    expect(StoredTeacherReportCodec.decode({ v: 2, data: { topicTitle: "t", classReport: null } })).toEqual({
+      topicTitle: "t",
+      classReport: null,
+    });
+    expect(() => StoredTeacherReportCodec.decode({ v: 3, data: { topicTitle: "t", classReport: null } })).toThrow();
     expect(() => StoredTeacherReportCodec.decode({ topicTitle: "t" })).toThrow();
     expect(StoredTeacherReportCodec.encode({ topicTitle: "t", classReport: null })).toEqual({
-      v: 1,
+      v: 2,
       data: { topicTitle: "t", classReport: null },
     });
   });
@@ -613,6 +644,7 @@ describe("lifecycle applied across the wire types", () => {
         mode: "live",
         joinCode: "abcdef",
         joinUrl: "/join/abcdef",
+        idleTimeoutMinutes: 5,
         topic,
         status: "active",
         finishedAt: null,
@@ -634,6 +666,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleTimeoutMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -647,6 +680,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleTimeoutMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -660,6 +694,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleTimeoutMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -671,6 +706,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleTimeoutMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -682,6 +718,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleTimeoutMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -723,6 +760,7 @@ describe("lifecycle applied across the wire types", () => {
           topicTitle: "t",
           topicStatement: "s",
           mode: "live",
+          idleTimeoutMinutes: 5,
           createdAt: "2026-01-01T00:00:00.000Z",
         },
       ],
@@ -751,6 +789,13 @@ describe("PreferencesSchema", () => {
       tourSeen: true,
     });
     expect(PreferencesSchema.parse({})).toEqual({});
+  });
+
+  it("stores a button color only as a lowercase six-digit hex code", () => {
+    expect(PreferencesSchema.parse({ buttonColor: "#8fa3b5" })).toEqual({ buttonColor: "#8fa3b5" });
+    for (const buttonColor of ["#8FA3B5", "#abc", "8fa3b5", "rgb(1, 2, 3)", "#8fa3b5ff"]) {
+      expect(PreferencesSchema.safeParse({ buttonColor }).success).toBe(false);
+    }
   });
 
   it("rejects out-of-range values", () => {

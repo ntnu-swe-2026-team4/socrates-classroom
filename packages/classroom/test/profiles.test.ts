@@ -112,7 +112,7 @@ describe("runStructured via the gateway faux endpoint (#531)", () => {
           fauxToolCall(SUBMIT_CLASS_REPORT, {
             students: [{ id: "學生A", summary: [{ step: "提出直覺判斷", turns: [1] }] }],
             unstated: [],
-            axes: [],
+            emergentAxes: [],
             overview: ["全班立場一致"],
           }),
         ],

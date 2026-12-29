@@ -18,6 +18,7 @@ import { setLocale } from "@/i18n";
 const listClassroomTopics = vi.fn();
 const listTopics = vi.fn();
 const copyTopic = vi.fn();
+const copyTopics = vi.fn();
 const startActivity = vi.fn();
 const config = vi.fn();
 const createClassroomTopic = vi.fn();
@@ -37,6 +38,7 @@ vi.mock("@/api/client", async (importOriginal) => ({
     topics: {
       list: (...args: unknown[]) => listTopics(...args),
       copy: (...args: unknown[]) => copyTopic(...args),
+      copyMany: (...args: unknown[]) => copyTopics(...args),
       generate: (...args: unknown[]) => generateTopics(...args),
     },
     backgroundTasks: {
@@ -63,6 +65,7 @@ const started = {
   mode: "live" as const,
   joinCode: "ghjkmn",
   joinUrl: "/join/ghjkmn",
+  idleTimeoutMinutes: 5,
 };
 const MISSING_AXES = "This topic has no value axes yet. Add 1–3 axes in the topic editor first.";
 
@@ -109,6 +112,7 @@ beforeEach(() => {
   listBackgroundTasks.mockReset().mockResolvedValue([]);
   retryBackgroundTasks.mockReset();
   copyTopic.mockReset();
+  copyTopics.mockReset();
   startActivity.mockReset();
 });
 afterEach(cleanup);
@@ -127,6 +131,32 @@ describe("StartActivity: value axes come from the topic", () => {
       topicId: "t_axes",
       mode: "live",
       reportAxes: "teacher",
+      idleTimeoutMinutes: 5,
+    });
+  });
+
+  it("sends a custom idle threshold, defaults to 5, and blocks out-of-range values", async () => {
+    startActivity.mockResolvedValue({ status: 201, body: { ...started, idleTimeoutMinutes: 15 } });
+    renderStart();
+    fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
+    const field = screen.getByRole("spinbutton", { name: "Student idle threshold (minutes)" });
+    expect(field).toHaveProperty("value", "5");
+    fireEvent.change(field, { target: { value: "0" } });
+    expect(screen.getByRole("button", { name: "Start activity" })).toHaveProperty("disabled", true);
+    expect(screen.getByText("Enter a whole number from 1 to 120.")).toBeTruthy();
+    fireEvent.change(field, { target: { value: "121" } });
+    expect(screen.getByRole("button", { name: "Start activity" })).toHaveProperty("disabled", true);
+    fireEvent.change(field, { target: { value: "15" } });
+    const start = screen.getByRole("button", { name: "Start activity" });
+    expect(start).toHaveProperty("disabled", false);
+    fireEvent.click(start);
+    await navigateToPanel();
+    expect(startActivity).toHaveBeenCalledWith({
+      id: "c1",
+      topicId: "t_axes",
+      mode: "live",
+      reportAxes: "teacher",
+      idleTimeoutMinutes: 15,
     });
   });
 
@@ -174,6 +204,7 @@ describe("StartActivity when the model sets the axes (report.axes = ai)", () => 
       topicId: "t_legacy",
       mode: "live",
       reportAxes: "ai",
+      idleTimeoutMinutes: 5,
     });
   });
 });
@@ -199,6 +230,7 @@ describe("StartActivity when the backend lets the teacher choose (report axes = 
       topicId: "t_legacy",
       mode: "live",
       reportAxes: "ai",
+      idleTimeoutMinutes: 5,
     });
   });
 
@@ -376,20 +408,61 @@ it("announces a failed add with an alert", async () => {
   expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
 });
 
-it("confirms a copied topic and announces a failed copy", async () => {
-  config.mockResolvedValue({ reportAxes: "teacher" });
-  listTopics.mockResolvedValue([withAxes]);
-  copyTopic.mockResolvedValueOnce(withAxes).mockRejectedValueOnce(new Error("boom"));
+function renderCopyTopic() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({ component: () => <Outlet /> });
+  const copyRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+    component: () => <CopyTopic classroomId="c1" />,
+  });
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([copyRoute]),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+    context: { queryClient: client },
+  });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <CopyTopic classroomId="c1" />
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return client;
+}
+
+it("confirms a copied topic and announces a failed copy", async () => {
+  config.mockResolvedValue({ reportAxes: "teacher" });
+  listTopics.mockImplementation((input?: { scope?: string }) =>
+    Promise.resolve(input?.scope === "personal" ? [] : [withAxes]),
+  );
+  copyTopic.mockResolvedValueOnce(withAxes).mockRejectedValueOnce(new Error("boom"));
+  renderCopyTopic();
   const add = await screen.findByRole("button", { name: "Add to topics" });
   fireEvent.click(add);
   expect((await screen.findByText("Added to the topic set")).getAttribute("role")).toBe("status");
   fireEvent.click(add);
   expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
+});
+
+it("imports personal library topics one by one or in a batch", async () => {
+  config.mockResolvedValue({ reportAxes: "teacher" });
+  listTopics.mockImplementation((input?: { scope?: string }) =>
+    Promise.resolve(input?.scope === "personal" ? [withAxes, legacy] : []),
+  );
+  copyTopics.mockResolvedValue({
+    topics: [
+      { ...withAxes, classroomId: "c1" },
+      { ...legacy, classroomId: "c1" },
+    ],
+    created: 2,
+  });
+  renderCopyTopic();
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Topic with axes" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Old topic" }));
+  const batch = screen.getByRole("button", { name: "Add selected (2)" });
+  expect(batch).toHaveProperty("disabled", false);
+  fireEvent.click(batch);
+  expect(await screen.findByText("Added 2 topic(s) to the classroom.")).toBeTruthy();
+  await waitFor(() => expect(copyTopics).toHaveBeenCalledWith({ classroomId: "c1", topicIds: ["t_axes", "t_legacy"] }));
 });
 
 describe("StartActivity: the calendar page follows a started activity", () => {
@@ -407,6 +480,7 @@ describe("StartActivity: the calendar page follows a started activity", () => {
       mode: "live",
       reportAxes: "teacher",
       calendarEventId: "event",
+      idleTimeoutMinutes: 5,
     });
     expect(client.getQueryState(events)?.isInvalidated).toBe(true);
   });
@@ -442,6 +516,7 @@ describe("StartActivity: a started activity always opens its panel", () => {
       topicId: "t_axes",
       mode: "test",
       reportAxes: "teacher",
+      idleTimeoutMinutes: 5,
     });
   });
 });

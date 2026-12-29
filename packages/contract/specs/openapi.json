@@ -18,6 +18,11 @@
               "id": {
                 "type": "string"
               },
+              "idleTimeoutMinutes": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
+              },
               "joinCode": {
                 "type": ["string", "null"]
               },
@@ -59,6 +64,7 @@
               "mode",
               "joinCode",
               "joinUrl",
+              "idleTimeoutMinutes",
               "topic",
               "status",
               "finishedAt"
@@ -81,6 +87,11 @@
               },
               "id": {
                 "type": "string"
+              },
+              "idleTimeoutMinutes": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
               },
               "joinCode": {
                 "type": ["string", "null"]
@@ -123,6 +134,7 @@
               "mode",
               "joinCode",
               "joinUrl",
+              "idleTimeoutMinutes",
               "topic",
               "status",
               "finishedAt"
@@ -231,6 +243,11 @@
               "finishedAt": {
                 "type": "null"
               },
+              "idleTimeoutMinutes": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
+              },
               "joinCode": {
                 "type": ["string", "null"]
               },
@@ -414,6 +431,7 @@
             },
             "required": [
               "activityId",
+              "idleTimeoutMinutes",
               "asOf",
               "joinCode",
               "joinUrl",
@@ -502,6 +520,11 @@
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                 "type": "string"
+              },
+              "idleTimeoutMinutes": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
               },
               "joinCode": {
                 "type": ["string", "null"]
@@ -686,6 +709,7 @@
             },
             "required": [
               "activityId",
+              "idleTimeoutMinutes",
               "asOf",
               "joinCode",
               "joinUrl",
@@ -766,6 +790,11 @@
           "code": {
             "type": "string"
           },
+          "idleTimeoutMinutes": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer"
+          },
           "joinCode": {
             "type": ["string", "null"]
           },
@@ -780,7 +809,7 @@
             "type": "string"
           }
         },
-        "required": ["classroomId", "code", "url", "activityId", "mode", "joinCode", "joinUrl"],
+        "required": ["classroomId", "code", "url", "activityId", "mode", "joinCode", "joinUrl", "idleTimeoutMinutes"],
         "type": "object"
       },
       "AdminAction": {
@@ -1242,6 +1271,7 @@
               "email_already_linked",
               "identity_not_found",
               "last_login_method",
+              "last_admin",
               "last_verified_method",
               "reauth_identity_mismatch",
               "cancel_token_invalid"
@@ -1409,6 +1439,11 @@
           "createdAt": {
             "type": "string"
           },
+          "idleTimeoutMinutes": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer"
+          },
           "mode": {
             "enum": ["live", "test"],
             "type": "string"
@@ -1427,7 +1462,15 @@
             "type": "string"
           }
         },
-        "required": ["activityId", "topicId", "topicTitle", "topicStatement", "mode", "createdAt"],
+        "required": [
+          "activityId",
+          "topicId",
+          "topicTitle",
+          "topicStatement",
+          "mode",
+          "idleTimeoutMinutes",
+          "createdAt"
+        ],
         "type": "object"
       },
       "ClassroomCreated": {
@@ -1676,6 +1719,17 @@
       "ContentItem": {
         "additionalProperties": false,
         "properties": {
+          "authorAvatar": {
+            "anyOf": [
+              {
+                "pattern": "^(?:color:(?:ink|ochre|moss|vermilion|graphite)|image:[0-9a-f]{16})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "authorId": {
             "type": ["string", "null"]
           },
@@ -1692,7 +1746,7 @@
             "type": "string"
           }
         },
-        "required": ["id", "body", "authorId", "authorName", "createdAt"],
+        "required": ["id", "body", "authorId", "authorName", "authorAvatar", "createdAt"],
         "type": "object"
       },
       "ContentPage": {
@@ -2217,6 +2271,11 @@
           "id": {
             "type": "string"
           },
+          "idleTimeoutMinutes": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer"
+          },
           "mode": {
             "enum": ["live", "test"],
             "type": "string"
@@ -2235,7 +2294,7 @@
             "type": "string"
           }
         },
-        "required": ["id", "mode", "topicTitle", "createdAt", "finishedAt"],
+        "required": ["id", "mode", "topicTitle", "idleTimeoutMinutes", "createdAt", "finishedAt"],
         "type": "object"
       },
       "ListedActivityPage": {
@@ -2269,6 +2328,17 @@
           "teacher": {
             "additionalProperties": false,
             "properties": {
+              "avatar": {
+                "anyOf": [
+                  {
+                    "pattern": "^(?:color:(?:ink|ochre|moss|vermilion|graphite)|image:[0-9a-f]{16})$",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "id": {
                 "type": "string"
               },
@@ -2276,7 +2346,7 @@
                 "type": "string"
               }
             },
-            "required": ["id", "name"],
+            "required": ["id", "name", "avatar"],
             "type": "object"
           }
         },
@@ -2367,6 +2437,10 @@
       "Preferences": {
         "additionalProperties": false,
         "properties": {
+          "buttonColor": {
+            "pattern": "^#[0-9a-f]{6}$",
+            "type": "string"
+          },
           "changelogSeen": {
             "maxLength": 32,
             "minLength": 1,
@@ -2440,6 +2514,10 @@
       "PreferencesPatch": {
         "additionalProperties": false,
         "properties": {
+          "buttonColor": {
+            "pattern": "^#[0-9a-f]{6}$",
+            "type": "string"
+          },
           "changelogSeen": {
             "maxLength": 32,
             "minLength": 1,
@@ -2769,6 +2847,63 @@
                             },
                             "type": "array"
                           },
+                          "emergentAxes": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "high": {
+                                  "type": "string"
+                                },
+                                "low": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "positions": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "at": {
+                                        "maximum": 100,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "end": {
+                                        "enum": ["low", "middle", "high"],
+                                        "type": "string"
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "turns": {
+                                        "items": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                      },
+                                      "view": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["id", "turns", "view", "end", "at"],
+                                    "type": "object"
+                                  },
+                                  "minItems": 1,
+                                  "type": "array"
+                                },
+                                "why": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["name", "low", "high", "positions", "why"],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "overview": {
                             "items": {
                               "type": "string"
@@ -2819,7 +2954,7 @@
                             "type": "array"
                           }
                         },
-                        "required": ["students", "unstated", "axes", "overview"],
+                        "required": ["students", "unstated", "axes", "emergentAxes", "overview"],
                         "type": "object"
                       },
                       "engagementVisibility": {
@@ -3054,6 +3189,27 @@
                                   "type": "object"
                                 }
                               ]
+                            },
+                            "excerpts": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "assistant": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "student": {
+                                    "type": "string"
+                                  },
+                                  "turn": {
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": ["turn", "assistant", "student"],
+                                "type": "object"
+                              },
+                              "type": "array"
                             },
                             "indicators": {
                               "anyOf": [
@@ -3512,6 +3668,27 @@
                             "type": "object"
                           }
                         ]
+                      },
+                      "excerpts": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "assistant": {
+                              "type": ["string", "null"]
+                            },
+                            "student": {
+                              "type": "string"
+                            },
+                            "turn": {
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991,
+                              "type": "integer"
+                            }
+                          },
+                          "required": ["turn", "assistant", "student"],
+                          "type": "object"
+                        },
+                        "type": "array"
                       },
                       "indicators": {
                         "anyOf": [
@@ -3999,6 +4176,27 @@
                                 }
                               ]
                             },
+                            "excerpts": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "assistant": {
+                                    "type": ["string", "null"]
+                                  },
+                                  "student": {
+                                    "type": "string"
+                                  },
+                                  "turn": {
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": ["turn", "assistant", "student"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
                             "indicators": {
                               "anyOf": [
                                 {
@@ -4457,6 +4655,27 @@
                           }
                         ]
                       },
+                      "excerpts": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "assistant": {
+                              "type": ["string", "null"]
+                            },
+                            "student": {
+                              "type": "string"
+                            },
+                            "turn": {
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991,
+                              "type": "integer"
+                            }
+                          },
+                          "required": ["turn", "assistant", "student"],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
                       "indicators": {
                         "anyOf": [
                           {
@@ -4696,6 +4915,17 @@
       "RosterMember": {
         "additionalProperties": false,
         "properties": {
+          "avatar": {
+            "anyOf": [
+              {
+                "pattern": "^(?:color:(?:ink|ochre|moss|vermilion|graphite)|image:[0-9a-f]{16})$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -4706,7 +4936,7 @@
             "type": "string"
           }
         },
-        "required": ["id", "name", "joinedAt"],
+        "required": ["id", "name", "avatar", "joinedAt"],
         "type": "object"
       },
       "RoutingBindings": {
@@ -5694,6 +5924,78 @@
         ],
         "summary": "Finish the activity and start async report generation",
         "tags": ["report"],
+        "x-socrates-auth": "user"
+      }
+    },
+    "/api/activities/{id}/idle-timeout": {
+      "put": {
+        "operationId": "activity.setIdleTimeout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "idleTimeoutMinutes": {
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": ["idleTimeoutMinutes"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "idleTimeoutMinutes": {
+                      "maximum": 120,
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "required": ["idleTimeoutMinutes"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Updated idle threshold"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Update the student idle threshold of an active activity (classroom owner)",
+        "tags": ["activity"],
         "x-socrates-auth": "user"
       }
     },
@@ -8659,6 +8961,18 @@
     "/api/admin/users": {
       "get": {
         "operationId": "platform.users.list",
+        "parameters": [
+          {
+            "allowEmptyValue": true,
+            "allowReserved": true,
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -8689,7 +9003,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "All users",
+        "summary": "Search or list users",
         "tags": ["admin"],
         "x-socrates-auth": "admin"
       },
@@ -8931,6 +9245,67 @@
           }
         ],
         "summary": "Enable/disable a user",
+        "tags": ["admin"],
+        "x-socrates-auth": "admin"
+      }
+    },
+    "/api/admin/users/{id}/admin": {
+      "patch": {
+        "operationId": "platform.users.setAdmin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "isAdmin": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["isAdmin"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUser"
+                }
+              }
+            },
+            "description": "User updated"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Promote or demote a user",
         "tags": ["admin"],
         "x-socrates-auth": "admin"
       }
@@ -10115,6 +10490,12 @@
                   "calendarEventId": {
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "idleTimeoutMinutes": {
+                    "default": 5,
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
                   },
                   "mode": {
                     "default": "live",
@@ -14616,6 +14997,18 @@
     "/api/topics": {
       "get": {
         "operationId": "topics.list",
+        "parameters": [
+          {
+            "allowEmptyValue": true,
+            "allowReserved": true,
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "enum": ["system", "personal"],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -14628,7 +15021,7 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "Visible topics, optionally filtered by scope"
           },
           "default": {
             "content": {
@@ -14764,6 +15157,82 @@
         "x-socrates-auth": "user"
       }
     },
+    "/api/topics/copy": {
+      "post": {
+        "operationId": "topics.copyMany",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "classroomId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "topicIds": {
+                    "items": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": ["classroomId", "topicIds"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "created": {
+                      "maximum": 9007199254740991,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "topics": {
+                      "items": {
+                        "$ref": "#/components/schemas/Topic"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": ["topics", "created"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Topics copied into the classroom"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Copy topics into a classroom",
+        "tags": ["topic"],
+        "x-socrates-auth": "user"
+      }
+    },
     "/api/topics/generate": {
       "post": {
         "operationId": "topics.generate",
@@ -14822,6 +15291,43 @@
       }
     },
     "/api/topics/{id}": {
+      "delete": {
+        "operationId": "topics.remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Delete a personal topic",
+        "tags": ["topic"],
+        "x-socrates-auth": "user"
+      },
       "patch": {
         "operationId": "topics.update",
         "parameters": [

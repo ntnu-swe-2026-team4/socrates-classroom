@@ -23,15 +23,15 @@ async function emailVerifyToken(userId: string, email: string): Promise<string> 
   return `${payload}.${await sign(`${payload}.email_verify\n${email}`, purposeSecret)}`;
 }
 
-test("fixture teacher signs in through the real form and lands on home", async ({ page, request }) => {
+test("fixture teacher signs in through the real form and lands on classrooms", async ({ page, request }) => {
   const teacher = await fixtureAccount(request, "teacher");
   const password = await fixturePassword(request);
   await goto(page, "/login");
   await page.getByLabel(uiText("login_email")).fill(teacher.email);
   await page.getByLabel(uiText("login_password")).fill(password);
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
-  await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { name: uiText("nav_home"), level: 1, exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/classrooms\?view=/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
 test("wrong password shows the credentials error and stays on the form", async ({ page, request }) => {

@@ -1,4 +1,12 @@
-import { createClassroom, createTopic, finishActivity, startActivity } from "./utils/api";
+import { resolve } from "node:path";
+import {
+  createClassroom,
+  createTopic,
+  finishActivity,
+  joinByCode,
+  startActivity,
+  STRONG_E2E_PASSWORD,
+} from "./utils/api";
 import { expect, test } from "./utils/fixtures";
 import { uiText } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
@@ -249,6 +257,54 @@ test("discussion board supports posting and threaded replies (#490)", async ({ b
   await teacher.page.getByLabel(uiText("room_board_reply_placeholder")).fill(reply);
   await teacher.page.getByRole("button", { name: uiText("room_send") }).click();
   await expect(teacher.page.getByText(reply)).toBeVisible({ timeout: 15_000 });
+  await closeSession(teacher);
+});
+
+test("a teacher sees a member's saved avatar on the board and roster (#1040)", async ({
+  adminApi,
+  browser,
+  page,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("board-avatar"));
+  const email = `${uniqueName("member")}@socrates.tw`;
+  const name = "小林同學";
+  const password = STRONG_E2E_PASSWORD;
+  const created = await adminApi.post("/api/admin/users", { data: { name, email, password } });
+  expect(created.status()).toBe(201);
+  expect((await page.request.post("/api/auth/login", { data: { email, password } })).status()).toBe(200);
+  expect((await page.request.patch("/api/me/preferences", { data: { tourSeen: true } })).status()).toBe(200);
+  await joinByCode(page.request, classroom.code);
+  await goto(page, "/settings?section=account");
+  const form = page.locator("form").filter({ has: page.getByLabel(uiText("profile_name")) });
+  await form
+    .getByLabel(uiText("profile_avatar_upload"))
+    .setInputFiles(resolve(import.meta.dirname, "../public/apple-touch-icon.png"));
+  await form.getByRole("button", { name: uiText("profile_avatar_apply") }).click();
+  await form.getByRole("button", { name: uiText("common_save"), exact: true }).click();
+  await expect(form.getByText(uiText("profile_saved"))).toBeVisible();
+
+  const board = `/classrooms/${classroom.classroomId}?tab=board`;
+  const post = "法律和正義有什麼不同？";
+  await goto(page, board);
+  await page.getByLabel(uiText("room_board_placeholder")).fill(post);
+  await page.getByRole("button", { name: uiText("room_board_post") }).click();
+  await expect(page.getByText(post)).toBeVisible();
+  const teacher = await openSessionAs(browser, request, "teacher", board);
+  const article = teacher.page.getByRole("article").filter({ hasText: post });
+  await expect(article.getByText(name)).toBeVisible();
+  await expect(article.locator("img")).toHaveJSProperty("naturalWidth", 128);
+  const tabs = teacher.page.getByRole("navigation", { name: uiText("room_tabs") });
+  await tabs.getByText(uiText("room_tab_members")).click();
+  const row = teacher.page.getByRole("listitem").filter({ hasText: name });
+  await expect(row.locator("img")).toHaveJSProperty("naturalWidth", 128);
+  expect((await page.request.delete("/api/me/avatar")).status()).toBe(204);
+  await reload(teacher.page);
+  await expect(row.getByText("小", { exact: true })).toBeVisible();
+  await tabs.getByText(uiText("room_tab_board")).click();
+  await expect(article.getByText("小", { exact: true })).toBeVisible();
+  await expect(article.locator("img")).toHaveCount(0);
   await closeSession(teacher);
 });
 

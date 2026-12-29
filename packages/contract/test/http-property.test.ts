@@ -65,7 +65,7 @@ describe("HTTP contract union properties", () => {
         report: {
           role: "teacher",
           topicTitle: "t",
-          classReport: { students: [], unstated: [], axes: [], overview: ["o"] },
+          classReport: { students: [], unstated: [], axes: [], emergentAxes: [], overview: ["o"] },
           engagementVisibility: { classReport: false, student: false },
           students: [],
         },
@@ -156,11 +156,24 @@ describe("HTTP contract union properties", () => {
     await fc.assert(
       fc.property(fc.record({ activityId: fc.string(), asOf: fc.string() }), ({ activityId, asOf }) => {
         expect(
-          ActivityLiveSchema.safeParse({ activityId, asOf, students: [], status: "active", finishedAt: asOf }).success,
+          ActivityLiveSchema.safeParse({
+            activityId,
+            idleTimeoutMinutes: 5,
+            asOf,
+            students: [],
+            status: "active",
+            finishedAt: asOf,
+          }).success,
         ).toBe(false);
         expect(
-          ActivityLiveSchema.safeParse({ activityId, asOf, students: [], status: "finished", finishedAt: null })
-            .success,
+          ActivityLiveSchema.safeParse({
+            activityId,
+            idleTimeoutMinutes: 5,
+            asOf,
+            students: [],
+            status: "finished",
+            finishedAt: null,
+          }).success,
         ).toBe(false);
       }),
       { numRuns: 100 },

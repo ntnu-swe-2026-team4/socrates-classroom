@@ -174,6 +174,29 @@ describe("oRPC client contract (browser-side actual code)", () => {
     expect(path).toBe("/api/stt");
   });
 
+  test("topic library: scope filter, batch copy, and delete map to the contract routes", async () => {
+    handler.mockImplementation((path, init) => {
+      const method = init.method ?? "GET";
+      if (path === "/api/topics?scope=personal" && method === "GET") return json([]);
+      if (path === "/api/topics/copy" && method === "POST") {
+        return json({ topics: [], created: 0 });
+      }
+      if (path === "/api/topics/t_1" && method === "DELETE") return new Response(null, { status: 204 });
+      throw new Error(`Unexpected request: ${method} ${path}`);
+    });
+    await client.topics.list({ scope: "personal" });
+    expect(lastCallN(0)[0]).toBe("/api/topics?scope=personal");
+
+    await client.topics.copyMany({ classroomId: "c_1", topicIds: ["t_1"] });
+    expect(lastCallN(1)[0]).toBe("/api/topics/copy");
+    expect(lastCallN(1)[1].method).toBe("POST");
+    expect(JSON.parse(String(lastCallN(1)[1].body))).toEqual({ classroomId: "c_1", topicIds: ["t_1"] });
+
+    await client.topics.remove({ id: "t_1" });
+    expect(lastCallN(2)[0]).toBe("/api/topics/t_1");
+    expect(lastCallN(2)[1].method).toBe("DELETE");
+  });
+
   test("classroom topics: create classroom, list/add/copy topics, start activity", async () => {
     handler.mockImplementation((path, init) => {
       if (path === "/api/classrooms" && init.method === "POST")
@@ -192,6 +215,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
             mode: "live",
             joinCode: "ghjkmn",
             joinUrl: "https://x/join/ghjkmn",
+            idleTimeoutMinutes: 5,
           },
           201,
         );
@@ -243,6 +267,17 @@ describe("oRPC client contract (browser-side actual code)", () => {
     const [path, init] = lastCall();
     expect(path).toBe("/api/activities/a_1/finish");
     expect(init.method).toBe("POST");
+  });
+
+  test("setIdleTimeout: PUT the minutes and read back the saved threshold", async () => {
+    handler.mockReturnValue(json({ idleTimeoutMinutes: 12 }));
+    await expect(client.activity.setIdleTimeout({ id: "a_1", idleTimeoutMinutes: 12 })).resolves.toEqual({
+      idleTimeoutMinutes: 12,
+    });
+    const [path, init] = lastCall();
+    expect(path).toBe("/api/activities/a_1/idle-timeout");
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(String(init.body))).toEqual({ idleTimeoutMinutes: 12 });
   });
 
   test("setEngagementVisibility: PUT both flags and read back the saved visibility", async () => {
@@ -371,6 +406,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
         joinCode: null,
         joinUrl: null,
         mode: "live",
+        idleTimeoutMinutes: 5,
         topic: { id: "t_1", title: "T", statement: "S", prompts: [], axes: [], classroomId: null },
         status: "active",
         finishedAt: null,

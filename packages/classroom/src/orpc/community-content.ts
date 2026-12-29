@@ -1,3 +1,4 @@
+import { coerceAvatarOrNull } from "@socrates/contract";
 import { all, batch, fail, fetchPage, newId, nowIso, one, run, sha256Hex } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
 import { publishClassroom } from "../classroom-events";
@@ -7,7 +8,7 @@ import { requireUserOf, type ClassroomContext, type ClassroomImplementer } from 
 type Content = "announcements" | "posts";
 
 const tables = { announcements: "classroom_announcements", posts: "classroom_posts" } as const;
-const contentColumns = "r.id, r.body, r.author_id, r.created_at, u.name AS author_name";
+const contentColumns = "r.id, r.body, r.author_id, r.created_at, u.name AS author_name, u.avatar AS author_avatar";
 const mayWrite = `EXISTS (
   SELECT 1 FROM classrooms c WHERE c.id = $cid AND (
     c.teacher_id = $uid OR ($canMember AND EXISTS (
@@ -24,21 +25,17 @@ interface ContentRow {
   body: string;
   author_id: string | null;
   author_name: string | null;
+  author_avatar: string | null;
   created_at: string;
 }
 
-function contentOf(row: ContentRow): {
-  id: string;
-  body: string;
-  authorId: string | null;
-  authorName: string | null;
-  createdAt: string;
-} {
+function contentOf(row: ContentRow) {
   return {
     id: row.id,
     body: row.body,
     authorId: row.author_id,
     authorName: row.author_name,
+    authorAvatar: coerceAvatarOrNull(row.author_avatar),
     createdAt: row.created_at,
   };
 }
@@ -88,7 +85,7 @@ async function createContent(
   body: string,
   key: string | undefined,
   parent: string | null = null,
-): Promise<{ id: string; body: string; authorId: string | null; authorName: string | null; createdAt: string }> {
+) {
   const ports = context.classroomPorts;
   const db = ports.db;
   const user = requireUserOf(context);

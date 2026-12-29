@@ -101,7 +101,7 @@ test("verify-email with a rejected token offers a way back", async () => {
 
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(screen.getByRole("alert").textContent).toContain("invalid or has expired");
-  expect(screen.getByRole("link", { name: "Go to the classroom" }).getAttribute("href")).toBe("/home");
+  expect(screen.getByRole("link", { name: "Go to the classroom" }).getAttribute("href")).toBe("/classrooms");
 });
 
 test("verify-email with an email_taken conflict shows the dedicated message", async () => {

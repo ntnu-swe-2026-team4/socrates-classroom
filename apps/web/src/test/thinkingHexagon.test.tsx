@@ -1,6 +1,7 @@
 import type { ThinkingIndicators } from "@socrates/contract";
-import { cleanup, render, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ReportExcerpts } from "@/components/ReportTurns";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
 import { readFileSync } from "node:fs";
 import { setLocale, type MessageKey } from "@/i18n";
@@ -86,7 +87,15 @@ describe("ThinkingHexagon", () => {
   ];
 
   it("draws one axis per goal and shows level words, criteria, evidence, and turns", () => {
-    render(<ThinkingHexagon goals={goals} />);
+    const excerpts = new Map([
+      [4, { turn: 4, assistant: "為什麼？", student: "要公平。" }],
+      [6, { turn: 6, assistant: null, student: "我再補充。" }],
+    ]);
+    render(
+      <ReportExcerpts value={excerpts}>
+        <ThinkingHexagon goals={goals} />
+      </ReportExcerpts>,
+    );
     expect(document.querySelector("[data-thinking-chart]")?.getAttribute("data-thinking-chart")).toBe("6");
     expect(document.querySelector("[data-thinking-shape]")?.getAttribute("points")?.split(" ")).toHaveLength(6);
     expect(within(goalRow("C1")).getByText(zh("thinking_level_0"))).toBeTruthy();
@@ -95,8 +104,35 @@ describe("ThinkingHexagon", () => {
     expect(within(goalRow("S2")).getByText(zh("thinking_level_3"))).toBeTruthy();
     expect(within(goalRow("S1")).getByText(zh("thinking_s1_criterion"))).toBeTruthy();
     expect(within(goalRow("S1")).getByText("提出可套用到同類情境的規則。")).toBeTruthy();
-    expect(within(goalRow("S1")).getByText(/4、6/)).toBeTruthy();
+    const row = within(goalRow("S1"));
+    const toggle = row.getByRole("button", { name: "查看引用對話（2 輪）" });
+    expect(row.queryByText("要公平。")).toBeNull();
+    fireEvent.click(toggle);
+    expect(row.getByText("要公平。")).toBeTruthy();
+    expect(row.getByText("我再補充。")).toBeTruthy();
+    expect(row.getAllByRole("button")).toHaveLength(1);
     expect(within(goalRow("C1")).queryByText(/第/)).toBeNull();
+  });
+
+  it("previews three distinct turns in order and resets the preview on collapse", () => {
+    const excerpts = new Map(
+      [1, 2, 3, 4, 5, 6].map((turn) => [turn, { turn, assistant: null, student: `回答${turn}` }]),
+    );
+    render(
+      <ReportExcerpts value={excerpts}>
+        <ThinkingHexagon goals={[...goals.slice(0, 2), { code: "S1", level: 2, turns: [6, 3, 1, 1, 2, 5, 4] }]} />
+      </ReportExcerpts>,
+    );
+    const row = within(goalRow("S1"));
+    const toggle = row.getByRole("button", { name: "查看引用對話（6 輪）" });
+    fireEvent.click(toggle);
+    expect(row.getAllByText(/^回答/).map((item) => item.textContent)).toEqual(["回答1", "回答2", "回答3"]);
+    fireEvent.click(row.getByRole("button", { name: "顯示其餘 3 輪" }));
+    expect(row.getAllByText(/^回答/)).toHaveLength(6);
+    fireEvent.click(row.getByRole("button", { name: "收合引用對話（6 輪）" }));
+    expect(row.queryByText("回答1")).toBeNull();
+    fireEvent.click(toggle);
+    expect(row.queryByText("回答4")).toBeNull();
   });
 
   it("follows however many goals the analysis sends, with unknown codes shown as given", () => {

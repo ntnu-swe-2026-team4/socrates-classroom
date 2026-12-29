@@ -2,7 +2,13 @@ import type { Lifecycle, LifecycleJob } from "agents/lifecycle";
 import type { PiHarness, PiOperationResult, PiSession } from "agents/harness/pi";
 import type { WsSettledOutcome } from "@socrates/contract";
 import { describe, expect, it } from "vitest";
-import { failureKey, RunDeadlineTracker, RUN_DEADLINE_JOB, type RunFailure } from "../src/dialogue-core";
+import {
+  DialogueDestroyedError,
+  failureKey,
+  RunDeadlineTracker,
+  RUN_DEADLINE_JOB,
+  type RunFailure,
+} from "../src/dialogue-core";
 import { ROOT_SESSION } from "agents/harness/pi";
 
 class FakeJobs {
@@ -592,5 +598,57 @@ describe("RunDeadlineTracker", () => {
     });
     await checking;
     expect(settled).toEqual([]);
+  });
+
+  it("destroy aborts pending waits and suppresses later settlement writes and notifications", async () => {
+    const jobs = new FakeJobs();
+    const kv = new FakeKv();
+    const notified: string[] = [];
+    const settled: WsSettledOutcome[] = [];
+    const session = new FakeSession();
+    const tracker = trackerOf(
+      jobs,
+      kv,
+      () => session,
+      (s, id) => notified.push(`${s}:${id}`),
+      (_session, _operationId, outcome) => settled.push(outcome),
+    );
+    const job = await jobs.push({
+      fn: RUN_DEADLINE_JOB,
+      time: Date.now() + 120_000,
+      payload: { session: ROOT_SESSION, operationId: "op-1" },
+    });
+    const checking = tracker.checkRun(job);
+    while (!session.waitRegistered("op-1")) await tick();
+    await tracker.destroy();
+    await checking;
+    expect(tracker.destroyed).toBe(true);
+    expect(kv.map.size).toBe(0);
+    expect(notified).toEqual([]);
+    expect(settled).toEqual([]);
+    expect(jobs.canceled).toEqual([]);
+    await expect(tracker.checkRun(job)).resolves.toBeUndefined();
+  });
+
+  it("rejects submissions after destroy without touching jobs or storage", async () => {
+    const jobs = new FakeJobs();
+    const kv = new FakeKv();
+    const session = new FakeSession();
+    const tracker = trackerOf(jobs, kv, () => session);
+    const { collected, waitUntil } = waitUntilCollector();
+    await tracker.destroy();
+    await expect(
+      tracker.submitWithDeadline(
+        session as unknown as PiSession,
+        "x",
+        { whenBusy: "reject", operationId: "op-late" },
+        waitUntil,
+      ),
+    ).rejects.toBeInstanceOf(DialogueDestroyedError);
+    expect(session.submitCount).toBe(0);
+    expect(jobs.pushed).toHaveLength(0);
+    expect(jobs.canceled).toHaveLength(0);
+    expect(collected).toHaveLength(0);
+    expect(kv.map.size).toBe(0);
   });
 });

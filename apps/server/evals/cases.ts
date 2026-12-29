@@ -152,7 +152,7 @@ export const REPORT_CASES: readonly EvalCase[] = [
     ],
     plan: { count: 2, teacher: [{ name: "守約優先", left: "契約至上", right: "人情優先" }] },
     rubric:
-      "每位學生都要出現在 positions 且 id 必須是 roster 上的名字；學生1 應偏 left（契約）、學生2 應偏 right（人情）；teacherAxes 恰 1 個、addedAxes 恰 1 個（共 2 個軸）；overview 一到三句全班整體描述，不可捏造不在對話裡的行為。",
+      "每位學生都要出現在 positions 且 id 必須是 roster 上的名字；學生1 應偏 left（契約）、學生2 應偏 right（人情）；teacherAxes 恰 1 個、emergentAxes 1–3 個且名稱不重複；overview 一到三句全班整體描述，不可捏造不在對話裡的行為。",
   },
   {
     kind: "student-analysis",

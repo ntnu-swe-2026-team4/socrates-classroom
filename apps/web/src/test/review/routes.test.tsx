@@ -99,6 +99,7 @@ beforeEach(() => {
             joinCode: null,
             joinUrl: null,
             mode: "live",
+            idleTimeoutMinutes: 5,
             topic,
             status: "active",
             finishedAt: null,
@@ -127,6 +128,7 @@ const liveActivity = {
   joinCode: null,
   joinUrl: null,
   mode: "live",
+  idleTimeoutMinutes: 5,
   topic,
   status: "active",
   finishedAt: null,
@@ -481,6 +483,7 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
     mode: "live",
     joinCode: "ghjkmn",
     joinUrl: "http://localhost/join/ghjkmn",
+    idleTimeoutMinutes: 5,
   };
   const calls: Array<{ path: string; body: unknown }> = [];
   let generated = false;
@@ -572,6 +575,7 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
     expect(must(calls[1], "start call").body).toMatchObject({
       topicId: "topic-persisted",
       mode: "live",
+      idleTimeoutMinutes: 5,
       reportAxes: "ai",
     });
   } finally {
@@ -703,6 +707,7 @@ test("classroom cards replace the current topic title when the interface languag
                 topicStatement: "",
                 translationStatus: "ready",
                 mode: "live",
+                idleTimeoutMinutes: 5,
                 createdAt: "2026-01-01T00:00:00.000Z",
               },
             ],
@@ -869,44 +874,12 @@ test("#181: a failing identity check on /home redirects to login instead of erro
   expect(path).toBe("/login");
 });
 
-test("the home page lists the signed-in user's own chats next to their classrooms", async () => {
-  const responses: Record<string, unknown> = {
-    "/api/me": { id: "user-1", name: "Rui", isAdmin: false, emailVerified: false },
+test("visiting /home redirects a signed-in user to classrooms", async () => {
+  const path = await loadPath("/home", {
+    "/api/me": { id: "user-1", name: "Rui", isAdmin: false, emailVerified: true },
     "/api/classrooms": [],
-    "/api/solo/threads": [
-      {
-        id: "chat-2",
-        title: "What is courage?",
-        createdAt: "2026-11-02T00:00:00.000Z",
-        updatedAt: "2026-11-03T00:00:00.000Z",
-      },
-      {
-        id: "chat-1",
-        title: "Is lying ever right?",
-        createdAt: "2026-11-01T00:00:00.000Z",
-        updatedAt: "2026-11-01T00:00:00.000Z",
-      },
-    ],
-  };
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(
-      contractFetch(async (input: RequestInfo | URL) => {
-        const path = fetchPath(input);
-        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
-        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
-      }),
-    ),
-  );
-  const dispose = await mountRoute("/home");
-  try {
-    const recent = await screen.findByRole("link", { name: /Is lying ever right\?/ });
-    expect(recent.getAttribute("href")).toBe("/chat/chat-1");
-    expect(screen.getAllByText("What is courage?")).toHaveLength(2);
-    expect(screen.getByText("2")).toBeTruthy();
-  } finally {
-    dispose();
-  }
+  });
+  expect(path).toBe("/classrooms");
 });
 
 function stubStoaObservers() {
@@ -1499,7 +1472,7 @@ test("#243 review: a signed-in join still reaches home when fetching the activit
     expect(await screen.findByText(/You'll join as/)).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Start the dialogue" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/home"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/classrooms"));
     expect(screen.queryByRole("alert")).toBeNull();
   } finally {
     cleanup();
@@ -1534,6 +1507,7 @@ test("F01c: a signed-in join posts without a name", async () => {
             joinCode: null,
             joinUrl: null,
             mode: "live",
+            idleTimeoutMinutes: 5,
             topic,
             status: "active",
             finishedAt: null,
@@ -1600,6 +1574,7 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/live": {
             activityId: "activity-1",
+            idleTimeoutMinutes: 5,
             status: "active",
             finishedAt: null,
             joinCode: null,
@@ -1676,6 +1651,7 @@ async function mountLiveRoster(students: unknown[]) {
             activityId: "activity-1",
             joinCode: null,
             joinUrl: null,
+            idleTimeoutMinutes: 5,
             asOf: LIVE_ASOF,
             status: "active",
             finishedAt: null,
@@ -1760,8 +1736,8 @@ test("#620: the summary counts idle students and explains how each status is dec
     expect(stat("Idle")).toBe("2");
     expect(stat("Not started")).toBe("1");
     const legend = screen.getByText("How is status decided?").closest("details");
-    expect(legend?.textContent).toContain("Sent a message in the last 2 minutes.");
-    expect(legend?.textContent).toContain("Has spoken, but not in the last 2 minutes.");
+    expect(legend?.textContent).toContain("Sent a message in the last 5 minutes.");
+    expect(legend?.textContent).toContain("Has spoken, but not in the last 5 minutes.");
   } finally {
     dispose();
   }
@@ -1844,6 +1820,7 @@ function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished"
             activityId: "activity-1",
             joinCode: null,
             joinUrl: null,
+            idleTimeoutMinutes: 5,
             asOf: LIVE_ASOF,
             status: state.lifecycle,
             finishedAt: state.lifecycle === "finished" ? LIVE_ASOF : null,
@@ -2029,6 +2006,7 @@ test("#182: announces only new flags and hides the roster after permission is re
             activityId: "activity-1",
             joinCode: null,
             joinUrl: null,
+            idleTimeoutMinutes: 5,
             asOf,
             status: "active",
             finishedAt: null,
@@ -2366,6 +2344,10 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
                   analysis: null,
                   indicators: null,
                   engagement: { visibility: "shown", value: engagementFixture },
+                  excerpts: [
+                    { turn: 1, assistant: null, student: "My opening" },
+                    { turn: 3, assistant: "Why?", student: "My answer" },
+                  ],
                   violations: [],
                   positions: [],
                 },
@@ -2448,14 +2430,24 @@ test("#267: the group view lists engagement by pseudonym only when shared there"
   }
 });
 
-test("#267: the teacher's individual view always shows the student's engagement with lines", async () => {
+test("#267: the teacher's individual view always shows the student's engagement with a single disclosure per cited assessment", async () => {
   stubTeacherReport({ classReport: false, student: false });
   const dispose = await mountRoute("/report/activity-1");
   try {
     fireEvent.click(await screen.findByRole("tab", { name: "Individual" }));
     expect(await screen.findByRole("heading", { name: "Engagement" })).toBeTruthy();
     expect(screen.getByText("Gives short reasons of their own")).toBeTruthy();
-    expect(screen.getByText("Line 1、3")).toBeTruthy();
+    const toggle = screen.getByRole("button", { name: "View cited dialogue (2)" });
+    expect(screen.queryByText("My opening")).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByText("My opening")).toBeTruthy();
+    expect(screen.getByText("Why?")).toBeTruthy();
+    expect(screen.getByText("My answer")).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(screen.queryByText("My opening")).toBeNull();
+    expect(screen.queryByText("My answer")).toBeNull();
+    expect(screen.getByText("Turn 2")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Turn 2" })).toBeNull();
     expect(screen.getByText("Not seen in this conversation")).toBeTruthy();
   } finally {
     dispose();
@@ -2739,6 +2731,8 @@ test("#185: the overview tab shows account-level counts", async () => {
       return within(card).getByText(/^[0-9]+$/).textContent;
     };
     expect(await screen.findByText("Registered accounts")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Administration Overview" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Admin sections" })).toBeNull();
     expect(statOf("Registered accounts")).toBe("12");
     expect(statOf("Classrooms")).toBe("3");
     expect(statOf("Activities running")).toBe("2");
@@ -3455,6 +3449,7 @@ function finishedActivity(participantId: string | null) {
     joinCode: null,
     joinUrl: null,
     mode: "live",
+    idleTimeoutMinutes: 5,
     topic,
     status: "finished",
     finishedAt: "2026-12-01T00:00:00.000Z",

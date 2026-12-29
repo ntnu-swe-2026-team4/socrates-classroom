@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { adminOverviewOptions, adminUsersOptions } from "@/api/queries";
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { useDeferredValue, useState } from "react";
+import { adminOverviewOptions, adminUsersOptions, adminUsersScopeOptions } from "@/api/queries";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdminOverview, AdminUser } from "@socrates/contract";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@socrates/contract";
@@ -46,31 +46,20 @@ export const Route = createFileRoute("/admin")({
 function AdminConsolePage() {
   const t = useT();
   const { tab = "overview" } = Route.useSearch();
+  const activeSection = ADMIN_SECTIONS.find((section) => section.tab === tab) ?? ADMIN_SECTIONS[0];
   return (
     <PageShell>
-      <PageHeader eyebrow={t("admin_eyebrow")} title={t("admin_title")} />
-      <nav aria-label={t("admin_tabs")} className="flex flex-wrap gap-inline">
-        {ADMIN_SECTIONS.map((section) => {
-          const Icon = section.icon;
-          return (
-            <Link
-              key={section.tab}
-              to="/admin"
-              search={section.tab === "overview" ? {} : { tab: section.tab }}
-              activeOptions={{ exact: true, includeSearch: true }}
-              className={cn(
-                "touch-target flex items-center gap-inline rounded-lg border px-3.5 py-2 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ember/60",
-                tab === section.tab
-                  ? "border-ember-deep bg-ember-wash font-semibold text-ink"
-                  : "border-line-strong bg-card text-ink-soft hover:border-ember-deep hover:text-ink",
-              )}
-            >
-              <Icon className="size-4 shrink-0" aria-hidden />
-              {t(section.label)}
-            </Link>
-          );
-        })}
-      </nav>
+      <PageHeader
+        title={
+          <span className="inline-flex flex-wrap items-center gap-inline">
+            <span>{t("admin_eyebrow")}</span>{" "}
+            <span aria-hidden className="text-ink-faint">
+              &gt;
+            </span>{" "}
+            <span>{t(activeSection.label)}</span>
+          </span>
+        }
+      />
       {tab === "overview" && <Overview />}
       {tab === "users" && <Users />}
       {tab === "topics" && <AdminSystemTopics />}
@@ -123,7 +112,9 @@ function Overview() {
 function Users() {
   const t = useT();
   const queryClient = useQueryClient();
-  const users = useQuery(adminUsersOptions);
+  const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
+  const users = useQuery(adminUsersOptions(deferredSearch));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -131,7 +122,7 @@ function Users() {
   const [disabling, setDisabling] = useState<AdminUser | null>(null);
 
   const invalidate = async () => {
-    await queryClient.invalidateQueries({ queryKey: adminUsersOptions.queryKey });
+    await queryClient.invalidateQueries({ queryKey: adminUsersScopeOptions.queryKey });
   };
 
   const create = useMutation({
@@ -150,6 +141,13 @@ function Users() {
       client.platform.users.update({ id, ...input }),
     onSuccess: async () => {
       setDisabling(null);
+      await invalidate();
+    },
+  });
+
+  const role = useMutation({
+    mutationFn: ({ id, isAdmin }: { id: string; isAdmin: boolean }) => client.platform.users.setAdmin({ id, isAdmin }),
+    onSuccess: async () => {
       await invalidate();
     },
   });
@@ -217,23 +215,42 @@ function Users() {
       <AdminBulkUsers />
 
       <section>
-        <h2 className="mb-3 font-serif text-lg">{t("admin_list_title")}</h2>
+        <div className="mb-stack flex flex-wrap items-end justify-between gap-stack">
+          <h2 className="font-serif text-lg">{t("admin_list_title")}</h2>
+          <div className="w-full min-w-0 max-w-xs">
+            <Field label={t("admin_search_label")}>
+              <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} maxLength={200} />
+            </Field>
+          </div>
+        </div>
+        {role.isError && (
+          <p role="alert" className="mb-stack text-[13px] text-flag">
+            {apiErrorMessage(t, role.error)}
+          </p>
+        )}
         {users.isPending ? (
           <div className="flex justify-center py-10">
             <Spinner className="h-6 w-6" />
           </div>
         ) : users.isError ? (
           <Card className="text-sm text-ink-soft">{t("common_error")}</Card>
+        ) : users.data.length === 0 ? (
+          <Card className="text-sm text-ink-soft">{t("admin_list_empty")}</Card>
         ) : (
           <ul className="space-y-stack">
             {users.data.map((user) => (
-              <UserRow
-                key={user.id}
-                user={user}
-                busy={update.isPending && update.variables?.id === user.id}
-                onDisable={setDisabling}
-                onRestore={(id) => update.mutate({ id, input: { disabled: false } })}
-              />
+              <li key={user.id}>
+                <UserRow
+                  user={user}
+                  busy={
+                    (update.isPending && update.variables?.id === user.id) ||
+                    (role.isPending && role.variables?.id === user.id)
+                  }
+                  onDisable={setDisabling}
+                  onRestore={(id) => update.mutate({ id, input: { disabled: false } })}
+                  onSetAdmin={(id, isAdmin) => role.mutate({ id, isAdmin })}
+                />
+              </li>
             ))}
           </ul>
         )}
@@ -260,11 +277,13 @@ function UserRow({
   busy,
   onDisable,
   onRestore,
+  onSetAdmin,
 }: {
   user: AdminUser;
   busy: boolean;
   onDisable: (user: AdminUser) => void;
   onRestore: (id: string) => void;
+  onSetAdmin: (id: string, isAdmin: boolean) => void;
 }) {
   const t = useT();
   const formatDate = useFormatDate();
@@ -283,6 +302,9 @@ function UserRow({
           <p className="text-[11.5px] text-ink-faint">{t("admin_created_at", { date: formatDate(user.createdAt) })}</p>
         </div>
         <div className="flex flex-wrap gap-inline">
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => onSetAdmin(user.id, !user.isAdmin)}>
+            {user.isAdmin ? t("admin_demote") : t("admin_promote")}
+          </Button>
           <Button
             variant="outline"
             size="sm"

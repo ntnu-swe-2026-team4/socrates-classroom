@@ -29,7 +29,14 @@ import {
   writePreferenceNumber,
 } from "@/lib/preferences";
 import { adoptTourSeen, tourSeen } from "@/lib/tour";
-import { explicitTheme, followSystemTheme, setTheme } from "@/theme";
+import {
+  explicitButtonColor,
+  explicitTheme,
+  followSystemTheme,
+  resetButtonColor,
+  setButtonColor,
+  setTheme,
+} from "@/theme";
 
 export const PREFERENCES_OWNER_KEY = "preferences-owner";
 
@@ -76,6 +83,12 @@ function sameValue(a: unknown, b: unknown): boolean {
 
 const BINDINGS: { [K in PreferenceKey]: Binding<PreferenceValues[K]> } = {
   theme: { scope: "browser", stored: explicitTheme, apply: (_, value) => setTheme(value), reset: followSystemTheme },
+  buttonColor: {
+    scope: "browser",
+    stored: explicitButtonColor,
+    apply: (_, value) => setButtonColor(value),
+    reset: resetButtonColor,
+  },
   companionVisible: {
     scope: "browser",
     stored: storedCompanionPreferences.visible,

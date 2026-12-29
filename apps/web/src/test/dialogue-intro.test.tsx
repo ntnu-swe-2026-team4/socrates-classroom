@@ -119,6 +119,7 @@ function dialogueHandler(pathname: string): Response {
       joinCode: null,
       joinUrl: null,
       mode: "live",
+      idleTimeoutMinutes: 5,
       topic,
       status: "active",
       finishedAt: null,

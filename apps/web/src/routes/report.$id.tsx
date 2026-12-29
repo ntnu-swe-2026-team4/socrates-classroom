@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import type { StudentReport, TeacherReport } from "@socrates/contract";
+import { useId, useRef, useState } from "react";
 import {
   activityOptions,
   backgroundTasksScopeOptions,
@@ -9,6 +10,7 @@ import {
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
+  ClassReportAxis,
   Engagement,
   EngagementVisibility,
   ReportPosition,
@@ -19,6 +21,7 @@ import type {
 import { meOf } from "@/api/me";
 import { client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
+import { ReportExcerpts, ReportTurns } from "@/components/ReportTurns";
 import { StanceConstellation } from "@/components/StanceConstellation";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
@@ -43,6 +46,8 @@ function ReportPage() {
   const [studentIdx, setStudentIdx] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
+  const presetAxesId = useId();
+  const emergentAxesId = useId();
   const reportRef = useRef<HTMLDivElement>(null);
   const savingVisibility = useIsMutating({ mutationKey: ["engagement-visibility", id] }) > 0;
   const report = useQuery(reportOptions(id, apiLangOf(locale)));
@@ -241,10 +246,7 @@ function ReportPage() {
       {!isTeacherView && person && (
         <section className="flex flex-col gap-section">
           <p className="text-[14px] text-ink-soft">{person.participantName}</p>
-          <Positions positions={person.positions} />
-          {person.indicators && <ThinkingHexagon goals={indicatorsToGoals(person.indicators)} />}
-          <Analysis analysis={person.analysis} violations={person.violations} />
-          {person.engagement.visibility === "shown" && <EngagementPanel engagement={person.engagement.value} />}
+          <IndividualReport key={id} person={person} />
         </section>
       )}
 
@@ -261,33 +263,36 @@ function ReportPage() {
                 ))}
               </div>
 
-              {data.classReport.axes.length > 0 && <StanceConstellation key={id} axes={data.classReport.axes} />}
-
-              <div className="flex flex-col gap-stack">
-                <h2 className="font-serif text-lg font-semibold text-ink">{t("report_axes")}</h2>
-                {data.classReport.axes.map((axis) => (
-                  <div key={axis.name} className="rounded-2xl border border-line bg-card p-card">
-                    <p className="text-[15px] font-medium text-ink">
-                      {axis.name}：{axis.low} ↔ {axis.high}
-                    </p>
-                    <ul className="mt-3 flex flex-col gap-1.5">
-                      {axis.positions.map((position) => (
-                        <li key={`${axis.name}-${position.id}`} className="text-[13.5px] text-ink-soft">
-                          <span className="font-medium text-ink">{position.id}</span>
-                          {guestPseudonyms.has(position.id) && (
-                            <span className="ml-1.5 inline-block border border-line-strong bg-ember-wash px-1.5 py-0.5 text-[11px] font-medium text-ink">
-                              {t("guest_badge")}
-                            </span>
-                          )}
-                          <span className="text-ink-faint"> · {t("report_position", { at: position.at })}</span>
-                          <span> — {position.view}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-3 text-[13px] leading-relaxed text-ink-faint">{axis.why}</p>
-                  </div>
-                ))}
-              </div>
+              {(() => {
+                const presetAxes = data.classReport.axes ?? [];
+                const emergentAxes = data.classReport.emergentAxes ?? [];
+                const allAxes = [...presetAxes, ...emergentAxes];
+                if (allAxes.length === 0) return null;
+                return (
+                  <>
+                    <StanceConstellation key={id} axes={allAxes} />
+                    <div className="flex flex-col gap-stack">
+                      <h2 className="font-serif text-lg font-semibold text-ink">{t("report_axes")}</h2>
+                      {presetAxes.length > 0 && (
+                        <section aria-labelledby={presetAxesId} className="flex flex-col gap-stack">
+                          <h3 id={presetAxesId} className="text-[15px] font-semibold text-ink">
+                            {t("report_preset_axes")}
+                          </h3>
+                          <AxisCards axes={presetAxes} guestPseudonyms={guestPseudonyms} />
+                        </section>
+                      )}
+                      {emergentAxes.length > 0 && (
+                        <section aria-labelledby={emergentAxesId} className="flex flex-col gap-stack">
+                          <h3 id={emergentAxesId} className="text-[15px] font-semibold text-ink">
+                            {t("report_emergent_axes")}
+                          </h3>
+                          <AxisCards axes={emergentAxes} guestPseudonyms={guestPseudonyms} />
+                        </section>
+                      )}
+                    </div>
+                  </>
+                );
+              })()}
 
               {data.classReport.unstated.length > 0 && (
                 <div className="flex flex-col gap-inline">
@@ -340,13 +345,22 @@ function ReportPage() {
               </button>
             ))}
           </div>
-          <Positions positions={person.positions} />
-          {person.indicators && <ThinkingHexagon goals={indicatorsToGoals(person.indicators)} />}
-          <Analysis analysis={person.analysis} violations={person.violations} />
-          {person.engagement.visibility === "shown" && <EngagementPanel engagement={person.engagement.value} />}
+          <IndividualReport key={"participantId" in person ? person.participantId : id} person={person} />
         </section>
       )}
     </PageShell>
+  );
+}
+
+function IndividualReport({ person }: { person: StudentReport | TeacherReport["students"][number] }) {
+  const excerpts = new Map(person.excerpts?.map((item) => [item.turn, item]));
+  return (
+    <ReportExcerpts value={excerpts}>
+      <Positions positions={person.positions} />
+      {person.indicators && <ThinkingHexagon goals={indicatorsToGoals(person.indicators)} />}
+      <Analysis analysis={person.analysis} violations={person.violations} />
+      {person.engagement.visibility === "shown" && <EngagementPanel engagement={person.engagement.value} />}
+    </ReportExcerpts>
   );
 }
 
@@ -421,11 +435,7 @@ function EngagementPanel({ engagement }: { engagement: Engagement | null }) {
                 <span className="tabular-nums text-ink">{t("report_engagement_level", { level })}</span>
               </p>
               <p className="mt-1 text-[14px] text-ink">{level === 0 ? t("report_engagement_unseen") : evidence}</p>
-              {turns.length > 0 && (
-                <p className="mt-0.5 text-[12.5px] text-ink-faint">
-                  {t("report_turn_ref", { turns: turns.join("、") })}
-                </p>
-              )}
+              <ReportTurns turns={turns} />
             </li>
           );
         })}
@@ -487,6 +497,42 @@ function ClassEngagement({
   );
 }
 
+function AxisCards({
+  axes,
+  guestPseudonyms,
+}: {
+  axes: readonly ClassReportAxis[];
+  guestPseudonyms: ReadonlySet<string>;
+}) {
+  const t = useT();
+  return (
+    <>
+      {axes.map((axis) => (
+        <div key={axis.name} className="rounded-2xl border border-line bg-card p-card">
+          <p className="break-words text-[15px] font-medium text-ink">
+            {axis.name}：{axis.low} ↔ {axis.high}
+          </p>
+          <ul className="mt-3 flex flex-col gap-1.5">
+            {axis.positions.map((position) => (
+              <li key={`${axis.name}-${position.id}`} className="break-words text-[13.5px] text-ink-soft">
+                <span className="font-medium text-ink">{position.id}</span>
+                {guestPseudonyms.has(position.id) && (
+                  <span className="ml-1.5 inline-block border border-line-strong bg-ember-wash px-1.5 py-0.5 text-[11px] font-medium text-ink">
+                    {t("guest_badge")}
+                  </span>
+                )}
+                <span className="text-ink-faint"> · {t("report_position", { at: position.at })}</span>
+                <span> — {position.view}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[13px] leading-relaxed text-ink-faint">{axis.why}</p>
+        </div>
+      ))}
+    </>
+  );
+}
+
 function Positions({ positions }: { positions: ReportPosition[] }) {
   const t = useT();
   if (positions.length === 0) return null;
@@ -511,7 +557,6 @@ function Analysis({ analysis, violations }: { analysis: StudentAnalysis | null; 
   if (!analysis) {
     return <p className="text-[14px] text-ink-faint">{t("report_no_data")}</p>;
   }
-  const turns = (ids: readonly number[]) => t("report_turn_ref", { turns: ids.join("、") });
   return (
     <div className="flex max-w-2xl flex-col gap-stack">
       <h2 className="font-serif text-lg font-semibold text-ink">{t("report_summary")}</h2>
@@ -520,18 +565,18 @@ function Analysis({ analysis, violations }: { analysis: StudentAnalysis | null; 
           <div className="rounded-2xl border border-line bg-card p-card">
             <p className="text-[13px] font-medium text-moss">{t("report_claim")}</p>
             <p className="mt-1 text-[14.5px] text-ink">{analysis.claim.text}</p>
-            <p className="mt-0.5 text-[12.5px] text-ink-faint">{turns(analysis.claim.turns)}</p>
+            <ReportTurns turns={analysis.claim.turns} />
           </div>
           <div className="rounded-2xl border border-line bg-card p-card">
             <p className="text-[13px] font-medium text-moss">{t("report_reason")}</p>
             <p className="mt-1 text-[14.5px] text-ink">{analysis.reasons.text}</p>
-            <p className="mt-0.5 text-[12.5px] text-ink-faint">{turns(analysis.reasons.turns)}</p>
+            <ReportTurns turns={analysis.reasons.turns} />
           </div>
           {analysis.tension && (
             <div className="rounded-2xl border border-line bg-card p-card">
               <p className="text-[13px] font-medium text-ember">{t("report_tension")}</p>
               <p className="mt-1 text-[14.5px] text-ink">{analysis.tension.text}</p>
-              <p className="mt-0.5 text-[12.5px] text-ink-faint">{turns(analysis.tension.turns)}</p>
+              <ReportTurns turns={analysis.tension.turns} />
             </div>
           )}
         </div>
@@ -539,7 +584,7 @@ function Analysis({ analysis, violations }: { analysis: StudentAnalysis | null; 
         <div className="rounded-2xl border border-line bg-card p-card">
           <p className="text-[13px] font-medium text-moss">{t("report_doing")}</p>
           <p className="mt-1 text-[14.5px] text-ink">{analysis.doing.text}</p>
-          <p className="mt-0.5 text-[12.5px] text-ink-faint">{turns(analysis.doing.turns)}</p>
+          <ReportTurns turns={analysis.doing.turns} />
         </div>
       )}
       {violations.length > 0 && (

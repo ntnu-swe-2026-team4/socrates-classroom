@@ -31,7 +31,7 @@ import {
   type TopicTranslationContext,
   type TopicTranslationRequest,
 } from "./topic-translation-jobs";
-import { topicPoolSql, topicVisibleTo } from "./topic-visibility";
+import { topicPoolSql, topicScope, topicVisibleTo } from "./topic-visibility";
 
 export interface ActivityRow {
   id: string;
@@ -43,6 +43,7 @@ export interface ActivityRow {
   engagement_to_class: 0 | 1;
   engagement_to_student: 0 | 1;
   join_code: string | null;
+  idle_timeout_minutes: number;
   created_at: string;
   finished_at: string | null;
 }
@@ -367,6 +368,16 @@ export function topicCopyInsert(
   ];
 }
 
+export async function deletePersonalTopic(db: Db, topicId: string, userId: string): Promise<void> {
+  const row = await one<TopicRow>(db, "SELECT * FROM topics WHERE id = $id", { id: topicId });
+  if (!row || row.deleted_at !== null) fail(404, "not_found");
+  if (topicScope(row) !== "personal" || row.owner_id !== userId) fail(403, "forbidden");
+  await run(db, "UPDATE topics SET deleted_at = $at WHERE id = $id AND deleted_at IS NULL", {
+    id: topicId,
+    at: nowIso(),
+  });
+}
+
 export async function deleteClassroomTopic(db: Db, classroomId: string, topicId: string): Promise<void> {
   const row = await one<TopicRow>(db, "SELECT * FROM topics WHERE id = $id AND classroom_id = $cid", {
     id: topicId,
@@ -669,6 +680,90 @@ export function nextRosterName(taken: ReadonlySet<string>, base: string): string
     const candidate = `${base} ${attempt}`;
     if (!taken.has(candidate)) return candidate;
   }
+}
+
+export interface DisplayNameSyncPlan {
+  readonly entries: readonly SqlEntry[];
+  readonly classrooms: readonly string[];
+}
+
+interface MemberNameRow {
+  classroom_id: string;
+  name: string;
+}
+
+interface ParticipantNameRow {
+  activity_id: string;
+  id: string;
+  display_name: string;
+}
+
+export async function planDisplayNameSync(db: Db, userId: string, name: string): Promise<DisplayNameSyncPlan> {
+  const memberships = await all<MemberNameRow>(
+    db,
+    "SELECT classroom_id, name FROM members WHERE user_id = $uid ORDER BY classroom_id",
+    { uid: userId },
+  );
+  const otherMembers = await all<MemberNameRow>(
+    db,
+    `SELECT classroom_id, name FROM members
+     WHERE classroom_id IN (SELECT classroom_id FROM members WHERE user_id = $uid)
+       AND user_id IS NOT $uid`,
+    { uid: userId },
+  );
+  const takenByClassroom = new Map<string, Set<string>>();
+  for (const row of otherMembers) {
+    const taken = takenByClassroom.get(row.classroom_id) ?? new Set<string>();
+    taken.add(row.name);
+    takenByClassroom.set(row.classroom_id, taken);
+  }
+  const entries: SqlEntry[] = [];
+  const classrooms: string[] = [];
+  for (const member of memberships) {
+    const assigned = nextRosterName(takenByClassroom.get(member.classroom_id) ?? new Set<string>(), name);
+    if (assigned === member.name) continue;
+    entries.push({
+      sql: "UPDATE members SET name = $name WHERE classroom_id = $cid AND user_id = $uid",
+      params: { name: assigned, cid: member.classroom_id, uid: userId },
+    });
+    classrooms.push(member.classroom_id);
+  }
+
+  const participants = await all<ParticipantNameRow>(
+    db,
+    `SELECT p.activity_id, p.id, p.display_name
+     FROM activity_participants p
+     WHERE p.user_id = $uid AND p.kind IS NOT 'teacher'
+     ORDER BY p.activity_id, p.joined_at, p.id`,
+    { uid: userId },
+  );
+  if (participants.length === 0) return { entries, classrooms };
+  const otherParticipants = await all<{ activity_id: string; display_name: string }>(
+    db,
+    `SELECT p.activity_id, p.display_name FROM activity_participants p
+     WHERE p.activity_id IN (
+       SELECT activity_id FROM activity_participants WHERE user_id = $uid AND kind IS NOT 'teacher'
+     ) AND (p.user_id IS NOT $uid OR p.kind = 'teacher')`,
+    { uid: userId },
+  );
+  const takenByActivity = new Map<string, Set<string>>();
+  for (const row of otherParticipants) {
+    const taken = takenByActivity.get(row.activity_id) ?? new Set<string>();
+    taken.add(row.display_name);
+    takenByActivity.set(row.activity_id, taken);
+  }
+  for (const participant of participants) {
+    const taken = takenByActivity.get(participant.activity_id) ?? new Set<string>();
+    const assigned = nextRosterName(taken, name);
+    taken.add(assigned);
+    takenByActivity.set(participant.activity_id, taken);
+    if (assigned === participant.display_name) continue;
+    entries.push({
+      sql: "UPDATE activity_participants SET display_name = $name WHERE activity_id = $aid AND id = $pid",
+      params: { name: assigned, aid: participant.activity_id, pid: participant.id },
+    });
+  }
+  return { entries, classrooms };
 }
 
 interface DefaultClassroomRow {

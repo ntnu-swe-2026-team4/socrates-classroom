@@ -1,5 +1,7 @@
 import type {
   EngagementVisibility,
+  EngagementDisclosure,
+  ReportExcerpt,
   ParticipantKindValue,
   StoredStudentReports,
   StoredTeacherReport,
@@ -7,8 +9,11 @@ import type {
   TeacherReport,
 } from "@socrates/contract";
 
+import type { StoredTranscript } from "./services/chat-transcripts";
+
 export interface ReportActivityContext extends Pick<TeacherReport, "topicTitle" | "translationStatus"> {
   engagementVisibility: EngagementVisibility;
+  transcripts: ReadonlyMap<string, StoredTranscript>;
 }
 
 export interface TeacherReportActivityContext extends ReportActivityContext {
@@ -26,9 +31,11 @@ export function toApiTeacherReport(
     translationStatus: context.translationStatus,
     classReport: stored.classReport,
     engagementVisibility: context.engagementVisibility,
-    students: Object.entries(reports).map(([participantId, own]) =>
-      toApiStudentEntry(participantId, own, context.participantKinds.get(participantId) ?? "member"),
-    ),
+    students: Object.entries(reports).map(([participantId, own]) => ({
+      participantId,
+      participantKind: context.participantKinds.get(participantId) ?? "member",
+      ...studentDetails(own, context.transcripts.get(participantId), true),
+    })),
   };
 }
 
@@ -43,31 +50,46 @@ export function toApiStudentReport(
     role: "student",
     topicTitle: context.topicTitle,
     translationStatus: context.translationStatus,
-    participantName: own.participantName,
-    pseudonym: own.pseudonym,
-    analysis: own.analysis,
-    indicators: own.indicators,
-    engagement: context.engagementVisibility.student
-      ? { visibility: "shown", value: own.engagement }
-      : { visibility: "hidden" },
-    violations: own.violations,
-    positions: own.positions,
+    ...studentDetails(own, context.transcripts.get(participantId), context.engagementVisibility.student),
   };
 }
 
-function toApiStudentEntry(
-  participantId: string,
+function studentDetails(
   own: StoredStudentReports[string],
-  participantKind: ParticipantKindValue,
-): TeacherReport["students"][number] {
+  transcript: StoredTranscript | undefined,
+  showEngagement: boolean,
+) {
+  const engagement: EngagementDisclosure = showEngagement
+    ? { visibility: "shown", value: own.engagement }
+    : { visibility: "hidden" };
+  const { analysis, indicators } = own;
+  const sections = !analysis
+    ? []
+    : analysis.stated
+      ? [analysis.claim, analysis.reasons, analysis.tension]
+      : [analysis.doing];
+  const cited = new Set([
+    ...sections.flatMap((section) => section?.turns ?? []),
+    ...Object.values(indicators ?? {}).flatMap((item) => item.turns),
+    ...Object.values(engagement.visibility === "shown" ? (engagement.value ?? {}) : {}).flatMap((item) => item.turns),
+  ]);
+  const excerpts: ReportExcerpt[] = [];
+  let assistant: string | null = null;
+  for (const message of transcript?.messages ?? []) {
+    if (message.role === "assistant") {
+      if (message.text.trim()) assistant = message.text;
+      continue;
+    }
+    if (cited.delete(message.turn)) excerpts.push({ turn: message.turn, assistant, student: message.text });
+    assistant = null;
+  }
   return {
-    participantId,
     participantName: own.participantName,
-    participantKind,
     pseudonym: own.pseudonym,
-    analysis: own.analysis,
-    indicators: own.indicators,
-    engagement: { visibility: "shown", value: own.engagement },
+    analysis,
+    indicators,
+    engagement,
+    excerpts,
     violations: own.violations,
     positions: own.positions,
   };

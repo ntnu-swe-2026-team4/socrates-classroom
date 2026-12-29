@@ -1,12 +1,12 @@
 import {
   type ActivityLive,
+  ACTIVITY_IDLE_TIMEOUT_DEFAULT_MINUTES,
   CHAT_PROJECTOR_VERSION,
   DEFAULT_INITIAL_MODE,
   LiveFlagSchema,
   type LiveFlag,
   LiveToneSchema,
   type LiveTone,
-  LIVE_ACTIVE_WINDOW_MS,
   SOCRATIC_MODES,
   type SocraticMode,
   type StudentLive,
@@ -88,17 +88,20 @@ export async function byokQuotaRows(db: Db, teacherId: string): Promise<ByokQuot
 
 export type StudentLiveStatus = StudentLive["status"];
 
+const MINUTE_MS = 60_000;
+
 export function studentLiveStatusOf(
   rounds: number | null,
   lastActiveAt: number | null,
   concludedAt: number | null,
   now: number,
+  idleTimeoutMinutes: number,
 ): StudentLiveStatus {
   if (concludedAt !== null) return "concluded";
   if (rounds === null) return "unknown";
   if (rounds === 0) return "not_started";
   if (lastActiveAt === null) return "unknown";
-  return now - lastActiveAt < LIVE_ACTIVE_WINDOW_MS ? "active" : "idle";
+  return now - lastActiveAt < idleTimeoutMinutes * MINUTE_MS ? "active" : "idle";
 }
 
 export function backfillTargets<T>(pending: readonly T[], bucket: number, limit: number): T[] {
@@ -183,6 +186,7 @@ interface SnapshotRow extends EventRow {
   participant_kind: string | null;
   finished_at: string | null;
   live_projection_legacy: number;
+  idle_timeout_minutes: number;
 }
 
 export type ActivityLiveRoster = ActivityLive extends infer T
@@ -200,7 +204,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   const rows = await all<SnapshotRow>(
     db,
     `SELECT p.id AS participant_id, p.display_name, p.kind AS participant_kind, a.finished_at, a.live_projection_legacy,
-            c.last_entry_id AS checkpoint, c.projector_version,
+            a.idle_timeout_minutes, c.last_entry_id AS checkpoint, c.projector_version,
             e.entry_id, e.kind, e.role, e.emotion, e.violation_type, e.mode, e.occurred_at
      FROM activities a
      LEFT JOIN activity_participants p ON p.activity_id = a.id AND p.kind != 'teacher'
@@ -214,6 +218,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   const first = rows[0];
   const asOf = new Date(now).toISOString();
   const finishedAt = first?.finished_at ?? null;
+  const idleTimeoutMinutes = first?.idle_timeout_minutes ?? ACTIVITY_IDLE_TIMEOUT_DEFAULT_MINUTES;
   const students: StudentLive[] = [];
   const grouped = new Map<
     string,
@@ -268,7 +273,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
       id: participantId,
       name: entry.name,
       kind: entry.kind,
-      status: studentLiveStatusOf(derived.rounds, derived.lastActiveAt, derived.concludedAt, now),
+      status: studentLiveStatusOf(derived.rounds, derived.lastActiveAt, derived.concludedAt, now, idleTimeoutMinutes),
       rounds: derived.rounds,
       lastActiveAt: derived.lastActiveAt === null ? null : new Date(derived.lastActiveAt).toISOString(),
       concludedAt: derived.concludedAt === null ? null : new Date(derived.concludedAt).toISOString(),
@@ -280,7 +285,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   }
   const live: ActivityLiveRoster =
     finishedAt === null
-      ? { activityId, status: "active", finishedAt: null, asOf, students }
-      : { activityId, status: "finished", finishedAt, asOf, students };
+      ? { activityId, idleTimeoutMinutes, status: "active", finishedAt: null, asOf, students }
+      : { activityId, idleTimeoutMinutes, status: "finished", finishedAt, asOf, students };
   return { live, reproject };
 }

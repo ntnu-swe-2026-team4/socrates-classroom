@@ -402,7 +402,7 @@ export function Initial({ name, className }: { name?: string | null; className?:
         className,
       )}
     >
-      {name?.slice(0, 1) ?? ""}
+      {Array.from(name ?? "")[0]}
     </span>
   );
 }

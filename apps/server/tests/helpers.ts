@@ -348,6 +348,7 @@ export interface StartedActivity {
   mode: ActivityMode;
   joinCode: string | null;
   joinUrl: string | null;
+  idleTimeoutMinutes: number;
 }
 
 function parseActivityMode(value: string): ActivityMode {
@@ -382,11 +383,12 @@ export async function startActivity(
   classroomId: string,
   topicId: string,
   mode: "live" | "test" = "live",
+  idleTimeoutMinutes = 5,
 ): Promise<StartedActivity> {
   const res = await call(`/api/classrooms/${classroomId}/activities`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Cookie: cookie },
-    body: JSON.stringify({ topicId, mode }),
+    body: JSON.stringify({ topicId, mode, idleTimeoutMinutes }),
   });
   expect(res.status).toBe(201);
   const started = await res.json();
@@ -397,6 +399,7 @@ export async function startActivity(
     mode: parseActivityMode(str(started, "mode")),
     joinCode: optStr(started, "joinCode"),
     joinUrl: optStr(started, "joinUrl"),
+    idleTimeoutMinutes: num(started, "idleTimeoutMinutes"),
   };
 }
 

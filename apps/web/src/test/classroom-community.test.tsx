@@ -35,6 +35,7 @@ const post = (body: string) => ({
   id: "post",
   authorId: student.id,
   authorName: student.name,
+  authorAvatar: null,
   createdAt: timestamp,
   body,
 });
@@ -48,6 +49,7 @@ const activityBody = (topic: Record<string, unknown>) => ({
   joinCode: null,
   joinUrl: null,
   mode: "live",
+  idleTimeoutMinutes: 5,
   topic: { id: "ethics", classroomId: "room", prompts: [], axes: [], ...topic },
   status: "active",
   finishedAt: null,
@@ -85,6 +87,7 @@ function mount(
           joinCode: null,
           joinUrl: null,
           mode: "live",
+          idleTimeoutMinutes: 5,
           topic: {
             id: "ethics",
             classroomId: "room",
@@ -138,6 +141,7 @@ test("#791: activity history caches each requested language separately", async (
           {
             id: "past",
             mode: "live",
+            idleTimeoutMinutes: 5,
             topicTitle: lang === "es" ? "Justicia" : "Justice",
             createdAt: timestamp,
             finishedAt: timestamp,
@@ -254,6 +258,7 @@ test("#791: pending current and historical topics refresh in place and stop poll
               topicStatement: ready ? "Ban phones?" : "應該禁用手機嗎？",
               translationStatus,
               mode: "live",
+              idleTimeoutMinutes: 5,
               createdAt: timestamp,
             },
           ],
@@ -266,6 +271,7 @@ test("#791: pending current and historical topics refresh in place and stop poll
           {
             id: "past",
             mode: "live",
+            idleTimeoutMinutes: 5,
             createdAt: timestamp,
             finishedAt: timestamp,
             topicTitle: ready ? "Homework" : "家庭作業",
@@ -338,6 +344,51 @@ test("deep-links to announcements and hides publishing controls for students", a
   expect(screen.queryByRole("button", { name: "Post" })).toBeNull();
   fireEvent.click(screen.getByRole("link", { name: "Discussion" }));
   await waitFor(() => expect(router.state.location.searchStr).toBe("?tab=board"));
+});
+
+test("#1040: broken photos fall back to the author's initial and a new version loads on refresh", async () => {
+  let version = "0123456789abcdef";
+  mount("/classrooms/room?tab=board", (url) => {
+    if (url.pathname.endsWith("/posts")) {
+      return Response.json(
+        page([
+          { ...post("My point"), authorId: "other", authorName: "林同學", authorAvatar: `image:${version}` },
+          { ...post("Earlier point"), id: "old", authorId: null, authorName: null },
+        ]),
+      );
+    }
+  });
+  const thread = must((await screen.findByText("My point")).closest("article"), "thread");
+  const image = must(thread.querySelector("img"), "author photo");
+  expect(image.getAttribute("src")).toBe(`/api/avatars/other/${version}`);
+  expect(image.getAttribute("alt")).toBe("");
+  fireEvent.error(image);
+  expect(thread.querySelector("img")).toBeNull();
+  expect(within(thread).getByText("林").getAttribute("aria-hidden")).toBe("true");
+  const deleted = must(screen.getByText("Deleted account").closest("article"), "deleted author");
+  expect(deleted.querySelector("img")).toBeNull();
+  expect(within(deleted).getByText("D")).toBeTruthy();
+  version = "abcdef0123456789";
+  act(() =>
+    sockets[0]?.dispatchEvent(
+      new MessageEvent("message", { data: JSON.stringify({ type: "classroom.changed", resource: "posts" }) }),
+    ),
+  );
+  await waitFor(() => expect(thread.querySelector("img")?.getAttribute("src")).toBe(`/api/avatars/other/${version}`));
+});
+
+test("#1040: replies display the selected color and keep Unicode initials intact", async () => {
+  mount("/classrooms/room?tab=board", (url) => {
+    if (url.pathname.endsWith("/posts")) return Response.json(page([post("What do you think?")]));
+    if (url.pathname.endsWith("/replies"))
+      return Response.json(
+        page([{ ...post("My answer"), id: "reply", authorName: "🌳 Lin", authorAvatar: "color:moss" }]),
+      );
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Reply" }));
+  const reply = must((await screen.findByText("My answer")).closest("article"), "reply");
+  expect(within(reply).getByText("🌳").classList.contains("bg-moss")).toBe(true);
+  expect(reply.querySelector("img")).toBeNull();
 });
 
 test("#486: any reply can be answered from inside its thread, carrying an @mention", async () => {
@@ -444,7 +495,7 @@ test("opens a classroom invitation without joining and preserves the invitation 
 });
 
 test("#791: personal report titles follow the classroom language", async () => {
-  mount("/classrooms", (url, init) => {
+  mount("/reports", (url, init) => {
     if (url.pathname === "/api/me/reports") {
       return Response.json(
         page([
@@ -461,7 +512,6 @@ test("#791: personal report titles follow the classroom language", async () => {
       );
     }
   });
-  fireEvent.click(await screen.findByRole("button", { name: "My reports" }));
   const report = await screen.findByRole("link", { name: /Previous report/ });
   expect(report.getAttribute("href")).toBe("/report/activity");
   act(() => setLocale("es"));
@@ -512,6 +562,7 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
           url: "/join/code",
           joinCode: null,
           joinUrl: null,
+          idleTimeoutMinutes: 5,
         },
         { status: 201 },
       );
@@ -529,6 +580,7 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
     topicId: "ethics",
     calendarEventId: "event",
     mode: "live",
+    idleTimeoutMinutes: 5,
   });
 });
 
@@ -578,7 +630,7 @@ test("#459 #569: the teacher can share the class join code and project it before
     if (url.pathname === "/api/topics") return Response.json([]);
     if (url.pathname.endsWith("/topics")) return Response.json([]);
     if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+      return Response.json({ teacher: { id: student.id, name: "Socrates", avatar: null }, ...page([]) });
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
   });
   expect(await screen.findAllByText("abc234")).toHaveLength(2);
@@ -611,6 +663,7 @@ test("#459 #569: the early enrollment note is hidden during a live activity and 
         topicStatement: "Pull the lever?",
         translationStatus: "ready",
         mode: "live",
+        idleTimeoutMinutes: 5,
         createdAt: timestamp,
       },
     ],
@@ -618,7 +671,7 @@ test("#459 #569: the early enrollment note is hidden during a live activity and 
   mount("/classrooms/room?tab=members", (url) => {
     if (url.pathname === "/api/classrooms") return Response.json([activeTeacherRoom]);
     if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+      return Response.json({ teacher: { id: student.id, name: "Socrates", avatar: null }, ...page([]) });
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
   });
   expect(await screen.findByRole("heading", { name: "Class join code" })).toBeTruthy();
@@ -628,7 +681,7 @@ test("#459 #569: the early enrollment note is hidden during a live activity and 
   mount("/classrooms/room?tab=members", (url) => {
     if (url.pathname === "/api/classrooms") return Response.json([{ ...room, code: null, url: null }]);
     if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: "t", name: "Socrates" }, ...page([]) });
+      return Response.json({ teacher: { id: "t", name: "Socrates", avatar: null }, ...page([]) });
   });
   expect(await screen.findByText("Socrates")).toBeTruthy();
   expect(screen.queryByRole("heading", { name: "Class join code" })).toBeNull();
@@ -647,7 +700,7 @@ test("#569: the teacher disables and re-enables the classroom invite code from t
   mount("/classrooms/room?tab=members", async (url, init) => {
     if (url.pathname === "/api/classrooms") return Response.json([teacherRoom()]);
     if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+      return Response.json({ teacher: { id: student.id, name: "Socrates", avatar: null }, ...page([]) });
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
     if (url.pathname === "/api/classrooms/room/join-code" && init?.method === "PUT") {
       const body: unknown = JSON.parse(typeof init.body === "string" ? init.body : "{}");
@@ -679,7 +732,7 @@ test("#569: the teacher resets the classroom invite code after confirmation", as
   mount("/classrooms/room?tab=members", async (url, init) => {
     if (url.pathname === "/api/classrooms") return Response.json([teacherRoom()]);
     if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+      return Response.json({ teacher: { id: student.id, name: "Socrates", avatar: null }, ...page([]) });
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
     if (url.pathname === "/api/classrooms/room/join-code/reset" && init?.method === "POST") {
       const raw = typeof init.body === "string" ? init.body : "";
@@ -719,7 +772,7 @@ test("#459: header and members invite code copy buttons surface an alert when cl
   mount("/classrooms/room?tab=members", (url) => {
     if (url.pathname === "/api/classrooms") return Response.json([teacherRoom]);
     if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+      return Response.json({ teacher: { id: student.id, name: "Socrates", avatar: null }, ...page([]) });
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
   });
   const copyButtons = await screen.findAllByRole("button", { name: "Copy code" });
@@ -795,6 +848,7 @@ function historyEntry(id: string, reportProgress?: number) {
   return {
     id,
     mode: "live",
+    idleTimeoutMinutes: 5,
     topicTitle: id,
     translationStatus: "ready",
     createdAt: timestamp,
@@ -810,6 +864,7 @@ function mountClassroomProgress(role: "teacher" | "student", history: (url: URL)
     topicTitle: "Live debate",
     topicStatement: "What is justice?",
     mode: "live",
+    idleTimeoutMinutes: 5,
     translationStatus: "ready",
     createdAt: timestamp,
   };
@@ -948,6 +1003,7 @@ test("#679: after an activity ends a student can reopen their dialogue from the 
   const past = {
     id: "act-past",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
     finishedAt: timestamp,
     topicTitle: "Justice",
@@ -978,11 +1034,13 @@ test("#928: activity history hides the active current activity instead of duplic
     topicStatement: "Live statement",
     translationStatus: "ready",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
   };
   const now = {
     id: "act-now",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
     finishedAt: null,
     topicTitle: "Current live topic",
@@ -991,6 +1049,7 @@ test("#928: activity history hides the active current activity instead of duplic
   const past = {
     id: "act-past",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
     finishedAt: timestamp,
     topicTitle: "Past topic",
@@ -1013,6 +1072,7 @@ test("#928: a finished current activity appears in activity history with report 
   const ended = {
     id: "act-now",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
     finishedAt: timestamp,
     topicTitle: "Ended topic",
@@ -1048,6 +1108,7 @@ test("#929: classroom home finishes an active activity behind a danger confirmat
     topicStatement: "Live statement",
     translationStatus: "ready",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
   };
   const finishCalls: string[] = [];
@@ -1092,6 +1153,7 @@ test("#929: a failed finish keeps the teacher on the classroom with a localized 
     topicStatement: "Live statement",
     translationStatus: "ready",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
   };
   const { router } = mount("/classrooms/room", (url, init) => {
@@ -1114,6 +1176,7 @@ test("#929: a finished activity stays in history with the non-danger view report
   const ended = {
     id: "act-now",
     mode: "live",
+    idleTimeoutMinutes: 5,
     topicTitle: "Ended topic",
     createdAt: timestamp,
     finishedAt: timestamp,
@@ -1143,6 +1206,7 @@ test("#929: finishing from classroom home invalidates the cached classroom summa
     topicStatement: "Live statement",
     translationStatus: "ready",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
   };
   const { router, queryClient } = mount("/classrooms/room", (url, init) => {
@@ -1191,6 +1255,7 @@ test("#933: activity and topic management live in separate classroom tabs with r
     topicStatement: "Statement A",
     translationStatus: "ready",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
   };
   const makeMount = (role: "teacher" | "student", path: string) =>
@@ -1240,6 +1305,7 @@ test("#931: classroom home shows every active activity and finishes only the cho
       topicStatement: "Statement A",
       translationStatus: "ready",
       mode: "live",
+      idleTimeoutMinutes: 5,
       createdAt: timestamp,
     },
     {
@@ -1249,14 +1315,36 @@ test("#931: classroom home shows every active activity and finishes only the cho
       topicStatement: "Statement B",
       translationStatus: "ready",
       mode: "live",
+      idleTimeoutMinutes: 5,
       createdAt: timestamp,
     },
   ];
   const finished: string[] = [];
   const historyItems = [
-    { id: "activity-a", mode: "live", createdAt: timestamp, finishedAt: null, topicTitle: "Active A" },
-    { id: "activity-b", mode: "live", createdAt: timestamp, finishedAt: null, topicTitle: "Active B" },
-    { id: "activity-old", mode: "live", createdAt: timestamp, finishedAt: timestamp, topicTitle: "Old topic" },
+    {
+      id: "activity-a",
+      mode: "live",
+      idleTimeoutMinutes: 5,
+      createdAt: timestamp,
+      finishedAt: null,
+      topicTitle: "Active A",
+    },
+    {
+      id: "activity-b",
+      mode: "live",
+      idleTimeoutMinutes: 5,
+      createdAt: timestamp,
+      finishedAt: null,
+      topicTitle: "Active B",
+    },
+    {
+      id: "activity-old",
+      mode: "live",
+      idleTimeoutMinutes: 5,
+      createdAt: timestamp,
+      finishedAt: timestamp,
+      topicTitle: "Old topic",
+    },
   ];
   const { router } = mount("/classrooms/room", (url, init) => {
     if (url.pathname === "/api/classrooms") {

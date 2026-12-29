@@ -1,6 +1,7 @@
-import { ReportRetryResultSchema } from "@socrates/contract";
+import { ReportRetryResultSchema, type ReportStatusResponse } from "@socrates/contract";
 import { expect, test } from "./utils/fixtures";
 import {
+  activityLive,
   createClassroom,
   createSlots,
   createTopic,
@@ -18,6 +19,36 @@ import { closeSessions, openSessionAs, openStudentJoinedSession } from "./utils/
 const time = clockPattern(DEFAULT_LOCALE);
 const offlineBanner = uiTextPattern("live_offline", { time });
 const staleBanner = uiTextPattern("live_stale", { time });
+
+test("teacher sees and adjusts the activity idle threshold on the live panel (#982)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("idle-threshold"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "閒置門檻題",
+    statement: "學生多久沒發言算閒置？",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live", 12);
+  expect(started.idleTimeoutMinutes).toBe(12);
+  const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
+  try {
+    const field = teacher.page.getByRole("spinbutton", { name: uiText("activity_idle_timeout_label") });
+    await expect(field).toHaveValue("12");
+    await expect(teacher.page.getByText(uiText("activity_idle_timeout_current", { minutes: 12 }))).toBeVisible();
+    await field.fill("15");
+    await teacher.page.getByRole("button", { name: uiText("activity_idle_timeout_save") }).click();
+    await expect(teacher.page.getByText(uiText("activity_idle_timeout_saved"))).toBeVisible();
+    await expect(field).toHaveValue("15");
+    await teacher.page.getByText(uiText("live_legend_toggle")).click();
+    await expect(teacher.page.getByText(uiText("live_legend_active", { minutes: 15 }))).toBeVisible();
+    expect((await activityLive(teacherApi, started.activityId)).idleTimeoutMinutes).toBe(15);
+  } finally {
+    await closeSessions([teacher]);
+  }
+});
 
 test("live board shows the offline banner and recovers automatically (#777)", async ({
   browser,
@@ -223,6 +254,7 @@ test("live board replaces the empty tone state with the tone label once a signal
     route.fulfill({
       json: {
         activityId: started.activityId,
+        idleTimeoutMinutes: 5,
         status: "active",
         finishedAt: null,
         joinCode: started.joinCode,
@@ -537,11 +569,100 @@ test("teacher can finish a live activity and read the async class report (#674, 
   await reload(teacher.page);
   await expect(teacher.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible();
   await expect(overview).toBeVisible();
+  await expect(teacher.page.getByRole("region", { name: uiText("report_preset_axes") })).toBeVisible();
+  await expect(teacher.page.getByRole("region", { name: uiText("report_emergent_axes") })).toBeVisible();
 
   await teacher.page.getByRole("tab", { name: uiText("report_individual") }).click();
   await expect(teacher.page.getByRole("button", { name: /王小明/ })).toBeVisible();
   await expect(teacher.page.getByText(uiText("report_engagement")).first()).toBeVisible();
+  const citation = teacher.page
+    .getByRole("button", { name: uiText("report_turn_citations", { count: 1 }), exact: true })
+    .first();
+  await expect(citation).toHaveAttribute("aria-expanded", "false");
+  await citation.press("Enter");
+  const original = teacher.page.getByText("正義是每個人做好自己分內的事。", { exact: true });
+  await expect(original).toBeVisible();
+  const heading = teacher.page.getByText(uiText("report_turn_ref", { turns: 1 }), { exact: true });
+  await expect(heading).toHaveCSS("border-top-style", "dashed", { pseudo: "after" });
+  await teacher.page.getByRole("button", { name: uiText("report_turn_hide", { count: 1 }), exact: true }).click();
+  await expect(original).toBeHidden();
   await closeSessions([teacher]);
+});
+
+test("long stance labels stay inside the chart and student names clear the axis on desktop and mobile (#1005)", async ({
+  browser,
+  request,
+}) => {
+  const teacher = await openSessionAs(browser, request, "teacher", "/home");
+  const { page } = teacher;
+  const low = "優先保障每個人自由選擇的權利";
+  const high = "優先考量整體社會的長期利益";
+  const response: ReportStatusResponse = {
+    status: "ready",
+    report: {
+      role: "teacher",
+      topicTitle: "如何分配有限資源？",
+      engagementVisibility: { classReport: false, student: false },
+      students: [],
+      classReport: {
+        overview: ["同學對分配原則有不同看法。"],
+        students: [],
+        unstated: [],
+        axes: [],
+        emergentAxes: [
+          {
+            name: "分配原則",
+            low,
+            high,
+            why: "討論涉及個人與社會的取捨。",
+            positions: ["學生1", "學生2", "學生3"].map((id) => ({
+              id,
+              turns: [1],
+              view: "兩者兼顧",
+              end: "middle",
+              at: 50,
+            })),
+          },
+        ],
+      },
+    },
+  };
+  try {
+    await page.route("**/api/activities/stance-labels/report", (route) => route.fulfill({ json: response }));
+    await goto(page, "/report/stance-labels");
+    const chart = page.getByRole("group", { name: uiText("stance_stage_label", { n: 3, axes: 1 }) });
+    await expect(chart).toBeVisible();
+    await expect(page.getByRole("button", { name: "分配原則" })).toContainText(`${low} ↔ ${high}`);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect
+        .poll(() =>
+          chart.evaluate(async (svg) => {
+            await document.fonts.ready;
+            if (!(svg instanceof SVGSVGElement)) throw new Error("Missing chart");
+            const view = svg.viewBox.baseVal;
+            const ends = [...svg.querySelectorAll<SVGTextElement>("[data-stance-end]")];
+            const points = [...svg.querySelectorAll<SVGGElement>("[data-stance-point]")];
+            const centers = points.map((point) => point.getScreenCTM()?.f);
+            const names = [...svg.querySelectorAll("[data-stance-point] text")];
+            return {
+              chartWidth: view.width,
+              visibleEnds: ends.filter((end) => {
+                const box = end.getBBox();
+                return box.width > 0 && box.x >= view.x && box.x + box.width <= view.x + view.width;
+              }).length,
+              clearNames: names.filter((name) => {
+                const { top, bottom } = name.getBoundingClientRect();
+                return centers.every((y) => y !== undefined && (y < top || y > bottom));
+              }).length,
+            };
+          }),
+        )
+        .toEqual({ chartWidth: width === 390 ? 360 : 640, visibleEnds: 2, clearNames: 3 });
+    }
+  } finally {
+    await closeSessions([teacher]);
+  }
 });
 
 test("report page shows a generation progress bar while generating (#435)", async ({
@@ -696,6 +817,15 @@ test("student report view renders after the teacher finishes (#638)", async ({ b
   const studentReport = await openSessionAs(browser, request, "student", `/report/${started.activityId}`);
   await expect(studentReport.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible();
   await expect(studentReport.page.getByText(uiText("report_positions"))).toBeVisible();
+  const citation = studentReport.page
+    .getByRole("button", { name: uiText("report_turn_citations", { count: 1 }), exact: true })
+    .first();
+  await expect(citation).toHaveAttribute("aria-expanded", "false");
+  await citation.press("Enter");
+  const original = studentReport.page.getByText("我認為城邦的正義是各司其職。", { exact: true });
+  await expect(original).toBeVisible();
+  await studentReport.page.getByRole("button", { name: uiText("report_turn_hide", { count: 1 }), exact: true }).click();
+  await expect(original).toBeHidden();
   await closeSessions([studentReport]);
 });
 

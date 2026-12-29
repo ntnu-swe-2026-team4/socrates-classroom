@@ -1,21 +1,24 @@
 import { fail, newId } from "@socrates/lib";
 import { createTopicGenerationTask, runTopicGenerationTask, topicTaskById } from "../services/background-tasks";
+import type { Topic } from "@socrates/contract";
+import type { TopicRow } from "@socrates/lib";
 import {
   classroomAccess,
   createOrGetTopic,
+  deletePersonalTopic,
   listTopics,
   localizedTopicOf,
   parsePrompts,
   serializeAxes,
 } from "../services/members";
 import { updateTopic } from "../services/topic-edit";
-import { copyableTopic, topicPoolSql } from "../services/topic-visibility";
+import { copyableTopic, topicListScopes, topicPoolSql } from "../services/topic-visibility";
 import { requireUserOf, translationContextOf, type ClassroomImplementer } from "./ports";
 
 export function registerTopics(implementer: ClassroomImplementer) {
-  const list = implementer.topics.list.handler(async ({ context }) => {
+  const list = implementer.topics.list.handler(async ({ input, context }) => {
     const user = requireUserOf(context);
-    const pool = topicPoolSql(["system", "personal"], { userId: user.id });
+    const pool = topicPoolSql(topicListScopes(input.scope), { userId: user.id });
     return listTopics(translationContextOf(context), pool);
   });
 
@@ -47,6 +50,39 @@ export function registerTopics(implementer: ClassroomImplementer) {
     return created ? { status: 201 as const, body: topic } : { status: 200 as const, body: topic };
   });
 
+  const copyMany = implementer.topics.copyMany.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const user = requireUserOf(context);
+    const { classroom, isTeacher } = await classroomAccess(ports.db, input.classroomId, user);
+    if (!isTeacher) fail(403, "forbidden");
+    const ids = [...new Set(input.topicIds)];
+    const sources: TopicRow[] = [];
+    for (const id of ids) sources.push(await copyableTopic(ports.db, id, user.id));
+    const translations = translationContextOf(context);
+    const topics: Topic[] = [];
+    let created = 0;
+    for (const source of sources) {
+      const original = parsePrompts(source);
+      const result = await createOrGetTopic(ports.db, {
+        id: newId("t_"),
+        ownerId: user.id,
+        classroomId: classroom.id,
+        copiedFrom: source.id,
+        title: source.title,
+        statement: source.statement,
+        summary: source.summary,
+        prompts: original.prompts,
+        axes: original.axes,
+        sourceLang: original.sourceLang,
+        axesLang: original.axesSourceLang,
+        inheritAxes: true,
+      });
+      if (result.created) created += 1;
+      topics.push(await localizedTopicOf(translations, result.row.id));
+    }
+    return { topics, created };
+  });
+
   const create = implementer.topics.create.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
@@ -72,6 +108,12 @@ export function registerTopics(implementer: ClassroomImplementer) {
     return updateTopic(translationContextOf(context), id, user.id, fields);
   });
 
+  const remove = implementer.topics.remove.handler(async ({ input, context }) => {
+    const user = requireUserOf(context);
+    await deletePersonalTopic(context.classroomPorts.db, input.id, user.id);
+    return undefined;
+  });
+
   const generate = implementer.topics.generate.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
@@ -85,5 +127,5 @@ export function registerTopics(implementer: ClassroomImplementer) {
     return (await topicTaskById(ports.db, user.id, task.id)) ?? task;
   });
 
-  return { list, copy, create, update, generate };
+  return { list, copy, copyMany, create, update, remove, generate };
 }

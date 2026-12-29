@@ -15,6 +15,17 @@ import {
 import { StudentReportEntryV1Schema } from "./stored";
 import { AXES_MAX, AxisSchema, TopicDraftSchema } from "./topics";
 import { withLifecycle } from "./lifecycle";
+import { AvatarChoiceSchema, AvatarTokenSchema } from "./avatar";
+export {
+  AVATAR_COLORS,
+  AVATAR_IMAGE_VERSION_PATTERN,
+  AvatarChoiceSchema,
+  AvatarTokenSchema,
+  coerceAvatarOrNull,
+  type AvatarChoice,
+  type AvatarColor,
+  type AvatarToken,
+} from "./avatar";
 export { AXES_MAX, AxisSchema, TopicDraftSchema } from "./topics";
 export type { Axis, TopicDraft } from "./topics";
 
@@ -111,6 +122,16 @@ export { withLifecycle } from "./lifecycle";
 
 export const ACTIVITY_SLOT_MAX = 6;
 
+export const ACTIVITY_IDLE_TIMEOUT_DEFAULT_MINUTES = 5;
+export const ACTIVITY_IDLE_TIMEOUT_MIN_MINUTES = 1;
+export const ACTIVITY_IDLE_TIMEOUT_MAX_MINUTES = 120;
+export const ActivityIdleTimeoutMinutesSchema = z
+  .number()
+  .int()
+  .min(ACTIVITY_IDLE_TIMEOUT_MIN_MINUTES)
+  .max(ACTIVITY_IDLE_TIMEOUT_MAX_MINUTES);
+export type ActivityIdleTimeoutMinutes = z.infer<typeof ActivityIdleTimeoutMinutesSchema>;
+
 export const ClassroomCreatedSchema = z.object({
   classroomId: z.string(),
   code: z.string(),
@@ -132,6 +153,7 @@ export const ActivityStartedSchema = z.object({
   mode: ActivityModeSchema,
   joinCode: z.string().nullable(),
   joinUrl: z.string().nullable(),
+  idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema,
 });
 export type ActivityStarted = z.infer<typeof ActivityStartedSchema>;
 
@@ -186,6 +208,7 @@ export const ActivityInfoSchema = withLifecycle({
   mode: ActivityModeSchema,
   joinCode: z.string().nullable(),
   joinUrl: z.string().nullable(),
+  idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema,
   topic: TopicSchema,
 });
 export type ActivityInfo = z.infer<typeof ActivityInfoSchema>;
@@ -210,8 +233,6 @@ export type ActivitySlots = z.infer<typeof ActivitySlotsSchema>;
 export const ActivitySlotCreateInputSchema = z.object({
   count: z.number().int().min(1).max(ACTIVITY_SLOT_MAX),
 });
-
-export const LIVE_ACTIVE_WINDOW_MS = 120_000;
 
 export const LIVE_HEALTH_SCOPES = ["teacher", "platform"] as const;
 export type LiveHealthScope = (typeof LIVE_HEALTH_SCOPES)[number];
@@ -258,6 +279,7 @@ export type StudentLive = z.infer<typeof StudentLiveSchema>;
 
 export const ActivityLiveSchema = withLifecycle({
   activityId: z.string(),
+  idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema,
   asOf: z.iso.datetime(),
   joinCode: z.string().nullable(),
   joinUrl: z.string().nullable(),
@@ -333,6 +355,13 @@ export const EngagementDisclosureSchema = z.discriminatedUnion("visibility", [
 ]);
 export type EngagementDisclosure = z.infer<typeof EngagementDisclosureSchema>;
 
+const ReportExcerptSchema = z.object({
+  turn: z.number().int().positive(),
+  assistant: z.string().nullable(),
+  student: z.string(),
+});
+export type ReportExcerpt = z.infer<typeof ReportExcerptSchema>;
+
 export const TeacherStudentEntrySchema = z.object({
   participantId: z.string(),
   participantName: z.string(),
@@ -341,6 +370,7 @@ export const TeacherStudentEntrySchema = z.object({
   analysis: StudentAnalysisSchema.nullable(),
   indicators: ThinkingIndicatorsSchema.nullable(),
   engagement: EngagementDisclosureSchema,
+  excerpts: z.array(ReportExcerptSchema).optional(),
   violations: z.array(ViolationSliceSchema),
   positions: z.array(ReportPositionSchema),
 });
@@ -363,6 +393,7 @@ export const StudentReportSchema = z.object({
   analysis: StudentAnalysisSchema.nullable(),
   indicators: ThinkingIndicatorsSchema.nullable(),
   engagement: EngagementDisclosureSchema,
+  excerpts: z.array(ReportExcerptSchema).optional(),
   violations: z.array(ViolationSliceSchema),
   positions: z.array(ReportPositionSchema),
 });
@@ -596,18 +627,6 @@ export type BindEmailInput = z.infer<typeof BindEmailInputSchema>;
 export const BindEmailResultSchema = z.object({ email: z.string(), verified: z.boolean() });
 export type BindEmailResult = z.infer<typeof BindEmailResultSchema>;
 
-export const AVATAR_COLORS = ["ink", "ochre", "moss", "vermilion", "graphite"] as const;
-export type AvatarColor = (typeof AVATAR_COLORS)[number];
-export const AVATAR_IMAGE_VERSION_PATTERN = "[0-9a-f]{16}";
-export const AvatarTokenSchema = z
-  .string()
-  .regex(new RegExp(`^(?:color:(?:${AVATAR_COLORS.join("|")})|image:${AVATAR_IMAGE_VERSION_PATTERN})$`));
-export type AvatarToken = z.infer<typeof AvatarTokenSchema>;
-export const AvatarChoiceSchema = z
-  .string()
-  .regex(new RegExp(`^color:(?:${AVATAR_COLORS.join("|")})$`))
-  .nullable();
-export type AvatarChoice = z.infer<typeof AvatarChoiceSchema>;
 export const ProfileSchema = z.object({
   name: z.string(),
   email: z.string().nullable(),
@@ -634,9 +653,16 @@ export const VOICE_STYLES = ["elder", "natural"] as const;
 export type VoiceStyle = (typeof VOICE_STYLES)[number];
 export const VoiceStyleSchema = z.enum(VOICE_STYLES);
 export const DEFAULT_VOICE_STYLE: VoiceStyle = "elder";
+export const ButtonColorSchema = z
+  .string()
+  .regex(/^#[0-9a-f]{6}$/)
+  .brand<"ButtonColor">();
+export type ButtonColor = z.infer<typeof ButtonColorSchema>;
+export const DEFAULT_BUTTON_COLOR = ButtonColorSchema.parse("#c4ae7d");
 
 const preferenceFields = {
   theme: z.enum(["light", "dark"]),
+  buttonColor: ButtonColorSchema,
   companionVisible: z.boolean(),
   companionMuted: z.boolean(),
   voiceVolume: z.number().min(0).max(1),
@@ -784,6 +810,8 @@ export const AdminUserBulkCreateResultSchema = z.object({
 });
 export type AdminUserBulkCreateResult = z.infer<typeof AdminUserBulkCreateResultSchema>;
 export const AdminUserUpdateInputSchema = z.object({ disabled: z.boolean() });
+export const AdminUserSetAdminInputSchema = z.object({ isAdmin: z.boolean() });
+export const AdminUserListQuerySchema = z.object({ search: z.string().trim().max(200).optional() });
 export const ReportAxesSchema = z.enum(["teacher", "ai"]);
 export type ReportAxes = z.infer<typeof ReportAxesSchema>;
 export const ReportAxesPolicySchema = z.enum(["teacher", "ai", "both"]);
@@ -837,11 +865,27 @@ export const TopicCopyInputSchema = z.object({
   axes: TopicAxesInputSchema.optional(),
   axesLang: LangSchema.optional(),
 });
+export const TOPIC_BATCH_MAX = 100;
+export const TopicListQuerySchema = z.object({
+  scope: z.enum(["system", "personal"]).optional(),
+});
+export type TopicListQuery = z.input<typeof TopicListQuerySchema>;
+export const TopicBatchCopyInputSchema = z.object({
+  classroomId: z.string().min(1),
+  topicIds: z.array(z.string().min(1)).min(1).max(TOPIC_BATCH_MAX),
+});
+export type TopicBatchCopyInput = z.input<typeof TopicBatchCopyInputSchema>;
+export const TopicBatchCopyResultSchema = z.object({
+  topics: z.array(TopicSchema),
+  created: z.number().int().nonnegative(),
+});
+export type TopicBatchCopyResult = z.infer<typeof TopicBatchCopyResultSchema>;
 export const ActivityStartInputSchema = z.object({
   topicId: z.string().min(1),
   mode: ActivityModeSchema.default("live"),
   calendarEventId: z.string().min(1).optional(),
   reportAxes: ReportAxesSchema.optional(),
+  idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema.default(ACTIVITY_IDLE_TIMEOUT_DEFAULT_MINUTES),
 });
 export const DialogueInputSchema = z.object({ text: z.string().trim().min(1).max(2000) });
 
@@ -888,6 +932,7 @@ export const ClassroomActivitySchema = z.object({
   topicStatement: z.string(),
   translationStatus: TopicSchema.shape.translationStatus,
   mode: ActivityModeSchema,
+  idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema,
   createdAt: z.string(),
 });
 export type ClassroomActivity = z.infer<typeof ClassroomActivitySchema>;
@@ -1375,9 +1420,10 @@ export const AdminActionsQuerySchema = z.object({
 });
 
 export const ViolationChoiceSchema = z.object({
-  type: z.string(),
+  type: z.enum(VIOLATION_TYPES),
   probability: z.number().min(0).max(1),
 });
+export type ViolationChoice = z.infer<typeof ViolationChoiceSchema>;
 
 export const SttResultSchema = z.object({ text: z.string() });
 export type SttResult = z.infer<typeof SttResultSchema>;

@@ -477,10 +477,14 @@ export async function verifyDemo(ports: DemoPorts): Promise<VerifyResult> {
     const positioned = students.filter((student) => arrayOf(student, "positions").length > 0).length;
     if (positioned === 0) throw new DemoError("no student has stance positions");
     const classReport = fieldOf(payload, "classReport");
-    if (typeof classReport !== "object" || classReport === null || arrayOf(classReport, "axes").length === 0) {
+    if (typeof classReport !== "object" || classReport === null) {
       throw new DemoError("class report has no axes");
     }
-    return `${students.length} argument trees, ${positioned} with stance positions, ${arrayOf(classReport, "axes").length} axes`;
+    const axes = [...arrayOf(classReport, "axes"), ...arrayOf(classReport, "emergentAxes")];
+    if (axes.length === 0) {
+      throw new DemoError("class report has no axes");
+    }
+    return `${students.length} argument trees, ${positioned} with stance positions, ${axes.length} axes`;
   });
 
   await record("dashboard", async () => {

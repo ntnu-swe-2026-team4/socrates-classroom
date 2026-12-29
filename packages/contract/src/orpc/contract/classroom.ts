@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  ActivityIdleTimeoutMinutesSchema,
   ActivityInfoSchema,
   ActivityInviteSchema,
   ActivityLiveSchema,
@@ -32,8 +33,11 @@ import {
   JoinResultSchema,
   ReportStatusResponseSchema,
   ReportRetryResultSchema,
+  TopicBatchCopyInputSchema,
+  TopicBatchCopyResultSchema,
   TopicCopyInputSchema,
   TopicCreateInputSchema,
+  TopicListQuerySchema,
   TopicGenerationBackgroundTaskSchema,
   TopicSchema,
   TopicUpdateInputSchema,
@@ -268,8 +272,25 @@ export const classroomContract = {
   },
   topics: {
     list: userOc(noLimit("read-only"))
-      .route({ method: "GET", path: "/topics", summary: "System and personal topics", tags: ["topic"] })
+      .route({
+        method: "GET",
+        path: "/topics",
+        summary: "System and personal topics",
+        tags: ["topic"],
+        successDescription: "Visible topics, optionally filtered by scope",
+      })
+      .input(TopicListQuerySchema)
       .output(z.array(TopicSchema)),
+    copyMany: userOc(noLimit("own topic write"))
+      .route({
+        method: "POST",
+        path: "/topics/copy",
+        summary: "Copy topics into a classroom",
+        tags: ["topic"],
+        successDescription: "Topics copied into the classroom",
+      })
+      .input(TopicBatchCopyInputSchema)
+      .output(TopicBatchCopyResultSchema),
     copy: userOc(noLimit("own topic write"))
       .route({
         method: "POST",
@@ -310,6 +331,16 @@ export const classroomContract = {
       })
       .input(TopicUpdateInputSchema.extend({ id: z.string().min(1) }))
       .output(TopicSchema),
+    remove: userOc(noLimit("own topic write"))
+      .route({
+        method: "DELETE",
+        path: "/topics/{id}",
+        successStatus: 204,
+        summary: "Delete a personal topic",
+        tags: ["topic"],
+      })
+      .input(z.object({ id: z.string().min(1) }))
+      .output(z.void()),
     generate: userOc(perIp("topics-generate", 10))
       .route({
         method: "POST",
@@ -580,6 +611,16 @@ export const classroomContract = {
       })
       .input(EngagementVisibilitySchema.extend({ id: z.string() }))
       .output(EngagementVisibilitySchema),
+    setIdleTimeout: userOc(noLimit("teacher-gated setting write"))
+      .route({
+        method: "PUT",
+        path: "/activities/{id}/idle-timeout",
+        summary: "Update the student idle threshold of an active activity (classroom owner)",
+        tags: ["activity"],
+        successDescription: "Updated idle threshold",
+      })
+      .input(z.object({ id: z.string(), idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema }))
+      .output(z.object({ idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema })),
     report: sessionOc(noLimit("session-scoped read"))
       .route({
         method: "GET",

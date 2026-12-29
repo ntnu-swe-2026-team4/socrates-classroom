@@ -4,7 +4,7 @@ import type { AuthContract, RestContext } from "@socrates/contract/orpc";
 import type { LlmEnv } from "@socrates/gateway/env";
 import { fail } from "@socrates/lib";
 import type { AdminActionEntry } from "@socrates/lib/audit";
-import type { Db } from "@socrates/lib/d1";
+import type { Db, SqlEntry } from "@socrates/lib/d1";
 import type { RateLimiterBindings } from "@socrates/lib/http";
 import type { IdentityEnv } from "../env";
 
@@ -26,6 +26,11 @@ export interface AuthPorts {
   revokeUserSessions(userId: string): Promise<void>;
   deleteUserData(userId: string, footprint: AccountFootprint): Promise<void>;
   ensureParticipant(activityId: string, participant: { id: string; name: string }, now: string): Promise<unknown>;
+  planDisplayNameSync(
+    db: Db,
+    userId: string,
+    name: string,
+  ): Promise<{ entries: readonly SqlEntry[]; classrooms: readonly string[] }>;
   enrollDefaultClassroom(db: Db, user: { id: string; name: string }, now: string): Promise<string | null>;
   reportAxesPolicyOf(db: Db): Promise<ReportAxesPolicy>;
   setReportAxesPolicy(db: Db, value: ReportAxesPolicy, audit: AdminActionEntry): Promise<void>;

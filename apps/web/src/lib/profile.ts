@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { client } from "@/api";
 import { meQueryOptions, profileQueryOptions } from "@/api/me";
 import { apiLangOf, localeOfLang, setLocale, type Locale } from "@/i18n";
-import { AVATAR_COLORS, PROFILE_NAME_MAX, type AvatarColor, type Lang } from "@socrates/contract";
+import { AVATAR_COLORS, PROFILE_NAME_MAX, coerceAvatarOrNull, type AvatarColor, type Lang } from "@socrates/contract";
 
 export { AVATAR_COLORS, PROFILE_NAME_MAX };
 
@@ -33,18 +33,14 @@ const colorOf = (token: string | null | undefined): Avatar => {
   return found ?? "ink";
 };
 
-const imageOf = (token: string | null | undefined): string | null =>
-  token?.startsWith("image:") && /^[0-9a-f]{16}$/.test(token.slice("image:".length))
-    ? token.slice("image:".length)
-    : null;
-
 export function avatarUrl(userId: string, version: string): string {
   return `/api/avatars/${userId}/${version}`;
 }
 
-export function profileFrom(userId: string, data: { name: string; avatar: string | null }): Profile {
-  const version = imageOf(data.avatar);
-  return { name: data.name, avatar: colorOf(data.avatar), image: version ? avatarUrl(userId, version) : null };
+export function profileFrom(userId: string | null, data: { name: string; avatar: string | null }): Profile {
+  const token = coerceAvatarOrNull(data.avatar);
+  const image = userId && token?.startsWith("image:") ? avatarUrl(userId, token.slice("image:".length)) : null;
+  return { name: data.name, avatar: colorOf(token), image };
 }
 
 export function useProfile(user: { id: string; name: string } | null | undefined): Profile {
@@ -99,15 +95,30 @@ export function squareCrop(width: number, height: number): { x: number; y: numbe
   return { x: Math.round((width - side) / 2), y: Math.round((height - side) / 2), side };
 }
 
+const cropOffset = (start: number, extent: number, side: number) =>
+  Math.max(0, Math.min(Math.round(start), extent - side));
+
 export function focusCrop(width: number, height: number, crop: CropWindow): { x: number; y: number; side: number } {
   const base = Math.min(width, height);
   const side = Math.max(1, Math.round(base / crop.zoom));
-  const x = Math.round(crop.focusX * width - side / 2);
-  const y = Math.round(crop.focusY * height - side / 2);
   return {
-    x: Math.min(Math.max(x, 0), Math.max(0, width - side)),
-    y: Math.min(Math.max(y, 0), Math.max(0, height - side)),
+    x: cropOffset(crop.focusX * width - side / 2, width, side),
+    y: cropOffset(crop.focusY * height - side / 2, height, side),
     side,
+  };
+}
+
+export function panCrop(
+  { width, height }: Pick<ImageBitmap, "width" | "height">,
+  origin: CropWindow,
+  { dx, dy, previewSize }: { dx: number; dy: number; previewSize: number },
+): CropWindow {
+  const { x, y, side } = focusCrop(width, height, origin);
+  const scale = side / previewSize;
+  return {
+    focusX: (cropOffset(x - dx * scale, width, side) + side / 2) / width,
+    focusY: (cropOffset(y - dy * scale, height, side) + side / 2) / height,
+    zoom: origin.zoom,
   };
 }
 
@@ -116,22 +127,30 @@ export interface AvatarImage {
   blob: Blob;
 }
 
-export async function avatarImageFrom(file: Blob, crop: CropWindow = DEFAULT_CROP): Promise<AvatarImage> {
-  const bitmap = await createImageBitmap(file);
-  try {
-    const canvas = document.createElement("canvas");
-    canvas.width = AVATAR_IMAGE_SIZE;
-    canvas.height = AVATAR_IMAGE_SIZE;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("canvas unavailable");
-    const region = focusCrop(bitmap.width, bitmap.height, crop);
-    context.fillStyle = "white";
-    context.fillRect(0, 0, AVATAR_IMAGE_SIZE, AVATAR_IMAGE_SIZE);
-    context.drawImage(bitmap, region.x, region.y, region.side, region.side, 0, 0, AVATAR_IMAGE_SIZE, AVATAR_IMAGE_SIZE);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
-    if (!blob) throw new Error("canvas encode failed");
-    return { dataUrl: canvas.toDataURL("image/jpeg", 0.86), blob };
-  } finally {
-    bitmap.close();
-  }
+export function drawAvatarCrop(context: CanvasRenderingContext2D, bitmap: ImageBitmap, crop: CropWindow) {
+  const { x, y, side } = focusCrop(bitmap.width, bitmap.height, crop);
+  const { width, height } = context.canvas;
+  context.fillStyle = "white";
+  context.fillRect(0, 0, width, height);
+  context.drawImage(bitmap, x, y, side, side, 0, 0, width, height);
+}
+
+export async function avatarBitmap(source: File | string): Promise<ImageBitmap> {
+  if (typeof source !== "string") return createImageBitmap(source);
+  const image = new Image();
+  image.src = source;
+  await image.decode();
+  return createImageBitmap(image);
+}
+
+export async function avatarImageFrom(bitmap: ImageBitmap, crop: CropWindow): Promise<AvatarImage> {
+  const canvas = document.createElement("canvas");
+  canvas.width = AVATAR_IMAGE_SIZE;
+  canvas.height = AVATAR_IMAGE_SIZE;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("canvas unavailable");
+  drawAvatarCrop(context, bitmap, crop);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+  if (!blob) throw new Error("canvas encode failed");
+  return { dataUrl: canvas.toDataURL("image/jpeg", 0.86), blob };
 }

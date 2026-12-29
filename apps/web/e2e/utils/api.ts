@@ -88,6 +88,31 @@ export async function createTopic(
   return TopicSchema.parse(body);
 }
 
+export async function createPersonalTopic(
+  request: APIRequestContext,
+  input: {
+    title: string;
+    statement: string;
+    summary?: string;
+    prompts?: string[];
+    axes?: typeof DEFAULT_AXES;
+  },
+): Promise<Topic> {
+  const body = await pageOf(
+    await request.post("/api/topics", {
+      data: { axes: [], prompts: [], ...input },
+    }),
+    [200, 201],
+    "create personal topic",
+  );
+  return TopicSchema.parse(body);
+}
+
+export async function deletePersonalTopic(request: APIRequestContext, topicId: string): Promise<void> {
+  const response = await request.delete(`/api/topics/${topicId}`);
+  expect(response.status(), "delete personal topic").toBe(204);
+}
+
 export async function deleteTopic(request: APIRequestContext, classroomId: string, topicId: string): Promise<void> {
   const response = await request.delete(`/api/classrooms/${classroomId}/topics/${topicId}`);
   expect(response.status(), "delete topic").toBe(204);
@@ -107,10 +132,11 @@ export async function startActivity(
   classroomId: string,
   topicId: string,
   mode: "live" | "test",
+  idleTimeoutMinutes = 5,
 ): Promise<ActivityStarted> {
   const body = await pageOf(
     await request.post(`/api/classrooms/${classroomId}/activities`, {
-      data: { topicId, mode, reportAxes: "teacher" },
+      data: { topicId, mode, reportAxes: "teacher", idleTimeoutMinutes },
     }),
     [200, 201],
     `start ${mode} activity`,
@@ -270,9 +296,19 @@ export async function adminActions(request: APIRequestContext) {
   return AdminActionPageSchema.parse(body);
 }
 
-export async function adminUsers(request: APIRequestContext): Promise<AdminUser[]> {
-  const body = await pageOf(await request.get("/api/admin/users"), [200], "admin users");
+export async function adminUsers(request: APIRequestContext, search?: string): Promise<AdminUser[]> {
+  const path = search === undefined ? "/api/admin/users" : `/api/admin/users?search=${encodeURIComponent(search)}`;
+  const body = await pageOf(await request.get(path), [200], "admin users");
   return parseArray(AdminUserSchema, body);
+}
+
+export async function setAdminUser(request: APIRequestContext, id: string, isAdmin: boolean): Promise<AdminUser> {
+  const body = await pageOf(
+    await request.patch(`/api/admin/users/${id}/admin`, { data: { isAdmin } }),
+    [200],
+    "set admin role",
+  );
+  return AdminUserSchema.parse(body);
 }
 
 export async function usageTotals(request: APIRequestContext, scope: "teacher" | "admin") {

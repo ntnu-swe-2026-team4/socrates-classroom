@@ -73,6 +73,15 @@ const report: TeacherReport = {
         positions: [{ id: "Student 1", turns: [1], view: "Perhaps", end: "middle", at: 50 }],
       },
     ],
+    emergentAxes: [
+      {
+        name: "Emerging axis",
+        low: "Individual",
+        high: "Community",
+        why: "Surfaced in the dialogue",
+        positions: [{ id: "Student 2", turns: [1], view: "Leans community", end: "high", at: 80 }],
+      },
+    ],
   },
   engagementVisibility: { classReport: false, student: false },
   students: [
@@ -268,7 +277,7 @@ test("multipage class engagement tables repeat column headings and retain every 
   const expanded: TeacherReport = {
     ...report,
     engagementVisibility: { classReport: true, student: false },
-    classReport: { overview: ["Overview"], students: [], unstated: [], axes: [] },
+    classReport: { overview: ["Overview"], students: [], unstated: [], axes: [], emergentAxes: [] },
     students: Array.from({ length: 60 }, (_, i) => ({ ...student, pseudonym: `Student ${i + 1}` })),
   };
   const pages = await readPdfPages(reportPdfDefinition({ kind: "group", report: expanded, chart: null }, "en"));
@@ -344,6 +353,37 @@ test("the exported single-axis chart excludes empty vertical space without clipp
   expect(viewBox[3]).toBeLessThan(150);
 });
 
+test("the printed chart keeps both long labels inside its margins and the report retains their full descriptions", async () => {
+  const group = report.classReport;
+  const axis = group?.axes[0];
+  if (!group || !axis) throw new Error("Missing test axis");
+  const low = "優先保障每個人自由選擇的權利";
+  const high = "優先考量整體社會的長期利益";
+  const axes = [{ ...axis, low, high }];
+  const { container } = render(createElement(StanceConstellation, { axes }));
+  try {
+    const svg = container.querySelector("svg[data-stance-stage]");
+    if (!svg) throw new Error("Missing chart");
+    Object.defineProperty(svg, "getBBox", { value: () => ({ x: -320, y: -24, width: 640, height: 48 }) });
+    const chart = reportChartSvg(container);
+    if (!chart) throw new Error("Chart was not exported");
+    const expanded = { ...report, classReport: { ...group, axes, emergentAxes: [] } };
+    const pages = await readPdfPages(reportPdfDefinition({ kind: "group", report: expanded, chart }, "zh-TW"));
+    const text = pages.map((page) => page.text).join("");
+    expect(text).toContain(`${low} ↔ ${high}`);
+    const first = pages[0];
+    if (!first) throw new Error("Missing chart page");
+    const labels = first.items.filter((item) => item.str.startsWith("優先"));
+    expect(labels.length).toBeGreaterThanOrEqual(3);
+    for (const item of labels) {
+      expect(item.transform[4]).toBeGreaterThanOrEqual(52);
+      expect(item.transform[4] + item.width).toBeLessThanOrEqual(first.width - 52);
+    }
+  } finally {
+    cleanup();
+  }
+}, 30_000);
+
 test("chart export preserves the original view when geometry is unavailable or multiple axes are selected", () => {
   const container = document.createElement("div");
   container.innerHTML = '<svg data-stance-stage="1" viewBox="-320 -240 640 480"></svg>';
@@ -401,6 +441,14 @@ test("PDF section headings remain on the same page as the following content", as
   expect(orphans).toEqual([]);
 }, 30_000);
 
+test("group PDF separates preset and emergent value axes", () => {
+  const document = JSON.stringify(reportPdfDefinition({ kind: "group", report, chart: null }, "en"));
+  expect(document).toContain("Pre-configured value axes");
+  expect(document).toContain("Emerging value axes");
+  expect(document).toContain("Choice");
+  expect(document).toContain("Emerging axis");
+});
+
 test("the generated student report is a PDF with embedded Chinese font and thinking chart", async () => {
   const pdfMake = await pdfEngine();
   const document = reportPdfDefinition({ kind: "all", report: { ...report, topicTitle: "繁體中文測試" } }, "zh-TW");
@@ -418,3 +466,95 @@ test("the generated student report is a PDF with embedded Chinese font and think
     cleanup();
   }
 }, 30_000);
+
+test("only cited exchanges appear once in order in each person's PDF appendix", async () => {
+  const [first, second] = report.students;
+  if (!first || !second) throw new Error("Missing students");
+  const person = {
+    ...first,
+    analysis: { stated: false as const, doing: { text: "Exploring", turns: [3, 1] } },
+    excerpts: [
+      { turn: 1, assistant: null, student: "OpeningReply" },
+      { turn: 2, assistant: null, student: "UncitedReply" },
+      { turn: 3, assistant: "WhichRule?", student: "ThirdReply" },
+    ],
+  };
+  const other = {
+    ...second,
+    analysis: { stated: false as const, doing: { text: "Thinking", turns: [1] } },
+    excerpts: [{ turn: 1, assistant: null, student: "OtherReply" }],
+  };
+  const combined = { ...report, students: [person, other] };
+  const pages = await readPdfPages(reportPdfDefinition({ kind: "all", report: combined }, "en"));
+  const text = pages
+    .map((page) => page.text)
+    .join("")
+    .replaceAll(/\s/g, "");
+  expect(text).toMatch(/Turn1.*OpeningReply.*WhichRule\?.*ThirdReply.*BobPrivate.*OtherReply/);
+  expect(text.match(/OpeningReply/g)).toHaveLength(1);
+  expect(text).not.toContain("UncitedReply");
+  expect(JSON.stringify(reportPdfDefinition({ kind: "group", report: combined, chart: null }, "en"))).not.toContain(
+    "OpeningReply",
+  );
+  expect(JSON.stringify(reportPdfDefinition({ kind: "person", report: combined, person }, "en"))).not.toContain(
+    "OtherReply",
+  );
+});
+
+test("a citation cannot start a new page without its assessment", async () => {
+  const first = report.students[0];
+  if (!first?.indicators) throw new Error("Missing indicators");
+  const person = {
+    ...first,
+    indicators: {
+      ...first.indicators,
+      s1: { level: 3 as const, evidence: "提出判準並舉例。", turns: [9, 10, 15] },
+    },
+    analysis: {
+      stated: true as const,
+      claim: { text: "我的主張。", turns: [31] },
+      reasons: { text: "我的理由。", turns: [32] },
+      tension: { text: "待釐清的問題。", turns: [33] },
+    },
+    engagement: {
+      visibility: "shown" as const,
+      value: {
+        substance: { level: 3 as const, evidence: "實質發言的依據。", turns: [41] },
+        uptake: indicator,
+        focus: indicator,
+      },
+    },
+  };
+  const pages = await readPdfPages(reportPdfDefinition({ kind: "person", report, person }, "zh-TW"));
+  for (const [turn, text] of [
+    [9, "提出判準並舉例。"],
+    [31, "我的主張。"],
+    [32, "我的理由。"],
+    [33, "待釐清的問題。"],
+    [41, "實質發言的依據。"],
+  ] as const) {
+    const page = pages.find((p) => p.text.replaceAll(/\s/g, "").includes(`第${turn}輪`));
+    expect(page?.text).toContain(text);
+  }
+});
+
+test("short appendix questions and answers stay on the same page", async () => {
+  const first = report.students[0];
+  if (!first) throw new Error("Missing student");
+  const excerpts = Array.from({ length: 28 }, (_, i) => ({
+    turn: i + 1,
+    assistant: `Question${i}?`,
+    student: `I would want to know how the reasoning was checked.\nHere is why.\nAnswer${i}.`,
+  }));
+  const person = {
+    ...first,
+    indicators: null,
+    analysis: { stated: false as const, doing: { text: "Reflecting", turns: excerpts.map((item) => item.turn) } },
+    excerpts,
+  };
+  const pages = await readPdfPages(reportPdfDefinition({ kind: "person", report, person }, "en"));
+  for (const { assistant, turn } of excerpts) {
+    const page = pages.find((item) => item.text.includes(assistant));
+    expect(page?.text).toContain(`Answer${turn - 1}.`);
+  }
+});

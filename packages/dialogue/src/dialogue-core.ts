@@ -62,6 +62,13 @@ export interface DialogueRun {
   operationId: string;
 }
 
+export class DialogueDestroyedError extends Error {
+  constructor() {
+    super("dialogue destroyed");
+    this.name = "DialogueDestroyed";
+  }
+}
+
 export interface RunFailure {
   jobId: string;
   expiresAt: number;
@@ -223,6 +230,12 @@ export class RunDeadlineTracker {
   readonly #notifySettled: (session: string, operationId: string, outcome: WsSettledOutcome) => void;
   readonly #runChecks = new Map<string, Promise<void>>();
   readonly #sessionGates = new Map<string, Promise<unknown>>();
+  readonly #waitAborts = new Set<() => void>();
+  #destroyed = false;
+
+  get destroyed(): boolean {
+    return this.#destroyed;
+  }
 
   constructor(
     getLifecycle: () => Lifecycle,
@@ -249,6 +262,7 @@ export class RunDeadlineTracker {
   }
 
   recentRunFailure(session: string): string | undefined {
+    if (this.#destroyed) return undefined;
     const key = failureKey(session);
     const failure = this.#storage.kv.get<RunFailure>(key);
     if (!failure) return undefined;
@@ -276,6 +290,7 @@ export class RunDeadlineTracker {
   }
 
   checkRun(job: LifecycleJob): Promise<void> {
+    if (this.#destroyed) return Promise.resolve();
     const current = this.#runChecks.get(job.id);
     if (current !== undefined) return current;
     const check = this.settleRun(job).finally(() => this.#runChecks.delete(job.id));
@@ -283,13 +298,26 @@ export class RunDeadlineTracker {
     return check;
   }
 
+  async destroy(): Promise<void> {
+    this.#destroyed = true;
+    for (const abort of [...this.#waitAborts]) abort();
+    this.#waitAborts.clear();
+    for (;;) {
+      const pending = [...this.#sessionGates.values(), ...this.#runChecks.values()];
+      if (pending.length === 0) return;
+      await Promise.allSettled(pending);
+    }
+  }
+
   private async settleRun(job: LifecycleJob): Promise<void> {
+    if (this.#destroyed) return;
     const run = dialogueRunOf(job.payload);
     if (run === null) return;
     const { session, operationId } = run;
     const handle = this.#harness.session(session);
     let deadlineHit = false;
     const wait = new AbortController();
+    const abortWait = () => wait.abort();
     const timer = setTimeout(
       () => {
         deadlineHit = true;
@@ -297,11 +325,17 @@ export class RunDeadlineTracker {
       },
       Math.max(1_000, job.time - Date.now()),
     );
+    this.#waitAborts.add(abortWait);
     const result = await handle
       .wait(operationId, wait.signal)
       .catch(() => undefined)
-      .finally(() => clearTimeout(timer));
+      .finally(() => {
+        clearTimeout(timer);
+        this.#waitAborts.delete(abortWait);
+      });
+    if (this.#destroyed) return;
     await this.#withSession(session, async () => {
+      if (this.#destroyed) return;
       if (!this.lifecycle.jobs.get(job.id)) return;
       const settlement = settlementOf(result);
       if (settlement === "never_submitted") {
@@ -318,6 +352,7 @@ export class RunDeadlineTracker {
       } else {
         this.#storage.kv.delete(failureKey(session));
       }
+      if (this.#destroyed) return;
       await this.lifecycle.jobs.cancel(job.id);
     });
   }
@@ -330,14 +365,18 @@ export class RunDeadlineTracker {
   ): Promise<PiReceipt> {
     const operationId = options.operationId ?? crypto.randomUUID();
     return await this.#withSession(handle.id, async () => {
+      if (this.#destroyed) throw new DialogueDestroyedError();
       const olderJobs = this.runDeadlineJobs(handle.id);
       const receipt = await handle.submit(input, { ...options, operationId });
+      if (this.#destroyed) throw new DialogueDestroyedError();
       const job = await this.lifecycle.jobs.push({
         fn: RUN_DEADLINE_JOB,
         time: Date.now() + RUN_TIMEOUT_MS,
         payload: { session: handle.id, operationId } satisfies DialogueRun,
       });
+      if (this.#destroyed) throw new DialogueDestroyedError();
       await Promise.all(olderJobs.map((older) => this.lifecycle.jobs.cancel(older.id).catch(() => undefined)));
+      if (this.#destroyed) throw new DialogueDestroyedError();
       this.#storage.kv.delete(failureKey(handle.id));
       waitUntil(this.checkRun(job));
       return receipt;
@@ -352,8 +391,11 @@ export async function submitOnGroup(
   input: UserInput,
   options: PiSubmitOptions,
   doSubmit: (handle: PiSession, input: UserInput, options: PiSubmitOptions) => Promise<PiReceipt>,
+  assertAlive: () => void = () => undefined,
 ): Promise<PiReceipt> {
+  assertAlive();
   const scope = await credentialScope();
+  assertAlive();
   const model =
     scope.kind === "platform_only"
       ? endpoint.groupOf(null, "interactive", { platformOnly: true })
@@ -363,6 +405,7 @@ export async function submitOnGroup(
     await handle.setModel({ provider: model.provider, id: model.id });
     sessionModels.set(handle.id, { provider: model.provider, id: model.id });
   }
+  assertAlive();
   return doSubmit(handle, input, options);
 }
 
@@ -489,7 +532,17 @@ export function readTranscript(items: readonly EntryRecord[]): TranscriptReadout
 }
 
 export async function abortAllSessions(harness: PiHarness): Promise<void> {
-  for (const info of await harness.sessions.list()) {
+  let sessions: Awaited<ReturnType<PiHarness["sessions"]["list"]>> = [];
+  try {
+    sessions = await harness.sessions.list();
+  } catch (error) {
+    console.warn(
+      "[dialogue] session listing failed during teardown",
+      error instanceof Error ? error.name : typeof error,
+    );
+    return;
+  }
+  for (const info of sessions) {
     await harness
       .session(info.id)
       .abort()
@@ -497,19 +550,65 @@ export async function abortAllSessions(harness: PiHarness): Promise<void> {
   }
 }
 
-export async function destroyDialogueData(ctx: DurableObjectState, harness: PiHarness): Promise<void> {
-  await harness.dispose();
-  await ctx.storage.deleteAll();
-  await ctx.storage.deleteAlarm();
-  setTimeout(() => ctx.abort("dialogue data destroyed", { retryAlarm: false }), 0);
+export class DialogueAlarmGate {
+  readonly #lifecycle: Pick<Lifecycle, "alarm">;
+  readonly #inFlight = new Set<Promise<void>>();
+  #closed = false;
+
+  constructor(lifecycle: Pick<Lifecycle, "alarm">) {
+    this.#lifecycle = lifecycle;
+  }
+
+  async handle(): Promise<void> {
+    if (this.#closed) return;
+    const running = this.#lifecycle.alarm();
+    this.#inFlight.add(running);
+    try {
+      await running;
+    } finally {
+      this.#inFlight.delete(running);
+    }
+  }
+
+  async drain(): Promise<void> {
+    this.#closed = true;
+    for (;;) {
+      const pending = [...this.#inFlight];
+      if (pending.length === 0) return;
+      await Promise.allSettled(pending);
+    }
+  }
 }
 
-export async function destroyDialogueOf(
-  ctx: DurableObjectState,
-  sockets: { disconnectAll(): Promise<void> },
-  harness: PiHarness,
-): Promise<void> {
-  await sockets.disconnectAll();
+export interface DialogueDestroyTarget {
+  readonly ctx: DurableObjectState;
+  readonly harness: PiHarness;
+  readonly lifecycle: Pick<Lifecycle, "disableAlarms">;
+  readonly tracker: { destroy(): Promise<void> };
+  readonly sockets: { disconnectAll(): Promise<void>; destroy?(): void };
+  readonly alarms?: { drain(): Promise<void> };
+  readonly projection?: { destroy(): Promise<void> };
+  readonly conclusion?: { destroy(): Promise<void> };
+}
+
+export async function destroyDialogueOf(target: DialogueDestroyTarget): Promise<void> {
+  const { ctx, harness, lifecycle, tracker, sockets, alarms, projection, conclusion } = target;
+  sockets.destroy?.();
+  const projectionDone = projection?.destroy() ?? Promise.resolve();
+  const conclusionDone = conclusion?.destroy() ?? Promise.resolve();
+  const trackerDone = tracker.destroy();
+  const alarmsDone = lifecycle.disableAlarms().catch((error) => {
+    console.warn("[dialogue] alarm teardown failed", error instanceof Error ? error.name : typeof error);
+  });
+  const gateDone = alarms?.drain() ?? Promise.resolve();
+  await sockets.disconnectAll().catch((error) => {
+    console.warn("[dialogue] socket teardown failed", error instanceof Error ? error.name : typeof error);
+  });
+  await Promise.allSettled([trackerDone, projectionDone, conclusionDone, alarmsDone, gateDone]);
   await abortAllSessions(harness);
-  await destroyDialogueData(ctx, harness);
+  await harness.dispose().catch((error) => {
+    console.warn("[dialogue] harness dispose failed", error instanceof Error ? error.name : typeof error);
+  });
+  await ctx.storage.deleteAll();
+  await ctx.storage.deleteAlarm();
 }

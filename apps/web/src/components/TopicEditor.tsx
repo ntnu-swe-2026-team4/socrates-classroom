@@ -1,9 +1,17 @@
 import { useRef, useState } from "react";
-import { LangSchema, TopicUpdateInputSchema, type Lang, type Topic, type TopicUpdateInput } from "@socrates/contract";
+import {
+  LangSchema,
+  TopicCreateInputSchema,
+  TopicUpdateInputSchema,
+  type Lang,
+  type Topic,
+  type TopicCreateInput,
+  type TopicUpdateInput,
+} from "@socrates/contract";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
-import { classroomTopicsScopeOptions } from "@/api/queries";
+import { classroomTopicsScopeOptions, topicsScopeOptions } from "@/api/queries";
 import { AxesEditor, axesOf, draftsOf, type AxisDraft } from "@/components/AxesEditor";
 import { Button, Field, FormDialog, Input } from "@/components/ui";
 import { apiLangOf, LANGS, useT } from "@/i18n";
@@ -46,59 +54,85 @@ function LanguageField({
   );
 }
 
+type SaveRequest =
+  { kind: "update"; id: string; input: TopicUpdateInput } | { kind: "create"; input: TopicCreateInput };
+
 export function TopicEditorDialog({
   topic,
   classroomId,
   onClose,
   onSaved,
 }: {
-  topic: Topic;
-  classroomId: string;
+  topic?: Topic;
+  classroomId?: string;
   onClose: () => void;
   onSaved: (topic: Topic) => void;
 }) {
   const t = useT();
   const queryClient = useQueryClient();
-  const [title, setTitle] = useState(topic.sourceTitle ?? topic.title);
-  const [statement, setStatement] = useState(topic.sourceStatement ?? topic.statement);
-  const [summary, setSummary] = useState(topic.sourceSummary ?? topic.summary ?? "");
+  const [title, setTitle] = useState(topic?.sourceTitle ?? topic?.title ?? "");
+  const [statement, setStatement] = useState(topic?.sourceStatement ?? topic?.statement ?? "");
+  const [summary, setSummary] = useState(topic?.sourceSummary ?? topic?.summary ?? "");
   const [prompts, setPrompts] = useState<PromptDraft[]>(() =>
-    (topic.sourcePrompts ?? topic.prompts).map((text, id) => ({ id, text })),
+    (topic?.sourcePrompts ?? topic?.prompts ?? []).map((text, id) => ({ id, text })),
   );
   const nextPromptId = useRef(prompts.length);
   const [axes, setAxes] = useState<AxisDraft[]>(() => {
-    const sourceAxes = topic.sourceAxes ?? topic.axes;
+    const sourceAxes = topic?.sourceAxes ?? topic?.axes ?? [];
     return sourceAxes.length > 0 ? draftsOf(sourceAxes) : [];
   });
-  const [sourceLang, setSourceLang] = useState<Lang | null>(topic.sourceLang ?? null);
-  const [axesLang, setAxesLang] = useState<Lang | null>(topic.axesSourceLang ?? topic.sourceLang ?? null);
+  const [sourceLang, setSourceLang] = useState<Lang | null>(topic?.sourceLang ?? null);
+  const [axesLang, setAxesLang] = useState<Lang | null>(topic?.axesSourceLang ?? topic?.sourceLang ?? null);
   const save = useMutation({
-    mutationFn: (input: TopicUpdateInput) => client.topics.update({ id: topic.id, ...input }),
+    mutationFn: async (request: SaveRequest): Promise<Topic> =>
+      request.kind === "update"
+        ? await client.topics.update({ id: request.id, ...request.input })
+        : (await client.topics.create(request.input)).body,
     onSuccess: async (updated) => {
-      await queryClient.invalidateQueries({ queryKey: classroomTopicsScopeOptions(classroomId).queryKey });
+      if (classroomId) {
+        await queryClient.invalidateQueries({ queryKey: classroomTopicsScopeOptions(classroomId).queryKey });
+      }
+      if (!classroomId) {
+        await queryClient.invalidateQueries({ queryKey: topicsScopeOptions.queryKey });
+      }
       onSaved(updated);
     },
   });
-  const input = TopicUpdateInputSchema.safeParse({
+  const promptsInput = prompts.map(({ text }) => text);
+  const axesInput = axesOf(axes);
+  const updateInput = TopicUpdateInputSchema.safeParse({
     title,
     statement,
     summary: summary.trim() || null,
-    prompts: prompts.map(({ text }) => text),
-    axes: axesOf(axes),
+    prompts: promptsInput,
+    axes: axesInput,
     sourceLang,
     axesLang: axes.length > 0 ? axesLang : null,
+  });
+  const createInput = TopicCreateInputSchema.safeParse({
+    title,
+    statement,
+    prompts: promptsInput,
+    axes: axesInput,
+    ...(summary.trim() ? { summary: summary.trim() } : {}),
+    ...(sourceLang ? { sourceLang } : {}),
+    ...(axes.length > 0 && axesLang ? { axesLang } : {}),
   });
 
   return (
     <FormDialog
       open
-      title={t("topic_edit_title")}
-      submitLabel={t("topic_edit_save")}
+      title={t(topic ? "topic_edit_title" : "topic_library_create_title")}
+      submitLabel={t(topic ? "topic_edit_save" : "topic_library_create_save")}
       cancelLabel={t("common_cancel")}
-      canSubmit={input.success && !save.isPending}
+      canSubmit={(topic ? updateInput.success : createInput.success) && !save.isPending}
       submitting={save.isPending}
       onSubmit={() => {
-        if (input.success) save.mutate(input.data);
+        if (topic) {
+          if (updateInput.success) save.mutate({ kind: "update", id: topic.id, input: updateInput.data });
+          return;
+        }
+        if (createInput.success) save.mutate({ kind: "create", input: createInput.data });
       }}
       onCancel={() => {
         if (!save.isPending) onClose();

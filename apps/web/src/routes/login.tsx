@@ -26,7 +26,7 @@ interface LoginSearch {
 }
 
 function safeNext(next: string | undefined): string {
-  if (!next?.startsWith("/") || next.startsWith("//") || next.includes("\\")) return "/home";
+  if (!next?.startsWith("/") || next.startsWith("//") || next.includes("\\")) return "/classrooms";
   return next;
 }
 
@@ -324,7 +324,7 @@ function LoginPage() {
 
   function goBack() {
     if (window.history.length > 1) window.history.back();
-    else void navigate({ to: "/home" });
+    else void navigate({ to: "/classrooms" });
   }
 
   const formReady =

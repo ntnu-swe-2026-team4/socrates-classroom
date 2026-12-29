@@ -85,6 +85,7 @@ async function createActivity(
   mode: ActivityMode,
   reportAxes: ReportAxes,
   topicAxes: string,
+  idleTimeoutMinutes: number,
   condition: SqlEntry,
   eventId?: string,
 ): Promise<CreatedActivity | null> {
@@ -95,8 +96,8 @@ async function createActivity(
     const entries: Array<NamedSqlEntry & { name: ActivityCreationStep }> = [
       {
         name: "insert_activity",
-        sql: `INSERT INTO activities (id, classroom_id, topic_id, mode, report_axes, topic_axes, join_code, created_at)
-          SELECT $id, $cid, $tid, $mode, $axes, $topicAxes, $joinCode, $at WHERE ${condition.sql}`,
+        sql: `INSERT INTO activities (id, classroom_id, topic_id, mode, report_axes, topic_axes, join_code, idle_timeout_minutes, created_at)
+          SELECT $id, $cid, $tid, $mode, $axes, $topicAxes, $joinCode, $idleTimeoutMinutes, $at WHERE ${condition.sql}`,
         params: {
           ...condition.params,
           id,
@@ -106,6 +107,7 @@ async function createActivity(
           axes: reportAxes,
           topicAxes,
           joinCode,
+          idleTimeoutMinutes,
           at,
         },
       },
@@ -159,6 +161,7 @@ interface ActiveActivityRow extends ActivityTopicRow {
   activity_id: string;
   classroom_id: string;
   mode: ActivityMode;
+  idle_timeout_minutes: number;
   created_at: string;
   topic_id: string;
   topic_statement: string | null;
@@ -170,7 +173,7 @@ const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, 
   FROM classrooms c
   JOIN users u ON u.id = c.teacher_id`;
 
-const ACTIVE_ACTIVITY_SQL = `SELECT a.id AS activity_id, a.classroom_id, a.mode, a.created_at, t.id AS topic_id,
+const ACTIVE_ACTIVITY_SQL = `SELECT a.id AS activity_id, a.classroom_id, a.mode, a.idle_timeout_minutes, a.created_at, t.id AS topic_id,
   ${ACTIVITY_TOPIC_COLUMNS}, COALESCE(v.statement, t.statement) AS topic_statement
   FROM activities a
   JOIN topics t ON t.id = a.topic_id
@@ -199,6 +202,7 @@ function toSummary(
       ...activityTopicFields(activity, activity.topic_id, translations),
       topicStatement: activity.topic_statement ?? "",
       mode: activity.mode,
+      idleTimeoutMinutes: activity.idle_timeout_minutes,
       createdAt: activity.created_at,
     }));
   const codeVisible = owner && row.join_code_enabled === 1;
@@ -347,7 +351,12 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     const { id, ...rest } = input;
     const { classroom, isTeacher } = await classroomAccess(ports.db, id, user);
     if (!isTeacher) fail(403, "forbidden");
-    const started = (status: 200 | 201, activityId: string, activityJoinCode: string | null) => {
+    const started = (
+      status: 200 | 201,
+      activityId: string,
+      activityJoinCode: string | null,
+      idleTimeoutMinutes: number,
+    ) => {
       const body = {
         classroomId: classroom.id,
         code: classroom.join_code,
@@ -356,19 +365,22 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
         mode: rest.mode,
         joinCode: activityJoinCode,
         joinUrl: activityJoinCode === null ? null : `${baseUrl}/join/${activityJoinCode}`,
+        idleTimeoutMinutes,
       };
       return status === 200 ? { status: 200 as const, body } : { status: 201 as const, body };
     };
-    const activityJoinCodeOf = async (activityId: string): Promise<string | null> => {
-      const row = await one<{ join_code: string | null }>(ports.db, "SELECT join_code FROM activities WHERE id = $id", {
-        id: activityId,
-      });
-      return row?.join_code ?? null;
+    const resumeStarted = async (activityId: string) => {
+      const row = await one<{ join_code: string | null; idle_timeout_minutes: number }>(
+        ports.db,
+        "SELECT join_code, idle_timeout_minutes FROM activities WHERE id = $id",
+        { id: activityId },
+      );
+      return started(200, activityId, row?.join_code ?? null, row?.idle_timeout_minutes ?? rest.idleTimeoutMinutes);
     };
     const eventId = rest.calendarEventId;
     if (eventId && rest.mode !== "live") fail(422, "validation");
     const event = eventId ? await scheduledEvent(ports.db, classroom.id, eventId, rest.topicId) : null;
-    if (event?.activity_id) return started(200, event.activity_id, await activityJoinCodeOf(event.activity_id));
+    if (event?.activity_id) return resumeStarted(event.activity_id);
     const topic = await topicForActivity(ports.db, rest.topicId, classroom.id, user.id);
     const source = activitySourceCondition(topic, classroom.id, user.id);
     const calendar = eventId ? scheduledStartCondition(classroom.id, eventId, rest.topicId) : undefined;
@@ -385,20 +397,20 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
       rest.mode,
       reportAxes,
       topic.axes,
+      rest.idleTimeoutMinutes,
       condition,
       eventId,
     );
     if (!created) {
       if (eventId) {
         const current = await scheduledEvent(ports.db, classroom.id, eventId, rest.topicId);
-        if (current.activity_id)
-          return started(200, current.activity_id, await activityJoinCodeOf(current.activity_id));
+        if (current.activity_id) return resumeStarted(current.activity_id);
       }
       await topicForActivity(ports.db, rest.topicId, classroom.id, user.id);
       fail(409, "conflict");
     }
     await publishClassroom({ ClassroomEvents: ports.classroomEvents }, classroom.id, "activities");
-    return started(201, created.id, created.joinCode);
+    return started(201, created.id, created.joinCode, rest.idleTimeoutMinutes);
   });
 
   return { list, create, resetJoinCode, setJoinCodeEnabled, topics, createTopic, deleteTopic, startActivity };
