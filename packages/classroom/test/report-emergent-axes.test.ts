@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { EMERGENT_AXES_MAX, type ClassReportSubmission, type ReportAxisSubmission } from "@socrates/contract";
+import {
+  ClassReportSubmissionSchema,
+  EMERGENT_AXES_MAX,
+  type ClassReportSubmission,
+  type ReportAxisSubmission,
+} from "@socrates/contract";
 import { positionsOf, toClassReport, toPlannedClassReport } from "../src/report-pipeline";
 import { PlannedClassReportSubmissionSchema, type PlannedClassReportSubmission } from "../src/report-submit";
 
@@ -89,6 +94,15 @@ describe("emergent value axes in the class report pipeline (#981)", () => {
       }).success,
     ).toBe(false);
     expect(() => toPlannedClassReport(plan, ["學生1"], submission)).toThrow("report_emergent_axes_over_limit");
+    const openSubmission: ClassReportSubmission = { ...base, emergentAxes };
+    expect(ClassReportSubmissionSchema.safeParse(openSubmission).success).toBe(false);
+    expect(() => toClassReport(openSubmission)).toThrow("report_emergent_axes_over_limit");
+    expect(
+      ClassReportSubmissionSchema.safeParse({
+        ...base,
+        emergentAxes: Array.from({ length: EMERGENT_AXES_MAX }, (_, index) => axis(`浮現${index}`, everyone)),
+      }).success,
+    ).toBe(true);
   });
 
   it("rejects roster mismatches on emergent axes and duplicate axis names across baseline and emergent axes", () => {

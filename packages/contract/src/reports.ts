@@ -87,7 +87,7 @@ export type ReportAxisSubmission = z.infer<typeof ReportAxisSubmissionSchema>;
 export const ClassReportSubmissionSchema = z.object({
   students: ClassReportSchema.shape.students,
   unstated: ClassReportSchema.shape.unstated,
-  emergentAxes: z.array(ReportAxisSubmissionSchema),
+  emergentAxes: z.array(ReportAxisSubmissionSchema).max(EMERGENT_AXES_MAX),
   overview: ClassReportSchema.shape.overview,
 });
 

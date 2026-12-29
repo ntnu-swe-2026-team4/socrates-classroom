@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, expect, inject, test } from "vitest";
+import { StoredTeacherReportCodec } from "@socrates/contract";
 import { seedDemo, verifyDemo, type DemoSocket, type SeedPorts } from "../src/demo-drive";
 import { must, scopedEnv, workerFetch } from "./helpers";
 
@@ -101,6 +102,18 @@ test("verifyDemo is all green right after a full demo seed", async () => {
   expect(result.ok).toBe(true);
   expect(result.steps.map((step) => step.name)).toEqual(["login", "classroom", "dialogue", "report", "dashboard"]);
   expect(result.steps.every((step) => step.detail.length > 0)).toBe(true);
+  const stored = await env.DB.prepare(
+    "SELECT teacher_report FROM reports WHERE activity_id = 'a_fx_philosophy'",
+  ).first<{ teacher_report: string }>();
+  const teacherReport = StoredTeacherReportCodec.decode(JSON.parse(must(stored?.teacher_report, "teacher report")));
+  const classReport = must(teacherReport.classReport, "class report");
+  expect(classReport.axes).toEqual([]);
+  expect(classReport.emergentAxes.length).toBeGreaterThan(0);
+  const report = must(
+    result.steps.find((step) => step.name === "report"),
+    "report step",
+  );
+  expect(report.detail).toContain(`${classReport.axes.length + classReport.emergentAxes.length} axes`);
 }, 240_000);
 
 test("verifyDemo is green against a production seed with the parked admin", async () => {

@@ -1622,6 +1622,7 @@ exports[`prompts (#161): what the report models receive is pinned > the existing
         ],
         "type": "object",
       },
+      "maxItems": 3,
       "type": "array",
     },
     "overview": {

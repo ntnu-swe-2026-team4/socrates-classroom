@@ -597,6 +597,7 @@ export function toPlannedClassReport(
 }
 
 export function toClassReport(submission: ClassReportSubmission): ClassReport {
+  if (submission.emergentAxes.length > EMERGENT_AXES_MAX) throw new Error("report_emergent_axes_over_limit");
   const emergentAxes = submission.emergentAxes.map(submittedAxisToClassAxis);
   assertUniqueAxisNames(emergentAxes);
   return {
