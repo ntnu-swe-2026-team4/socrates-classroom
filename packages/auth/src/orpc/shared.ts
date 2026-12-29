@@ -400,6 +400,11 @@ export async function oauthCallbackResponse(
     if (inserted === null) return failed("identity_taken");
     if (!inserted.meta.changes) return failed("provider_already_linked");
   }
+  await run(
+    ports.db,
+    "UPDATE users SET is_anonymous = 0, anonymous_expires_at = NULL WHERE id = $uid AND is_anonymous = 1",
+    { uid: sessionUser.id },
+  );
   return redirect(returnToUrl(safeReturnTo(returnTo), { linked: provider }));
 }
 
@@ -410,7 +415,7 @@ async function userForIdentity(
   profile: OAuthProfile,
 ): Promise<{ user: User; created: boolean } | null> {
   const findSql =
-    "SELECT u.id, u.name, u.email, u.email_verified_at, u.is_admin, u.disabled_at FROM user_identities i JOIN users u ON u.id = i.user_id WHERE i.provider = $provider AND i.provider_user_id = $subject";
+    "SELECT u.id, u.name, u.email, u.email_verified_at, u.is_admin, u.disabled_at, u.is_anonymous FROM user_identities i JOIN users u ON u.id = i.user_id WHERE i.provider = $provider AND i.provider_user_id = $subject";
   const key = { provider, subject: profile.subject };
   const existing = await one<OAuthUserRow>(ports.db, findSql, key);
   if (existing) {
@@ -436,7 +441,7 @@ async function userForIdentity(
     if (!raced || raced.disabled_at !== null) return null;
     return { user: toUser({ ...raced, has_identity: 1 }), created: false };
   }
-  return { user: { id, name: profile.name, isAdmin: false, emailVerified: true }, created: true };
+  return { user: { id, name: profile.name, isAdmin: false, emailVerified: true, isAnonymous: false }, created: true };
 }
 
 interface OAuthUserRow {
@@ -446,6 +451,7 @@ interface OAuthUserRow {
   email_verified_at: string | null;
   is_admin: number;
   disabled_at: string | null;
+  is_anonymous: number;
 }
 
 export async function startReauthIn(

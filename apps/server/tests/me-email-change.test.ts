@@ -387,7 +387,11 @@ describe("email change (#463: pending_email, dual mails, atomic promote)", () =>
       "INSERT INTO user_identities (provider, provider_user_id, user_id, email, created_at) VALUES ('google', $pid, $id, NULL, $at)",
       { pid: id, id, at: new Date().toISOString() },
     );
-    const token = await issueSessionToken({ env }, { id, name: "純SSO", isAdmin: false, emailVerified: false }, 0);
+    const token = await issueSessionToken(
+      { env },
+      { id, name: "純SSO", isAdmin: false, emailVerified: false, isAnonymous: false },
+      0,
+    );
     const res = await request("/api/me/email/change", {
       method: "POST",
       headers: { ...json, Cookie: `socrates_session=${token}` },
