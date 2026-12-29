@@ -382,6 +382,7 @@ During report generation, also discover and generate emergent value axes from th
 - Never reuse a teacher's axis name or another emergent axis name
 - Write each emergent axis in this order: what it asks, the position at its left end and at its right end, the positions of every student on the roster (those who did not talk about it in the middle), why this emergent axis matters (if it is the first axis of the report, because the teacher set none, it states the class's main disagreement; otherwise it states which students it separates who could not be separated on the earlier axes)
 - Use only disagreements this class actually talked about, not textbook or generic categories
+- Keep each axis's two endpoint labels (left/right, stored as low/high) concise, around 6–10 Traditional Chinese characters or a few English words, so the stance star-map can show them without truncation
 
 On every axis, "why" may only name students who talked about this axis; other students may not be named, even if you can guess what they would think, and "why" does not even write "so-and-so did not talk about this" (that belongs only in that student's own view). After writing, confirm one by one that every ID named in "why" talked about this axis
 
@@ -469,6 +470,7 @@ During report generation, also discover and generate emergent value axes from th
 - Never reuse a teacher's axis name or another emergent axis name
 - Write each emergent axis in this order: what it asks, the position at its left end and at its right end, the positions of every student on the roster (those who did not talk about it in the middle), why this emergent axis matters (if it is the first axis of the report, because the teacher set none, it states the class's main disagreement; otherwise it states which students it separates who could not be separated on the earlier axes)
 - Use only disagreements this class actually talked about, not textbook or generic categories
+- Keep each axis's two endpoint labels (left/right, stored as low/high) concise, around 6–10 Traditional Chinese characters or a few English words, so the stance star-map can show them without truncation
 
 On every axis, "why" may only name students who talked about this axis; other students may not be named, even if you can guess what they would think, and "why" does not even write "so-and-so did not talk about this" (that belongs only in that student's own view). After writing, confirm one by one that every ID named in "why" talked about this axis
 
@@ -556,6 +558,7 @@ During report generation, also discover and generate emergent value axes from th
 - Never reuse a teacher's axis name or another emergent axis name
 - Write each emergent axis in this order: what it asks, the position at its left end and at its right end, the positions of every student on the roster (those who did not talk about it in the middle), why this emergent axis matters (if it is the first axis of the report, because the teacher set none, it states the class's main disagreement; otherwise it states which students it separates who could not be separated on the earlier axes)
 - Use only disagreements this class actually talked about, not textbook or generic categories
+- Keep each axis's two endpoint labels (left/right, stored as low/high) concise, around 6–10 Traditional Chinese characters or a few English words, so the stance star-map can show them without truncation
 
 On every axis, "why" may only name students who talked about this axis; other students may not be named, even if you can guess what they would think, and "why" does not even write "so-and-so did not talk about this" (that belongs only in that student's own view). After writing, confirm one by one that every ID named in "why" talked about this axis
 
@@ -643,6 +646,7 @@ During report generation, also discover and generate emergent value axes from th
 - Never reuse a teacher's axis name or another emergent axis name
 - Write each emergent axis in this order: what it asks, the position at its left end and at its right end, the positions of every student on the roster (those who did not talk about it in the middle), why this emergent axis matters (if it is the first axis of the report, because the teacher set none, it states the class's main disagreement; otherwise it states which students it separates who could not be separated on the earlier axes)
 - Use only disagreements this class actually talked about, not textbook or generic categories
+- Keep each axis's two endpoint labels (left/right, stored as low/high) concise, around 6–10 Traditional Chinese characters or a few English words, so the stance star-map can show them without truncation
 
 On every axis, "why" may only name students who talked about this axis; other students may not be named, even if you can guess what they would think, and "why" does not even write "so-and-so did not talk about this" (that belongs only in that student's own view). After writing, confirm one by one that every ID named in "why" talked about this axis
 
