@@ -65,6 +65,7 @@ describe("rate-limit meta coverage", () => {
       "me.update",
       "notifications.adminCreate",
       "platform.users.create",
+      "platform.users.setAdmin",
       "platform.teacherKeys.setDisabled",
       "platform.keys.create",
       "platform.keys.update",

@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AdminUserBulkCreateResult } from "@socrates/contract";
 import { ADMIN_USER_BULK_MAX } from "@socrates/contract";
 import { bulkCreateAdminUsers } from "@/api";
-import { adminUsersOptions } from "@/api/queries";
+import { adminUsersScopeOptions } from "@/api/queries";
 import { Button, Card, Spinner } from "@/components/ui";
 import { ACCOUNT_CSV_EXAMPLE, parseAccountRows } from "@/lib/adminAccounts";
 import { useT } from "@/i18n";
@@ -23,7 +23,7 @@ export function AdminBulkUsers() {
     onSuccess: async (data) => {
       setResult(data);
       setText("");
-      await queryClient.invalidateQueries({ queryKey: adminUsersOptions.queryKey });
+      await queryClient.invalidateQueries({ queryKey: adminUsersScopeOptions.queryKey });
     },
   });
 

@@ -1271,6 +1271,7 @@
               "email_already_linked",
               "identity_not_found",
               "last_login_method",
+              "last_admin",
               "last_verified_method",
               "reauth_identity_mismatch",
               "cancel_token_invalid"
@@ -8778,6 +8779,18 @@
     "/api/admin/users": {
       "get": {
         "operationId": "platform.users.list",
+        "parameters": [
+          {
+            "allowEmptyValue": true,
+            "allowReserved": true,
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -8808,7 +8821,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "All users",
+        "summary": "Search or list users",
         "tags": ["admin"],
         "x-socrates-auth": "admin"
       },
@@ -9050,6 +9063,67 @@
           }
         ],
         "summary": "Enable/disable a user",
+        "tags": ["admin"],
+        "x-socrates-auth": "admin"
+      }
+    },
+    "/api/admin/users/{id}/admin": {
+      "patch": {
+        "operationId": "platform.users.setAdmin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "isAdmin": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["isAdmin"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUser"
+                }
+              }
+            },
+            "description": "User updated"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Promote or demote a user",
         "tags": ["admin"],
         "x-socrates-auth": "admin"
       }

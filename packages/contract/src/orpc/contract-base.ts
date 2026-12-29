@@ -99,6 +99,7 @@ export const ERROR_CODES = [
   "email_already_linked",
   "identity_not_found",
   "last_login_method",
+  "last_admin",
   "last_verified_method",
   "reauth_identity_mismatch",
   "cancel_token_invalid",

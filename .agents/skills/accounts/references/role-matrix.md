@@ -2,7 +2,7 @@
 
 > 以角色為軸摘要「誰能做什麼」，供閱讀者快速理解權限邊界。2026-12-16 對照 `origin/main`（`75da47244`）的 oRPC contract 重新核對：路由級授權宣告在 `packages/contract/src/orpc/contract/*.ts`（`RestMeta` gate：`publicOc`／`sessionOc`／`userOc`／`adminOc`），實際授權語意在各 handler；machine-readable 規格見 `packages/contract/specs/openapi.json`。
 
-`teacher`／`student` 是**班級範圍的關係**（同一帳號可同時在不同班級擔任不同角色），`admin` 是**帳號屬性**（seed 的 `is_admin` flag），`guest` 是**活動範圍的身分**；標 ✅ 的能力一律以對應關係／身分存在為前提。`admin` 同時具備一切「已登入帳號」能力。
+`teacher`／`student` 是**班級範圍的關係**（同一帳號可同時在不同班級擔任不同角色），`admin` 是**帳號屬性**（平等 `is_admin` flag，可由其他 admin 提權／降權，沒有 `super_admin`），`guest` 是**活動範圍的身分**；標 ✅ 的能力一律以對應關係／身分存在為前提。`admin` 同時具備一切「已登入帳號」能力。
 
 | 能力                                                                                                 | admin  | teacher（該班 owner）                                                                    | student（該班成員）                 | guest                                                 |
 | ---------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------- |
@@ -24,7 +24,7 @@
 | 通知 feed（`GET /notifications`）／標記已讀（`POST /notifications/seen`）                            | ✅／✅ | ✅／✅                                                                                   | ✅／✅                              | feed ✅（`unread` 為 `null`）／❌                     |
 | `/admin/*`：建立與停用帳號、admin 公告（#239）、平台金鑰（#354）、平台設定（#159）、overview（#185） | ✅     | ❌                                                                                       | ❌                                  | ❌                                                    |
 
-- **授權真相在 DB**：每個帶 session 的請求重讀 `users`（`is_admin`、`disabled_at`、`session_version`），`admin` 停用帳號即刻使該帳號所有 session 失效；`guardAdmin`／`adminOc` 只解鎖 `/admin/*`，不授權任何班級操作——`admin` 對個別班級的能力仍取決於其 `teacher`／`student` 關係。
+- **授權真相在 DB**：每個帶 session 的請求重讀 `users`（`is_admin`、`disabled_at`、`session_version`），`admin` 停用或降權帳號即刻使該帳號所有 session 失效；提權／降權寫入 `admin_actions` 稽核，且最後 1 位 active admin 不可被降權、停用或刪除（原子 SQL 保護，`409 last_admin`）；`guardAdmin`／`adminOc` 只解鎖 `/admin/*`，不授權任何班級操作——`admin` 對個別班級的能力仍取決於其 `teacher`／`student` 關係。admin 不提供窺視他人或班級私密對話的 God Mode。
 - **預設 deny**：班級操作一律需登入且屬教室成員——`classroomAccess`（`packages/classroom/src/services/members.ts`）回傳 `isTeacher`，owner 判定為 `classrooms.teacher_id === user.id`（如 `finish` 的 owner 檢查，`packages/classroom/src/orpc/activity.ts`）；訪客的班級操作回 403，未登入回 401。
 - **對話 WS 授權**：升級時以 `chatThreadPermits`（`packages/dialogue/src/access.ts`）判定——teacher 可進入該班任一 participant thread（`watch`／`entries`／`abort`），但 `maySubmit: participant?.user_id === userId`（`apps/server/src/edge-auth.ts`）使無 participant 的 teacher 提交時得 `SubmitForbidden`；`live` 模式的 student 僅限本人 participant thread，test 活動對 student／guest 不可見。
 - **訪客 BYOK 護欄**：所有訪客流量（含一鍵試用與 `kind = 'guest'` 參與者）MUST NOT 消耗任何 BYOK，gateway 以 `platform:<trafficClass>` scope 只走平台內建 binding。
