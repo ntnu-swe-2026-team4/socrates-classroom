@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Notify_Admin_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "Once sent, every account sees it under the bell." |
+**/
+const notify_admin_desc = /** @type {__ParaglideOptionalMessage<Notify_Admin_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("notify_admin_desc", () => /** @type {LocalizedString} */ (`發送後，所有帳號都會在鈴鐺裡看到。`), () => /** @type {LocalizedString} */ (`Once sent, every account sees it under the bell.`), () => /** @type {LocalizedString} */ (`Una vez enviado, todas las cuentas lo ven en la campana.`), () => /** @type {LocalizedString} */ (`送信すると、全アカウントがベルの中にこれを見ます。`)));
+export { notify_admin_desc as "notify_admin_desc" };
+
+/** @typedef {{}} Notify_BellInputs */
+
+/**
+* | output |
+* | --- |
+* | "Notifications" |
+**/
+const notify_bell = /** @type {__ParaglideOptionalMessage<Notify_BellInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("notify_bell", () => /** @type {LocalizedString} */ (`通知`), () => /** @type {LocalizedString} */ (`Notifications`), () => /** @type {LocalizedString} */ (`Notificaciones`), () => /** @type {LocalizedString} */ (`通知`)));
+export { notify_bell as "notify_bell" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Notify_Bell_UnreadInputs */
+
+/**
+* | output |
+* | --- |
+* | "Notifications, {n} unread" |
+**/
+const notify_bell_unread = /** @type {__ParaglideMessage<Notify_Bell_UnreadInputs>} */ (/* @__PURE__ */ __paraglideMessage("notify_bell_unread", i => /** @type {LocalizedString} */ (`通知，${i?.n} 則未讀`), i => /** @type {LocalizedString} */ (`Notifications, ${i?.n} unread`), i => /** @type {LocalizedString} */ (`Notificaciones, ${i?.n} sin leer`), i => /** @type {LocalizedString} */ (`通知、未読 ${i?.n} 件`)));
+export { notify_bell_unread as "notify_bell_unread" };
+
+/** @typedef {{}} Notify_BoardInputs */
+
+/**
+* | output |
+* | --- |
+* | "Announcements" |
+**/
+const notify_board = /** @type {__ParaglideOptionalMessage<Notify_BoardInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("notify_board", () => /** @type {LocalizedString} */ (`公告`), () => /** @type {LocalizedString} */ (`Announcements`), () => /** @type {LocalizedString} */ (`Anuncios`), () => /** @type {LocalizedString} */ (`お知らせ`)));
+export { notify_board as "notify_board" };
+
+/** @typedef {{}} Notify_CloseInputs */
+
+/**
+* | output |
+* | --- |
+* | "Close notifications" |
+**/
+const notify_close = /** @type {__ParaglideOptionalMessage<Notify_CloseInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("notify_close", () => /** @type {LocalizedString} */ (`關閉通知`), () => /** @type {LocalizedString} */ (`Close notifications`), () => /** @type {LocalizedString} */ (`Cerrar notificaciones`), () => /** @type {LocalizedString} */ (`通知を閉じる`)));
+export { notify_close as "notify_close" };
+
+/** @typedef {{}} Notify_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No notices yet." |
+**/
+const notify_empty = /** @type {__ParaglideOptionalMessage<Notify_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("notify_empty", () => /** @type {LocalizedString} */ (`目前沒有通知。`), () => /** @type {LocalizedString} */ (`No notices yet.`), () => /** @type {LocalizedString} */ (`Aún no hay avisos.`), () => /** @type {LocalizedString} */ (`通知はまだありません。`)));
+export { notify_empty as "notify_empty" };
+
 /** @typedef {{}} Notify_Field_BodyInputs */
 
 /**
@@ -467,63 +527,3 @@ export { privacy_operator_contact as "privacy_operator_contact" };
 **/
 const privacy_operator_title = /** @type {__ParaglideOptionalMessage<Privacy_Operator_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_operator_title", () => /** @type {LocalizedString} */ (`營運者與聯絡方式`), () => /** @type {LocalizedString} */ (`Operator and contact`), () => /** @type {LocalizedString} */ (`Responsable y contacto`), () => /** @type {LocalizedString} */ (`運営者と連絡方法`)));
 export { privacy_operator_title as "privacy_operator_title" };
-
-/** @typedef {{}} Privacy_Period_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Account data is kept while the account exists; conversations and reports while their classroom and activity exist; guest participation information expires af..." |
-**/
-const privacy_period_body = /** @type {__ParaglideOptionalMessage<Privacy_Period_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_period_body", () => /** @type {LocalizedString} */ (`帳號資料於帳號存續期間保留；對話紀錄與報告於所屬教室與活動存續期間保留；訪客參與資訊於活動結束後失效。各 cookie 期限如前述。可隨時依下述方式申請刪除。`), () => /** @type {LocalizedString} */ (`Account data is kept while the account exists; conversations and reports while their classroom and activity exist; guest participation information expires after the activity ends. Cookie lifetimes are listed above. You can request deletion at any time as described below.`), () => /** @type {LocalizedString} */ (`Los datos de la cuenta se conservan mientras la cuenta exista; las conversaciones y los informes, mientras existan su aula y su actividad; la información de participación de invitado caduca cuando termina la actividad. Los plazos de las cookies están indicados más arriba. Puedes solicitar la eliminación en cualquier momento como se describe abajo.`), () => /** @type {LocalizedString} */ (`アカウントデータはアカウントの存続期間中保持されます。会話記録とレポートは所属する教室とアクティビティの存続期間中保持されます。ゲスト参加情報はアクティビティ終了後に無効になります。各 cookie の期限は前述のとおりです。下記の方法でいつでも削除を申請できます。`)));
-export { privacy_period_body as "privacy_period_body" };
-
-/** @typedef {{}} Privacy_Period_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Retention period, region, recipients and manner of use" |
-**/
-const privacy_period_title = /** @type {__ParaglideOptionalMessage<Privacy_Period_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_period_title", () => /** @type {LocalizedString} */ (`利用期間、地區、對象與方式`), () => /** @type {LocalizedString} */ (`Retention period, region, recipients and manner of use`), () => /** @type {LocalizedString} */ (`Plazo, región, destinatarios y forma de utilización`), () => /** @type {LocalizedString} */ (`利用期間・地域・対象・方法`)));
-export { privacy_period_title as "privacy_period_title" };
-
-/** @typedef {{}} Privacy_Purpose_OpsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Service operations: usage statistics and quota alerts (sent to teachers and admins), troubleshooting and quality improvement." |
-**/
-const privacy_purpose_ops = /** @type {__ParaglideOptionalMessage<Privacy_Purpose_OpsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_purpose_ops", () => /** @type {LocalizedString} */ (`服務營運：用量統計與額度警示（寄給老師與管理員）、錯誤排查與品質改善。`), () => /** @type {LocalizedString} */ (`Service operations: usage statistics and quota alerts (sent to teachers and admins), troubleshooting and quality improvement.`), () => /** @type {LocalizedString} */ (`Operación del servicio: estadísticas de uso y avisos de cuota (enviados a docentes y administradores), diagnóstico de errores y mejoras de calidad.`), () => /** @type {LocalizedString} */ (`サービス運営：利用統計と割り当て警告（教師と管理者へ送信）、エラー調査と品質改善。`)));
-export { privacy_purpose_ops as "privacy_purpose_ops" };
-
-/** @typedef {{}} Privacy_Purpose_SecurityInputs */
-
-/**
-* | output |
-* | --- |
-* | "Account and service security: sign-in verification, sending verification and password-reset emails, rate limiting and abuse prevention." |
-**/
-const privacy_purpose_security = /** @type {__ParaglideOptionalMessage<Privacy_Purpose_SecurityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_purpose_security", () => /** @type {LocalizedString} */ (`帳號與服務安全：登入驗證、寄送驗證信與密碼重設信、流量限額與濫用防護。`), () => /** @type {LocalizedString} */ (`Account and service security: sign-in verification, sending verification and password-reset emails, rate limiting and abuse prevention.`), () => /** @type {LocalizedString} */ (`Seguridad de la cuenta y del servicio: verificación del inicio de sesión, envío de correos de verificación y de restablecimiento, límites de tráfico y prevención de abusos.`), () => /** @type {LocalizedString} */ (`アカウントとサービスの安全：ログイン認証、確認メールとパスワードリセットメールの送信、レート制限と不正利用防止。`)));
-export { privacy_purpose_security as "privacy_purpose_security" };
-
-/** @typedef {{}} Privacy_Purpose_ServiceInputs */
-
-/**
-* | output |
-* | --- |
-* | "Providing the dialogue, report and classroom features: processing your messages and voice, generating reports, and running classrooms." |
-**/
-const privacy_purpose_service = /** @type {__ParaglideOptionalMessage<Privacy_Purpose_ServiceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_purpose_service", () => /** @type {LocalizedString} */ (`提供對話、報告與教室功能：處理你的訊息與語音、產生報告、維持教室運作。`), () => /** @type {LocalizedString} */ (`Providing the dialogue, report and classroom features: processing your messages and voice, generating reports, and running classrooms.`), () => /** @type {LocalizedString} */ (`Prestar las funciones de diálogo, informes y aulas: procesar tus mensajes y tu voz, generar informes y mantener el aula en funcionamiento.`), () => /** @type {LocalizedString} */ (`対話・レポート・教室機能の提供：メッセージと音声の処理、レポートの生成、教室の運営維持。`)));
-export { privacy_purpose_service as "privacy_purpose_service" };
-
-/** @typedef {{}} Privacy_Purpose_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Purposes of processing" |
-**/
-const privacy_purpose_title = /** @type {__ParaglideOptionalMessage<Privacy_Purpose_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_purpose_title", () => /** @type {LocalizedString} */ (`蒐集目的與利用方式`), () => /** @type {LocalizedString} */ (`Purposes of processing`), () => /** @type {LocalizedString} */ (`Finalidades del tratamiento`), () => /** @type {LocalizedString} */ (`収集目的と利用方法`)));
-export { privacy_purpose_title as "privacy_purpose_title" };

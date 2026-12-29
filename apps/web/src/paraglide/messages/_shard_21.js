@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Keys_Key_SourceInputs */
+
+/**
+* | output |
+* | --- |
+* | "Key" |
+**/
+const settings_keys_key_source = /** @type {__ParaglideOptionalMessage<Settings_Keys_Key_SourceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_key_source", () => /** @type {LocalizedString} */ (`金鑰來源`), () => /** @type {LocalizedString} */ (`Key`), () => /** @type {LocalizedString} */ (`Clave`), () => /** @type {LocalizedString} */ (`キー`)));
+export { settings_keys_key_source as "settings_keys_key_source" };
+
+/** @typedef {{}} Settings_Keys_Kind_PlatformInputs */
+
+/**
+* | output |
+* | --- |
+* | "Platform keys" |
+**/
+const settings_keys_kind_platform = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_PlatformInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_platform", () => /** @type {LocalizedString} */ (`平台金鑰`), () => /** @type {LocalizedString} */ (`Platform keys`), () => /** @type {LocalizedString} */ (`Claves de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォームキー`)));
+export { settings_keys_kind_platform as "settings_keys_kind_platform" };
+
+/** @typedef {{}} Settings_Keys_Kind_RelayInputs */
+
+/**
+* | output |
+* | --- |
+* | "Relay keys" |
+**/
+const settings_keys_kind_relay = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_RelayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_relay", () => /** @type {LocalizedString} */ (`中繼金鑰`), () => /** @type {LocalizedString} */ (`Relay keys`), () => /** @type {LocalizedString} */ (`Claves de retransmisión`), () => /** @type {LocalizedString} */ (`リレーキー`)));
+export { settings_keys_kind_relay as "settings_keys_kind_relay" };
+
+/** @typedef {{}} Settings_Keys_Kind_Relay_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "one key, many vendors" |
+**/
+const settings_keys_kind_relay_hint = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_Relay_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_relay_hint", () => /** @type {LocalizedString} */ (`一把 key，多家供應商`), () => /** @type {LocalizedString} */ (`one key, many vendors`), () => /** @type {LocalizedString} */ (`una clave, muchos proveedores`), () => /** @type {LocalizedString} */ (`1つのキーで複数ベンダー`)));
+export { settings_keys_kind_relay_hint as "settings_keys_kind_relay_hint" };
+
+/** @typedef {{}} Settings_Keys_Kind_VendorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Vendor keys" |
+**/
+const settings_keys_kind_vendor = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_VendorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_vendor", () => /** @type {LocalizedString} */ (`廠商金鑰`), () => /** @type {LocalizedString} */ (`Vendor keys`), () => /** @type {LocalizedString} */ (`Claves de proveedor`), () => /** @type {LocalizedString} */ (`ベンダーキー`)));
+export { settings_keys_kind_vendor as "settings_keys_kind_vendor" };
+
+/** @typedef {{}} Settings_Keys_Kind_Vendor_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "the makers' own APIs" |
+**/
+const settings_keys_kind_vendor_hint = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_Vendor_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_vendor_hint", () => /** @type {LocalizedString} */ (`各家模型商的 API`), () => /** @type {LocalizedString} */ (`the makers' own APIs`), () => /** @type {LocalizedString} */ (`las API de cada fabricante`), () => /** @type {LocalizedString} */ (`各ベンダー独自の API`)));
+export { settings_keys_kind_vendor_hint as "settings_keys_kind_vendor_hint" };
+
 /** @typedef {{}} Settings_Keys_Limit_InvalidInputs */
 
 /**
@@ -467,63 +527,3 @@ export { settings_keys_window_rolling7d as "settings_keys_window_rolling7d" };
 **/
 const settings_keys_window_weekly = /** @type {__ParaglideOptionalMessage<Settings_Keys_Window_WeeklyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_window_weekly", () => /** @type {LocalizedString} */ (`每週`), () => /** @type {LocalizedString} */ (`Weekly`), () => /** @type {LocalizedString} */ (`Semanal`), () => /** @type {LocalizedString} */ (`毎週`)));
 export { settings_keys_window_weekly as "settings_keys_window_weekly" };
-
-/** @typedef {{}} Settings_LangInputs */
-
-/**
-* | output |
-* | --- |
-* | "Language" |
-**/
-const settings_lang = /** @type {__ParaglideOptionalMessage<Settings_LangInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_lang", () => /** @type {LocalizedString} */ (`介面語言`), () => /** @type {LocalizedString} */ (`Language`), () => /** @type {LocalizedString} */ (`Idioma`), () => /** @type {LocalizedString} */ (`言語`)));
-export { settings_lang as "settings_lang" };
-
-/** @typedef {{}} Settings_ModelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Socrates 3D model" |
-**/
-const settings_model = /** @type {__ParaglideOptionalMessage<Settings_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_model", () => /** @type {LocalizedString} */ (`蘇格拉底 3D 模型`), () => /** @type {LocalizedString} */ (`Socrates 3D model`), () => /** @type {LocalizedString} */ (`Modelo 3D de Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテス 3D モデル`)));
-export { settings_model as "settings_model" };
-
-/** @typedef {{}} Settings_Model_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "When on, a small window with a 3D portrait of Socrates sits on the right edge of the dialogue: drag it up or down, tuck it away to the right, or drag the mod..." |
-**/
-const settings_model_hint = /** @type {__ParaglideOptionalMessage<Settings_Model_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_model_hint", () => /** @type {LocalizedString} */ (`開啟時，對話畫面右邊緣會有一個蘇格拉底的 3D 頭像小窗：可以上下拖曳調整位置、向右收合成一顆小鈕，也可以拖曳模型轉動。關閉後整個介面不會出現模型，語音朗讀不受影響。`), () => /** @type {LocalizedString} */ (`When on, a small window with a 3D portrait of Socrates sits on the right edge of the dialogue: drag it up or down, tuck it away to the right, or drag the model to turn it. When off, the model never appears; voice readout is unaffected.`), () => /** @type {LocalizedString} */ (`Si está activado, una ventanita con un retrato 3D de Sócrates aparece en el borde derecho del diálogo: arrástrala arriba o abajo, pliégala hacia la derecha o arrastra el modelo para girarlo. Si está desactivado, el modelo no aparece; la lectura en voz alta no cambia.`), () => /** @type {LocalizedString} */ (`オンにすると、対話画面の右端にソクラテスの 3D 肖像の小窓が表示されます。上下にドラッグして移動、右へ格納、モデルをドラッグして回転できます。オフにするとモデルは一切表示されません。音声読み上げには影響しません。`)));
-export { settings_model_hint as "settings_model_hint" };
-
-/** @typedef {{}} Settings_Model_OffInputs */
-
-/**
-* | output |
-* | --- |
-* | "Model off" |
-**/
-const settings_model_off = /** @type {__ParaglideOptionalMessage<Settings_Model_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_model_off", () => /** @type {LocalizedString} */ (`不使用模型`), () => /** @type {LocalizedString} */ (`Model off`), () => /** @type {LocalizedString} */ (`Modelo desactivado`), () => /** @type {LocalizedString} */ (`モデルオフ`)));
-export { settings_model_off as "settings_model_off" };
-
-/** @typedef {{}} Settings_Model_OnInputs */
-
-/**
-* | output |
-* | --- |
-* | "Model on" |
-**/
-const settings_model_on = /** @type {__ParaglideOptionalMessage<Settings_Model_OnInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_model_on", () => /** @type {LocalizedString} */ (`使用模型`), () => /** @type {LocalizedString} */ (`Model on`), () => /** @type {LocalizedString} */ (`Modelo activado`), () => /** @type {LocalizedString} */ (`モデルオン`)));
-export { settings_model_on as "settings_model_on" };
-
-/** @typedef {{}} Settings_Model_ToggleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Use the 3D model" |
-**/
-const settings_model_toggle = /** @type {__ParaglideOptionalMessage<Settings_Model_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_model_toggle", () => /** @type {LocalizedString} */ (`使用 3D 模型`), () => /** @type {LocalizedString} */ (`Use the 3D model`), () => /** @type {LocalizedString} */ (`Usar el modelo 3D`), () => /** @type {LocalizedString} */ (`3D モデルを使う`)));
-export { settings_model_toggle as "settings_model_toggle" };

@@ -96,9 +96,13 @@ export function classroomTopicsOptions(classroomId: string | null, lang: Lang) {
   });
 }
 
+export function activityScopeOptions(activityId: string) {
+  return queryOptions({ queryKey: ["activity", activityId] });
+}
+
 export function activityOptions(activityId: string, lang: Lang, participantId?: string) {
   return queryOptions({
-    queryKey: ["activity", activityId, participantId ?? null, lang],
+    queryKey: [...activityScopeOptions(activityId).queryKey, participantId ?? null, lang],
     queryFn: () => client.activity.info({ id: activityId, participantId }, { context: { lang } }),
     ...translationPolling((data: { topic: Topic }) => [data.topic], Infinity),
     refetchOnWindowFocus: false,
@@ -108,7 +112,7 @@ export function activityOptions(activityId: string, lang: Lang, participantId?: 
 
 export function teacherActivityOptions(activityId: string, lang: Lang) {
   return queryOptions({
-    queryKey: ["activity", activityId, "teacher", lang],
+    queryKey: [...activityScopeOptions(activityId).queryKey, "teacher", lang],
     queryFn: () => client.activity.info({ id: activityId, participantId: undefined }, { context: { lang } }),
     ...topicPolling,
   });

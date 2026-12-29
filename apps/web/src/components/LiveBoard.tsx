@@ -1,11 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import {
-  type ActivityLive,
-  LIVE_ACTIVE_WINDOW_MS,
-  type LiveFlag,
-  type LiveTone,
-  type StudentLive,
-} from "@socrates/contract";
+import type { ActivityLive, LiveFlag, LiveTone, StudentLive } from "@socrates/contract";
 import { CircleHelp, Flag, TriangleAlert } from "lucide-react";
 import { Button, Card, Field, Input, cn } from "@/components/ui";
 import { type MessageKey, useI18n } from "@/i18n";
@@ -46,7 +40,6 @@ const legend = [
 ] as const satisfies readonly (readonly [MessageKey, MessageKey])[];
 
 const MINUTE_MS = 60_000;
-const activeWindowMinutes = LIVE_ACTIVE_WINDOW_MS / MINUTE_MS;
 
 function lastSpoke(lastActiveAt: string, asOf: string, locale: string): [MessageKey, Record<string, number | string>] {
   const minutes = Math.floor((Date.parse(asOf) - Date.parse(lastActiveAt)) / MINUTE_MS);
@@ -226,7 +219,9 @@ export function LiveBoard({
           {legend.map(([label, description]) => (
             <div key={label} className="contents">
               <dt className="font-medium text-ink">{t(label)}</dt>
-              <dd className="mb-1.5 text-ink-soft sm:mb-0">{t(description, { minutes: activeWindowMinutes })}</dd>
+              <dd className="mb-1.5 text-ink-soft sm:mb-0">
+                {t(description, { minutes: snapshot.idleTimeoutMinutes })}
+              </dd>
             </div>
           ))}
         </dl>

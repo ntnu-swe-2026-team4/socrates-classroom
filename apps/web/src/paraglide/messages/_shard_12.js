@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Join_Code_PlaceholderInputs */
+
+/**
+* | output |
+* | --- |
+* | "Invite code" |
+**/
+const join_code_placeholder = /** @type {__ParaglideOptionalMessage<Join_Code_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_code_placeholder", () => /** @type {LocalizedString} */ (`邀請碼`), () => /** @type {LocalizedString} */ (`Invite code`), () => /** @type {LocalizedString} */ (`Código de invitación`), () => /** @type {LocalizedString} */ (`招待コード`)));
+export { join_code_placeholder as "join_code_placeholder" };
+
+/** @typedef {{}} Join_Err_FinishedInputs */
+
+/**
+* | output |
+* | --- |
+* | "This classroom’s activity has ended and can no longer be joined." |
+**/
+const join_err_finished = /** @type {__ParaglideOptionalMessage<Join_Err_FinishedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_err_finished", () => /** @type {LocalizedString} */ (`這間教室的活動已結束，無法再加入。`), () => /** @type {LocalizedString} */ (`This classroom’s activity has ended and can no longer be joined.`), () => /** @type {LocalizedString} */ (`La actividad de esta clase ya terminó y no se puede unir.`), () => /** @type {LocalizedString} */ (`この教室のアクティビティは終了したため、参加できません。`)));
+export { join_err_finished as "join_err_finished" };
+
+/** @typedef {{}} Join_Err_Name_TakenInputs */
+
+/**
+* | output |
+* | --- |
+* | "That name is already taken — pick another and join again." |
+**/
+const join_err_name_taken = /** @type {__ParaglideOptionalMessage<Join_Err_Name_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_err_name_taken", () => /** @type {LocalizedString} */ (`這個名字已被使用，換一個名字再加入。`), () => /** @type {LocalizedString} */ (`That name is already taken — pick another and join again.`), () => /** @type {LocalizedString} */ (`Ese nombre ya está en uso — elige otro y vuelve a unirte.`), () => /** @type {LocalizedString} */ (`その名前は既に使われています——別の名前を選んで再度参加してください。`)));
+export { join_err_name_taken as "join_err_name_taken" };
+
+/** @typedef {{}} Join_Err_Name_Taken_AccountInputs */
+
+/**
+* | output |
+* | --- |
+* | "Your account name is already taken in this classroom — switch accounts or contact your teacher." |
+**/
+const join_err_name_taken_account = /** @type {__ParaglideOptionalMessage<Join_Err_Name_Taken_AccountInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_err_name_taken_account", () => /** @type {LocalizedString} */ (`你的帳號名字已在此班級被使用——請切換帳號或聯絡老師。`), () => /** @type {LocalizedString} */ (`Your account name is already taken in this classroom — switch accounts or contact your teacher.`), () => /** @type {LocalizedString} */ (`El nombre de tu cuenta ya está en uso en esta clase — cambia de cuenta o avisa al profesor.`), () => /** @type {LocalizedString} */ (`あなたのアカウント名はこの教室で既に使われています——アカウントを切り替えるか教師に連絡してください。`)));
+export { join_err_name_taken_account as "join_err_name_taken_account" };
+
+/** @typedef {{}} Join_FailedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Failed to join. Please try again later." |
+**/
+const join_failed = /** @type {__ParaglideOptionalMessage<Join_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_failed", () => /** @type {LocalizedString} */ (`加入失敗，請稍後再試。`), () => /** @type {LocalizedString} */ (`Failed to join. Please try again later.`), () => /** @type {LocalizedString} */ (`No se pudo unir. Inténtalo más tarde.`), () => /** @type {LocalizedString} */ (`参加できませんでした。後ほどお試しください。`)));
+export { join_failed as "join_failed" };
+
+/** @typedef {{}} Join_InvalidInputs */
+
+/**
+* | output |
+* | --- |
+* | "Invalid or expired join code" |
+**/
+const join_invalid = /** @type {__ParaglideOptionalMessage<Join_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_invalid", () => /** @type {LocalizedString} */ (`邀請碼無效或已過期`), () => /** @type {LocalizedString} */ (`Invalid or expired join code`), () => /** @type {LocalizedString} */ (`Código inválido o caducado`), () => /** @type {LocalizedString} */ (`招待コードが無効か、有効期限が切れています`)));
+export { join_invalid as "join_invalid" };
+
 /** @typedef {{}} Join_Link_CopyInputs */
 
 /**
@@ -467,63 +527,3 @@ export { live_col_status as "live_col_status" };
 **/
 const live_col_tone = /** @type {__ParaglideOptionalMessage<Live_Col_ToneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_col_tone", () => /** @type {LocalizedString} */ (`語氣`), () => /** @type {LocalizedString} */ (`Tone`), () => /** @type {LocalizedString} */ (`Tono`), () => /** @type {LocalizedString} */ (`口調`)));
 export { live_col_tone as "live_col_tone" };
-
-/** @typedef {{}} Live_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No students have joined this topic yet." |
-**/
-const live_empty = /** @type {__ParaglideOptionalMessage<Live_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_empty", () => /** @type {LocalizedString} */ (`還沒有學生加入這個主題。`), () => /** @type {LocalizedString} */ (`No students have joined this topic yet.`), () => /** @type {LocalizedString} */ (`Aún no se ha unido ningún estudiante.`), () => /** @type {LocalizedString} */ (`この題材に参加した学生はまだいません。`)));
-export { live_empty as "live_empty" };
-
-/** @typedef {{}} Live_EndedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Activity ended" |
-**/
-const live_ended = /** @type {__ParaglideOptionalMessage<Live_EndedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_ended", () => /** @type {LocalizedString} */ (`活動已結束`), () => /** @type {LocalizedString} */ (`Activity ended`), () => /** @type {LocalizedString} */ (`Actividad finalizada`), () => /** @type {LocalizedString} */ (`アクティビティ終了`)));
-export { live_ended as "live_ended" };
-
-/** @typedef {{}} Live_Filter_FlaggedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Flagged only" |
-**/
-const live_filter_flagged = /** @type {__ParaglideOptionalMessage<Live_Filter_FlaggedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_filter_flagged", () => /** @type {LocalizedString} */ (`只看有標記`), () => /** @type {LocalizedString} */ (`Flagged only`), () => /** @type {LocalizedString} */ (`Solo con alertas`), () => /** @type {LocalizedString} */ (`フラグ付きのみ`)));
-export { live_filter_flagged as "live_filter_flagged" };
-
-/** @typedef {{}} Live_FinishInputs */
-
-/**
-* | output |
-* | --- |
-* | "Finish & view report" |
-**/
-const live_finish = /** @type {__ParaglideOptionalMessage<Live_FinishInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_finish", () => /** @type {LocalizedString} */ (`結束並查看報告`), () => /** @type {LocalizedString} */ (`Finish & view report`), () => /** @type {LocalizedString} */ (`Terminar y ver informe`), () => /** @type {LocalizedString} */ (`終了してレポートを見る`)));
-export { live_finish as "live_finish" };
-
-/** @typedef {{}} Live_Finish_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Students will no longer be able to send messages. The report will begin generating." |
-**/
-const live_finish_body = /** @type {__ParaglideOptionalMessage<Live_Finish_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_finish_body", () => /** @type {LocalizedString} */ (`學生將無法再發言，系統會開始產生報告。`), () => /** @type {LocalizedString} */ (`Students will no longer be able to send messages. The report will begin generating.`), () => /** @type {LocalizedString} */ (`Los estudiantes ya no podrán enviar mensajes. Se empezará a generar el informe.`), () => /** @type {LocalizedString} */ (`学生はメッセージを送れなくなります。レポートの生成が始まります。`)));
-export { live_finish_body as "live_finish_body" };
-
-/** @typedef {{}} Live_Finish_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "End this activity?" |
-**/
-const live_finish_title = /** @type {__ParaglideOptionalMessage<Live_Finish_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_finish_title", () => /** @type {LocalizedString} */ (`結束這場活動？`), () => /** @type {LocalizedString} */ (`End this activity?`), () => /** @type {LocalizedString} */ (`¿Finalizar esta actividad?`), () => /** @type {LocalizedString} */ (`このアクティビティを終了しますか？`)));
-export { live_finish_title as "live_finish_title" };

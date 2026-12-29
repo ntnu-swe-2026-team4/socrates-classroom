@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "System topics" |
+*
+*/
+export const admin_tab_topics: __ParaglideOptionalMessage<Admin_Tab_TopicsInputs>;
+/**
+* | output |
+* | --- |
+* | "Usage" |
+*
+*/
+export const admin_tab_usage: __ParaglideOptionalMessage<Admin_Tab_UsageInputs>;
+/**
+* | output |
+* | --- |
+* | "Users" |
+*
+*/
+export const admin_tab_users: __ParaglideOptionalMessage<Admin_Tab_UsersInputs>;
+/**
+* | output |
+* | --- |
+* | "Admin sections" |
+*
+*/
+export const admin_tabs: __ParaglideOptionalMessage<Admin_TabsInputs>;
+/**
+* | output |
+* | --- |
+* | "Admin console" |
+*
+*/
+export const admin_title: __ParaglideOptionalMessage<Admin_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Add prompt" |
+*
+*/
+export const admin_topic_add_prompt: __ParaglideOptionalMessage<Admin_Topic_Add_PromptInputs>;
+/**
+* | output |
+* | --- |
 * | "Detect automatically" |
 *
 */
@@ -293,49 +335,13 @@ export const api_err_email_already_linked: __ParaglideOptionalMessage<Api_Err_Em
 *
 */
 export const api_err_email_not_set: __ParaglideOptionalMessage<Api_Err_Email_Not_SetInputs>;
-/**
-* | output |
-* | --- |
-* | "This email is already registered. Please sign in instead." |
-*
-*/
-export const api_err_email_taken: __ParaglideOptionalMessage<Api_Err_Email_TakenInputs>;
-/**
-* | output |
-* | --- |
-* | "Verify your email first: we sent you a verification link; click it to continue." |
-*
-*/
-export const api_err_email_unverified: __ParaglideOptionalMessage<Api_Err_Email_UnverifiedInputs>;
-/**
-* | output |
-* | --- |
-* | "You are not allowed to do that." |
-*
-*/
-export const api_err_forbidden: __ParaglideOptionalMessage<Api_Err_ForbiddenInputs>;
-/**
-* | output |
-* | --- |
-* | "This sign-in method is not on your account." |
-*
-*/
-export const api_err_identity_not_found: __ParaglideOptionalMessage<Api_Err_Identity_Not_FoundInputs>;
-/**
-* | output |
-* | --- |
-* | "That account is already linked to another user." |
-*
-*/
-export const api_err_identity_taken: __ParaglideOptionalMessage<Api_Err_Identity_TakenInputs>;
-/**
-* | output |
-* | --- |
-* | "Something went wrong on the server." |
-*
-*/
-export const api_err_internal_error: __ParaglideOptionalMessage<Api_Err_Internal_ErrorInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Admin_Tab_TopicsInputs = {};
+export type Admin_Tab_UsageInputs = {};
+export type Admin_Tab_UsersInputs = {};
+export type Admin_TabsInputs = {};
+export type Admin_TitleInputs = {};
+export type Admin_Topic_Add_PromptInputs = {};
 export type Admin_Topic_Auto_LanguageInputs = {};
 export type Admin_Topic_AxesInputs = {};
 export type Admin_Topic_CreateInputs = {};
@@ -378,9 +384,3 @@ export type Api_Err_Common_PasswordInputs = {};
 export type Api_Err_ConflictInputs = {};
 export type Api_Err_Email_Already_LinkedInputs = {};
 export type Api_Err_Email_Not_SetInputs = {};
-export type Api_Err_Email_TakenInputs = {};
-export type Api_Err_Email_UnverifiedInputs = {};
-export type Api_Err_ForbiddenInputs = {};
-export type Api_Err_Identity_Not_FoundInputs = {};
-export type Api_Err_Identity_TakenInputs = {};
-export type Api_Err_Internal_ErrorInputs = {};

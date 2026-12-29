@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Once sent, every account sees it under the bell." |
+*
+*/
+export const notify_admin_desc: __ParaglideOptionalMessage<Notify_Admin_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Notifications" |
+*
+*/
+export const notify_bell: __ParaglideOptionalMessage<Notify_BellInputs>;
+/**
+* | output |
+* | --- |
+* | "Notifications, {n} unread" |
+*
+*/
+export const notify_bell_unread: __ParaglideMessage<Notify_Bell_UnreadInputs>;
+/**
+* | output |
+* | --- |
+* | "Announcements" |
+*
+*/
+export const notify_board: __ParaglideOptionalMessage<Notify_BoardInputs>;
+/**
+* | output |
+* | --- |
+* | "Close notifications" |
+*
+*/
+export const notify_close: __ParaglideOptionalMessage<Notify_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "No notices yet." |
+*
+*/
+export const notify_empty: __ParaglideOptionalMessage<Notify_EmptyInputs>;
+/**
+* | output |
+* | --- |
 * | "Message (optional)" |
 *
 */
@@ -293,49 +335,13 @@ export const privacy_operator_contact: __ParaglideMessage<Privacy_Operator_Conta
 *
 */
 export const privacy_operator_title: __ParaglideOptionalMessage<Privacy_Operator_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Account data is kept while the account exists; conversations and reports while their classroom and activity exist; guest participation information expires af..." |
-*
-*/
-export const privacy_period_body: __ParaglideOptionalMessage<Privacy_Period_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Retention period, region, recipients and manner of use" |
-*
-*/
-export const privacy_period_title: __ParaglideOptionalMessage<Privacy_Period_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Service operations: usage statistics and quota alerts (sent to teachers and admins), troubleshooting and quality improvement." |
-*
-*/
-export const privacy_purpose_ops: __ParaglideOptionalMessage<Privacy_Purpose_OpsInputs>;
-/**
-* | output |
-* | --- |
-* | "Account and service security: sign-in verification, sending verification and password-reset emails, rate limiting and abuse prevention." |
-*
-*/
-export const privacy_purpose_security: __ParaglideOptionalMessage<Privacy_Purpose_SecurityInputs>;
-/**
-* | output |
-* | --- |
-* | "Providing the dialogue, report and classroom features: processing your messages and voice, generating reports, and running classrooms." |
-*
-*/
-export const privacy_purpose_service: __ParaglideOptionalMessage<Privacy_Purpose_ServiceInputs>;
-/**
-* | output |
-* | --- |
-* | "Purposes of processing" |
-*
-*/
-export const privacy_purpose_title: __ParaglideOptionalMessage<Privacy_Purpose_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Notify_Admin_DescInputs = {};
+export type Notify_BellInputs = {};
+export type Notify_Bell_UnreadInputs = { n: NonNullable<unknown> };
+export type Notify_BoardInputs = {};
+export type Notify_CloseInputs = {};
+export type Notify_EmptyInputs = {};
 export type Notify_Field_BodyInputs = {};
 export type Notify_Field_TitleInputs = {};
 export type Notify_SendInputs = {};
@@ -378,9 +384,3 @@ export type Privacy_Minors_TitleInputs = {};
 export type Privacy_Operator_BodyInputs = {};
 export type Privacy_Operator_ContactInputs = { email: NonNullable<unknown> };
 export type Privacy_Operator_TitleInputs = {};
-export type Privacy_Period_BodyInputs = {};
-export type Privacy_Period_TitleInputs = {};
-export type Privacy_Purpose_OpsInputs = {};
-export type Privacy_Purpose_SecurityInputs = {};
-export type Privacy_Purpose_ServiceInputs = {};
-export type Privacy_Purpose_TitleInputs = {};

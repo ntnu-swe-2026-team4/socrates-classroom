@@ -48,6 +48,7 @@ const activityBody = (topic: Record<string, unknown>) => ({
   joinCode: null,
   joinUrl: null,
   mode: "live",
+  idleTimeoutMinutes: 5,
   topic: { id: "ethics", classroomId: "room", prompts: [], axes: [], ...topic },
   status: "active",
   finishedAt: null,
@@ -85,6 +86,7 @@ function mount(
           joinCode: null,
           joinUrl: null,
           mode: "live",
+          idleTimeoutMinutes: 5,
           topic: {
             id: "ethics",
             classroomId: "room",
@@ -138,6 +140,7 @@ test("#791: activity history caches each requested language separately", async (
           {
             id: "past",
             mode: "live",
+            idleTimeoutMinutes: 5,
             topicTitle: lang === "es" ? "Justicia" : "Justice",
             createdAt: timestamp,
             finishedAt: timestamp,
@@ -254,6 +257,7 @@ test("#791: pending current and historical topics refresh in place and stop poll
               topicStatement: ready ? "Ban phones?" : "應該禁用手機嗎？",
               translationStatus,
               mode: "live",
+              idleTimeoutMinutes: 5,
               createdAt: timestamp,
             },
           ],
@@ -266,6 +270,7 @@ test("#791: pending current and historical topics refresh in place and stop poll
           {
             id: "past",
             mode: "live",
+            idleTimeoutMinutes: 5,
             createdAt: timestamp,
             finishedAt: timestamp,
             topicTitle: ready ? "Homework" : "家庭作業",
@@ -512,6 +517,7 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
           url: "/join/code",
           joinCode: null,
           joinUrl: null,
+          idleTimeoutMinutes: 5,
         },
         { status: 201 },
       );
@@ -529,6 +535,7 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
     topicId: "ethics",
     calendarEventId: "event",
     mode: "live",
+    idleTimeoutMinutes: 5,
   });
 });
 
@@ -611,6 +618,7 @@ test("#459 #569: the early enrollment note is hidden during a live activity and 
         topicStatement: "Pull the lever?",
         translationStatus: "ready",
         mode: "live",
+        idleTimeoutMinutes: 5,
         createdAt: timestamp,
       },
     ],
@@ -795,6 +803,7 @@ function historyEntry(id: string, reportProgress?: number) {
   return {
     id,
     mode: "live",
+    idleTimeoutMinutes: 5,
     topicTitle: id,
     translationStatus: "ready",
     createdAt: timestamp,
@@ -810,6 +819,7 @@ function mountClassroomProgress(role: "teacher" | "student", history: (url: URL)
     topicTitle: "Live debate",
     topicStatement: "What is justice?",
     mode: "live",
+    idleTimeoutMinutes: 5,
     translationStatus: "ready",
     createdAt: timestamp,
   };
@@ -948,6 +958,7 @@ test("#679: after an activity ends a student can reopen their dialogue from the 
   const past = {
     id: "act-past",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
     finishedAt: timestamp,
     topicTitle: "Justice",
@@ -978,11 +989,13 @@ test("#928: activity history hides the active current activity instead of duplic
     topicStatement: "Live statement",
     translationStatus: "ready",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
   };
   const now = {
     id: "act-now",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
     finishedAt: null,
     topicTitle: "Current live topic",
@@ -991,6 +1004,7 @@ test("#928: activity history hides the active current activity instead of duplic
   const past = {
     id: "act-past",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
     finishedAt: timestamp,
     topicTitle: "Past topic",
@@ -1013,6 +1027,7 @@ test("#928: a finished current activity appears in activity history with report 
   const ended = {
     id: "act-now",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
     finishedAt: timestamp,
     topicTitle: "Ended topic",
@@ -1048,6 +1063,7 @@ test("#929: classroom home finishes an active activity behind a danger confirmat
     topicStatement: "Live statement",
     translationStatus: "ready",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
   };
   const finishCalls: string[] = [];
@@ -1092,6 +1108,7 @@ test("#929: a failed finish keeps the teacher on the classroom with a localized 
     topicStatement: "Live statement",
     translationStatus: "ready",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
   };
   const { router } = mount("/classrooms/room", (url, init) => {
@@ -1114,6 +1131,7 @@ test("#929: a finished activity stays in history with the non-danger view report
   const ended = {
     id: "act-now",
     mode: "live",
+    idleTimeoutMinutes: 5,
     topicTitle: "Ended topic",
     createdAt: timestamp,
     finishedAt: timestamp,
@@ -1143,6 +1161,7 @@ test("#929: finishing from classroom home invalidates the cached classroom summa
     topicStatement: "Live statement",
     translationStatus: "ready",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
   };
   const { router, queryClient } = mount("/classrooms/room", (url, init) => {
@@ -1191,6 +1210,7 @@ test("#933: activity and topic management live in separate classroom tabs with r
     topicStatement: "Statement A",
     translationStatus: "ready",
     mode: "live",
+    idleTimeoutMinutes: 5,
     createdAt: timestamp,
   };
   const makeMount = (role: "teacher" | "student", path: string) =>
@@ -1240,6 +1260,7 @@ test("#931: classroom home shows every active activity and finishes only the cho
       topicStatement: "Statement A",
       translationStatus: "ready",
       mode: "live",
+      idleTimeoutMinutes: 5,
       createdAt: timestamp,
     },
     {
@@ -1249,14 +1270,36 @@ test("#931: classroom home shows every active activity and finishes only the cho
       topicStatement: "Statement B",
       translationStatus: "ready",
       mode: "live",
+      idleTimeoutMinutes: 5,
       createdAt: timestamp,
     },
   ];
   const finished: string[] = [];
   const historyItems = [
-    { id: "activity-a", mode: "live", createdAt: timestamp, finishedAt: null, topicTitle: "Active A" },
-    { id: "activity-b", mode: "live", createdAt: timestamp, finishedAt: null, topicTitle: "Active B" },
-    { id: "activity-old", mode: "live", createdAt: timestamp, finishedAt: timestamp, topicTitle: "Old topic" },
+    {
+      id: "activity-a",
+      mode: "live",
+      idleTimeoutMinutes: 5,
+      createdAt: timestamp,
+      finishedAt: null,
+      topicTitle: "Active A",
+    },
+    {
+      id: "activity-b",
+      mode: "live",
+      idleTimeoutMinutes: 5,
+      createdAt: timestamp,
+      finishedAt: null,
+      topicTitle: "Active B",
+    },
+    {
+      id: "activity-old",
+      mode: "live",
+      idleTimeoutMinutes: 5,
+      createdAt: timestamp,
+      finishedAt: timestamp,
+      topicTitle: "Old topic",
+    },
   ];
   const { router } = mount("/classrooms/room", (url, init) => {
     if (url.pathname === "/api/classrooms") {

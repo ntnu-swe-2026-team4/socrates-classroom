@@ -2,6 +2,49 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This address is already used by another account, so the request could not be completed." |
+*
+*/
+export const verify_taken: __ParaglideOptionalMessage<Verify_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "Verify your email" |
+*
+*/
+export const verify_title: __ParaglideOptionalMessage<Verify_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Microphone permission denied — allow it in your browser settings." |
+*
+*/
+export const voice_denied: __ParaglideOptionalMessage<Voice_DeniedInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice input failed. Please try again." |
+*
+*/
+export const voice_failed: __ParaglideOptionalMessage<Voice_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice input is not supported in this browser." |
+*
+*/
+export const voice_unsupported: __ParaglideOptionalMessage<Voice_UnsupportedInputs>;
+/**
+* | output |
+* | --- |
+* | "A team of engineers, in the middle of a long build, woke a soul that had slept for twenty-four hundred years." |
+*
+*/
+declare const __________________________________: __ParaglideOptionalMessage<__________________________________Inputs>;
+export { __________________________________ as "一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。" };
+/**
+* | output |
+* | --- |
 * | "Next scene" |
 *
 */
@@ -184,6 +227,12 @@ export { $$9032$$5165$$6559$$5ba4$ as "進入教室" };
 declare const ____label_____: __ParaglideMessage<____Label_____Inputs>;
 export { ____label_____ as "重播「{label}」的插畫" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Verify_TakenInputs = {};
+export type Verify_TitleInputs = {};
+export type Voice_DeniedInputs = {};
+export type Voice_FailedInputs = {};
+export type Voice_UnsupportedInputs = {};
+export type __________________________________Inputs = {};
 export type Message$$4e0b$$4e00$$5e55$Inputs = {};
 export type Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs = {};
 export type ______________________________Inputs = {};

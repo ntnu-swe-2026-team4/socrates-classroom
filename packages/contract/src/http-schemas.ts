@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { CalendarEventSchema, ERROR_CODES, LangSchema, ReportProgressSchema, TopicSchema } from "./index";
+import {
+  ActivityIdleTimeoutMinutesSchema,
+  CalendarEventSchema,
+  ERROR_CODES,
+  LangSchema,
+  ReportProgressSchema,
+  TopicSchema,
+} from "./index";
 import { stringCursorPage } from "./community";
 
 export {
@@ -20,6 +27,7 @@ export const ListedActivitySchema = z
     mode: z.enum(["live", "test"]),
     topicTitle: z.string(),
     translationStatus: TopicSchema.shape.translationStatus,
+    idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema,
     createdAt: z.string(),
     finishedAt: z.string().nullable(),
     reportProgress: ReportProgressSchema.optional().describe(

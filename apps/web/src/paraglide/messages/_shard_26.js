@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Tour_Chat_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Talk any question through one-on-one with Socrates. He asks questions that help you think it over." |
+**/
+const tour_chat_body = /** @type {__ParaglideOptionalMessage<Tour_Chat_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_chat_body", () => /** @type {LocalizedString} */ (`和蘇格拉底一對一討論任何題目，他會用提問帶你把想法想清楚。`), () => /** @type {LocalizedString} */ (`Talk any question through one-on-one with Socrates. He asks questions that help you think it over.`), () => /** @type {LocalizedString} */ (`Conversa a solas con Sócrates sobre cualquier tema. Sus preguntas te ayudan a aclarar tus ideas.`), () => /** @type {LocalizedString} */ (`どんな問いでもソクラテスと一対一で話し合えます。考える手助けになる問いを彼が投げかけます。`)));
+export { tour_chat_body as "tour_chat_body" };
+
+/** @typedef {{}} Tour_Classrooms_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Click to open two entries: My courses are the classes you joined, Manage is for the classes you run." |
+**/
+const tour_classrooms_body = /** @type {__ParaglideOptionalMessage<Tour_Classrooms_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_classrooms_body", () => /** @type {LocalizedString} */ (`點一下會展開兩個入口：「我選的課」是你加入的課程，「教室管理」是你自己開的課。`), () => /** @type {LocalizedString} */ (`Click to open two entries: My courses are the classes you joined, Manage is for the classes you run.`), () => /** @type {LocalizedString} */ (`Haz clic para abrir dos entradas: Mis cursos son las clases a las que te uniste y Gestionar es para las que impartes.`), () => /** @type {LocalizedString} */ (`クリックすると2つの入口が開きます。「受講中の授業」は参加した授業、「管理」はあなたが開いた授業です。`)));
+export { tour_classrooms_body as "tour_classrooms_body" };
+
+/** @typedef {{}} Tour_DoneInputs */
+
+/**
+* | output |
+* | --- |
+* | "Done" |
+**/
+const tour_done = /** @type {__ParaglideOptionalMessage<Tour_DoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_done", () => /** @type {LocalizedString} */ (`完成`), () => /** @type {LocalizedString} */ (`Done`), () => /** @type {LocalizedString} */ (`Listo`), () => /** @type {LocalizedString} */ (`完了`)));
+export { tour_done as "tour_done" };
+
+/** @typedef {{}} Tour_Home_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Where you land after signing in. Jump back to your recent dialogues and classrooms from here." |
+**/
+const tour_home_body = /** @type {__ParaglideOptionalMessage<Tour_Home_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_home_body", () => /** @type {LocalizedString} */ (`登入後的起點，可以從這裡回到最近的對話和教室。`), () => /** @type {LocalizedString} */ (`Where you land after signing in. Jump back to your recent dialogues and classrooms from here.`), () => /** @type {LocalizedString} */ (`Aquí llegas al iniciar sesión. Desde aquí vuelves a tus diálogos y aulas recientes.`), () => /** @type {LocalizedString} */ (`サインイン後に着地する場所です。ここから最近の対話や教室に戻れます。`)));
+export { tour_home_body as "tour_home_body" };
+
+/** @typedef {{}} Tour_NextInputs */
+
+/**
+* | output |
+* | --- |
+* | "Next" |
+**/
+const tour_next = /** @type {__ParaglideOptionalMessage<Tour_NextInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_next", () => /** @type {LocalizedString} */ (`下一步`), () => /** @type {LocalizedString} */ (`Next`), () => /** @type {LocalizedString} */ (`Siguiente`), () => /** @type {LocalizedString} */ (`次へ`)));
+export { tour_next as "tour_next" };
+
+/** @typedef {{}} Tour_Notifications_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Announcements from teachers and news such as a discussion starting show up here." |
+**/
+const tour_notifications_body = /** @type {__ParaglideOptionalMessage<Tour_Notifications_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_notifications_body", () => /** @type {LocalizedString} */ (`老師的公告、討論開始等消息會出現在這裡。`), () => /** @type {LocalizedString} */ (`Announcements from teachers and news such as a discussion starting show up here.`), () => /** @type {LocalizedString} */ (`Aquí aparecen los anuncios del profesorado y avisos como el inicio de un debate.`), () => /** @type {LocalizedString} */ (`教師からのお知らせや、議論の開始などの情報がここに表示されます。`)));
+export { tour_notifications_body as "tour_notifications_body" };
+
 /** @typedef {{}} Tour_Notifications_TitleInputs */
 
 /**
@@ -467,63 +527,3 @@ export { usage_no_keys_action as "usage_no_keys_action" };
 **/
 const usage_no_quota = /** @type {__ParaglideOptionalMessage<Usage_No_QuotaInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_no_quota", () => /** @type {LocalizedString} */ (`未設定額度`), () => /** @type {LocalizedString} */ (`No quota set`), () => /** @type {LocalizedString} */ (`Sin cuota`), () => /** @type {LocalizedString} */ (`クォータ未設定`)));
 export { usage_no_quota as "usage_no_quota" };
-
-/** @typedef {{ quota: NonNullable<unknown> }} Usage_Of_QuotaInputs */
-
-/**
-* | output |
-* | --- |
-* | "quota {quota} tokens" |
-**/
-const usage_of_quota = /** @type {__ParaglideMessage<Usage_Of_QuotaInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_of_quota", i => /** @type {LocalizedString} */ (`額度 ${i?.quota} tokens`), i => /** @type {LocalizedString} */ (`quota ${i?.quota} tokens`), i => /** @type {LocalizedString} */ (`cuota ${i?.quota} tokens`), i => /** @type {LocalizedString} */ (`クォータ ${i?.quota} トークン`)));
-export { usage_of_quota as "usage_of_quota" };
-
-/** @typedef {{}} Usage_Owner_PlatformInputs */
-
-/**
-* | output |
-* | --- |
-* | "Platform key" |
-**/
-const usage_owner_platform = /** @type {__ParaglideOptionalMessage<Usage_Owner_PlatformInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_owner_platform", () => /** @type {LocalizedString} */ (`平台 key`), () => /** @type {LocalizedString} */ (`Platform key`), () => /** @type {LocalizedString} */ (`Key de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォームキー`)));
-export { usage_owner_platform as "usage_owner_platform" };
-
-/** @typedef {{}} Usage_Panel_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "LLM usage" |
-**/
-const usage_panel_title = /** @type {__ParaglideOptionalMessage<Usage_Panel_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_panel_title", () => /** @type {LocalizedString} */ (`LLM 用量`), () => /** @type {LocalizedString} */ (`LLM usage`), () => /** @type {LocalizedString} */ (`Uso de LLM`), () => /** @type {LocalizedString} */ (`LLM 使用量`)));
-export { usage_panel_title as "usage_panel_title" };
-
-/** @typedef {{ percent: NonNullable<unknown> }} Usage_PercentInputs */
-
-/**
-* | output |
-* | --- |
-* | "{percent}% used" |
-**/
-const usage_percent = /** @type {__ParaglideMessage<Usage_PercentInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_percent", i => /** @type {LocalizedString} */ (`已使用 ${i?.percent}%`), i => /** @type {LocalizedString} */ (`${i?.percent}% used`), i => /** @type {LocalizedString} */ (`${i?.percent}% usado`), i => /** @type {LocalizedString} */ (`${i?.percent}% 使用`)));
-export { usage_percent as "usage_percent" };
-
-/** @typedef {{}} Usage_Quota_InvalidInputs */
-
-/**
-* | output |
-* | --- |
-* | "Enter a whole number of at least 1,000 tokens." |
-**/
-const usage_quota_invalid = /** @type {__ParaglideOptionalMessage<Usage_Quota_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_quota_invalid", () => /** @type {LocalizedString} */ (`額度請填整數，至少 1,000 tokens。`), () => /** @type {LocalizedString} */ (`Enter a whole number of at least 1,000 tokens.`), () => /** @type {LocalizedString} */ (`Escribe un número entero de al menos 1.000 tokens.`), () => /** @type {LocalizedString} */ (`1,000 トークン以上の整数を入力してください。`)));
-export { usage_quota_invalid as "usage_quota_invalid" };
-
-/** @typedef {{}} Usage_Quota_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Monthly quota (tokens)" |
-**/
-const usage_quota_label = /** @type {__ParaglideOptionalMessage<Usage_Quota_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_quota_label", () => /** @type {LocalizedString} */ (`每月額度（tokens）`), () => /** @type {LocalizedString} */ (`Monthly quota (tokens)`), () => /** @type {LocalizedString} */ (`Cuota mensual (tokens)`), () => /** @type {LocalizedString} */ (`月次クォータ（トークン）`)));
-export { usage_quota_label as "usage_quota_label" };

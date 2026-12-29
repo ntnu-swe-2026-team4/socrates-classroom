@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "quota {quota} tokens" |
+*
+*/
+export const usage_of_quota: __ParaglideMessage<Usage_Of_QuotaInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform key" |
+*
+*/
+export const usage_owner_platform: __ParaglideOptionalMessage<Usage_Owner_PlatformInputs>;
+/**
+* | output |
+* | --- |
+* | "LLM usage" |
+*
+*/
+export const usage_panel_title: __ParaglideOptionalMessage<Usage_Panel_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "{percent}% used" |
+*
+*/
+export const usage_percent: __ParaglideMessage<Usage_PercentInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter a whole number of at least 1,000 tokens." |
+*
+*/
+export const usage_quota_invalid: __ParaglideOptionalMessage<Usage_Quota_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "Monthly quota (tokens)" |
+*
+*/
+export const usage_quota_label: __ParaglideOptionalMessage<Usage_Quota_LabelInputs>;
+/**
+* | output |
+* | --- |
 * | "Remove quota" |
 *
 */
@@ -293,50 +335,13 @@ export const verify_invalid: __ParaglideOptionalMessage<Verify_InvalidInputs>;
 *
 */
 export const verify_submit: __ParaglideOptionalMessage<Verify_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "This address is already used by another account, so the request could not be completed." |
-*
-*/
-export const verify_taken: __ParaglideOptionalMessage<Verify_TakenInputs>;
-/**
-* | output |
-* | --- |
-* | "Verify your email" |
-*
-*/
-export const verify_title: __ParaglideOptionalMessage<Verify_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Microphone permission denied — allow it in your browser settings." |
-*
-*/
-export const voice_denied: __ParaglideOptionalMessage<Voice_DeniedInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice input failed. Please try again." |
-*
-*/
-export const voice_failed: __ParaglideOptionalMessage<Voice_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice input is not supported in this browser." |
-*
-*/
-export const voice_unsupported: __ParaglideOptionalMessage<Voice_UnsupportedInputs>;
-/**
-* | output |
-* | --- |
-* | "A team of engineers, in the middle of a long build, woke a soul that had slept for twenty-four hundred years." |
-*
-*/
-declare const __________________________________: __ParaglideOptionalMessage<__________________________________Inputs>;
-export { __________________________________ as "一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Of_QuotaInputs = { quota: NonNullable<unknown> };
+export type Usage_Owner_PlatformInputs = {};
+export type Usage_Panel_TitleInputs = {};
+export type Usage_PercentInputs = { percent: NonNullable<unknown> };
+export type Usage_Quota_InvalidInputs = {};
+export type Usage_Quota_LabelInputs = {};
 export type Usage_Quota_RemoveInputs = {};
 export type Usage_RangeInputs = { from: NonNullable<unknown>, to: NonNullable<unknown> };
 export type Usage_ResetsInputs = { date: NonNullable<unknown> };
@@ -379,9 +384,3 @@ export type Verify_Gate_Wrong_EmailInputs = {};
 export type Verify_HintInputs = {};
 export type Verify_InvalidInputs = {};
 export type Verify_SubmitInputs = {};
-export type Verify_TakenInputs = {};
-export type Verify_TitleInputs = {};
-export type Voice_DeniedInputs = {};
-export type Voice_FailedInputs = {};
-export type Voice_UnsupportedInputs = {};
-export type __________________________________Inputs = {};

@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Students" |
+*
+*/
+export const room_members_students: __ParaglideOptionalMessage<Room_Members_StudentsInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher" |
+*
+*/
+export const room_members_teacher: __ParaglideOptionalMessage<Room_Members_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "You" |
+*
+*/
+export const room_members_you: __ParaglideOptionalMessage<Room_Members_YouInputs>;
+/**
+* | output |
+* | --- |
+* | "My reports" |
+*
+*/
+export const room_my_reports: __ParaglideOptionalMessage<Room_My_ReportsInputs>;
+/**
+* | output |
+* | --- |
+* | "You don’t have any reports yet." |
+*
+*/
+export const room_my_reports_empty: __ParaglideOptionalMessage<Room_My_Reports_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove {name}" |
+*
+*/
+export const room_remove_named: __ParaglideMessage<Room_Remove_NamedInputs>;
+/**
+* | output |
+* | --- |
 * | "Deleted account" |
 *
 */
@@ -293,49 +335,13 @@ export const settings_keys_find: __ParaglideOptionalMessage<Settings_Keys_FindIn
 *
 */
 export const settings_keys_key: __ParaglideOptionalMessage<Settings_Keys_KeyInputs>;
-/**
-* | output |
-* | --- |
-* | "Key" |
-*
-*/
-export const settings_keys_key_source: __ParaglideOptionalMessage<Settings_Keys_Key_SourceInputs>;
-/**
-* | output |
-* | --- |
-* | "Platform keys" |
-*
-*/
-export const settings_keys_kind_platform: __ParaglideOptionalMessage<Settings_Keys_Kind_PlatformInputs>;
-/**
-* | output |
-* | --- |
-* | "Relay keys" |
-*
-*/
-export const settings_keys_kind_relay: __ParaglideOptionalMessage<Settings_Keys_Kind_RelayInputs>;
-/**
-* | output |
-* | --- |
-* | "one key, many vendors" |
-*
-*/
-export const settings_keys_kind_relay_hint: __ParaglideOptionalMessage<Settings_Keys_Kind_Relay_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Vendor keys" |
-*
-*/
-export const settings_keys_kind_vendor: __ParaglideOptionalMessage<Settings_Keys_Kind_VendorInputs>;
-/**
-* | output |
-* | --- |
-* | "the makers' own APIs" |
-*
-*/
-export const settings_keys_kind_vendor_hint: __ParaglideOptionalMessage<Settings_Keys_Kind_Vendor_HintInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Members_StudentsInputs = {};
+export type Room_Members_TeacherInputs = {};
+export type Room_Members_YouInputs = {};
+export type Room_My_ReportsInputs = {};
+export type Room_My_Reports_EmptyInputs = {};
+export type Room_Remove_NamedInputs = { name: NonNullable<unknown> };
 export type Room_Removed_AuthorInputs = {};
 export type Room_RetryInputs = {};
 export type Room_SendInputs = {};
@@ -378,9 +384,3 @@ export type Settings_Keys_Edit_ConcurrencyInputs = {};
 export type Settings_Keys_EmptyInputs = {};
 export type Settings_Keys_FindInputs = {};
 export type Settings_Keys_KeyInputs = {};
-export type Settings_Keys_Key_SourceInputs = {};
-export type Settings_Keys_Kind_PlatformInputs = {};
-export type Settings_Keys_Kind_RelayInputs = {};
-export type Settings_Keys_Kind_Relay_HintInputs = {};
-export type Settings_Keys_Kind_VendorInputs = {};
-export type Settings_Keys_Kind_Vendor_HintInputs = {};

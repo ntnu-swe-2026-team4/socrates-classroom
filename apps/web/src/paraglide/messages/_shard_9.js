@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Dlg_Load_MissingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Load missing messages" |
+**/
+const dlg_load_missing = /** @type {__ParaglideOptionalMessage<Dlg_Load_MissingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_load_missing", () => /** @type {LocalizedString} */ (`載入缺漏的訊息`), () => /** @type {LocalizedString} */ (`Load missing messages`), () => /** @type {LocalizedString} */ (`Cargar mensajes faltantes`), () => /** @type {LocalizedString} */ (`欠けているメッセージを読み込む`)));
+export { dlg_load_missing as "dlg_load_missing" };
+
+/** @typedef {{}} Dlg_Not_ParticipatedInputs */
+
+/**
+* | output |
+* | --- |
+* | "You didn't take part in this activity, so there is no dialogue to review." |
+**/
+const dlg_not_participated = /** @type {__ParaglideOptionalMessage<Dlg_Not_ParticipatedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_not_participated", () => /** @type {LocalizedString} */ (`你沒有參與這次活動，沒有對話可以回顧。`), () => /** @type {LocalizedString} */ (`You didn't take part in this activity, so there is no dialogue to review.`), () => /** @type {LocalizedString} */ (`No participaste en esta actividad, así que no hay diálogo que revisar.`), () => /** @type {LocalizedString} */ (`このアクティビティには参加していないため、振り返る対話はありません。`)));
+export { dlg_not_participated as "dlg_not_participated" };
+
+/** @typedef {{}} Dlg_OfflineInputs */
+
+/**
+* | output |
+* | --- |
+* | "Connection lost — the conversation resumes once it reconnects" |
+**/
+const dlg_offline = /** @type {__ParaglideOptionalMessage<Dlg_OfflineInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_offline", () => /** @type {LocalizedString} */ (`連線中斷，重新連接後即可繼續對話`), () => /** @type {LocalizedString} */ (`Connection lost — the conversation resumes once it reconnects`), () => /** @type {LocalizedString} */ (`Conexión perdida — la conversación continúa al reconectar`), () => /** @type {LocalizedString} */ (`接続が切れました——再接続すると対話は続きます`)));
+export { dlg_offline as "dlg_offline" };
+
+/** @typedef {{}} Dlg_ReconnectInputs */
+
+/**
+* | output |
+* | --- |
+* | "Reconnect" |
+**/
+const dlg_reconnect = /** @type {__ParaglideOptionalMessage<Dlg_ReconnectInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_reconnect", () => /** @type {LocalizedString} */ (`重新連線`), () => /** @type {LocalizedString} */ (`Reconnect`), () => /** @type {LocalizedString} */ (`Reconectar`), () => /** @type {LocalizedString} */ (`再接続`)));
+export { dlg_reconnect as "dlg_reconnect" };
+
+/** @typedef {{}} Dlg_ReplayInputs */
+
+/**
+* | output |
+* | --- |
+* | "Replay" |
+**/
+const dlg_replay = /** @type {__ParaglideOptionalMessage<Dlg_ReplayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_replay", () => /** @type {LocalizedString} */ (`重播`), () => /** @type {LocalizedString} */ (`Replay`), () => /** @type {LocalizedString} */ (`Reproducir`), () => /** @type {LocalizedString} */ (`再生`)));
+export { dlg_replay as "dlg_replay" };
+
+/** @typedef {{}} Dlg_RetryInputs */
+
+/**
+* | output |
+* | --- |
+* | "Retry" |
+**/
+const dlg_retry = /** @type {__ParaglideOptionalMessage<Dlg_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
+export { dlg_retry as "dlg_retry" };
+
 /** @typedef {{}} Dlg_SocratesInputs */
 
 /**
@@ -467,63 +527,3 @@ export { health_empty as "health_empty" };
 **/
 const health_error = /** @type {__ParaglideOptionalMessage<Health_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_error", () => /** @type {LocalizedString} */ (`健康狀態暫時讀不到。`), () => /** @type {LocalizedString} */ (`Health status is temporarily unreadable.`), () => /** @type {LocalizedString} */ (`El estado de salud no se puede leer ahora.`), () => /** @type {LocalizedString} */ (`ヘルス状態を一時的に取得できません。`)));
 export { health_error as "health_error" };
-
-/** @typedef {{}} Health_Failure_CreditInputs */
-
-/**
-* | output |
-* | --- |
-* | "Provider credits exhausted" |
-**/
-const health_failure_credit = /** @type {__ParaglideOptionalMessage<Health_Failure_CreditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_credit", () => /** @type {LocalizedString} */ (`供應商額度（credits）不足`), () => /** @type {LocalizedString} */ (`Provider credits exhausted`), () => /** @type {LocalizedString} */ (`Créditos del proveedor agotados`), () => /** @type {LocalizedString} */ (`プロバイダーのクレジットが不足しています`)));
-export { health_failure_credit as "health_failure_credit" };
-
-/** @typedef {{}} Health_Failure_GeneralInputs */
-
-/**
-* | output |
-* | --- |
-* | "Provider reported an error" |
-**/
-const health_failure_general = /** @type {__ParaglideOptionalMessage<Health_Failure_GeneralInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_general", () => /** @type {LocalizedString} */ (`供應商發生錯誤`), () => /** @type {LocalizedString} */ (`Provider reported an error`), () => /** @type {LocalizedString} */ (`El proveedor reportó un error`), () => /** @type {LocalizedString} */ (`プロバイダーでエラーが発生しました`)));
-export { health_failure_general as "health_failure_general" };
-
-/** @typedef {{}} Health_Failure_QuotaInputs */
-
-/**
-* | output |
-* | --- |
-* | "Provider quota exhausted" |
-**/
-const health_failure_quota = /** @type {__ParaglideOptionalMessage<Health_Failure_QuotaInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_quota", () => /** @type {LocalizedString} */ (`供應商配額用盡`), () => /** @type {LocalizedString} */ (`Provider quota exhausted`), () => /** @type {LocalizedString} */ (`Cuota del proveedor agotada`), () => /** @type {LocalizedString} */ (`プロバイダーのクォータを使い切りました`)));
-export { health_failure_quota as "health_failure_quota" };
-
-/** @typedef {{}} Health_Failure_Rate_LimitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Provider is rate limiting requests" |
-**/
-const health_failure_rate_limit = /** @type {__ParaglideOptionalMessage<Health_Failure_Rate_LimitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_rate_limit", () => /** @type {LocalizedString} */ (`供應商回報請求過多（速率限制）`), () => /** @type {LocalizedString} */ (`Provider is rate limiting requests`), () => /** @type {LocalizedString} */ (`El proveedor está limitando las solicitudes`), () => /** @type {LocalizedString} */ (`プロバイダーがリクエスト過多（レート制限）を返しています`)));
-export { health_failure_rate_limit as "health_failure_rate_limit" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Health_FailuresInputs */
-
-/**
-* | output |
-* | --- |
-* | "{n} consecutive failures" |
-**/
-const health_failures = /** @type {__ParaglideMessage<Health_FailuresInputs>} */ (/* @__PURE__ */ __paraglideMessage("health_failures", i => /** @type {LocalizedString} */ (`連續失敗 ${i?.n}`), i => /** @type {LocalizedString} */ (`${i?.n} consecutive failures`), i => /** @type {LocalizedString} */ (`${i?.n} fallos consecutivos`), i => /** @type {LocalizedString} */ (`連続失敗 ${i?.n}`)));
-export { health_failures as "health_failures" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Health_In_FlightInputs */
-
-/**
-* | output |
-* | --- |
-* | "{n} in flight" |
-**/
-const health_in_flight = /** @type {__ParaglideMessage<Health_In_FlightInputs>} */ (/* @__PURE__ */ __paraglideMessage("health_in_flight", i => /** @type {LocalizedString} */ (`進行中 ${i?.n}`), i => /** @type {LocalizedString} */ (`${i?.n} in flight`), i => /** @type {LocalizedString} */ (`${i?.n} en curso`), i => /** @type {LocalizedString} */ (`処理中 ${i?.n}`)));
-export { health_in_flight as "health_in_flight" };

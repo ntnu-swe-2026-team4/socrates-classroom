@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Custom topic title" |
+*
+*/
+export const setup_topic_title: __ParaglideOptionalMessage<Setup_Topic_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "This classroom has no topics yet." |
+*
+*/
+export const setup_topics_empty: __ParaglideOptionalMessage<Setup_Topics_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "The page failed to load. Please refresh." |
+*
+*/
+export const shell_failure_body: __ParaglideOptionalMessage<Shell_Failure_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Failed to load" |
+*
+*/
+export const shell_failure_title: __ParaglideOptionalMessage<Shell_Failure_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Mute interface sounds" |
+*
+*/
+export const sound_off: __ParaglideOptionalMessage<Sound_OffInputs>;
+/**
+* | output |
+* | --- |
+* | "Unmute interface sounds" |
+*
+*/
+export const sound_on: __ParaglideOptionalMessage<Sound_OnInputs>;
+/**
+* | output |
+* | --- |
 * | "Auto" |
 *
 */
@@ -293,49 +335,13 @@ export const terms_prohibited_3: __ParaglideOptionalMessage<Terms_Prohibited_3In
 *
 */
 export const terms_prohibited_4: __ParaglideOptionalMessage<Terms_Prohibited_4Inputs>;
-/**
-* | output |
-* | --- |
-* | "Prohibited conduct" |
-*
-*/
-export const terms_prohibited_title: __ParaglideOptionalMessage<Terms_Prohibited_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "If these terms are violated (especially disrupting the service or abusive use), an administrator may disable the account or remove a guest's participation. A..." |
-*
-*/
-export const terms_suspension_body: __ParaglideOptionalMessage<Terms_Suspension_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Account suspension" |
-*
-*/
-export const terms_suspension_title: __ParaglideOptionalMessage<Terms_Suspension_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "This classroom exists for philosophical inquiry: dialoguing with the AI Socrates, practising expression and argument, taking part in classroom discussions, a..." |
-*
-*/
-export const terms_use_body: __ParaglideOptionalMessage<Terms_Use_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Permitted use" |
-*
-*/
-export const terms_use_title: __ParaglideOptionalMessage<Terms_Use_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Toggle dark / light" |
-*
-*/
-export const theme_toggle: __ParaglideOptionalMessage<Theme_ToggleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Setup_Topic_TitleInputs = {};
+export type Setup_Topics_EmptyInputs = {};
+export type Shell_Failure_BodyInputs = {};
+export type Shell_Failure_TitleInputs = {};
+export type Sound_OffInputs = {};
+export type Sound_OnInputs = {};
 export type Stance_Cluster_AutoInputs = {};
 export type Stance_Cluster_AxisInputs = { axis: NonNullable<unknown>, at: NonNullable<unknown> };
 export type Stance_Cluster_CountInputs = { n: NonNullable<unknown> };
@@ -378,9 +384,3 @@ export type Terms_Prohibited_1Inputs = {};
 export type Terms_Prohibited_2Inputs = {};
 export type Terms_Prohibited_3Inputs = {};
 export type Terms_Prohibited_4Inputs = {};
-export type Terms_Prohibited_TitleInputs = {};
-export type Terms_Suspension_BodyInputs = {};
-export type Terms_Suspension_TitleInputs = {};
-export type Terms_Use_BodyInputs = {};
-export type Terms_Use_TitleInputs = {};
-export type Theme_ToggleInputs = {};

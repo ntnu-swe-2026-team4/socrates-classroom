@@ -111,6 +111,16 @@ export { withLifecycle } from "./lifecycle";
 
 export const ACTIVITY_SLOT_MAX = 6;
 
+export const ACTIVITY_IDLE_TIMEOUT_DEFAULT_MINUTES = 5;
+export const ACTIVITY_IDLE_TIMEOUT_MIN_MINUTES = 1;
+export const ACTIVITY_IDLE_TIMEOUT_MAX_MINUTES = 120;
+export const ActivityIdleTimeoutMinutesSchema = z
+  .number()
+  .int()
+  .min(ACTIVITY_IDLE_TIMEOUT_MIN_MINUTES)
+  .max(ACTIVITY_IDLE_TIMEOUT_MAX_MINUTES);
+export type ActivityIdleTimeoutMinutes = z.infer<typeof ActivityIdleTimeoutMinutesSchema>;
+
 export const ClassroomCreatedSchema = z.object({
   classroomId: z.string(),
   code: z.string(),
@@ -132,6 +142,7 @@ export const ActivityStartedSchema = z.object({
   mode: ActivityModeSchema,
   joinCode: z.string().nullable(),
   joinUrl: z.string().nullable(),
+  idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema,
 });
 export type ActivityStarted = z.infer<typeof ActivityStartedSchema>;
 
@@ -186,6 +197,7 @@ export const ActivityInfoSchema = withLifecycle({
   mode: ActivityModeSchema,
   joinCode: z.string().nullable(),
   joinUrl: z.string().nullable(),
+  idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema,
   topic: TopicSchema,
 });
 export type ActivityInfo = z.infer<typeof ActivityInfoSchema>;
@@ -210,8 +222,6 @@ export type ActivitySlots = z.infer<typeof ActivitySlotsSchema>;
 export const ActivitySlotCreateInputSchema = z.object({
   count: z.number().int().min(1).max(ACTIVITY_SLOT_MAX),
 });
-
-export const LIVE_ACTIVE_WINDOW_MS = 120_000;
 
 export const LIVE_HEALTH_SCOPES = ["teacher", "platform"] as const;
 export type LiveHealthScope = (typeof LIVE_HEALTH_SCOPES)[number];
@@ -258,6 +268,7 @@ export type StudentLive = z.infer<typeof StudentLiveSchema>;
 
 export const ActivityLiveSchema = withLifecycle({
   activityId: z.string(),
+  idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema,
   asOf: z.iso.datetime(),
   joinCode: z.string().nullable(),
   joinUrl: z.string().nullable(),
@@ -842,6 +853,7 @@ export const ActivityStartInputSchema = z.object({
   mode: ActivityModeSchema.default("live"),
   calendarEventId: z.string().min(1).optional(),
   reportAxes: ReportAxesSchema.optional(),
+  idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema.default(ACTIVITY_IDLE_TIMEOUT_DEFAULT_MINUTES),
 });
 export const DialogueInputSchema = z.object({ text: z.string().trim().min(1).max(2000) });
 
@@ -888,6 +900,7 @@ export const ClassroomActivitySchema = z.object({
   topicStatement: z.string(),
   translationStatus: TopicSchema.shape.translationStatus,
   mode: ActivityModeSchema,
+  idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema,
   createdAt: z.string(),
 });
 export type ClassroomActivity = z.infer<typeof ClassroomActivitySchema>;

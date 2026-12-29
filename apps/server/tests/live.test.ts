@@ -10,6 +10,7 @@ import {
   call,
   classroomWithActivity,
   cookieOf,
+  createClassroom,
   field,
   joinGuest,
   must,
@@ -17,7 +18,9 @@ import {
   registerStudent,
   rows,
   speak,
+  startActivity,
   str,
+  systemTopicId,
 } from "./helpers";
 
 let teacher: string;
@@ -486,3 +489,55 @@ it("surfaces a persistently failing teacher key, hides other teachers' cooldowns
   const recovered = await live(activityId, teacher);
   expect(field(await recovered.json(), "systemHealth")).toEqual({ kind: "healthy" });
 }, 30_000);
+
+it("derives idle status from each activity's idle_timeout_minutes and exposes it on the live snapshot", async () => {
+  const classroom = await createClassroom(teacher, "Idle threshold live");
+  const topicId = await systemTopicId(teacher);
+  const started = await startActivity(teacher, classroom.classroomId, topicId, "live", 2);
+  expect(started.idleTimeoutMinutes).toBe(2);
+  const guest = await joinGuest(classroom.code, "Idle guest");
+  const occurredAt = Date.now() - 3 * 60_000;
+  await run(
+    env.DB,
+    `INSERT INTO chat_projection_checkpoints (activity_id, participant_id, last_entry_id, updated_at)
+     VALUES ($aid, $pid, 1, $at)`,
+    { aid: started.activityId, pid: guest.participantId, at: occurredAt },
+  );
+  await run(
+    env.DB,
+    `INSERT INTO chat_turn_events
+      (activity_id, participant_id, entry_id, event_version, kind, turn, role, text, occurred_at)
+     VALUES ($aid, $pid, 1, 1, 'message', 1, 'user', '我還有話要說', $at)`,
+    { aid: started.activityId, pid: guest.participantId, at: occurredAt },
+  );
+
+  const custom = ActivityLiveSchema.parse(await (await live(started.activityId, teacher)).json());
+  expect(custom.idleTimeoutMinutes).toBe(2);
+  expect(custom.students).toContainEqual(
+    expect.objectContaining({
+      id: guest.participantId,
+      status: "idle",
+      rounds: 1,
+      lastActiveAt: new Date(occurredAt).toISOString(),
+    }),
+  );
+
+  const update = await call(`/api/activities/${started.activityId}/idle-timeout`, {
+    method: "PUT",
+    headers: { Cookie: teacher, "Content-Type": "application/json" },
+    body: JSON.stringify({ idleTimeoutMinutes: 5 }),
+  });
+  expect(update.status).toBe(200);
+  expect(await update.json()).toEqual({ idleTimeoutMinutes: 5 });
+
+  const relaxed = ActivityLiveSchema.parse(await (await live(started.activityId, teacher)).json());
+  expect(relaxed.idleTimeoutMinutes).toBe(5);
+  expect(relaxed.students).toContainEqual(
+    expect.objectContaining({
+      id: guest.participantId,
+      status: "active",
+      rounds: 1,
+      lastActiveAt: new Date(occurredAt).toISOString(),
+    }),
+  );
+});

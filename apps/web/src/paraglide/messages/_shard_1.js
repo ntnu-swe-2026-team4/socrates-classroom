@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Admin_DisableInputs */
+
+/**
+* | output |
+* | --- |
+* | "Disable" |
+**/
+const admin_disable = /** @type {__ParaglideOptionalMessage<Admin_DisableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_disable", () => /** @type {LocalizedString} */ (`停用`), () => /** @type {LocalizedString} */ (`Disable`), () => /** @type {LocalizedString} */ (`Deshabilitar`), () => /** @type {LocalizedString} */ (`停止`)));
+export { admin_disable as "admin_disable" };
+
+/** @typedef {{}} Admin_Disable_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "They are signed out at once and cannot sign in again. Their data is kept and the account can be restored later." |
+**/
+const admin_disable_body = /** @type {__ParaglideOptionalMessage<Admin_Disable_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_disable_body", () => /** @type {LocalizedString} */ (`對方會立刻被登出，而且無法再登入；資料會保留，之後可以恢復。`), () => /** @type {LocalizedString} */ (`They are signed out at once and cannot sign in again. Their data is kept and the account can be restored later.`), () => /** @type {LocalizedString} */ (`Se cerrará su sesión de inmediato y no podrá volver a entrar. Sus datos se conservan y la cuenta se puede restaurar.`), () => /** @type {LocalizedString} */ (`直ちにサインアウトされ、再度サインインできなくなります。データは保持され、後で復元できます。`)));
+export { admin_disable_body as "admin_disable_body" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Admin_Disable_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Disable the account of “{name}”?" |
+**/
+const admin_disable_title = /** @type {__ParaglideMessage<Admin_Disable_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_disable_title", i => /** @type {LocalizedString} */ (`停用「${i?.name}」的帳號？`), i => /** @type {LocalizedString} */ (`Disable the account of “${i?.name}”?`), i => /** @type {LocalizedString} */ (`¿Desactivar la cuenta de «${i?.name}»?`), i => /** @type {LocalizedString} */ (`「${i?.name}」のアカウントを停止しますか？`)));
+export { admin_disable_title as "admin_disable_title" };
+
+/** @typedef {{}} Admin_EnableInputs */
+
+/**
+* | output |
+* | --- |
+* | "Restore" |
+**/
+const admin_enable = /** @type {__ParaglideOptionalMessage<Admin_EnableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_enable", () => /** @type {LocalizedString} */ (`恢復`), () => /** @type {LocalizedString} */ (`Restore`), () => /** @type {LocalizedString} */ (`Restaurar`), () => /** @type {LocalizedString} */ (`復元`)));
+export { admin_enable as "admin_enable" };
+
+/** @typedef {{}} Admin_EyebrowInputs */
+
+/**
+* | output |
+* | --- |
+* | "Administration" |
+**/
+const admin_eyebrow = /** @type {__ParaglideOptionalMessage<Admin_EyebrowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_eyebrow", () => /** @type {LocalizedString} */ (`系統管理`), () => /** @type {LocalizedString} */ (`Administration`), () => /** @type {LocalizedString} */ (`Administración`), () => /** @type {LocalizedString} */ (`システム管理`)));
+export { admin_eyebrow as "admin_eyebrow" };
+
+/** @typedef {{}} Admin_List_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "All accounts" |
+**/
+const admin_list_title = /** @type {__ParaglideOptionalMessage<Admin_List_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_list_title", () => /** @type {LocalizedString} */ (`所有帳號`), () => /** @type {LocalizedString} */ (`All accounts`), () => /** @type {LocalizedString} */ (`Todas las cuentas`), () => /** @type {LocalizedString} */ (`すべてのアカウント`)));
+export { admin_list_title as "admin_list_title" };
+
 /** @typedef {{}} Admin_Providers_AddInputs */
 
 /**
@@ -467,63 +527,3 @@ export { admin_tab_overview as "admin_tab_overview" };
 **/
 const admin_tab_providers = /** @type {__ParaglideOptionalMessage<Admin_Tab_ProvidersInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_tab_providers", () => /** @type {LocalizedString} */ (`Provider 管理`), () => /** @type {LocalizedString} */ (`Providers`), () => /** @type {LocalizedString} */ (`Proveedores`), () => /** @type {LocalizedString} */ (`プロバイダー管理`)));
 export { admin_tab_providers as "admin_tab_providers" };
-
-/** @typedef {{}} Admin_Tab_TopicsInputs */
-
-/**
-* | output |
-* | --- |
-* | "System topics" |
-**/
-const admin_tab_topics = /** @type {__ParaglideOptionalMessage<Admin_Tab_TopicsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_tab_topics", () => /** @type {LocalizedString} */ (`系統題`), () => /** @type {LocalizedString} */ (`System topics`), () => /** @type {LocalizedString} */ (`Temas del sistema`), () => /** @type {LocalizedString} */ (`システム題材`)));
-export { admin_tab_topics as "admin_tab_topics" };
-
-/** @typedef {{}} Admin_Tab_UsageInputs */
-
-/**
-* | output |
-* | --- |
-* | "Usage" |
-**/
-const admin_tab_usage = /** @type {__ParaglideOptionalMessage<Admin_Tab_UsageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_tab_usage", () => /** @type {LocalizedString} */ (`用量觀測`), () => /** @type {LocalizedString} */ (`Usage`), () => /** @type {LocalizedString} */ (`Uso`), () => /** @type {LocalizedString} */ (`使用量`)));
-export { admin_tab_usage as "admin_tab_usage" };
-
-/** @typedef {{}} Admin_Tab_UsersInputs */
-
-/**
-* | output |
-* | --- |
-* | "Users" |
-**/
-const admin_tab_users = /** @type {__ParaglideOptionalMessage<Admin_Tab_UsersInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_tab_users", () => /** @type {LocalizedString} */ (`使用者`), () => /** @type {LocalizedString} */ (`Users`), () => /** @type {LocalizedString} */ (`Usuarios`), () => /** @type {LocalizedString} */ (`ユーザー`)));
-export { admin_tab_users as "admin_tab_users" };
-
-/** @typedef {{}} Admin_TabsInputs */
-
-/**
-* | output |
-* | --- |
-* | "Admin sections" |
-**/
-const admin_tabs = /** @type {__ParaglideOptionalMessage<Admin_TabsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_tabs", () => /** @type {LocalizedString} */ (`管理分頁`), () => /** @type {LocalizedString} */ (`Admin sections`), () => /** @type {LocalizedString} */ (`Secciones de administración`), () => /** @type {LocalizedString} */ (`管理セクション`)));
-export { admin_tabs as "admin_tabs" };
-
-/** @typedef {{}} Admin_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Admin console" |
-**/
-const admin_title = /** @type {__ParaglideOptionalMessage<Admin_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_title", () => /** @type {LocalizedString} */ (`管理後台`), () => /** @type {LocalizedString} */ (`Admin console`), () => /** @type {LocalizedString} */ (`Panel de administración`), () => /** @type {LocalizedString} */ (`管理コンソール`)));
-export { admin_title as "admin_title" };
-
-/** @typedef {{}} Admin_Topic_Add_PromptInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add prompt" |
-**/
-const admin_topic_add_prompt = /** @type {__ParaglideOptionalMessage<Admin_Topic_Add_PromptInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_add_prompt", () => /** @type {LocalizedString} */ (`新增引導問題`), () => /** @type {LocalizedString} */ (`Add prompt`), () => /** @type {LocalizedString} */ (`Añadir pregunta`), () => /** @type {LocalizedString} */ (`問いかけを追加`)));
-export { admin_topic_add_prompt as "admin_topic_add_prompt" };

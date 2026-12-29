@@ -107,10 +107,11 @@ export async function startActivity(
   classroomId: string,
   topicId: string,
   mode: "live" | "test",
+  idleTimeoutMinutes = 5,
 ): Promise<ActivityStarted> {
   const body = await pageOf(
     await request.post(`/api/classrooms/${classroomId}/activities`, {
-      data: { topicId, mode, reportAxes: "teacher" },
+      data: { topicId, mode, reportAxes: "teacher", idleTimeoutMinutes },
     }),
     [200, 201],
     `start ${mode} activity`,

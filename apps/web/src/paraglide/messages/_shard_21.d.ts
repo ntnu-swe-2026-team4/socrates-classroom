@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Key" |
+*
+*/
+export const settings_keys_key_source: __ParaglideOptionalMessage<Settings_Keys_Key_SourceInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform keys" |
+*
+*/
+export const settings_keys_kind_platform: __ParaglideOptionalMessage<Settings_Keys_Kind_PlatformInputs>;
+/**
+* | output |
+* | --- |
+* | "Relay keys" |
+*
+*/
+export const settings_keys_kind_relay: __ParaglideOptionalMessage<Settings_Keys_Kind_RelayInputs>;
+/**
+* | output |
+* | --- |
+* | "one key, many vendors" |
+*
+*/
+export const settings_keys_kind_relay_hint: __ParaglideOptionalMessage<Settings_Keys_Kind_Relay_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Vendor keys" |
+*
+*/
+export const settings_keys_kind_vendor: __ParaglideOptionalMessage<Settings_Keys_Kind_VendorInputs>;
+/**
+* | output |
+* | --- |
+* | "the makers' own APIs" |
+*
+*/
+export const settings_keys_kind_vendor_hint: __ParaglideOptionalMessage<Settings_Keys_Kind_Vendor_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "Enter a whole number from 1 to 100, or leave it empty" |
 *
 */
@@ -293,49 +335,13 @@ export const settings_keys_window_rolling7d: __ParaglideOptionalMessage<Settings
 *
 */
 export const settings_keys_window_weekly: __ParaglideOptionalMessage<Settings_Keys_Window_WeeklyInputs>;
-/**
-* | output |
-* | --- |
-* | "Language" |
-*
-*/
-export const settings_lang: __ParaglideOptionalMessage<Settings_LangInputs>;
-/**
-* | output |
-* | --- |
-* | "Socrates 3D model" |
-*
-*/
-export const settings_model: __ParaglideOptionalMessage<Settings_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "When on, a small window with a 3D portrait of Socrates sits on the right edge of the dialogue: drag it up or down, tuck it away to the right, or drag the mod..." |
-*
-*/
-export const settings_model_hint: __ParaglideOptionalMessage<Settings_Model_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Model off" |
-*
-*/
-export const settings_model_off: __ParaglideOptionalMessage<Settings_Model_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "Model on" |
-*
-*/
-export const settings_model_on: __ParaglideOptionalMessage<Settings_Model_OnInputs>;
-/**
-* | output |
-* | --- |
-* | "Use the 3D model" |
-*
-*/
-export const settings_model_toggle: __ParaglideOptionalMessage<Settings_Model_ToggleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Key_SourceInputs = {};
+export type Settings_Keys_Kind_PlatformInputs = {};
+export type Settings_Keys_Kind_RelayInputs = {};
+export type Settings_Keys_Kind_Relay_HintInputs = {};
+export type Settings_Keys_Kind_VendorInputs = {};
+export type Settings_Keys_Kind_Vendor_HintInputs = {};
 export type Settings_Keys_Limit_InvalidInputs = {};
 export type Settings_Keys_ModelsInputs = { n: NonNullable<unknown> };
 export type Settings_Keys_Month_UsageInputs = { cost: NonNullable<unknown>, tokens: NonNullable<unknown> };
@@ -378,9 +384,3 @@ export type Settings_Keys_TitleInputs = {};
 export type Settings_Keys_Window_MonthlyInputs = {};
 export type Settings_Keys_Window_Rolling7dInputs = {};
 export type Settings_Keys_Window_WeeklyInputs = {};
-export type Settings_LangInputs = {};
-export type Settings_ModelInputs = {};
-export type Settings_Model_HintInputs = {};
-export type Settings_Model_OffInputs = {};
-export type Settings_Model_OnInputs = {};
-export type Settings_Model_ToggleInputs = {};

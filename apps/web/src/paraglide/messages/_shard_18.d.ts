@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Judged from this conversation only. 0 means it did not show here; it is not a verdict on the student's attitude." |
+*
+*/
+export const report_engagement_hint: __ParaglideOptionalMessage<Report_Engagement_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "{level}/3" |
+*
+*/
+export const report_engagement_level: __ParaglideMessage<Report_Engagement_LevelInputs>;
+/**
+* | output |
+* | --- |
+* | "Pseudonym" |
+*
+*/
+export const report_engagement_pseudonym: __ParaglideOptionalMessage<Report_Engagement_PseudonymInputs>;
+/**
+* | output |
+* | --- |
+* | "Also show engagement in" |
+*
+*/
+export const report_engagement_share: __ParaglideOptionalMessage<Report_Engagement_ShareInputs>;
+/**
+* | output |
+* | --- |
+* | "The group report" |
+*
+*/
+export const report_engagement_share_class: __ParaglideOptionalMessage<Report_Engagement_Share_ClassInputs>;
+/**
+* | output |
+* | --- |
+* | "Couldn't save. Try again." |
+*
+*/
+export const report_engagement_share_failed: __ParaglideOptionalMessage<Report_Engagement_Share_FailedInputs>;
+/**
+* | output |
+* | --- |
 * | "Each student's own report" |
 *
 */
@@ -293,49 +335,13 @@ export const reset_title: __ParaglideOptionalMessage<Reset_TitleInputs>;
 *
 */
 export const role_admin: __ParaglideOptionalMessage<Role_AdminInputs>;
-/**
-* | output |
-* | --- |
-* | "No other activities yet." |
-*
-*/
-export const room_activity_empty: __ParaglideOptionalMessage<Room_Activity_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Activity history" |
-*
-*/
-export const room_activity_history: __ParaglideOptionalMessage<Room_Activity_HistoryInputs>;
-/**
-* | output |
-* | --- |
-* | "Test" |
-*
-*/
-export const room_activity_test: __ParaglideOptionalMessage<Room_Activity_TestInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete this announcement?" |
-*
-*/
-export const room_announce_delete_title: __ParaglideOptionalMessage<Room_Announce_Delete_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "No announcements yet." |
-*
-*/
-export const room_announce_empty: __ParaglideOptionalMessage<Room_Announce_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Share an announcement with the class…" |
-*
-*/
-export const room_announce_placeholder: __ParaglideOptionalMessage<Room_Announce_PlaceholderInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Report_Engagement_HintInputs = {};
+export type Report_Engagement_LevelInputs = { level: NonNullable<unknown> };
+export type Report_Engagement_PseudonymInputs = {};
+export type Report_Engagement_ShareInputs = {};
+export type Report_Engagement_Share_ClassInputs = {};
+export type Report_Engagement_Share_FailedInputs = {};
 export type Report_Engagement_Share_StudentInputs = {};
 export type Report_Engagement_SubstanceInputs = {};
 export type Report_Engagement_UnseenInputs = {};
@@ -378,9 +384,3 @@ export type Reset_Request_AgainInputs = {};
 export type Reset_SubmitInputs = {};
 export type Reset_TitleInputs = {};
 export type Role_AdminInputs = {};
-export type Room_Activity_EmptyInputs = {};
-export type Room_Activity_HistoryInputs = {};
-export type Room_Activity_TestInputs = {};
-export type Room_Announce_Delete_TitleInputs = {};
-export type Room_Announce_EmptyInputs = {};
-export type Room_Announce_PlaceholderInputs = {};

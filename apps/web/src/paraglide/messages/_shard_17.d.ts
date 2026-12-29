@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Account data is kept while the account exists; conversations and reports while their classroom and activity exist; guest participation information expires af..." |
+*
+*/
+export const privacy_period_body: __ParaglideOptionalMessage<Privacy_Period_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Retention period, region, recipients and manner of use" |
+*
+*/
+export const privacy_period_title: __ParaglideOptionalMessage<Privacy_Period_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Service operations: usage statistics and quota alerts (sent to teachers and admins), troubleshooting and quality improvement." |
+*
+*/
+export const privacy_purpose_ops: __ParaglideOptionalMessage<Privacy_Purpose_OpsInputs>;
+/**
+* | output |
+* | --- |
+* | "Account and service security: sign-in verification, sending verification and password-reset emails, rate limiting and abuse prevention." |
+*
+*/
+export const privacy_purpose_security: __ParaglideOptionalMessage<Privacy_Purpose_SecurityInputs>;
+/**
+* | output |
+* | --- |
+* | "Providing the dialogue, report and classroom features: processing your messages and voice, generating reports, and running classrooms." |
+*
+*/
+export const privacy_purpose_service: __ParaglideOptionalMessage<Privacy_Purpose_ServiceInputs>;
+/**
+* | output |
+* | --- |
+* | "Purposes of processing" |
+*
+*/
+export const privacy_purpose_title: __ParaglideOptionalMessage<Privacy_Purpose_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "We do not sell your personal data and never use it for marketing or advertising; the platform dialogue chain uses zero-data-retention (ZDR) AI providers and ..." |
 *
 */
@@ -293,49 +335,13 @@ export const report_engagement: __ParaglideOptionalMessage<Report_EngagementInpu
 *
 */
 export const report_engagement_focus: __ParaglideOptionalMessage<Report_Engagement_FocusInputs>;
-/**
-* | output |
-* | --- |
-* | "Judged from this conversation only. 0 means it did not show here; it is not a verdict on the student's attitude." |
-*
-*/
-export const report_engagement_hint: __ParaglideOptionalMessage<Report_Engagement_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "{level}/3" |
-*
-*/
-export const report_engagement_level: __ParaglideMessage<Report_Engagement_LevelInputs>;
-/**
-* | output |
-* | --- |
-* | "Pseudonym" |
-*
-*/
-export const report_engagement_pseudonym: __ParaglideOptionalMessage<Report_Engagement_PseudonymInputs>;
-/**
-* | output |
-* | --- |
-* | "Also show engagement in" |
-*
-*/
-export const report_engagement_share: __ParaglideOptionalMessage<Report_Engagement_ShareInputs>;
-/**
-* | output |
-* | --- |
-* | "The group report" |
-*
-*/
-export const report_engagement_share_class: __ParaglideOptionalMessage<Report_Engagement_Share_ClassInputs>;
-/**
-* | output |
-* | --- |
-* | "Couldn't save. Try again." |
-*
-*/
-export const report_engagement_share_failed: __ParaglideOptionalMessage<Report_Engagement_Share_FailedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Privacy_Period_BodyInputs = {};
+export type Privacy_Period_TitleInputs = {};
+export type Privacy_Purpose_OpsInputs = {};
+export type Privacy_Purpose_SecurityInputs = {};
+export type Privacy_Purpose_ServiceInputs = {};
+export type Privacy_Purpose_TitleInputs = {};
 export type Privacy_Purpose_TrainingInputs = {};
 export type Privacy_Refusal_BodyInputs = {};
 export type Privacy_Refusal_TitleInputs = {};
@@ -378,9 +384,3 @@ export type Report_ClaimInputs = {};
 export type Report_DoingInputs = {};
 export type Report_EngagementInputs = {};
 export type Report_Engagement_FocusInputs = {};
-export type Report_Engagement_HintInputs = {};
-export type Report_Engagement_LevelInputs = { level: NonNullable<unknown> };
-export type Report_Engagement_PseudonymInputs = {};
-export type Report_Engagement_ShareInputs = {};
-export type Report_Engagement_Share_ClassInputs = {};
-export type Report_Engagement_Share_FailedInputs = {};

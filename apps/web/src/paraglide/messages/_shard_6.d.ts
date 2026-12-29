@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Topics from another classroom" |
+*
+*/
+export const classroom_copy_other_class: __ParaglideOptionalMessage<Classroom_Copy_Other_ClassInputs>;
+/**
+* | output |
+* | --- |
+* | "Opened on" |
+*
+*/
+export const classroom_created_label: __ParaglideOptionalMessage<Classroom_Created_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Current topic" |
+*
+*/
+export const classroom_current: __ParaglideOptionalMessage<Classroom_CurrentInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete classroom" |
+*
+*/
+export const classroom_delete: __ParaglideOptionalMessage<Classroom_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "Every topic, member and report in “{name}” will be deleted for good. Students will no longer see this classroom." |
+*
+*/
+export const classroom_delete_body: __ParaglideMessage<Classroom_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete this classroom?" |
+*
+*/
+export const classroom_delete_title: __ParaglideOptionalMessage<Classroom_Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Join the discussion" |
 *
 */
@@ -293,49 +335,13 @@ export const classrooms_teaching_intro: __ParaglideOptionalMessage<Classrooms_Te
 *
 */
 export const comic_1: __ParaglideOptionalMessage<Comic_1Inputs>;
-/**
-* | output |
-* | --- |
-* | "He takes no fee, writes no book and gives no answers. The only thing he knows, he says, is that he knows nothing." |
-*
-*/
-export const comic_2: __ParaglideOptionalMessage<Comic_2Inputs>;
-/**
-* | output |
-* | --- |
-* | "They call him the gadfly — sent to sting a drowsy city awake." |
-*
-*/
-export const comic_3: __ParaglideOptionalMessage<Comic_3Inputs>;
-/**
-* | output |
-* | --- |
-* | "After a long build, a group of engineers woke that voice again." |
-*
-*/
-export const comic_4: __ParaglideOptionalMessage<Comic_4Inputs>;
-/**
-* | output |
-* | --- |
-* | "Word spread. Everyone came to the colonnade carrying a question of their own." |
-*
-*/
-export const comic_5: __ParaglideOptionalMessage<Comic_5Inputs>;
-/**
-* | output |
-* | --- |
-* | "He listened to every question." |
-*
-*/
-export const comic_6: __ParaglideOptionalMessage<Comic_6Inputs>;
-/**
-* | output |
-* | --- |
-* | "And pointed to no answer at all." |
-*
-*/
-export const comic_7: __ParaglideOptionalMessage<Comic_7Inputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Classroom_Copy_Other_ClassInputs = {};
+export type Classroom_Created_LabelInputs = {};
+export type Classroom_CurrentInputs = {};
+export type Classroom_DeleteInputs = {};
+export type Classroom_Delete_BodyInputs = { name: NonNullable<unknown> };
+export type Classroom_Delete_TitleInputs = {};
 export type Classroom_EnterInputs = {};
 export type Classroom_FinishedInputs = {};
 export type Classroom_First_TopicInputs = {};
@@ -378,9 +384,3 @@ export type Classrooms_ManageInputs = {};
 export type Classrooms_Teaching_EmptyInputs = {};
 export type Classrooms_Teaching_IntroInputs = {};
 export type Comic_1Inputs = {};
-export type Comic_2Inputs = {};
-export type Comic_3Inputs = {};
-export type Comic_4Inputs = {};
-export type Comic_5Inputs = {};
-export type Comic_6Inputs = {};
-export type Comic_7Inputs = {};

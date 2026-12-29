@@ -161,11 +161,28 @@ describe("liveAggregateOf mode derivation", () => {
   });
 
   it("status stays derived from the same aggregates the roster uses", () => {
-    expect(studentLiveStatusOf(0, null, null, NOW)).toBe("not_started");
+    expect(studentLiveStatusOf(0, null, null, NOW, 5)).toBe("not_started");
     const aggregate = liveAggregateOf([modeEventRow(2, "thinking")]);
     expect(aggregate.rounds).toBe(0);
-    const status = studentLiveStatusOf(aggregate.rounds, aggregate.lastActiveAt, aggregate.concludedAt, NOW);
+    const status = studentLiveStatusOf(aggregate.rounds, aggregate.lastActiveAt, aggregate.concludedAt, NOW, 5);
     expect(status).toBe("not_started");
+  });
+});
+
+describe("studentLiveStatusOf idle threshold", () => {
+  it("classifies active and idle at the activity's configured minute boundary", () => {
+    expect(studentLiveStatusOf(3, NOW - 299_999, null, NOW, 5)).toBe("active");
+    expect(studentLiveStatusOf(3, NOW - 300_000, null, NOW, 5)).toBe("idle");
+    expect(studentLiveStatusOf(3, NOW - 119_999, null, NOW, 2)).toBe("active");
+    expect(studentLiveStatusOf(3, NOW - 120_000, null, NOW, 2)).toBe("idle");
+    expect(studentLiveStatusOf(3, NOW - 7_199_999, null, NOW, 120)).toBe("active");
+    expect(studentLiveStatusOf(3, NOW - 7_200_000, null, NOW, 120)).toBe("idle");
+  });
+
+  it("keeps concluded and unknown states ahead of the idle threshold", () => {
+    expect(studentLiveStatusOf(3, NOW - 10_000_000, NOW - 1_000, NOW, 1)).toBe("concluded");
+    expect(studentLiveStatusOf(3, null, null, NOW, 120)).toBe("unknown");
+    expect(studentLiveStatusOf(null, NOW, null, NOW, 120)).toBe("unknown");
   });
 });
 

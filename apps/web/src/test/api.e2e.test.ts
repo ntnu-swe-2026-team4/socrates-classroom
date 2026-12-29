@@ -192,6 +192,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
             mode: "live",
             joinCode: "ghjkmn",
             joinUrl: "https://x/join/ghjkmn",
+            idleTimeoutMinutes: 5,
           },
           201,
         );
@@ -243,6 +244,17 @@ describe("oRPC client contract (browser-side actual code)", () => {
     const [path, init] = lastCall();
     expect(path).toBe("/api/activities/a_1/finish");
     expect(init.method).toBe("POST");
+  });
+
+  test("setIdleTimeout: PUT the minutes and read back the saved threshold", async () => {
+    handler.mockReturnValue(json({ idleTimeoutMinutes: 12 }));
+    await expect(client.activity.setIdleTimeout({ id: "a_1", idleTimeoutMinutes: 12 })).resolves.toEqual({
+      idleTimeoutMinutes: 12,
+    });
+    const [path, init] = lastCall();
+    expect(path).toBe("/api/activities/a_1/idle-timeout");
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(String(init.body))).toEqual({ idleTimeoutMinutes: 12 });
   });
 
   test("setEngagementVisibility: PUT both flags and read back the saved visibility", async () => {
@@ -371,6 +383,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
         joinCode: null,
         joinUrl: null,
         mode: "live",
+        idleTimeoutMinutes: 5,
         topic: { id: "t_1", title: "T", statement: "S", prompts: [], axes: [], classroomId: null },
         status: "active",
         finishedAt: null,

@@ -23,6 +23,7 @@ import {
   classroomsOptions,
   classroomsScopeOptions,
 } from "@/api/queries";
+import { ActivityIdleTimeoutSettings } from "@/components/ActivityIdleTimeout";
 import { ClassroomCalendar } from "@/components/ClassroomCalendar";
 import { ClassroomFeed, EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { ClassroomPeople } from "@/components/ClassroomPeople";
@@ -458,6 +459,19 @@ function CurrentTopic({ room }: { room: ClassroomSummary }) {
                 {activity.topicStatement}
               </p>
               <TopicTranslationNotice status={activity.translationStatus} />
+              {teacher && (
+                <div className="mt-card border-t border-line pt-card">
+                  <p className="text-xs text-ink-soft">
+                    {t("activity_idle_timeout_current", { minutes: activity.idleTimeoutMinutes })}
+                  </p>
+                  <div className="mt-stack">
+                    <ActivityIdleTimeoutSettings
+                      activityId={activity.activityId}
+                      current={activity.idleTimeoutMinutes}
+                    />
+                  </div>
+                </div>
+              )}
               <div className="mt-stack flex flex-wrap gap-inline">
                 {teacher ? (
                   <>

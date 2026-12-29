@@ -309,6 +309,7 @@ export const activityInfoArb: fc.Arbitrary<z.infer<typeof ActivityInfoSchema>> =
     mode: fc.constantFrom("live", "test"),
     joinCode: fc.option(idArb, { nil: null }),
     joinUrl: fc.option(idArb, { nil: null }),
+    idleTimeoutMinutes: fc.integer({ min: 1, max: 120 }),
     topic: topicArb,
   }),
 ) as fc.Arbitrary<z.infer<typeof ActivityInfoSchema>>;
@@ -361,6 +362,7 @@ function lifecycleOf<S>(shapeArb: fc.Arbitrary<S>) {
 export const activityLiveArb: fc.Arbitrary<z.infer<typeof ActivityLiveSchema>> = lifecycleOf(
   fc.record({
     activityId: idArb,
+    idleTimeoutMinutes: fc.integer({ min: 1, max: 120 }),
     asOf: isoArb,
     joinCode: fc.option(idArb, { nil: null }),
     joinUrl: fc.option(idArb, { nil: null }),

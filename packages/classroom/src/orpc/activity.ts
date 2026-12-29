@@ -124,6 +124,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
       mode: activity.mode,
       joinCode,
       joinUrl: joinCode === null ? null : `${baseUrl}/join/${joinCode}`,
+      idleTimeoutMinutes: activity.idle_timeout_minutes,
       topic,
     };
     return activity.finished_at === null
@@ -279,6 +280,21 @@ export function registerActivity(implementer: ClassroomImplementer) {
     return visibility;
   });
 
+  const setIdleTimeout = implementer.activity.setIdleTimeout.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const user = requireUserOf(context);
+    const { id, idleTimeoutMinutes } = input;
+    const { activity, classroom } = await activityAccess(ports.db, id, { user, participant: null });
+    if (classroom.teacher_id !== user.id) fail(403, "forbidden");
+    if (activity.finished_at) fail(409, "activity_finished");
+    await run(ports.db, "UPDATE activities SET idle_timeout_minutes = $minutes WHERE id = $id", {
+      id: activity.id,
+      minutes: idleTimeoutMinutes,
+    });
+    await publishClassroom({ ClassroomEvents: ports.classroomEvents }, classroom.id, "activities");
+    return { idleTimeoutMinutes };
+  });
+
   const mine = implementer.reports.mine.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
@@ -417,5 +433,5 @@ export function registerActivity(implementer: ClassroomImplementer) {
     return { status: "ready" as const, report: toApiStudentReport(own.id, students, reportContext) };
   });
 
-  return { info, live, slots, createSlots, finish, retry, setEngagementVisibility, report, mine };
+  return { info, live, slots, createSlots, finish, retry, setEngagementVisibility, setIdleTimeout, report, mine };
 }

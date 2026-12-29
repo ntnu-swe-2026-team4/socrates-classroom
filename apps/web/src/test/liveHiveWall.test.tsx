@@ -23,6 +23,7 @@ const student = (id: string, over: Partial<StudentLive> = {}): StudentLive => ({
 
 const snapshot = (students: StudentLive[]): ActivityLive => ({
   activityId: "a1",
+  idleTimeoutMinutes: 5,
   asOf: "2025-01-01T00:00:00Z",
   joinCode: null,
   joinUrl: null,

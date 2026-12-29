@@ -63,6 +63,7 @@ const started = {
   mode: "live" as const,
   joinCode: "ghjkmn",
   joinUrl: "/join/ghjkmn",
+  idleTimeoutMinutes: 5,
 };
 const MISSING_AXES = "This topic has no value axes yet. Add 1–3 axes in the topic editor first.";
 
@@ -127,6 +128,32 @@ describe("StartActivity: value axes come from the topic", () => {
       topicId: "t_axes",
       mode: "live",
       reportAxes: "teacher",
+      idleTimeoutMinutes: 5,
+    });
+  });
+
+  it("sends a custom idle threshold, defaults to 5, and blocks out-of-range values", async () => {
+    startActivity.mockResolvedValue({ status: 201, body: { ...started, idleTimeoutMinutes: 15 } });
+    renderStart();
+    fireEvent.click(await screen.findByRole("button", { name: /Topic with axes/ }));
+    const field = screen.getByRole("spinbutton", { name: "Student idle threshold (minutes)" });
+    expect(field).toHaveProperty("value", "5");
+    fireEvent.change(field, { target: { value: "0" } });
+    expect(screen.getByRole("button", { name: "Start activity" })).toHaveProperty("disabled", true);
+    expect(screen.getByText("Enter a whole number from 1 to 120.")).toBeTruthy();
+    fireEvent.change(field, { target: { value: "121" } });
+    expect(screen.getByRole("button", { name: "Start activity" })).toHaveProperty("disabled", true);
+    fireEvent.change(field, { target: { value: "15" } });
+    const start = screen.getByRole("button", { name: "Start activity" });
+    expect(start).toHaveProperty("disabled", false);
+    fireEvent.click(start);
+    await navigateToPanel();
+    expect(startActivity).toHaveBeenCalledWith({
+      id: "c1",
+      topicId: "t_axes",
+      mode: "live",
+      reportAxes: "teacher",
+      idleTimeoutMinutes: 15,
     });
   });
 
@@ -174,6 +201,7 @@ describe("StartActivity when the model sets the axes (report.axes = ai)", () => 
       topicId: "t_legacy",
       mode: "live",
       reportAxes: "ai",
+      idleTimeoutMinutes: 5,
     });
   });
 });
@@ -199,6 +227,7 @@ describe("StartActivity when the backend lets the teacher choose (report axes = 
       topicId: "t_legacy",
       mode: "live",
       reportAxes: "ai",
+      idleTimeoutMinutes: 5,
     });
   });
 
@@ -407,6 +436,7 @@ describe("StartActivity: the calendar page follows a started activity", () => {
       mode: "live",
       reportAxes: "teacher",
       calendarEventId: "event",
+      idleTimeoutMinutes: 5,
     });
     expect(client.getQueryState(events)?.isInvalidated).toBe(true);
   });
@@ -442,6 +472,7 @@ describe("StartActivity: a started activity always opens its panel", () => {
       topicId: "t_axes",
       mode: "test",
       reportAxes: "teacher",
+      idleTimeoutMinutes: 5,
     });
   });
 });

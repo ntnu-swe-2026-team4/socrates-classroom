@@ -44,6 +44,48 @@ export const activity_code_title: __ParaglideOptionalMessage<Activity_Code_Title
 /**
 * | output |
 * | --- |
+* | "Idle threshold: {minutes} min" |
+*
+*/
+export const activity_idle_timeout_current: __ParaglideMessage<Activity_Idle_Timeout_CurrentInputs>;
+/**
+* | output |
+* | --- |
+* | "Defaults to 5 minutes; enter a whole number from 1 to 120." |
+*
+*/
+export const activity_idle_timeout_hint: __ParaglideOptionalMessage<Activity_Idle_Timeout_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter a whole number from 1 to 120." |
+*
+*/
+export const activity_idle_timeout_invalid: __ParaglideOptionalMessage<Activity_Idle_Timeout_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "Student idle threshold (minutes)" |
+*
+*/
+export const activity_idle_timeout_label: __ParaglideOptionalMessage<Activity_Idle_Timeout_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Save threshold" |
+*
+*/
+export const activity_idle_timeout_save: __ParaglideOptionalMessage<Activity_Idle_Timeout_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "Idle threshold saved" |
+*
+*/
+export const activity_idle_timeout_saved: __ParaglideOptionalMessage<Activity_Idle_Timeout_SavedInputs>;
+/**
+* | output |
+* | --- |
 * | "Actor" |
 *
 */
@@ -293,48 +335,6 @@ export const admin_create_title: __ParaglideOptionalMessage<Admin_Create_TitleIn
 *
 */
 export const admin_created_at: __ParaglideMessage<Admin_Created_AtInputs>;
-/**
-* | output |
-* | --- |
-* | "Disable" |
-*
-*/
-export const admin_disable: __ParaglideOptionalMessage<Admin_DisableInputs>;
-/**
-* | output |
-* | --- |
-* | "They are signed out at once and cannot sign in again. Their data is kept and the account can be restored later." |
-*
-*/
-export const admin_disable_body: __ParaglideOptionalMessage<Admin_Disable_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Disable the account of “{name}”?" |
-*
-*/
-export const admin_disable_title: __ParaglideMessage<Admin_Disable_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Restore" |
-*
-*/
-export const admin_enable: __ParaglideOptionalMessage<Admin_EnableInputs>;
-/**
-* | output |
-* | --- |
-* | "Administration" |
-*
-*/
-export const admin_eyebrow: __ParaglideOptionalMessage<Admin_EyebrowInputs>;
-/**
-* | output |
-* | --- |
-* | "All accounts" |
-*
-*/
-export const admin_list_title: __ParaglideOptionalMessage<Admin_List_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Account_LogoutInputs = {};
 export type Account_Name_HintInputs = {};
@@ -342,6 +342,12 @@ export type Account_RoleInputs = {};
 export type Account_TitleInputs = {};
 export type Activity_Code_HintInputs = {};
 export type Activity_Code_TitleInputs = {};
+export type Activity_Idle_Timeout_CurrentInputs = { minutes: NonNullable<unknown> };
+export type Activity_Idle_Timeout_HintInputs = {};
+export type Activity_Idle_Timeout_InvalidInputs = {};
+export type Activity_Idle_Timeout_LabelInputs = {};
+export type Activity_Idle_Timeout_SaveInputs = {};
+export type Activity_Idle_Timeout_SavedInputs = {};
 export type Admin_Audit_ActorInputs = {};
 export type Admin_Audit_Actor_RemovedInputs = {};
 export type Admin_Audit_AfterInputs = {};
@@ -378,9 +384,3 @@ export type Admin_Create_PasswordInputs = {};
 export type Admin_Create_SubmitInputs = {};
 export type Admin_Create_TitleInputs = {};
 export type Admin_Created_AtInputs = { date: NonNullable<unknown> };
-export type Admin_DisableInputs = {};
-export type Admin_Disable_BodyInputs = {};
-export type Admin_Disable_TitleInputs = { name: NonNullable<unknown> };
-export type Admin_EnableInputs = {};
-export type Admin_EyebrowInputs = {};
-export type Admin_List_TitleInputs = {};

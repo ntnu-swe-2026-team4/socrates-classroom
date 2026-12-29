@@ -1,6 +1,7 @@
 import { ReportRetryResultSchema } from "@socrates/contract";
 import { expect, test } from "./utils/fixtures";
 import {
+  activityLive,
   createClassroom,
   createSlots,
   createTopic,
@@ -18,6 +19,36 @@ import { closeSessions, openSessionAs, openStudentJoinedSession } from "./utils/
 const time = clockPattern(DEFAULT_LOCALE);
 const offlineBanner = uiTextPattern("live_offline", { time });
 const staleBanner = uiTextPattern("live_stale", { time });
+
+test("teacher sees and adjusts the activity idle threshold on the live panel (#982)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("idle-threshold"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "閒置門檻題",
+    statement: "學生多久沒發言算閒置？",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live", 12);
+  expect(started.idleTimeoutMinutes).toBe(12);
+  const teacher = await openSessionAs(browser, request, "teacher", `/t/live/${started.activityId}`);
+  try {
+    const field = teacher.page.getByRole("spinbutton", { name: uiText("activity_idle_timeout_label") });
+    await expect(field).toHaveValue("12");
+    await expect(teacher.page.getByText(uiText("activity_idle_timeout_current", { minutes: 12 }))).toBeVisible();
+    await field.fill("15");
+    await teacher.page.getByRole("button", { name: uiText("activity_idle_timeout_save") }).click();
+    await expect(teacher.page.getByText(uiText("activity_idle_timeout_saved"))).toBeVisible();
+    await expect(field).toHaveValue("15");
+    await teacher.page.getByText(uiText("live_legend_toggle")).click();
+    await expect(teacher.page.getByText(uiText("live_legend_active", { minutes: 15 }))).toBeVisible();
+    expect((await activityLive(teacherApi, started.activityId)).idleTimeoutMinutes).toBe(15);
+  } finally {
+    await closeSessions([teacher]);
+  }
+});
 
 test("live board shows the offline banner and recovers automatically (#777)", async ({
   browser,

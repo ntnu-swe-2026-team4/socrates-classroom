@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Load missing messages" |
+*
+*/
+export const dlg_load_missing: __ParaglideOptionalMessage<Dlg_Load_MissingInputs>;
+/**
+* | output |
+* | --- |
+* | "You didn't take part in this activity, so there is no dialogue to review." |
+*
+*/
+export const dlg_not_participated: __ParaglideOptionalMessage<Dlg_Not_ParticipatedInputs>;
+/**
+* | output |
+* | --- |
+* | "Connection lost — the conversation resumes once it reconnects" |
+*
+*/
+export const dlg_offline: __ParaglideOptionalMessage<Dlg_OfflineInputs>;
+/**
+* | output |
+* | --- |
+* | "Reconnect" |
+*
+*/
+export const dlg_reconnect: __ParaglideOptionalMessage<Dlg_ReconnectInputs>;
+/**
+* | output |
+* | --- |
+* | "Replay" |
+*
+*/
+export const dlg_replay: __ParaglideOptionalMessage<Dlg_ReplayInputs>;
+/**
+* | output |
+* | --- |
+* | "Retry" |
+*
+*/
+export const dlg_retry: __ParaglideOptionalMessage<Dlg_RetryInputs>;
+/**
+* | output |
+* | --- |
 * | "Socrates" |
 *
 */
@@ -293,49 +335,13 @@ export const health_empty: __ParaglideOptionalMessage<Health_EmptyInputs>;
 *
 */
 export const health_error: __ParaglideOptionalMessage<Health_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider credits exhausted" |
-*
-*/
-export const health_failure_credit: __ParaglideOptionalMessage<Health_Failure_CreditInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider reported an error" |
-*
-*/
-export const health_failure_general: __ParaglideOptionalMessage<Health_Failure_GeneralInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider quota exhausted" |
-*
-*/
-export const health_failure_quota: __ParaglideOptionalMessage<Health_Failure_QuotaInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider is rate limiting requests" |
-*
-*/
-export const health_failure_rate_limit: __ParaglideOptionalMessage<Health_Failure_Rate_LimitInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} consecutive failures" |
-*
-*/
-export const health_failures: __ParaglideMessage<Health_FailuresInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} in flight" |
-*
-*/
-export const health_in_flight: __ParaglideMessage<Health_In_FlightInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Dlg_Load_MissingInputs = {};
+export type Dlg_Not_ParticipatedInputs = {};
+export type Dlg_OfflineInputs = {};
+export type Dlg_ReconnectInputs = {};
+export type Dlg_ReplayInputs = {};
+export type Dlg_RetryInputs = {};
 export type Dlg_SocratesInputs = {};
 export type Dlg_SpeakingInputs = {};
 export type Dlg_StreamingInputs = {};
@@ -378,9 +384,3 @@ export type Health_Credential_AdminInputs = {};
 export type Health_Credential_PlatformInputs = {};
 export type Health_EmptyInputs = {};
 export type Health_ErrorInputs = {};
-export type Health_Failure_CreditInputs = {};
-export type Health_Failure_GeneralInputs = {};
-export type Health_Failure_QuotaInputs = {};
-export type Health_Failure_Rate_LimitInputs = {};
-export type Health_FailuresInputs = { n: NonNullable<unknown> };
-export type Health_In_FlightInputs = { n: NonNullable<unknown> };

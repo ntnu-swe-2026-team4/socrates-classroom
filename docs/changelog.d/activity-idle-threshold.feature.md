@@ -1,0 +1,1 @@
+- Activities expose a per-activity student idle threshold (default 5 minutes, 1–120) configurable at creation or from teacher settings, and live idle status reads it (#982).

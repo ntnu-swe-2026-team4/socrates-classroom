@@ -902,3 +902,81 @@ describe("migration 054: classroom and activity join codes (#569)", () => {
     ]);
   });
 });
+
+describe("migration 055: activity idle timeout (#982)", () => {
+  it("adds idle_timeout_minutes defaulting to 5 with a 1..120 CHECK", async () => {
+    const before = migrations.filter((migration) => migration.name < "055");
+    const add = migrations.filter((migration) => migration.name.startsWith("055"));
+    expect(add).toHaveLength(1);
+    await applyD1Migrations(env.DB, before);
+
+    const at = "2026-11-25T00:00:00.000Z";
+    await run(
+      env.DB,
+      `INSERT INTO users (id, name, email, password_hash, lang, created_at)
+       VALUES ('u_t55', '閒置老師', 't55@example.com', 'x', 'zh', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO classrooms (id, name, teacher_id, join_code, created_at)
+       VALUES ('c55', '閒置班', 'u_t55', 'code-55', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO topics (id, owner_id, classroom_id, title, statement, prompts, axes, created_at)
+       VALUES ('t55', 'u_t55', 'c55', '閒置題', '陳述', '[]', '[]', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO activities (id, classroom_id, topic_id, created_at)
+       VALUES ('a55_old', 'c55', 't55', $at)`,
+      { at },
+    );
+
+    await applyD1Migrations(env.DB, add);
+
+    const columns = await all<{ name: string; notnull: number; dflt_value: string | null }>(
+      env.DB,
+      "SELECT name, \"notnull\", dflt_value FROM pragma_table_info('activities') WHERE name = 'idle_timeout_minutes'",
+    );
+    expect(columns).toEqual([{ name: "idle_timeout_minutes", notnull: 1, dflt_value: "5" }]);
+    expect(
+      await all<{ idle_timeout_minutes: number }>(
+        env.DB,
+        "SELECT idle_timeout_minutes FROM activities WHERE id = 'a55_old'",
+      ),
+    ).toEqual([{ idle_timeout_minutes: 5 }]);
+
+    await run(
+      env.DB,
+      `INSERT INTO activities (id, classroom_id, topic_id, idle_timeout_minutes, created_at)
+       VALUES ('a55_min', 'c55', 't55', 1, $at), ('a55_max', 'c55', 't55', 120, $at)`,
+      { at },
+    );
+    expect(
+      await all<{ id: string; idle_timeout_minutes: number }>(
+        env.DB,
+        "SELECT id, idle_timeout_minutes FROM activities WHERE id IN ('a55_min', 'a55_max') ORDER BY id",
+      ),
+    ).toEqual([
+      { id: "a55_max", idle_timeout_minutes: 120 },
+      { id: "a55_min", idle_timeout_minutes: 1 },
+    ]);
+
+    await expect(run(env.DB, "UPDATE activities SET idle_timeout_minutes = 0 WHERE id = 'a55_old'")).rejects.toThrow();
+    await expect(
+      run(env.DB, "UPDATE activities SET idle_timeout_minutes = 121 WHERE id = 'a55_old'"),
+    ).rejects.toThrow();
+    await expect(
+      run(
+        env.DB,
+        `INSERT INTO activities (id, classroom_id, topic_id, idle_timeout_minutes, created_at)
+         VALUES ('a55_bad', 'c55', 't55', 121, $at)`,
+        { at },
+      ),
+    ).rejects.toThrow();
+  });
+});
