@@ -375,6 +375,7 @@ test("teacher live board and teacher report mark guest participants distinctly f
                 ],
               },
             ],
+            emergentAxes: [],
           },
           engagementVisibility: { classReport: false, student: false },
           students: [

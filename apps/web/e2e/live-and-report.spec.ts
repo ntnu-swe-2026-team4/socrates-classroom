@@ -569,6 +569,8 @@ test("teacher can finish a live activity and read the async class report (#674, 
   await reload(teacher.page);
   await expect(teacher.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible();
   await expect(overview).toBeVisible();
+  await expect(teacher.page.getByRole("region", { name: uiText("report_preset_axes") })).toBeVisible();
+  await expect(teacher.page.getByRole("region", { name: uiText("report_emergent_axes") })).toBeVisible();
 
   await teacher.page.getByRole("tab", { name: uiText("report_individual") }).click();
   await expect(teacher.page.getByRole("button", { name: /王小明/ })).toBeVisible();

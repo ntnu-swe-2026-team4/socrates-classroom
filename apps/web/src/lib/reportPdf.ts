@@ -1,4 +1,4 @@
-import type { Engagement, Report, StudentReport, TeacherReport } from "@socrates/contract";
+import type { ClassReportAxis, Engagement, Report, StudentReport, TeacherReport } from "@socrates/contract";
 import type { Content, ContentColumns, ContentText, CustomTableLayout, TDocumentDefinitions } from "pdfmake/interfaces";
 import reportFontUrl from "@/assets/NotoSansTC-Regular.woff?url";
 import reportHeadingFontUrl from "@/assets/NotoSerifTC-SemiBold.woff?url";
@@ -261,6 +261,44 @@ export function reportPdfDefinition(
     content.push(...engagement(disclosedEngagement(person)));
     return content;
   };
+  const axisGroupContent = (axes: readonly ClassReportAxis[], prefix: string, titleKey: MessageKey): Content[] => {
+    if (axes.length === 0) return [];
+    const nodes: Content[] = [{ text: t(titleKey), style: "label", headlineLevel: 2, margin: [0, 10, 0, 4] }];
+    axes.forEach((axis, index) => {
+      const id = `${prefix}-axis-${index}`;
+      const bodyId = `${id}-body`;
+      continuations.set(id, bodyId);
+      nodes.push(
+        { text: axis.name, fontSize: 11.5, headlineLevel: 3, margin: [0, 9, 0, 3], id },
+        { text: `${axis.low} ↔ ${axis.high}`, style: "reference", margin: [0, 0, 0, 6] },
+        ...axis.positions.flatMap((position, positionIndex): Content[] => {
+          const positionLabelId = `${id}-position-${positionIndex}`;
+          const positionBodyId = positionIndex === 0 ? bodyId : `${positionLabelId}-body`;
+          continuations.set(positionLabelId, positionBodyId);
+          return [
+            identified(
+              {
+                columns: [
+                  { text: position.id, fontSize: 10 },
+                  { text: t("report_position", { at: position.at }), style: "reference", width: "auto" },
+                ],
+                margin: [0, 8, 0, 4],
+              },
+              positionLabelId,
+            ),
+            { id: positionBodyId, text: position.view, margin: [12, 0, 0, 10] },
+          ];
+        }),
+        {
+          text: axis.why,
+          style: "hint",
+          margin: [0, 0, 0, 8],
+          ...(axis.positions.length ? {} : { id: bodyId }),
+        },
+      );
+    });
+    return nodes;
+  };
   const groupContent = (): Content[] => {
     if (selection.kind !== "group") return [];
     const content = masthead();
@@ -276,41 +314,20 @@ export function reportPdfDefinition(
           { svg: selection.chart.svg, fit: [491.28, 300], alignment: "center", margin: [0, 8, 0, 12] },
           ...selection.chart.notes.map((text): Content => ({ text, style: "hint", margin: [0, 0, 0, 7] })),
         );
-      if (group.axes.length) {
+      const presetAxes = group.axes ?? [];
+      const emergentAxes = group.emergentAxes ?? [];
+      const axisGroups = [
+        ...(presetAxes.length ? [{ axes: presetAxes, prefix: "preset", titleKey: "report_preset_axes" as const }] : []),
+        ...(emergentAxes.length
+          ? [{ axes: emergentAxes, prefix: "emergent", titleKey: "report_emergent_axes" as const }]
+          : []),
+      ];
+      if (axisGroups.length > 0) {
         content.push({ ...heading(t("report_axes")), id: "axes-heading" });
-        continuations.set("axes-heading", "axis-0-body");
-      }
-      for (const [index, axis] of group.axes.entries()) {
-        const id = `axis-${index}`;
-        continuations.set(id, `${id}-body`);
-        content.push(
-          { text: axis.name, fontSize: 11.5, headlineLevel: 2, margin: [0, 9, 0, 3], id },
-          { text: `${axis.low} ↔ ${axis.high}`, style: "reference", margin: [0, 0, 0, 6] },
-          ...axis.positions.flatMap((position, positionIndex): Content[] => {
-            const labelId = `${id}-position-${positionIndex}`;
-            const bodyId = positionIndex === 0 ? `${id}-body` : `${labelId}-body`;
-            continuations.set(labelId, bodyId);
-            return [
-              identified(
-                {
-                  columns: [
-                    { text: position.id, fontSize: 10 },
-                    { text: t("report_position", { at: position.at }), style: "reference", width: "auto" },
-                  ],
-                  margin: [0, 8, 0, 4],
-                },
-                labelId,
-              ),
-              { id: bodyId, text: position.view, margin: [12, 0, 0, 10] },
-            ];
-          }),
-          {
-            text: axis.why,
-            style: "hint",
-            margin: [0, 0, 0, 8],
-            ...(axis.positions.length ? {} : { id: `${id}-body` }),
-          },
-        );
+        const firstGroup = axisGroups[0];
+        if (firstGroup) continuations.set("axes-heading", `${firstGroup.prefix}-axis-0-body`);
+        for (const axisGroup of axisGroups)
+          content.push(...axisGroupContent(axisGroup.axes, axisGroup.prefix, axisGroup.titleKey));
       }
       if (group.unstated.length)
         content.push(heading(t("report_unstated")), { text: group.unstated.join("、"), margin: [0, 0, 0, 8] });

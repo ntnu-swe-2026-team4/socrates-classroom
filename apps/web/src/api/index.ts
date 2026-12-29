@@ -19,6 +19,7 @@ export type {
   ActivitySlots,
   ActivityStarted,
   AdminUser,
+  ClassReportAxis,
   ClassroomCreated,
   ClassroomSummary,
   DevAccount,
