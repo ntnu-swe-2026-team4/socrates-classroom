@@ -96,10 +96,19 @@ export function classroomTopicsOptions(classroomId: string | null, lang: Lang) {
 }
 
 export function activityOptions(activityId: string, lang: Lang, participantId?: string) {
+  const polling = translationPolling((data: { topic: Topic }) => [data.topic], Infinity);
   return queryOptions({
     queryKey: ["activity", activityId, participantId ?? null, lang],
     queryFn: () => client.activity.info({ id: activityId, participantId }, { context: { lang } }),
-    ...translationPolling((data: { topic: Topic }) => [data.topic], Infinity),
+    staleTime: polling.staleTime,
+    refetchInterval: (query) => {
+      const restriction = query.state.data?.restriction;
+      if (restriction?.kind === "mute") {
+        const remaining = Date.parse(restriction.expiresAt) - Date.now();
+        return Math.max(1_000, Math.min(remaining, 30_000));
+      }
+      return polling.refetchInterval(query);
+    },
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
@@ -400,6 +409,23 @@ export function classroomMembersOptions(id: string) {
     ...classroomPage,
     queryKey: ["classroom", id, "members"],
     queryFn: ({ pageParam }) => client.community.members({ id, cursor: pageParam || undefined }),
+  });
+}
+
+export function classroomDispositionTargetsOptions(id: string) {
+  return queryOptions({
+    queryKey: ["classroom", id, "disposition-targets"],
+    queryFn: ({ signal }) => client.dispositions.targets({ id }, { signal }),
+    gcTime: 0,
+  });
+}
+
+export function classroomDispositionsOptions(id: string) {
+  return infiniteQueryOptions({
+    ...classroomPage,
+    queryKey: ["classroom", id, "dispositions"],
+    queryFn: ({ pageParam, signal }) => client.dispositions.list({ id, cursor: pageParam || undefined }, { signal }),
+    gcTime: 0,
   });
 }
 

@@ -48,6 +48,46 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Admin_EyebrowInputs */
+
+/**
+* | output |
+* | --- |
+* | "Administration" |
+**/
+const admin_eyebrow = /** @type {__ParaglideOptionalMessage<Admin_EyebrowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_eyebrow", () => /** @type {LocalizedString} */ (`系統管理`), () => /** @type {LocalizedString} */ (`Administration`), () => /** @type {LocalizedString} */ (`Administración`), () => /** @type {LocalizedString} */ (`システム管理`)));
+export { admin_eyebrow as "admin_eyebrow" };
+
+/** @typedef {{}} Admin_List_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "All accounts" |
+**/
+const admin_list_title = /** @type {__ParaglideOptionalMessage<Admin_List_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_list_title", () => /** @type {LocalizedString} */ (`所有帳號`), () => /** @type {LocalizedString} */ (`All accounts`), () => /** @type {LocalizedString} */ (`Todas las cuentas`), () => /** @type {LocalizedString} */ (`すべてのアカウント`)));
+export { admin_list_title as "admin_list_title" };
+
+/** @typedef {{}} Admin_Providers_AddInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add key" |
+**/
+const admin_providers_add = /** @type {__ParaglideOptionalMessage<Admin_Providers_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_add", () => /** @type {LocalizedString} */ (`新增 key`), () => /** @type {LocalizedString} */ (`Add key`), () => /** @type {LocalizedString} */ (`Añadir clave`), () => /** @type {LocalizedString} */ (`キーを追加`)));
+export { admin_providers_add as "admin_providers_add" };
+
+/** @typedef {{}} Admin_Providers_Chain_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "The build-time fallback chain; changes go through a providers.config.yaml PR." |
+**/
+const admin_providers_chain_desc = /** @type {__ParaglideOptionalMessage<Admin_Providers_Chain_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_chain_desc", () => /** @type {LocalizedString} */ (`build-time 設定的保底鏈；修改走 providers.config.yaml PR。`), () => /** @type {LocalizedString} */ (`The build-time fallback chain; changes go through a providers.config.yaml PR.`), () => /** @type {LocalizedString} */ (`La cadena de respaldo definida en build; los cambios van por PR de providers.config.yaml.`), () => /** @type {LocalizedString} */ (`ビルド時に設定されるフォールバックチェーン。変更は providers.config.yaml の PR で行います。`)));
+export { admin_providers_chain_desc as "admin_providers_chain_desc" };
+
 /** @typedef {{ concurrency: NonNullable<unknown>, priority: NonNullable<unknown> }} Admin_Providers_Chain_MemberInputs */
 
 /**
@@ -487,43 +527,3 @@ export { admin_tab_users as "admin_tab_users" };
 **/
 const admin_tabs = /** @type {__ParaglideOptionalMessage<Admin_TabsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_tabs", () => /** @type {LocalizedString} */ (`管理分頁`), () => /** @type {LocalizedString} */ (`Admin sections`), () => /** @type {LocalizedString} */ (`Secciones de administración`), () => /** @type {LocalizedString} */ (`管理セクション`)));
 export { admin_tabs as "admin_tabs" };
-
-/** @typedef {{}} Admin_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Admin console" |
-**/
-const admin_title = /** @type {__ParaglideOptionalMessage<Admin_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_title", () => /** @type {LocalizedString} */ (`管理後台`), () => /** @type {LocalizedString} */ (`Admin console`), () => /** @type {LocalizedString} */ (`Panel de administración`), () => /** @type {LocalizedString} */ (`管理コンソール`)));
-export { admin_title as "admin_title" };
-
-/** @typedef {{}} Admin_Topic_Add_PromptInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add prompt" |
-**/
-const admin_topic_add_prompt = /** @type {__ParaglideOptionalMessage<Admin_Topic_Add_PromptInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_add_prompt", () => /** @type {LocalizedString} */ (`新增引導問題`), () => /** @type {LocalizedString} */ (`Add prompt`), () => /** @type {LocalizedString} */ (`Añadir pregunta`), () => /** @type {LocalizedString} */ (`問いかけを追加`)));
-export { admin_topic_add_prompt as "admin_topic_add_prompt" };
-
-/** @typedef {{}} Admin_Topic_Auto_LanguageInputs */
-
-/**
-* | output |
-* | --- |
-* | "Detect automatically" |
-**/
-const admin_topic_auto_language = /** @type {__ParaglideOptionalMessage<Admin_Topic_Auto_LanguageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_auto_language", () => /** @type {LocalizedString} */ (`自動辨識`), () => /** @type {LocalizedString} */ (`Detect automatically`), () => /** @type {LocalizedString} */ (`Detectar automáticamente`), () => /** @type {LocalizedString} */ (`自動判定`)));
-export { admin_topic_auto_language as "admin_topic_auto_language" };
-
-/** @typedef {{}} Admin_Topic_AxesInputs */
-
-/**
-* | output |
-* | --- |
-* | "Value axes (optional)" |
-**/
-const admin_topic_axes = /** @type {__ParaglideOptionalMessage<Admin_Topic_AxesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_axes", () => /** @type {LocalizedString} */ (`價值軸（選填）`), () => /** @type {LocalizedString} */ (`Value axes (optional)`), () => /** @type {LocalizedString} */ (`Ejes de valor (opcional)`), () => /** @type {LocalizedString} */ (`価値軸（任意）`)));
-export { admin_topic_axes as "admin_topic_axes" };

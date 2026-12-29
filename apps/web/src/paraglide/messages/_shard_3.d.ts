@@ -2,6 +2,41 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This sign-in method is not on your account." |
+*
+*/
+export const api_err_identity_not_found: __ParaglideOptionalMessage<Api_Err_Identity_Not_FoundInputs>;
+/**
+* | output |
+* | --- |
+* | "That account is already linked to another user." |
+*
+*/
+export const api_err_identity_taken: __ParaglideOptionalMessage<Api_Err_Identity_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "Something went wrong on the server." |
+*
+*/
+export const api_err_internal_error: __ParaglideOptionalMessage<Api_Err_Internal_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "That password is not correct." |
+*
+*/
+export const api_err_invalid_credentials: __ParaglideOptionalMessage<Api_Err_Invalid_CredentialsInputs>;
+/**
+* | output |
+* | --- |
+* | "This activity invite link has expired." |
+*
+*/
+export const api_err_invite_expired: __ParaglideOptionalMessage<Api_Err_Invite_ExpiredInputs>;
+/**
+* | output |
+* | --- |
 * | "This activity invite link is not valid." |
 *
 */
@@ -300,42 +335,12 @@ export const bg_task_status_running: __ParaglideOptionalMessage<Bg_Task_Status_R
 *
 */
 export const bg_task_topic: __ParaglideOptionalMessage<Bg_Task_TopicInputs>;
-/**
-* | output |
-* | --- |
-* | "View generated drafts" |
-*
-*/
-export const bg_task_view_drafts: __ParaglideOptionalMessage<Bg_Task_View_DraftsInputs>;
-/**
-* | output |
-* | --- |
-* | "No background tasks yet." |
-*
-*/
-export const bg_tasks_empty: __ParaglideOptionalMessage<Bg_Tasks_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Generation in progress" |
-*
-*/
-export const bg_tasks_running: __ParaglideOptionalMessage<Bg_Tasks_RunningInputs>;
-/**
-* | output |
-* | --- |
-* | "Running in background" |
-*
-*/
-export const bg_tasks_title: __ParaglideOptionalMessage<Bg_Tasks_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Completed items to review" |
-*
-*/
-export const bg_tasks_unseen: __ParaglideOptionalMessage<Bg_Tasks_UnseenInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Api_Err_Identity_Not_FoundInputs = {};
+export type Api_Err_Identity_TakenInputs = {};
+export type Api_Err_Internal_ErrorInputs = {};
+export type Api_Err_Invalid_CredentialsInputs = {};
+export type Api_Err_Invite_ExpiredInputs = {};
 export type Api_Err_Invite_InvalidInputs = {};
 export type Api_Err_Invite_RevokedInputs = {};
 export type Api_Err_Join_Code_InvalidInputs = {};
@@ -379,8 +384,3 @@ export type Bg_Task_Status_PendingInputs = {};
 export type Bg_Task_Status_ReadyInputs = {};
 export type Bg_Task_Status_RunningInputs = {};
 export type Bg_Task_TopicInputs = {};
-export type Bg_Task_View_DraftsInputs = {};
-export type Bg_Tasks_EmptyInputs = {};
-export type Bg_Tasks_RunningInputs = {};
-export type Bg_Tasks_TitleInputs = {};
-export type Bg_Tasks_UnseenInputs = {};

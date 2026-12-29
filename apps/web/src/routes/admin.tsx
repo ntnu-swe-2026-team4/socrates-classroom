@@ -9,6 +9,7 @@ import { apiErrorMessage } from "@/api/errors";
 import { meOf } from "@/api/me";
 import { AdminAuditLog } from "@/components/AdminAuditLog";
 import { AdminBulkUsers } from "@/components/AdminBulkUsers";
+import { AdminClassroomDispositions } from "@/components/AdminClassroomDispositions";
 import { AdminProviderKeys } from "@/components/AdminProviderKeys";
 import { AdminSystemHealth } from "@/components/AdminSystemHealth";
 import { UsageObservation } from "@/components/usage/UsageObservation";
@@ -206,6 +207,8 @@ function Users() {
       </Card>
 
       <AdminBulkUsers />
+
+      <AdminClassroomDispositions />
 
       <section>
         <h2 className="mb-3 font-serif text-lg">{t("admin_list_title")}</h2>

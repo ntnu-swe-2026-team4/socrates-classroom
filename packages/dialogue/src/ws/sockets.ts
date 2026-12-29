@@ -53,6 +53,10 @@ export interface ChatSocketsPorts {
   readonly authorize?: Authorize;
   readonly submitRoute?: SubmitRoute;
   readonly canSubmit?: CanSubmit;
+  readonly assertInteractionAllowed?: (
+    identity: SocketIdentity,
+    method: "submit" | "btw" | "conclude",
+  ) => Promise<void>;
   readonly openBtw?: OpenBtw;
   readonly recentRunFailure?: (session: string) => string | undefined;
   readonly connectionsOf?: () => Iterable<Connection>;
@@ -111,6 +115,7 @@ export class ChatSockets {
   readonly #authorize?: Authorize;
   readonly #submitRoute?: SubmitRoute;
   readonly #canSubmit?: CanSubmit;
+  readonly #assertInteractionAllowed?: ChatSocketsPorts["assertInteractionAllowed"];
   readonly #openBtw?: OpenBtw;
   readonly #conclude?: Conclude;
   readonly #conclusionOf?: ConclusionOf;
@@ -126,6 +131,7 @@ export class ChatSockets {
     this.#authorize = ports.authorize;
     this.#submitRoute = ports.submitRoute;
     this.#canSubmit = ports.canSubmit;
+    this.#assertInteractionAllowed = ports.assertInteractionAllowed;
     this.#openBtw = ports.openBtw;
     this.#recentRunFailure = ports.recentRunFailure;
     this.#connectionsOf = ports.connectionsOf;
@@ -440,6 +446,18 @@ export class ChatSockets {
     if (record?.binding.kind === "btw" && !(await this.#isBtwSession(record.binding.session))) {
       throw new UnknownSessionError();
     }
+    if (
+      request.method === "submit" ||
+      request.method === "conclude" ||
+      (request.method === "btw" && request.params.session === undefined)
+    ) {
+      const identity = record?.identity;
+      if (identity === undefined || identityExpired(identity, Date.now())) throw new SubmitForbiddenError();
+      if (this.#canSubmit && !(await this.#canSubmit(identity))) throw new SubmitForbiddenError();
+      if (this.#detached(socket, record)) throw new SubmitForbiddenError();
+      await this.#assertInteractionAllowed?.(identity, request.method);
+      if (this.#detached(socket, record)) throw new SubmitForbiddenError();
+    }
     switch (request.method) {
       case "submit":
         return {
@@ -447,7 +465,7 @@ export class ChatSockets {
           id: request.id,
           ok: true,
           method: "submit",
-          value: await this.#submit(socket, record, request.params),
+          value: await this.#submit(socket, request.params),
         };
       case "entries":
         return {
@@ -487,17 +505,12 @@ export class ChatSockets {
           id: request.id,
           ok: true,
           method: "conclude",
-          value: await this.#concludeDiscussion(socket, record, request.params),
+          value: await this.#concludeDiscussion(),
         };
     }
   }
 
-  async #submit(socket: Connection, record: ConnectionState | undefined, params: WsParams<"submit">) {
-    const identity = record?.identity;
-    if (identity === undefined || identityExpired(identity, Date.now())) throw new SubmitForbiddenError();
-    const canSubmit = this.#canSubmit;
-    if (canSubmit && !(await canSubmit(identity))) throw new SubmitForbiddenError();
-    if (this.#detached(socket, record)) throw new SubmitForbiddenError();
+  async #submit(socket: Connection, params: WsParams<"submit">) {
     const submitRoute = this.#submitRoute;
     const options: PiSubmitOptions = {
       ...(params.operationId === undefined ? {} : { operationId: params.operationId }),
@@ -513,12 +526,7 @@ export class ChatSockets {
     return { aborted: await this.#sessionHandle(socket).abort() };
   }
 
-  async #concludeDiscussion(socket: Connection, record: ConnectionState | undefined, _params: WsParams<"conclude">) {
-    const identity = record?.identity;
-    if (identity === undefined || identityExpired(identity, Date.now())) throw new SubmitForbiddenError();
-    const canSubmit = this.#canSubmit;
-    if (canSubmit && !(await canSubmit(identity))) throw new SubmitForbiddenError();
-    if (this.#detached(socket, record)) throw new SubmitForbiddenError();
+  async #concludeDiscussion() {
     const concludePort = this.#conclude;
     if (!concludePort) throw new SubmitForbiddenError();
     await concludePort();
@@ -528,14 +536,8 @@ export class ChatSockets {
   async #btw(socket: Connection, record: ConnectionState | undefined, params: WsParams<"btw">) {
     let session: string;
     if (params.session === undefined) {
-      if (record?.identity === undefined || identityExpired(record.identity, Date.now())) {
-        throw new SubmitForbiddenError();
-      }
       const openBtw = this.#openBtw;
       if (!openBtw) throw new SubmitForbiddenError();
-      const canSubmit = this.#canSubmit;
-      if (canSubmit && !(await canSubmit(record.identity))) throw new SubmitForbiddenError();
-      if (this.#detached(socket, record)) throw new SubmitForbiddenError();
       session = await openBtw();
     } else {
       if (!(await this.#isBtwSession(params.session))) throw new UnknownSessionError();

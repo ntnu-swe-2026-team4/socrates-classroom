@@ -83,6 +83,12 @@ export const ERROR_MESSAGES = {
     es: "Esta cuenta está deshabilitada. Contacta a un administrador.",
     ja: "このアカウントは停止されています。管理者に連絡してください。",
   },
+  classroom_banned: {
+    zh: "你已被禁止參與這個班級，請聯絡教師或管理員。",
+    en: "You are banned from participating in this classroom. Contact the teacher or an administrator.",
+    es: "Se te ha prohibido participar en esta aula. Contacta con el docente o con un administrador.",
+    ja: "この教室への参加は禁止されています。教師または管理者に連絡してください。",
+  },
   activity_finished: {
     zh: "活動已結束，無法繼續對話。",
     en: "This activity has finished.",

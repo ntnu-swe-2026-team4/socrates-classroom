@@ -8,7 +8,7 @@ import { one, PRINCIPAL_HEADER, parsePrincipal, type Principal } from "@socrates
 import { LIVE_PROGRESS_JOB, TurnProjection } from "./turn-projection";
 import { forkBtw } from "./extensions/btw";
 import { DialogueConclusion } from "./conclusion";
-import type { Lang } from "@socrates/contract";
+import type { ActivityRestriction, Lang } from "@socrates/contract";
 import type { Topic } from "./prompts/assemble";
 import { parseChatThreadName } from "./thread-name";
 import { TOPIC_RETRY_MS, emptyTopicCache, topicCached, type TopicCache } from "./topic-cache";
@@ -34,7 +34,20 @@ class ActivityFinishedError extends Error {
     this.name = "ActivityFinished";
   }
 }
+class ClassroomMutedError extends Error {
+  constructor(expiresAt: string) {
+    super(expiresAt);
+    this.name = "ClassroomMuted";
+  }
+}
+class ClassroomBannedError extends Error {
+  constructor() {
+    super("classroom_banned");
+    this.name = "ClassroomBanned";
+  }
+}
 export interface ChatPorts {
+  readonly activityRestriction: (db: D1Database, activityId: string, userId: string) => Promise<ActivityRestriction>;
   readonly teacherOfActivity: (db: D1Database, activityId: string) => Promise<string | null>;
   readonly activityTopicText: (db: D1Database, activityId: string, lang: Lang) => Promise<Topic | null>;
   readonly participantIsGuest: (db: D1Database, activityId: string, participantId: string) => Promise<boolean>;
@@ -73,6 +86,13 @@ export class Chat extends DurableObject<DialogueEnv> {
     },
     submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),
     canSubmit: (identity) => this.canSubmit(identity),
+    assertInteractionAllowed: async (identity, method) => {
+      const name = parseChatThreadName(this.ctx.id.name);
+      if (identity.kind !== "member" || !name) return;
+      const restriction = await this.#activityRestriction(this.env.DB, name.activityId, identity.userId);
+      if (restriction.kind === "ban") throw new ClassroomBannedError();
+      if (method !== "conclude" && restriction.kind === "mute") throw new ClassroomMutedError(restriction.expiresAt);
+    },
     openBtw: () => {
       this.conclusion.assertOpen();
       return forkBtw(this.core.harness, this.core.btw);
@@ -90,12 +110,14 @@ export class Chat extends DurableObject<DialogueEnv> {
   readonly webSockets = new WebSockets(this.sockets.options());
   readonly lifecycle = Lifecycle.install(this).use(this.webSockets).use(this.core.harness);
   readonly projection: TurnProjection;
+  readonly #activityRestriction: ChatPorts["activityRestriction"];
   readonly #teacherOfActivity: ChatPorts["teacherOfActivity"];
   readonly #activityTopicText: ChatPorts["activityTopicText"];
   readonly #participantIsGuest: ChatPorts["participantIsGuest"];
 
   constructor(ctx: DurableObjectState, env: DialogueEnv, ports: ChatPorts) {
     super(ctx, env);
+    this.#activityRestriction = ports.activityRestriction;
     this.#teacherOfActivity = ports.teacherOfActivity;
     this.#activityTopicText = ports.activityTopicText;
     this.#participantIsGuest = ports.participantIsGuest;

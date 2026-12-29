@@ -59,7 +59,9 @@ function InvitePage() {
             ? t("join_err_finished")
             : code === "invite_invalid" || code === "invite_expired" || code === "invite_revoked"
               ? t("invite_invalid")
-              : t("join_failed"),
+              : code === "classroom_banned"
+                ? t("api_err_classroom_banned")
+                : t("join_failed"),
       );
     } finally {
       setSubmitting(false);

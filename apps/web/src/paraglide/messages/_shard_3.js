@@ -48,6 +48,56 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Api_Err_Identity_Not_FoundInputs */
+
+/**
+* | output |
+* | --- |
+* | "This sign-in method is not on your account." |
+**/
+const api_err_identity_not_found = /** @type {__ParaglideOptionalMessage<Api_Err_Identity_Not_FoundInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_identity_not_found", () => /** @type {LocalizedString} */ (`這個登入方式不在你的帳號上。`), () => /** @type {LocalizedString} */ (`This sign-in method is not on your account.`), () => /** @type {LocalizedString} */ (`Este método de acceso no está en tu cuenta.`), () => /** @type {LocalizedString} */ (`そのサインイン方法はあなたのアカウントに登録されていません。`)));
+export { api_err_identity_not_found as "api_err_identity_not_found" };
+
+/** @typedef {{}} Api_Err_Identity_TakenInputs */
+
+/**
+* | output |
+* | --- |
+* | "That account is already linked to another user." |
+**/
+const api_err_identity_taken = /** @type {__ParaglideOptionalMessage<Api_Err_Identity_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_identity_taken", () => /** @type {LocalizedString} */ (`這個帳號已經綁在另一個使用者身上了。`), () => /** @type {LocalizedString} */ (`That account is already linked to another user.`), () => /** @type {LocalizedString} */ (`Esa cuenta ya está vinculada a otro usuario.`), () => /** @type {LocalizedString} */ (`そのアカウントは既に別のユーザーに紐付いています。`)));
+export { api_err_identity_taken as "api_err_identity_taken" };
+
+/** @typedef {{}} Api_Err_Internal_ErrorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Something went wrong on the server." |
+**/
+const api_err_internal_error = /** @type {__ParaglideOptionalMessage<Api_Err_Internal_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_internal_error", () => /** @type {LocalizedString} */ (`伺服器發生錯誤，請稍後再試。`), () => /** @type {LocalizedString} */ (`Something went wrong on the server.`), () => /** @type {LocalizedString} */ (`Algo falló en el servidor.`), () => /** @type {LocalizedString} */ (`サーバーで問題が発生しました。後ほどお試しください。`)));
+export { api_err_internal_error as "api_err_internal_error" };
+
+/** @typedef {{}} Api_Err_Invalid_CredentialsInputs */
+
+/**
+* | output |
+* | --- |
+* | "That password is not correct." |
+**/
+const api_err_invalid_credentials = /** @type {__ParaglideOptionalMessage<Api_Err_Invalid_CredentialsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_invalid_credentials", () => /** @type {LocalizedString} */ (`密碼不正確。`), () => /** @type {LocalizedString} */ (`That password is not correct.`), () => /** @type {LocalizedString} */ (`Esa contraseña no es correcta.`), () => /** @type {LocalizedString} */ (`パスワードが正しくありません。`)));
+export { api_err_invalid_credentials as "api_err_invalid_credentials" };
+
+/** @typedef {{}} Api_Err_Invite_ExpiredInputs */
+
+/**
+* | output |
+* | --- |
+* | "This activity invite link has expired." |
+**/
+const api_err_invite_expired = /** @type {__ParaglideOptionalMessage<Api_Err_Invite_ExpiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_invite_expired", () => /** @type {LocalizedString} */ (`這個活動邀請連結已過期。`), () => /** @type {LocalizedString} */ (`This activity invite link has expired.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación a la actividad ha caducado.`), () => /** @type {LocalizedString} */ (`このアクティビティの招待リンクは有効期限が切れています。`)));
+export { api_err_invite_expired as "api_err_invite_expired" };
+
 /** @typedef {{}} Api_Err_Invite_InvalidInputs */
 
 /**
@@ -477,53 +527,3 @@ export { bg_task_status_running as "bg_task_status_running" };
 **/
 const bg_task_topic = /** @type {__ParaglideOptionalMessage<Bg_Task_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_topic", () => /** @type {LocalizedString} */ (`AI 主題生成`), () => /** @type {LocalizedString} */ (`AI topic generation`), () => /** @type {LocalizedString} */ (`Generación de temas con IA`), () => /** @type {LocalizedString} */ (`AI トピック生成`)));
 export { bg_task_topic as "bg_task_topic" };
-
-/** @typedef {{}} Bg_Task_View_DraftsInputs */
-
-/**
-* | output |
-* | --- |
-* | "View generated drafts" |
-**/
-const bg_task_view_drafts = /** @type {__ParaglideOptionalMessage<Bg_Task_View_DraftsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_view_drafts", () => /** @type {LocalizedString} */ (`查看生成的草稿`), () => /** @type {LocalizedString} */ (`View generated drafts`), () => /** @type {LocalizedString} */ (`Ver borradores generados`), () => /** @type {LocalizedString} */ (`生成された下書きを表示`)));
-export { bg_task_view_drafts as "bg_task_view_drafts" };
-
-/** @typedef {{}} Bg_Tasks_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No background tasks yet." |
-**/
-const bg_tasks_empty = /** @type {__ParaglideOptionalMessage<Bg_Tasks_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_empty", () => /** @type {LocalizedString} */ (`目前沒有背景任務。`), () => /** @type {LocalizedString} */ (`No background tasks yet.`), () => /** @type {LocalizedString} */ (`Aún no hay tareas en segundo plano.`), () => /** @type {LocalizedString} */ (`バックグラウンドタスクはまだありません。`)));
-export { bg_tasks_empty as "bg_tasks_empty" };
-
-/** @typedef {{}} Bg_Tasks_RunningInputs */
-
-/**
-* | output |
-* | --- |
-* | "Generation in progress" |
-**/
-const bg_tasks_running = /** @type {__ParaglideOptionalMessage<Bg_Tasks_RunningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_running", () => /** @type {LocalizedString} */ (`有生成正在進行`), () => /** @type {LocalizedString} */ (`Generation in progress`), () => /** @type {LocalizedString} */ (`Hay una generación en curso`), () => /** @type {LocalizedString} */ (`生成が進行中です`)));
-export { bg_tasks_running as "bg_tasks_running" };
-
-/** @typedef {{}} Bg_Tasks_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Running in background" |
-**/
-const bg_tasks_title = /** @type {__ParaglideOptionalMessage<Bg_Tasks_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_title", () => /** @type {LocalizedString} */ (`背景運行中`), () => /** @type {LocalizedString} */ (`Running in background`), () => /** @type {LocalizedString} */ (`En ejecución en segundo plano`), () => /** @type {LocalizedString} */ (`バックグラウンドで実行中`)));
-export { bg_tasks_title as "bg_tasks_title" };
-
-/** @typedef {{}} Bg_Tasks_UnseenInputs */
-
-/**
-* | output |
-* | --- |
-* | "Completed items to review" |
-**/
-const bg_tasks_unseen = /** @type {__ParaglideOptionalMessage<Bg_Tasks_UnseenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_unseen", () => /** @type {LocalizedString} */ (`有尚未檢視的完成項目`), () => /** @type {LocalizedString} */ (`Completed items to review`), () => /** @type {LocalizedString} */ (`Hay elementos completados sin revisar`), () => /** @type {LocalizedString} */ (`未確認の完了項目があります`)));
-export { bg_tasks_unseen as "bg_tasks_unseen" };

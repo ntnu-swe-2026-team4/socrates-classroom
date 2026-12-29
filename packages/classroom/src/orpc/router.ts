@@ -9,6 +9,7 @@ import { registerClassroomInvites } from "./classroom-invites";
 import { registerClassrooms } from "./classrooms";
 import { registerCommunity } from "./community";
 import { registerCommunityContent } from "./community-content";
+import { registerDispositions } from "./dispositions";
 import { registerInvites } from "./invites";
 import { registerJoin } from "./join";
 import type { ClassroomContext } from "./ports";
@@ -28,6 +29,7 @@ export function createClassroomRouter() {
   const activity = registerActivity(implementer);
   const content = registerCommunityContent(implementer);
   const community = registerCommunity(implementer);
+  const dispositions = registerDispositions(implementer);
 
   return {
     config: metaRouter.config,
@@ -45,6 +47,7 @@ export function createClassroomRouter() {
         announcements: content.announcements,
         posts: content.posts,
       },
+      dispositions,
       calendar: registerClassroomCalendar(implementer),
       activity: {
         info: activity.info,

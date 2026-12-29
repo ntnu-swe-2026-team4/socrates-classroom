@@ -2,6 +2,272 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Lifted by {actor} · {time}" |
+*
+*/
+export const disposition_revoked: __ParaglideMessage<Disposition_RevokedInputs>;
+/**
+* | output |
+* | --- |
+* | "Classroom: {classroom}" |
+*
+*/
+export const disposition_scope: __ParaglideMessage<Disposition_ScopeInputs>;
+/**
+* | output |
+* | --- |
+* | "Active" |
+*
+*/
+export const disposition_status_active: __ParaglideOptionalMessage<Disposition_Status_ActiveInputs>;
+/**
+* | output |
+* | --- |
+* | "Expired" |
+*
+*/
+export const disposition_status_expired: __ParaglideOptionalMessage<Disposition_Status_ExpiredInputs>;
+/**
+* | output |
+* | --- |
+* | "Revoked" |
+*
+*/
+export const disposition_status_revoked: __ParaglideOptionalMessage<Disposition_Status_RevokedInputs>;
+/**
+* | output |
+* | --- |
+* | "Mute until" |
+*
+*/
+export const disposition_until: __ParaglideOptionalMessage<Disposition_UntilInputs>;
+/**
+* | output |
+* | --- |
+* | "End discussion" |
+*
+*/
+export const dlg_conclude: __ParaglideOptionalMessage<Dlg_ConcludeInputs>;
+/**
+* | output |
+* | --- |
+* | "The discussion has reached a natural close. You can end it now." |
+*
+*/
+export const dlg_conclude_hint: __ParaglideOptionalMessage<Dlg_Conclude_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "The discussion has ended; the dialogue is closed." |
+*
+*/
+export const dlg_concluded: __ParaglideOptionalMessage<Dlg_ConcludedInputs>;
+/**
+* | output |
+* | --- |
+* | "Connecting…" |
+*
+*/
+export const dlg_connecting: __ParaglideOptionalMessage<Dlg_ConnectingInputs>;
+/**
+* | output |
+* | --- |
+* | "Diagram" |
+*
+*/
+export const dlg_diagram_alt: __ParaglideOptionalMessage<Dlg_Diagram_AltInputs>;
+/**
+* | output |
+* | --- |
+* | "You are banned from participating in this classroom." |
+*
+*/
+export const dlg_err_banned: __ParaglideOptionalMessage<Dlg_Err_BannedInputs>;
+/**
+* | output |
+* | --- |
+* | "The activity has ended; the dialogue is closed." |
+*
+*/
+export const dlg_err_finished: __ParaglideOptionalMessage<Dlg_Err_FinishedInputs>;
+/**
+* | output |
+* | --- |
+* | "You are muted. You can read the dialogue but cannot send messages." |
+*
+*/
+export const dlg_err_muted: __ParaglideOptionalMessage<Dlg_Err_MutedInputs>;
+/**
+* | output |
+* | --- |
+* | "This session has expired. Reload the page to continue." |
+*
+*/
+export const dlg_err_reload: __ParaglideOptionalMessage<Dlg_Err_ReloadInputs>;
+/**
+* | output |
+* | --- |
+* | "The response was interrupted. Please try again." |
+*
+*/
+export const dlg_error: __ParaglideOptionalMessage<Dlg_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Hold to talk" |
+*
+*/
+export const dlg_hold_to_talk: __ParaglideOptionalMessage<Dlg_Hold_To_TalkInputs>;
+/**
+* | output |
+* | --- |
+* | "or type…" |
+*
+*/
+export const dlg_input_placeholder: __ParaglideOptionalMessage<Dlg_Input_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "Read the question below, then say your first judgment and the reason behind it. There are no standard answers here and nothing is graded — Socrates will keep..." |
+*
+*/
+export const dlg_intro_guidance: __ParaglideOptionalMessage<Dlg_Intro_GuidanceInputs>;
+/**
+* | output |
+* | --- |
+* | "The question" |
+*
+*/
+export const dlg_intro_statement_label: __ParaglideOptionalMessage<Dlg_Intro_Statement_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Listening…" |
+*
+*/
+export const dlg_listening: __ParaglideOptionalMessage<Dlg_ListeningInputs>;
+/**
+* | output |
+* | --- |
+* | "Load earlier messages" |
+*
+*/
+export const dlg_load_earlier: __ParaglideOptionalMessage<Dlg_Load_EarlierInputs>;
+/**
+* | output |
+* | --- |
+* | "Load missing messages" |
+*
+*/
+export const dlg_load_missing: __ParaglideOptionalMessage<Dlg_Load_MissingInputs>;
+/**
+* | output |
+* | --- |
+* | "You didn't take part in this activity, so there is no dialogue to review." |
+*
+*/
+export const dlg_not_participated: __ParaglideOptionalMessage<Dlg_Not_ParticipatedInputs>;
+/**
+* | output |
+* | --- |
+* | "Connection lost — the conversation resumes once it reconnects" |
+*
+*/
+export const dlg_offline: __ParaglideOptionalMessage<Dlg_OfflineInputs>;
+/**
+* | output |
+* | --- |
+* | "Reconnect" |
+*
+*/
+export const dlg_reconnect: __ParaglideOptionalMessage<Dlg_ReconnectInputs>;
+/**
+* | output |
+* | --- |
+* | "Replay" |
+*
+*/
+export const dlg_replay: __ParaglideOptionalMessage<Dlg_ReplayInputs>;
+/**
+* | output |
+* | --- |
+* | "Retry" |
+*
+*/
+export const dlg_retry: __ParaglideOptionalMessage<Dlg_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "Socrates" |
+*
+*/
+export const dlg_socrates: __ParaglideOptionalMessage<Dlg_SocratesInputs>;
+/**
+* | output |
+* | --- |
+* | "Speaking…" |
+*
+*/
+export const dlg_speaking: __ParaglideOptionalMessage<Dlg_SpeakingInputs>;
+/**
+* | output |
+* | --- |
+* | "Writing the reply…" |
+*
+*/
+export const dlg_streaming: __ParaglideOptionalMessage<Dlg_StreamingInputs>;
+/**
+* | output |
+* | --- |
+* | "Tap to interrupt" |
+*
+*/
+export const dlg_tap_to_interrupt: __ParaglideOptionalMessage<Dlg_Tap_To_InterruptInputs>;
+/**
+* | output |
+* | --- |
+* | "Type instead" |
+*
+*/
+export const dlg_text_mode: __ParaglideOptionalMessage<Dlg_Text_ModeInputs>;
+/**
+* | output |
+* | --- |
+* | "Thinking…" |
+*
+*/
+export const dlg_thinking: __ParaglideOptionalMessage<Dlg_ThinkingInputs>;
+/**
+* | output |
+* | --- |
+* | "Dialogue" |
+*
+*/
+export const dlg_title: __ParaglideOptionalMessage<Dlg_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Classroom dialogue" |
+*
+*/
+export const dlg_topic_eyebrow: __ParaglideOptionalMessage<Dlg_Topic_EyebrowInputs>;
+/**
+* | output |
+* | --- |
+* | "Transcribing…" |
+*
+*/
+export const dlg_transcribing: __ParaglideOptionalMessage<Dlg_TranscribingInputs>;
+/**
+* | output |
+* | --- |
+* | "Audio playback failed." |
+*
+*/
+export const dlg_tts_failed: __ParaglideOptionalMessage<Dlg_Tts_FailedInputs>;
+/**
+* | output |
+* | --- |
 * | "Something else is being read aloud, so this reply wasn’t spoken." |
 *
 */
@@ -69,273 +335,45 @@ export const greet_evening: __ParaglideOptionalMessage<Greet_EveningInputs>;
 *
 */
 export const greet_morning: __ParaglideOptionalMessage<Greet_MorningInputs>;
-/**
-* | output |
-* | --- |
-* | "It's late" |
-*
-*/
-export const greet_night: __ParaglideOptionalMessage<Greet_NightInputs>;
-/**
-* | output |
-* | --- |
-* | "Good afternoon" |
-*
-*/
-export const greet_noon: __ParaglideOptionalMessage<Greet_NoonInputs>;
-/**
-* | output |
-* | --- |
-* | "Guest" |
-*
-*/
-export const guest_badge: __ParaglideOptionalMessage<Guest_BadgeInputs>;
-/**
-* | output |
-* | --- |
-* | "That activity has ended, so your guest pass has expired. Enter a new invite code to join again, or create an account." |
-*
-*/
-export const guest_expired_notice: __ParaglideOptionalMessage<Guest_Expired_NoticeInputs>;
-/**
-* | output |
-* | --- |
-* | "Leave activity" |
-*
-*/
-export const guest_leave_activity: __ParaglideOptionalMessage<Guest_Leave_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "Want to try first?" |
-*
-*/
-export const guest_login_alt: __ParaglideOptionalMessage<Guest_Login_AltInputs>;
-/**
-* | output |
-* | --- |
-* | "Guest trial" |
-*
-*/
-export const guest_mode_badge: __ParaglideOptionalMessage<Guest_Mode_BadgeInputs>;
-/**
-* | output |
-* | --- |
-* | "Guest mode" |
-*
-*/
-export const guest_mode_classroom_badge: __ParaglideOptionalMessage<Guest_Mode_Classroom_BadgeInputs>;
-/**
-* | output |
-* | --- |
-* | "Participating as a guest — no account required." |
-*
-*/
-export const guest_mode_classroom_hint: __ParaglideOptionalMessage<Guest_Mode_Classroom_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "You are in guest trial mode — chat freely without signing up. Sign in to save history and preferences." |
-*
-*/
-export const guest_trial_banner: __ParaglideOptionalMessage<Guest_Trial_BannerInputs>;
-/**
-* | output |
-* | --- |
-* | "Could not start a guest session. Please try again." |
-*
-*/
-export const guest_trial_error: __ParaglideOptionalMessage<Guest_Trial_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Sign in to save" |
-*
-*/
-export const guest_trial_login: __ParaglideOptionalMessage<Guest_Trial_LoginInputs>;
-/**
-* | output |
-* | --- |
-* | "New chat" |
-*
-*/
-export const guest_trial_new: __ParaglideOptionalMessage<Guest_Trial_NewInputs>;
-/**
-* | output |
-* | --- |
-* | "Hello, I'm Socrates. No sign-up needed — pick a question below or share whatever is on your mind." |
-*
-*/
-export const guest_trial_statement: __ParaglideOptionalMessage<Guest_Trial_StatementInputs>;
-/**
-* | output |
-* | --- |
-* | "Guest trial dialogue" |
-*
-*/
-export const guest_trial_title: __ParaglideOptionalMessage<Guest_Trial_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Try now — no sign-up" |
-*
-*/
-export const guest_try_cta: __ParaglideOptionalMessage<Guest_Try_CtaInputs>;
-/**
-* | output |
-* | --- |
-* | "Try" |
-*
-*/
-export const guest_try_short: __ParaglideOptionalMessage<Guest_Try_ShortInputs>;
-/**
-* | output |
-* | --- |
-* | "Start a Socratic dialogue instantly, no account needed" |
-*
-*/
-export const guest_try_sub: __ParaglideOptionalMessage<Guest_Try_SubInputs>;
-/**
-* | output |
-* | --- |
-* | "Platform BYOK key" |
-*
-*/
-export const health_credential_admin: __ParaglideOptionalMessage<Health_Credential_AdminInputs>;
-/**
-* | output |
-* | --- |
-* | "Platform providers" |
-*
-*/
-export const health_credential_platform: __ParaglideOptionalMessage<Health_Credential_PlatformInputs>;
-/**
-* | output |
-* | --- |
-* | "No provider status yet." |
-*
-*/
-export const health_empty: __ParaglideOptionalMessage<Health_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Health status is temporarily unreadable." |
-*
-*/
-export const health_error: __ParaglideOptionalMessage<Health_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider credits exhausted" |
-*
-*/
-export const health_failure_credit: __ParaglideOptionalMessage<Health_Failure_CreditInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider reported an error" |
-*
-*/
-export const health_failure_general: __ParaglideOptionalMessage<Health_Failure_GeneralInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider quota exhausted" |
-*
-*/
-export const health_failure_quota: __ParaglideOptionalMessage<Health_Failure_QuotaInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider is rate limiting requests" |
-*
-*/
-export const health_failure_rate_limit: __ParaglideOptionalMessage<Health_Failure_Rate_LimitInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} consecutive failures" |
-*
-*/
-export const health_failures: __ParaglideMessage<Health_FailuresInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} in flight" |
-*
-*/
-export const health_in_flight: __ParaglideMessage<Health_In_FlightInputs>;
-/**
-* | output |
-* | --- |
-* | "AI routing status is temporarily incomplete; the data below may be missing entries." |
-*
-*/
-export const health_ledger_degraded: __ParaglideOptionalMessage<Health_Ledger_DegradedInputs>;
-/**
-* | output |
-* | --- |
-* | "AI routing is healthy; no provider is cooling down." |
-*
-*/
-export const health_ledger_healthy: __ParaglideOptionalMessage<Health_Ledger_HealthyInputs>;
-/**
-* | output |
-* | --- |
-* | "AI provider routing" |
-*
-*/
-export const health_ledger_title: __ParaglideOptionalMessage<Health_Ledger_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading…" |
-*
-*/
-export const health_loading: __ParaglideOptionalMessage<Health_LoadingInputs>;
-/**
-* | output |
-* | --- |
-* | "System health" |
-*
-*/
-export const health_panel_title: __ParaglideOptionalMessage<Health_Panel_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Retry" |
-*
-*/
-export const health_retry: __ParaglideOptionalMessage<Health_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "The AI service is temporarily busy; it will recover on its own." |
-*
-*/
-export const health_state_cooldown: __ParaglideOptionalMessage<Health_State_CooldownInputs>;
-/**
-* | output |
-* | --- |
-* | "Serving normally" |
-*
-*/
-export const health_state_ready: __ParaglideOptionalMessage<Health_State_ReadyInputs>;
-/**
-* | output |
-* | --- |
-* | "Storage is near the D1 limit; writes will soon fail. Clean up or shard now." |
-*
-*/
-export const health_storage_critical: __ParaglideOptionalMessage<Health_Storage_CriticalInputs>;
-/**
-* | output |
-* | --- |
-* | "Plenty of headroom." |
-*
-*/
-export const health_storage_ok: __ParaglideOptionalMessage<Health_Storage_OkInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Disposition_RevokedInputs = { actor: NonNullable<unknown>, time: NonNullable<unknown> };
+export type Disposition_ScopeInputs = { classroom: NonNullable<unknown> };
+export type Disposition_Status_ActiveInputs = {};
+export type Disposition_Status_ExpiredInputs = {};
+export type Disposition_Status_RevokedInputs = {};
+export type Disposition_UntilInputs = {};
+export type Dlg_ConcludeInputs = {};
+export type Dlg_Conclude_HintInputs = {};
+export type Dlg_ConcludedInputs = {};
+export type Dlg_ConnectingInputs = {};
+export type Dlg_Diagram_AltInputs = {};
+export type Dlg_Err_BannedInputs = {};
+export type Dlg_Err_FinishedInputs = {};
+export type Dlg_Err_MutedInputs = {};
+export type Dlg_Err_ReloadInputs = {};
+export type Dlg_ErrorInputs = {};
+export type Dlg_Hold_To_TalkInputs = {};
+export type Dlg_Input_PlaceholderInputs = {};
+export type Dlg_Intro_GuidanceInputs = {};
+export type Dlg_Intro_Statement_LabelInputs = {};
+export type Dlg_ListeningInputs = {};
+export type Dlg_Load_EarlierInputs = {};
+export type Dlg_Load_MissingInputs = {};
+export type Dlg_Not_ParticipatedInputs = {};
+export type Dlg_OfflineInputs = {};
+export type Dlg_ReconnectInputs = {};
+export type Dlg_ReplayInputs = {};
+export type Dlg_RetryInputs = {};
+export type Dlg_SocratesInputs = {};
+export type Dlg_SpeakingInputs = {};
+export type Dlg_StreamingInputs = {};
+export type Dlg_Tap_To_InterruptInputs = {};
+export type Dlg_Text_ModeInputs = {};
+export type Dlg_ThinkingInputs = {};
+export type Dlg_TitleInputs = {};
+export type Dlg_Topic_EyebrowInputs = {};
+export type Dlg_TranscribingInputs = {};
+export type Dlg_Tts_FailedInputs = {};
 export type Dlg_Tts_SkippedInputs = {};
 export type Dlg_Voice_ModeInputs = {};
 export type Eyebrow_TeacherInputs = {};
@@ -346,41 +384,3 @@ export type Forgot_TitleInputs = {};
 export type Greet_AfternoonInputs = {};
 export type Greet_EveningInputs = {};
 export type Greet_MorningInputs = {};
-export type Greet_NightInputs = {};
-export type Greet_NoonInputs = {};
-export type Guest_BadgeInputs = {};
-export type Guest_Expired_NoticeInputs = {};
-export type Guest_Leave_ActivityInputs = {};
-export type Guest_Login_AltInputs = {};
-export type Guest_Mode_BadgeInputs = {};
-export type Guest_Mode_Classroom_BadgeInputs = {};
-export type Guest_Mode_Classroom_HintInputs = {};
-export type Guest_Trial_BannerInputs = {};
-export type Guest_Trial_ErrorInputs = {};
-export type Guest_Trial_LoginInputs = {};
-export type Guest_Trial_NewInputs = {};
-export type Guest_Trial_StatementInputs = {};
-export type Guest_Trial_TitleInputs = {};
-export type Guest_Try_CtaInputs = {};
-export type Guest_Try_ShortInputs = {};
-export type Guest_Try_SubInputs = {};
-export type Health_Credential_AdminInputs = {};
-export type Health_Credential_PlatformInputs = {};
-export type Health_EmptyInputs = {};
-export type Health_ErrorInputs = {};
-export type Health_Failure_CreditInputs = {};
-export type Health_Failure_GeneralInputs = {};
-export type Health_Failure_QuotaInputs = {};
-export type Health_Failure_Rate_LimitInputs = {};
-export type Health_FailuresInputs = { n: NonNullable<unknown> };
-export type Health_In_FlightInputs = { n: NonNullable<unknown> };
-export type Health_Ledger_DegradedInputs = {};
-export type Health_Ledger_HealthyInputs = {};
-export type Health_Ledger_TitleInputs = {};
-export type Health_LoadingInputs = {};
-export type Health_Panel_TitleInputs = {};
-export type Health_RetryInputs = {};
-export type Health_State_CooldownInputs = {};
-export type Health_State_ReadyInputs = {};
-export type Health_Storage_CriticalInputs = {};
-export type Health_Storage_OkInputs = {};

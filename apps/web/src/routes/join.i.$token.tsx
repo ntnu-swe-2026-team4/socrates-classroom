@@ -163,7 +163,13 @@ function ClassroomInvitation({ token }: { token: string }) {
                       />
                       {join.isError && (
                         <p role="alert" className="text-sm text-flag">
-                          {t(error === "name_taken" ? "join_err_name_taken" : "join_failed")}
+                          {t(
+                            error === "name_taken"
+                              ? "join_err_name_taken"
+                              : error === "classroom_banned"
+                                ? "api_err_classroom_banned"
+                                : "join_failed",
+                          )}
                         </p>
                       )}
                       <Button type="submit" disabled={!tos || (needsName && !name.trim()) || join.isPending}>

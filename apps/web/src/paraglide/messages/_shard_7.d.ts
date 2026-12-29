@@ -2,6 +2,41 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "A group of engineers set out across the desert, toward the statue half-buried in the sand." |
+*
+*/
+export const comic_desert: __ParaglideOptionalMessage<Comic_DesertInputs>;
+/**
+* | output |
+* | --- |
+* | "Click to change the eye colour" |
+*
+*/
+export const comic_eyes_label: __ParaglideOptionalMessage<Comic_Eyes_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Hold to ask" |
+*
+*/
+export const comic_hold: __ParaglideOptionalMessage<Comic_HoldInputs>;
+/**
+* | output |
+* | --- |
+* | "Hold to ask him" |
+*
+*/
+export const comic_hold_label: __ParaglideOptionalMessage<Comic_Hold_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Click for the next line" |
+*
+*/
+export const comic_next_line: __ParaglideOptionalMessage<Comic_Next_LineInputs>;
+/**
+* | output |
+* | --- |
 * | "What is justice?" |
 *
 */
@@ -300,42 +335,12 @@ export const delete_confirm_body: __ParaglideOptionalMessage<Delete_Confirm_Body
 *
 */
 export const delete_confirm_submit: __ParaglideOptionalMessage<Delete_Confirm_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Permanently delete this account?" |
-*
-*/
-export const delete_confirm_title: __ParaglideOptionalMessage<Delete_Confirm_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Deleting signs you out everywhere immediately and cannot be undone: the account, all conversation records, solo threads, BYOK keys, and the avatar are remove..." |
-*
-*/
-export const delete_desc: __ParaglideOptionalMessage<Delete_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "A classroom you own still has a running activity. Finish it before deleting your account." |
-*
-*/
-export const delete_err_activity_running: __ParaglideOptionalMessage<Delete_Err_Activity_RunningInputs>;
-/**
-* | output |
-* | --- |
-* | "Could not delete the account. Please try again." |
-*
-*/
-export const delete_err_generic: __ParaglideOptionalMessage<Delete_Err_GenericInputs>;
-/**
-* | output |
-* | --- |
-* | "Confirm your identity again before deleting the account." |
-*
-*/
-export const delete_err_reauth: __ParaglideOptionalMessage<Delete_Err_ReauthInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Comic_DesertInputs = {};
+export type Comic_Eyes_LabelInputs = {};
+export type Comic_HoldInputs = {};
+export type Comic_Hold_LabelInputs = {};
+export type Comic_Next_LineInputs = {};
 export type Comic_Q1Inputs = {};
 export type Comic_Q1bInputs = {};
 export type Comic_Q1cInputs = {};
@@ -379,8 +384,3 @@ export type Datadeletion_Retained_TitleInputs = {};
 export type Datadeletion_TitleInputs = {};
 export type Delete_Confirm_BodyInputs = {};
 export type Delete_Confirm_SubmitInputs = {};
-export type Delete_Confirm_TitleInputs = {};
-export type Delete_DescInputs = {};
-export type Delete_Err_Activity_RunningInputs = {};
-export type Delete_Err_GenericInputs = {};
-export type Delete_Err_ReauthInputs = {};

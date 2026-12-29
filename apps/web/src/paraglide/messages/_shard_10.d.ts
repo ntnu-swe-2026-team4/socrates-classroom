@@ -2,6 +2,272 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "It's late" |
+*
+*/
+export const greet_night: __ParaglideOptionalMessage<Greet_NightInputs>;
+/**
+* | output |
+* | --- |
+* | "Good afternoon" |
+*
+*/
+export const greet_noon: __ParaglideOptionalMessage<Greet_NoonInputs>;
+/**
+* | output |
+* | --- |
+* | "Guest" |
+*
+*/
+export const guest_badge: __ParaglideOptionalMessage<Guest_BadgeInputs>;
+/**
+* | output |
+* | --- |
+* | "That activity has ended, so your guest pass has expired. Enter a new invite code to join again, or create an account." |
+*
+*/
+export const guest_expired_notice: __ParaglideOptionalMessage<Guest_Expired_NoticeInputs>;
+/**
+* | output |
+* | --- |
+* | "Leave activity" |
+*
+*/
+export const guest_leave_activity: __ParaglideOptionalMessage<Guest_Leave_ActivityInputs>;
+/**
+* | output |
+* | --- |
+* | "Want to try first?" |
+*
+*/
+export const guest_login_alt: __ParaglideOptionalMessage<Guest_Login_AltInputs>;
+/**
+* | output |
+* | --- |
+* | "Guest trial" |
+*
+*/
+export const guest_mode_badge: __ParaglideOptionalMessage<Guest_Mode_BadgeInputs>;
+/**
+* | output |
+* | --- |
+* | "Guest mode" |
+*
+*/
+export const guest_mode_classroom_badge: __ParaglideOptionalMessage<Guest_Mode_Classroom_BadgeInputs>;
+/**
+* | output |
+* | --- |
+* | "Participating as a guest — no account required." |
+*
+*/
+export const guest_mode_classroom_hint: __ParaglideOptionalMessage<Guest_Mode_Classroom_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "You are in guest trial mode — chat freely without signing up. Sign in to save history and preferences." |
+*
+*/
+export const guest_trial_banner: __ParaglideOptionalMessage<Guest_Trial_BannerInputs>;
+/**
+* | output |
+* | --- |
+* | "Could not start a guest session. Please try again." |
+*
+*/
+export const guest_trial_error: __ParaglideOptionalMessage<Guest_Trial_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in to save" |
+*
+*/
+export const guest_trial_login: __ParaglideOptionalMessage<Guest_Trial_LoginInputs>;
+/**
+* | output |
+* | --- |
+* | "New chat" |
+*
+*/
+export const guest_trial_new: __ParaglideOptionalMessage<Guest_Trial_NewInputs>;
+/**
+* | output |
+* | --- |
+* | "Hello, I'm Socrates. No sign-up needed — pick a question below or share whatever is on your mind." |
+*
+*/
+export const guest_trial_statement: __ParaglideOptionalMessage<Guest_Trial_StatementInputs>;
+/**
+* | output |
+* | --- |
+* | "Guest trial dialogue" |
+*
+*/
+export const guest_trial_title: __ParaglideOptionalMessage<Guest_Trial_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Try now — no sign-up" |
+*
+*/
+export const guest_try_cta: __ParaglideOptionalMessage<Guest_Try_CtaInputs>;
+/**
+* | output |
+* | --- |
+* | "Try" |
+*
+*/
+export const guest_try_short: __ParaglideOptionalMessage<Guest_Try_ShortInputs>;
+/**
+* | output |
+* | --- |
+* | "Start a Socratic dialogue instantly, no account needed" |
+*
+*/
+export const guest_try_sub: __ParaglideOptionalMessage<Guest_Try_SubInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform BYOK key" |
+*
+*/
+export const health_credential_admin: __ParaglideOptionalMessage<Health_Credential_AdminInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform providers" |
+*
+*/
+export const health_credential_platform: __ParaglideOptionalMessage<Health_Credential_PlatformInputs>;
+/**
+* | output |
+* | --- |
+* | "No provider status yet." |
+*
+*/
+export const health_empty: __ParaglideOptionalMessage<Health_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Health status is temporarily unreadable." |
+*
+*/
+export const health_error: __ParaglideOptionalMessage<Health_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Provider credits exhausted" |
+*
+*/
+export const health_failure_credit: __ParaglideOptionalMessage<Health_Failure_CreditInputs>;
+/**
+* | output |
+* | --- |
+* | "Provider reported an error" |
+*
+*/
+export const health_failure_general: __ParaglideOptionalMessage<Health_Failure_GeneralInputs>;
+/**
+* | output |
+* | --- |
+* | "Provider quota exhausted" |
+*
+*/
+export const health_failure_quota: __ParaglideOptionalMessage<Health_Failure_QuotaInputs>;
+/**
+* | output |
+* | --- |
+* | "Provider is rate limiting requests" |
+*
+*/
+export const health_failure_rate_limit: __ParaglideOptionalMessage<Health_Failure_Rate_LimitInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} consecutive failures" |
+*
+*/
+export const health_failures: __ParaglideMessage<Health_FailuresInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} in flight" |
+*
+*/
+export const health_in_flight: __ParaglideMessage<Health_In_FlightInputs>;
+/**
+* | output |
+* | --- |
+* | "AI routing status is temporarily incomplete; the data below may be missing entries." |
+*
+*/
+export const health_ledger_degraded: __ParaglideOptionalMessage<Health_Ledger_DegradedInputs>;
+/**
+* | output |
+* | --- |
+* | "AI routing is healthy; no provider is cooling down." |
+*
+*/
+export const health_ledger_healthy: __ParaglideOptionalMessage<Health_Ledger_HealthyInputs>;
+/**
+* | output |
+* | --- |
+* | "AI provider routing" |
+*
+*/
+export const health_ledger_title: __ParaglideOptionalMessage<Health_Ledger_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Loading…" |
+*
+*/
+export const health_loading: __ParaglideOptionalMessage<Health_LoadingInputs>;
+/**
+* | output |
+* | --- |
+* | "System health" |
+*
+*/
+export const health_panel_title: __ParaglideOptionalMessage<Health_Panel_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Retry" |
+*
+*/
+export const health_retry: __ParaglideOptionalMessage<Health_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "The AI service is temporarily busy; it will recover on its own." |
+*
+*/
+export const health_state_cooldown: __ParaglideOptionalMessage<Health_State_CooldownInputs>;
+/**
+* | output |
+* | --- |
+* | "Serving normally" |
+*
+*/
+export const health_state_ready: __ParaglideOptionalMessage<Health_State_ReadyInputs>;
+/**
+* | output |
+* | --- |
+* | "Storage is near the D1 limit; writes will soon fail. Clean up or shard now." |
+*
+*/
+export const health_storage_critical: __ParaglideOptionalMessage<Health_Storage_CriticalInputs>;
+/**
+* | output |
+* | --- |
+* | "Plenty of headroom." |
+*
+*/
+export const health_storage_ok: __ParaglideOptionalMessage<Health_Storage_OkInputs>;
+/**
+* | output |
+* | --- |
 * | "Database storage (D1)" |
 *
 */
@@ -69,273 +335,45 @@ export const home_enter_classroom: __ParaglideOptionalMessage<Home_Enter_Classro
 *
 */
 export const home_eyebrow: __ParaglideOptionalMessage<Home_EyebrowInputs>;
-/**
-* | output |
-* | --- |
-* | "Go to Ask" |
-*
-*/
-export const home_go_chat: __ParaglideOptionalMessage<Home_Go_ChatInputs>;
-/**
-* | output |
-* | --- |
-* | "Go to classrooms" |
-*
-*/
-export const home_go_classrooms: __ParaglideOptionalMessage<Home_Go_ClassroomsInputs>;
-/**
-* | output |
-* | --- |
-* | "{greeting}, {name}" |
-*
-*/
-export const home_greeting: __ParaglideMessage<Home_GreetingInputs>;
-/**
-* | output |
-* | --- |
-* | "Manage classrooms" |
-*
-*/
-export const home_manage_classrooms: __ParaglideOptionalMessage<Home_Manage_ClassroomsInputs>;
-/**
-* | output |
-* | --- |
-* | "Open a new classroom" |
-*
-*/
-export const home_open_classroom: __ParaglideOptionalMessage<Home_Open_ClassroomInputs>;
-/**
-* | output |
-* | --- |
-* | "Type a question you want to think through…" |
-*
-*/
-export const home_placeholder: __ParaglideOptionalMessage<Home_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "What would you like to question today?" |
-*
-*/
-export const home_question: __ParaglideOptionalMessage<Home_QuestionInputs>;
-/**
-* | output |
-* | --- |
-* | "The unexamined life is not worth living." |
-*
-*/
-export const home_quote: __ParaglideOptionalMessage<Home_QuoteInputs>;
-/**
-* | output |
-* | --- |
-* | "Recent chats" |
-*
-*/
-export const home_recent_chats: __ParaglideOptionalMessage<Home_Recent_ChatsInputs>;
-/**
-* | output |
-* | --- |
-* | "Pick up where you left off" |
-*
-*/
-export const home_resume: __ParaglideOptionalMessage<Home_ResumeInputs>;
-/**
-* | output |
-* | --- |
-* | "Start" |
-*
-*/
-export const home_start: __ParaglideOptionalMessage<Home_StartInputs>;
-/**
-* | output |
-* | --- |
-* | "Chats" |
-*
-*/
-export const home_stat_chats: __ParaglideOptionalMessage<Home_Stat_ChatsInputs>;
-/**
-* | output |
-* | --- |
-* | "Classrooms" |
-*
-*/
-export const home_stat_classrooms: __ParaglideOptionalMessage<Home_Stat_ClassroomsInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} discussions running" |
-*
-*/
-export const home_stat_running: __ParaglideMessage<Home_Stat_RunningInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} students in total" |
-*
-*/
-export const home_stat_students: __ParaglideMessage<Home_Stat_StudentsInputs>;
-/**
-* | output |
-* | --- |
-* | "Link" |
-*
-*/
-export const identity_bind: __ParaglideOptionalMessage<Identity_BindInputs>;
-/**
-* | output |
-* | --- |
-* | "We will send a verification email. Until you verify it, email + password cannot be used to sign in; your linked third-party sign-in keeps working." |
-*
-*/
-export const identity_bind_email_hint: __ParaglideOptionalMessage<Identity_Bind_Email_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Link email" |
-*
-*/
-export const identity_bind_email_submit: __ParaglideOptionalMessage<Identity_Bind_Email_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Add email and password" |
-*
-*/
-export const identity_bind_email_title: __ParaglideOptionalMessage<Identity_Bind_Email_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel" |
-*
-*/
-export const identity_cancel: __ParaglideOptionalMessage<Identity_CancelInputs>;
-/**
-* | output |
-* | --- |
-* | "Change" |
-*
-*/
-export const identity_change: __ParaglideOptionalMessage<Identity_ChangeInputs>;
-/**
-* | output |
-* | --- |
-* | "The new address receives a verification email; until it is confirmed, sign-in and password recovery on the current address keep working." |
-*
-*/
-export const identity_change_hint: __ParaglideOptionalMessage<Identity_Change_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Verification email sent. The change takes effect once the link in the new inbox is opened." |
-*
-*/
-export const identity_change_sent: __ParaglideOptionalMessage<Identity_Change_SentInputs>;
-/**
-* | output |
-* | --- |
-* | "Send verification email" |
-*
-*/
-export const identity_change_submit: __ParaglideOptionalMessage<Identity_Change_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Change sign-in email" |
-*
-*/
-export const identity_change_title: __ParaglideOptionalMessage<Identity_Change_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "An account can have several sign-in methods, but at least one must remain. You confirm your identity again before linking or removing one." |
-*
-*/
-export const identity_desc: __ParaglideOptionalMessage<Identity_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Email and password" |
-*
-*/
-export const identity_email: __ParaglideOptionalMessage<Identity_EmailInputs>;
-/**
-* | output |
-* | --- |
-* | "Email" |
-*
-*/
-export const identity_email_label: __ParaglideOptionalMessage<Identity_Email_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "That did not work. Please try again." |
-*
-*/
-export const identity_err_generic: __ParaglideOptionalMessage<Identity_Err_GenericInputs>;
-/**
-* | output |
-* | --- |
-* | "That account is already linked to another user." |
-*
-*/
-export const identity_err_identity_taken: __ParaglideOptionalMessage<Identity_Err_Identity_TakenInputs>;
-/**
-* | output |
-* | --- |
-* | "You have already linked this sign-in method." |
-*
-*/
-export const identity_err_provider_already_linked: __ParaglideOptionalMessage<Identity_Err_Provider_Already_LinkedInputs>;
-/**
-* | output |
-* | --- |
-* | "The account you verified with is not the account that is signed in." |
-*
-*/
-export const identity_err_reauth_identity_mismatch: __ParaglideOptionalMessage<Identity_Err_Reauth_Identity_MismatchInputs>;
-/**
-* | output |
-* | --- |
-* | "Confirm your identity again first." |
-*
-*/
-export const identity_err_reauth_required: __ParaglideOptionalMessage<Identity_Err_Reauth_RequiredInputs>;
-/**
-* | output |
-* | --- |
-* | "This is your only sign-in method right now — at least one must remain." |
-*
-*/
-export const identity_last_method_hint: __ParaglideOptionalMessage<Identity_Last_Method_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Linked {date}" |
-*
-*/
-export const identity_linked_at: __ParaglideMessage<Identity_Linked_AtInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading sign-in methods…" |
-*
-*/
-export const identity_loading: __ParaglideOptionalMessage<Identity_LoadingInputs>;
-/**
-* | output |
-* | --- |
-* | "Not linked" |
-*
-*/
-export const identity_not_linked: __ParaglideOptionalMessage<Identity_Not_LinkedInputs>;
-/**
-* | output |
-* | --- |
-* | "{name} is linked." |
-*
-*/
-export const identity_notice_linked: __ParaglideMessage<Identity_Notice_LinkedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Greet_NightInputs = {};
+export type Greet_NoonInputs = {};
+export type Guest_BadgeInputs = {};
+export type Guest_Expired_NoticeInputs = {};
+export type Guest_Leave_ActivityInputs = {};
+export type Guest_Login_AltInputs = {};
+export type Guest_Mode_BadgeInputs = {};
+export type Guest_Mode_Classroom_BadgeInputs = {};
+export type Guest_Mode_Classroom_HintInputs = {};
+export type Guest_Trial_BannerInputs = {};
+export type Guest_Trial_ErrorInputs = {};
+export type Guest_Trial_LoginInputs = {};
+export type Guest_Trial_NewInputs = {};
+export type Guest_Trial_StatementInputs = {};
+export type Guest_Trial_TitleInputs = {};
+export type Guest_Try_CtaInputs = {};
+export type Guest_Try_ShortInputs = {};
+export type Guest_Try_SubInputs = {};
+export type Health_Credential_AdminInputs = {};
+export type Health_Credential_PlatformInputs = {};
+export type Health_EmptyInputs = {};
+export type Health_ErrorInputs = {};
+export type Health_Failure_CreditInputs = {};
+export type Health_Failure_GeneralInputs = {};
+export type Health_Failure_QuotaInputs = {};
+export type Health_Failure_Rate_LimitInputs = {};
+export type Health_FailuresInputs = { n: NonNullable<unknown> };
+export type Health_In_FlightInputs = { n: NonNullable<unknown> };
+export type Health_Ledger_DegradedInputs = {};
+export type Health_Ledger_HealthyInputs = {};
+export type Health_Ledger_TitleInputs = {};
+export type Health_LoadingInputs = {};
+export type Health_Panel_TitleInputs = {};
+export type Health_RetryInputs = {};
+export type Health_State_CooldownInputs = {};
+export type Health_State_ReadyInputs = {};
+export type Health_Storage_CriticalInputs = {};
+export type Health_Storage_OkInputs = {};
 export type Health_Storage_TitleInputs = {};
 export type Health_Storage_UnknownInputs = {};
 export type Health_Storage_UsageInputs = { used: NonNullable<unknown>, limit: NonNullable<unknown>, percent: NonNullable<unknown> };
@@ -346,41 +384,3 @@ export type Home_Classroom_FeedInputs = {};
 export type Home_ContinueInputs = {};
 export type Home_Enter_ClassroomInputs = {};
 export type Home_EyebrowInputs = {};
-export type Home_Go_ChatInputs = {};
-export type Home_Go_ClassroomsInputs = {};
-export type Home_GreetingInputs = { greeting: NonNullable<unknown>, name: NonNullable<unknown> };
-export type Home_Manage_ClassroomsInputs = {};
-export type Home_Open_ClassroomInputs = {};
-export type Home_PlaceholderInputs = {};
-export type Home_QuestionInputs = {};
-export type Home_QuoteInputs = {};
-export type Home_Recent_ChatsInputs = {};
-export type Home_ResumeInputs = {};
-export type Home_StartInputs = {};
-export type Home_Stat_ChatsInputs = {};
-export type Home_Stat_ClassroomsInputs = {};
-export type Home_Stat_RunningInputs = { n: NonNullable<unknown> };
-export type Home_Stat_StudentsInputs = { n: NonNullable<unknown> };
-export type Identity_BindInputs = {};
-export type Identity_Bind_Email_HintInputs = {};
-export type Identity_Bind_Email_SubmitInputs = {};
-export type Identity_Bind_Email_TitleInputs = {};
-export type Identity_CancelInputs = {};
-export type Identity_ChangeInputs = {};
-export type Identity_Change_HintInputs = {};
-export type Identity_Change_SentInputs = {};
-export type Identity_Change_SubmitInputs = {};
-export type Identity_Change_TitleInputs = {};
-export type Identity_DescInputs = {};
-export type Identity_EmailInputs = {};
-export type Identity_Email_LabelInputs = {};
-export type Identity_Err_GenericInputs = {};
-export type Identity_Err_Identity_TakenInputs = {};
-export type Identity_Err_Provider_Already_LinkedInputs = {};
-export type Identity_Err_Reauth_Identity_MismatchInputs = {};
-export type Identity_Err_Reauth_RequiredInputs = {};
-export type Identity_Last_Method_HintInputs = {};
-export type Identity_Linked_AtInputs = { date: NonNullable<unknown> };
-export type Identity_LoadingInputs = {};
-export type Identity_Not_LinkedInputs = {};
-export type Identity_Notice_LinkedInputs = { name: NonNullable<unknown> };

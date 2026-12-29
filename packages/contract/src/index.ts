@@ -13,6 +13,7 @@ import {
   type ViolationType,
 } from "./reports";
 import { StudentReportEntryV1Schema } from "./stored";
+import { ActivityRestrictionSchema, ClassroomDispositionRecordSchema, DispositionSummarySchema } from "./moderation";
 import { AXES_MAX, AxisSchema, TopicDraftSchema } from "./topics";
 import { withLifecycle } from "./lifecycle";
 export { AXES_MAX, AxisSchema, TopicDraftSchema } from "./topics";
@@ -168,6 +169,7 @@ export const ActivityInfoSchema = withLifecycle({
   participantKind: ParticipantKindSchema.nullable(),
   mode: ActivityModeSchema,
   topic: TopicSchema,
+  restriction: ActivityRestrictionSchema.optional(),
 });
 export type ActivityInfo = z.infer<typeof ActivityInfoSchema>;
 
@@ -223,6 +225,7 @@ export type SocraticMode = z.infer<typeof SocraticModeSchema>;
 
 export const StudentLiveSchema = z.object({
   id: z.string(),
+  userId: z.string().nullable().optional(),
   name: z.string(),
   kind: z.enum(["member", "guest"]),
   status: z.enum(["not_started", "active", "idle", "concluded", "unknown"]),
@@ -233,6 +236,7 @@ export const StudentLiveSchema = z.object({
   flags: z.array(LiveFlagSchema).nullable(),
   tone: LiveToneSchema.nullable(),
   mode: SocraticModeSchema.nullable(),
+  restriction: DispositionSummarySchema.nullable().optional(),
 });
 export type StudentLive = z.infer<typeof StudentLiveSchema>;
 
@@ -321,6 +325,7 @@ export const TeacherStudentEntrySchema = z.object({
   engagement: EngagementDisclosureSchema,
   violations: z.array(ViolationSliceSchema),
   positions: z.array(ReportPositionSchema),
+  dispositions: z.array(ClassroomDispositionRecordSchema).optional(),
 });
 
 export const TeacherReportSchema = z.object({
@@ -1401,6 +1406,7 @@ export function schemaApiErrorOf(issues: readonly unknown[]): ApiError | null {
 
 export * from "./reports";
 export * from "./conclusion";
+export * from "./moderation";
 export type { RateLimitPolicy } from "./orpc/contract-base";
 export { noLimit, perCaller, perIp, perUser } from "./orpc/contract-base";
 export * from "./diagram";

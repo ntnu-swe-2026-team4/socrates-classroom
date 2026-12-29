@@ -258,6 +258,31 @@ export function reportPdfDefinition(
           ),
         );
     }
+    if (teacher && "dispositions" in person && (person.dispositions?.length ?? 0) > 0) {
+      content.push(heading(t("disposition_report_heading")));
+      for (const item of person.dispositions ?? []) {
+        const action = t(item.action === "ban" ? "disposition_action_ban" : "disposition_action_mute");
+        const status = t(
+          item.status === "active"
+            ? "disposition_status_active"
+            : item.status === "expired"
+              ? "disposition_status_expired"
+              : "disposition_status_revoked",
+        );
+        content.push(
+          label(`${action} · ${status}`),
+          { text: item.reason, margin: [0, 0, 0, 4] },
+          {
+            text: t("disposition_recorded", {
+              actor: item.actorName ?? t("disposition_former_account"),
+              time: item.createdAt,
+            }),
+            style: "reference",
+            margin: [0, 0, 0, 8],
+          },
+        );
+      }
+    }
     content.push(...engagement(disclosedEngagement(person)));
     return content;
   };

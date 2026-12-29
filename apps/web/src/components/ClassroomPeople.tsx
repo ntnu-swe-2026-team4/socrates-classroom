@@ -10,6 +10,7 @@ import {
   classroomsScopeOptions,
 } from "@/api/queries";
 import { EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
+import { ClassroomDispositionPanel } from "@/components/ClassroomDispositionPanel";
 import { QrBlock, absoluteUrl } from "@/components/QrBlock";
 import { Button, ConfirmDialog, Field } from "@/components/ui";
 import { useNow } from "@/hooks/useSubscription";
@@ -42,6 +43,7 @@ export function ClassroomPeople({
   const options = classroomMembersOptions(id);
   const roster = useInfiniteQuery(options);
   const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
+  const [restrictionsOpen, setRestrictionsOpen] = useState(false);
   const members = roster.data?.pages.flatMap((page) => page.items) ?? [];
   const owner = roster.data?.pages[0]?.teacher;
   const leaving = target?.id === viewerId;
@@ -64,6 +66,18 @@ export function ClassroomPeople({
     <div className="space-y-6">
       {teacher && code && url && <ClassroomJoinCode code={code} url={url} hasCurrentActivity={hasCurrentActivity} />}
       {teacher && <ClassroomInvites id={id} />}
+      {teacher && (
+        <section className="flex flex-col gap-3">
+          <Button
+            variant="outline"
+            aria-expanded={restrictionsOpen}
+            onClick={() => setRestrictionsOpen((open) => !open)}
+          >
+            {t("disposition_manage_restrictions")}
+          </Button>
+          {restrictionsOpen && <ClassroomDispositionPanel classroomId={id} />}
+        </section>
+      )}
       <PanelState pending={roster.isPending} error={roster.isError} retry={() => void roster.refetch()} />
       {owner && (
         <div className="overflow-hidden rounded-xl border border-line bg-paper">

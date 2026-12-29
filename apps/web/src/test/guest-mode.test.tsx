@@ -401,3 +401,45 @@ test("teacher live board and teacher report mark guest participants distinctly f
   expect(guestButton.textContent).toContain("Guest");
   expect(memberButton.textContent).not.toContain("Guest");
 });
+
+test("/dialogue shows clear classroom feedback and hides the composer for muted and banned participants", async () => {
+  const member = { id: "u_1", name: "Member", isAdmin: false, emailVerified: true };
+  const topicFixture = {
+    id: "topic-1",
+    title: "Is AI art?",
+    statement: "Can AI-generated imagery count as art?",
+    prompts: [],
+    axes: [],
+    classroomId: "cls-1",
+  };
+  const mountRestricted = (restriction: { kind: "mute"; expiresAt: string } | { kind: "ban" }) => {
+    mount("/dialogue?activityId=act-1", (pathname) => {
+      if (pathname === "/api/me") return Response.json(member);
+      if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
+      if (pathname === "/api/activities/act-1") {
+        return Response.json({
+          id: "act-1",
+          classroomId: "cls-1",
+          classroomName: "Ethics",
+          participantId: "p_member",
+          participantKind: "member",
+          mode: "live",
+          topic: topicFixture,
+          status: "active",
+          finishedAt: null,
+          restriction,
+        });
+      }
+      return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
+    });
+  };
+  mountRestricted({ kind: "mute", expiresAt: "2099-01-01T18:00:00.000Z" });
+  expect((await screen.findAllByText(/Muted until/)).length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+  cleanup();
+  mountRestricted({ kind: "ban" });
+  expect((await screen.findAllByText("You are banned from participating in this classroom.")).length).toBeGreaterThan(
+    0,
+  );
+  expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+});

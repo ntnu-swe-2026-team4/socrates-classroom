@@ -43,6 +43,10 @@ export function dialogueName(agent: DialogueAgent, threadId: string, userId: str
 }
 export type DialogueError = { code: string } | null;
 
+export function isClassroomRestriction(code: string | undefined): boolean {
+  return code === "ClassroomBanned" || code === "ClassroomMuted";
+}
+
 const CONCLUSION_RANK: Record<ConclusionKind, number> = { open: 0, proposed: 1, concluded: 2 };
 
 export function laterConclusion(a: ConclusionKind, b: ConclusionKind): ConclusionKind {
@@ -140,6 +144,7 @@ export interface DialogueOptions {
   onAutoSent?: (receipt?: { accepted: boolean }) => void;
   onSubmitReceipt?: () => void;
   onActivityFinished?: () => void;
+  onRestricted?: () => void;
   onDisconnect?: () => void;
 }
 
@@ -357,6 +362,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
     phaseRef.current = "idle";
     setPhase("idle");
     if (code === "ActivityFinished") options?.onActivityFinished?.();
+    if (isClassroomRestriction(code)) options?.onRestricted?.();
     if (code === "DialogueConcluded") {
       setKnownConclusion("concluded");
       syncEmotion();
@@ -578,6 +584,7 @@ export function useDialogue(threadId: string, userId: string, options?: Dialogue
         concludeRef.current = false;
         if (socket.readyState !== WebSocket.OPEN) return;
         const code = error instanceof WsCallError ? error.code : "llm_unavailable";
+        if (isClassroomRestriction(code)) options?.onRestricted?.();
         if (code === "DialogueConcluded") setKnownConclusion("concluded");
         else setError({ code });
       });

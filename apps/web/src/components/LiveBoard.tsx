@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import {
   type ActivityLive,
@@ -8,6 +9,8 @@ import {
 } from "@socrates/contract";
 import { CircleHelp, Flag, TriangleAlert } from "lucide-react";
 import { Button, Card, Field, Input, cn } from "@/components/ui";
+import { activityLiveOptions } from "@/api/queries";
+import { DispositionControl } from "@/components/DispositionControl";
 import { type MessageKey, useI18n } from "@/i18n";
 
 const PAGE_SIZE = 50;
@@ -127,13 +130,20 @@ export function LiveBoard({
   sync,
   retrying,
   onRetry,
+  activityId,
+  classroomId,
+  classroomName,
 }: {
   snapshot: ActivityLive;
   sync: LiveSync;
   retrying: boolean;
   onRetry: () => void;
+  activityId?: string;
+  classroomId?: string;
+  classroomName?: string;
 }) {
   const { t, locale } = useI18n();
+  const queryClient = useQueryClient();
   const { students, asOf, status: lifecycle } = snapshot;
   const heading = useRef<HTMLHeadingElement>(null);
   const [search, setSearch] = useState("");
@@ -303,17 +313,20 @@ export function LiveBoard({
             <caption className="sr-only">{t("live_roster_title")}</caption>
             <thead className="bg-paper-deep text-ink-soft">
               <tr>
-                <th scope="col" className="w-[31%] px-2 py-2.5 sm:px-5">
+                <th scope="col" className="w-[24%] px-2 py-2.5 sm:px-5">
                   {t("live_col_name")}
                 </th>
-                <th scope="col" className="w-[28%] px-2 py-2.5 sm:px-5">
+                <th scope="col" className="w-[22%] px-2 py-2.5 sm:px-5">
                   {t("live_col_status")}
                 </th>
-                <th scope="col" className="w-[14%] px-1 py-2.5 text-right sm:px-3">
+                <th scope="col" className="w-[10%] px-1 py-2.5 text-right sm:px-3">
                   {t("live_col_rounds")}
                 </th>
-                <th scope="col" className="w-[27%] px-2 py-2.5 sm:px-5">
+                <th scope="col" className="w-[20%] px-2 py-2.5 sm:px-5">
                   {t("live_col_flags")}
+                </th>
+                <th scope="col" className="w-[24%] px-2 py-2.5 sm:px-5">
+                  {t("live_col_disposition")}
                 </th>
               </tr>
             </thead>
@@ -372,6 +385,24 @@ export function LiveBoard({
                           <li key={flag.type}>{t(flagLabel[flag.type])}</li>
                         ))}
                       </ul>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-5">
+                    {student.userId && classroomId && classroomName ? (
+                      <DispositionControl
+                        classroomId={classroomId}
+                        classroomName={classroomName}
+                        name={student.name}
+                        userId={student.userId}
+                        restriction={student.restriction ?? null}
+                        onChanged={() => {
+                          if (activityId) {
+                            void queryClient.invalidateQueries({ queryKey: activityLiveOptions(activityId).queryKey });
+                          }
+                        }}
+                      />
                     ) : (
                       "—"
                     )}

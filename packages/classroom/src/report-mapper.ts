@@ -1,4 +1,5 @@
 import type {
+  ClassroomDispositionRecord,
   EngagementVisibility,
   ParticipantKindValue,
   StoredStudentReports,
@@ -13,6 +14,7 @@ export interface ReportActivityContext extends Pick<TeacherReport, "topicTitle" 
 
 export interface TeacherReportActivityContext extends ReportActivityContext {
   participantKinds: ReadonlyMap<string, ParticipantKindValue>;
+  dispositions?: ReadonlyMap<string, ClassroomDispositionRecord[]>;
 }
 
 export function toApiTeacherReport(
@@ -27,7 +29,12 @@ export function toApiTeacherReport(
     classReport: stored.classReport,
     engagementVisibility: context.engagementVisibility,
     students: Object.entries(reports).map(([participantId, own]) =>
-      toApiStudentEntry(participantId, own, context.participantKinds.get(participantId) ?? "member"),
+      toApiStudentEntry(
+        participantId,
+        own,
+        context.participantKinds.get(participantId) ?? "member",
+        context.dispositions?.get(participantId),
+      ),
     ),
   };
 }
@@ -59,6 +66,7 @@ function toApiStudentEntry(
   participantId: string,
   own: StoredStudentReports[string],
   participantKind: ParticipantKindValue,
+  dispositions?: ClassroomDispositionRecord[],
 ): TeacherReport["students"][number] {
   return {
     participantId,
@@ -70,5 +78,6 @@ function toApiStudentEntry(
     engagement: { visibility: "shown", value: own.engagement },
     violations: own.violations,
     positions: own.positions,
+    ...(dispositions === undefined ? {} : { dispositions }),
   };
 }

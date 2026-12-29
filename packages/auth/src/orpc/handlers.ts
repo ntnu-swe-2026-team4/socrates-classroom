@@ -561,6 +561,13 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       { email: input.email },
     );
     const reclaiming = emailTaken !== null && isStaleUnverified(emailTaken);
+    if (
+      reclaiming &&
+      emailTaken !== null &&
+      !(await ports.classroomInteractionAllowed(ports.db, classroom.id, emailTaken.id))
+    ) {
+      fail(409, "conflict");
+    }
     const clash = await one<{ id: string }>(
       ports.db,
       "SELECT user_id AS id FROM members WHERE classroom_id = $cid AND name = $name AND ($exclude IS NULL OR user_id != $exclude)",

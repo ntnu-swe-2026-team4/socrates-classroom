@@ -219,6 +219,34 @@ export const admin_bulk_too_many: __ParaglideMessage<Admin_Bulk_Too_ManyInputs>;
 /**
 * | output |
 * | --- |
+* | "Classroom restrictions" |
+*
+*/
+export const admin_classroom_dispositions: __ParaglideOptionalMessage<Admin_Classroom_DispositionsInputs>;
+/**
+* | output |
+* | --- |
+* | "Classroom ID or link" |
+*
+*/
+export const admin_classroom_id: __ParaglideOptionalMessage<Admin_Classroom_IdInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter a valid classroom ID or link." |
+*
+*/
+export const admin_classroom_invalid: __ParaglideOptionalMessage<Admin_Classroom_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "Load" |
+*
+*/
+export const admin_classroom_load: __ParaglideOptionalMessage<Admin_Classroom_LoadInputs>;
+/**
+* | output |
+* | --- |
 * | "Create a sign-in account for someone. The initial password needs 15–128 characters; pass it on yourself." |
 *
 */
@@ -307,34 +335,6 @@ export const admin_disable_title: __ParaglideMessage<Admin_Disable_TitleInputs>;
 *
 */
 export const admin_enable: __ParaglideOptionalMessage<Admin_EnableInputs>;
-/**
-* | output |
-* | --- |
-* | "Administration" |
-*
-*/
-export const admin_eyebrow: __ParaglideOptionalMessage<Admin_EyebrowInputs>;
-/**
-* | output |
-* | --- |
-* | "All accounts" |
-*
-*/
-export const admin_list_title: __ParaglideOptionalMessage<Admin_List_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Add key" |
-*
-*/
-export const admin_providers_add: __ParaglideOptionalMessage<Admin_Providers_AddInputs>;
-/**
-* | output |
-* | --- |
-* | "The build-time fallback chain; changes go through a providers.config.yaml PR." |
-*
-*/
-export const admin_providers_chain_desc: __ParaglideOptionalMessage<Admin_Providers_Chain_DescInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Account_LogoutInputs = {};
 export type Account_Name_HintInputs = {};
@@ -367,6 +367,10 @@ export type Admin_Bulk_Temp_PasswordInputs = {};
 export type Admin_Bulk_Temp_Password_ColonInputs = {};
 export type Admin_Bulk_TitleInputs = {};
 export type Admin_Bulk_Too_ManyInputs = { max: NonNullable<unknown> };
+export type Admin_Classroom_DispositionsInputs = {};
+export type Admin_Classroom_IdInputs = {};
+export type Admin_Classroom_InvalidInputs = {};
+export type Admin_Classroom_LoadInputs = {};
 export type Admin_Create_DescInputs = {};
 export type Admin_Create_DoneInputs = { name: NonNullable<unknown> };
 export type Admin_Create_EmailInputs = {};
@@ -380,7 +384,3 @@ export type Admin_DisableInputs = {};
 export type Admin_Disable_BodyInputs = {};
 export type Admin_Disable_TitleInputs = { name: NonNullable<unknown> };
 export type Admin_EnableInputs = {};
-export type Admin_EyebrowInputs = {};
-export type Admin_List_TitleInputs = {};
-export type Admin_Providers_AddInputs = {};
-export type Admin_Providers_Chain_DescInputs = {};

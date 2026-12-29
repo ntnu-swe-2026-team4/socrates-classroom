@@ -4,6 +4,7 @@ import { cookieScopeOf, oauthCallbackResponse, oauthStartRedirect, sinkOf } from
 import { publishClassroom } from "@socrates/classroom/classroom-events";
 import { ensureParticipant, enrollDefaultClassroom } from "@socrates/classroom/services/members";
 import { reportAxesPolicyOf, setReportAxesPolicy } from "@socrates/classroom/services/settings";
+import { classroomInteractionAllowed } from "@socrates/classroom/services/violation-dispositions";
 import type { User } from "@socrates/contract";
 import type { RestContext } from "@socrates/contract/orpc";
 import { all, one, run } from "@socrates/lib/d1";
@@ -25,6 +26,7 @@ export function authPortsOf(env: Env): AuthPorts {
     environment: env.ENVIRONMENT,
     publishClassroom: (classroomId, resource, removedUserId) =>
       publishClassroom(env, classroomId, resource, removedUserId),
+    classroomInteractionAllowed: (db, classroomId, userId) => classroomInteractionAllowed(db, classroomId, userId),
     revokeUserSessions: (userId) => revokeUserSessions(env, userId),
     deleteUserData: (userId, footprint) => deleteUserData(env, userId, footprint),
     ensureParticipant: (activityId, participant, now) => ensureParticipant(env.DB, activityId, participant, now),

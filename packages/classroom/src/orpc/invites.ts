@@ -1,6 +1,7 @@
 import { fail, memberOfClassroom, newId, nowIso, one, startParticipantSession } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
 import { headersCookieSink } from "@socrates/lib/session";
+import { requireClassroomInteraction } from "../services/violation-dispositions";
 import {
   activityAccess,
   createGuestParticipant,
@@ -81,6 +82,7 @@ export function registerInvites(implementer: ClassroomImplementer) {
     if (user && classroom.teacher_id === user.id) {
       return { kind: "teacher" as const, activityId: activity.id, classroomId: classroom.id };
     }
+    if (user) await requireClassroomInteraction(ports.db, activity.classroom_id, user.id);
     const held = await heldParticipantOf(context);
     if (held?.activityId === activity.id) {
       const existing = await participantOf(ports.db, activity.id, held.participantId);

@@ -358,6 +358,46 @@ export { admin_bulk_title as "admin_bulk_title" };
 const admin_bulk_too_many = /** @type {__ParaglideMessage<Admin_Bulk_Too_ManyInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_bulk_too_many", i => /** @type {LocalizedString} */ (`一次最多 ${i?.max} 筆。`), i => /** @type {LocalizedString} */ (`Up to ${i?.max} rows at a time.`), i => /** @type {LocalizedString} */ (`Máximo ${i?.max} filas por vez.`), i => /** @type {LocalizedString} */ (`一度に最大 ${i?.max} 件です。`)));
 export { admin_bulk_too_many as "admin_bulk_too_many" };
 
+/** @typedef {{}} Admin_Classroom_DispositionsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Classroom restrictions" |
+**/
+const admin_classroom_dispositions = /** @type {__ParaglideOptionalMessage<Admin_Classroom_DispositionsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_classroom_dispositions", () => /** @type {LocalizedString} */ (`班級處置`), () => /** @type {LocalizedString} */ (`Classroom restrictions`), () => /** @type {LocalizedString} */ (`Sanciones del aula`), () => /** @type {LocalizedString} */ (`教室の処分`)));
+export { admin_classroom_dispositions as "admin_classroom_dispositions" };
+
+/** @typedef {{}} Admin_Classroom_IdInputs */
+
+/**
+* | output |
+* | --- |
+* | "Classroom ID or link" |
+**/
+const admin_classroom_id = /** @type {__ParaglideOptionalMessage<Admin_Classroom_IdInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_classroom_id", () => /** @type {LocalizedString} */ (`班級 ID 或連結`), () => /** @type {LocalizedString} */ (`Classroom ID or link`), () => /** @type {LocalizedString} */ (`ID o enlace del aula`), () => /** @type {LocalizedString} */ (`教室 ID またはリンク`)));
+export { admin_classroom_id as "admin_classroom_id" };
+
+/** @typedef {{}} Admin_Classroom_InvalidInputs */
+
+/**
+* | output |
+* | --- |
+* | "Enter a valid classroom ID or link." |
+**/
+const admin_classroom_invalid = /** @type {__ParaglideOptionalMessage<Admin_Classroom_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_classroom_invalid", () => /** @type {LocalizedString} */ (`請輸入有效的班級 ID 或連結。`), () => /** @type {LocalizedString} */ (`Enter a valid classroom ID or link.`), () => /** @type {LocalizedString} */ (`Introduce un ID o enlace de aula válido.`), () => /** @type {LocalizedString} */ (`有効な教室 ID またはリンクを入力してください。`)));
+export { admin_classroom_invalid as "admin_classroom_invalid" };
+
+/** @typedef {{}} Admin_Classroom_LoadInputs */
+
+/**
+* | output |
+* | --- |
+* | "Load" |
+**/
+const admin_classroom_load = /** @type {__ParaglideOptionalMessage<Admin_Classroom_LoadInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_classroom_load", () => /** @type {LocalizedString} */ (`載入`), () => /** @type {LocalizedString} */ (`Load`), () => /** @type {LocalizedString} */ (`Cargar`), () => /** @type {LocalizedString} */ (`読み込む`)));
+export { admin_classroom_load as "admin_classroom_load" };
+
 /** @typedef {{}} Admin_Create_DescInputs */
 
 /**
@@ -487,43 +527,3 @@ export { admin_disable_title as "admin_disable_title" };
 **/
 const admin_enable = /** @type {__ParaglideOptionalMessage<Admin_EnableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_enable", () => /** @type {LocalizedString} */ (`恢復`), () => /** @type {LocalizedString} */ (`Restore`), () => /** @type {LocalizedString} */ (`Restaurar`), () => /** @type {LocalizedString} */ (`復元`)));
 export { admin_enable as "admin_enable" };
-
-/** @typedef {{}} Admin_EyebrowInputs */
-
-/**
-* | output |
-* | --- |
-* | "Administration" |
-**/
-const admin_eyebrow = /** @type {__ParaglideOptionalMessage<Admin_EyebrowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_eyebrow", () => /** @type {LocalizedString} */ (`系統管理`), () => /** @type {LocalizedString} */ (`Administration`), () => /** @type {LocalizedString} */ (`Administración`), () => /** @type {LocalizedString} */ (`システム管理`)));
-export { admin_eyebrow as "admin_eyebrow" };
-
-/** @typedef {{}} Admin_List_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "All accounts" |
-**/
-const admin_list_title = /** @type {__ParaglideOptionalMessage<Admin_List_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_list_title", () => /** @type {LocalizedString} */ (`所有帳號`), () => /** @type {LocalizedString} */ (`All accounts`), () => /** @type {LocalizedString} */ (`Todas las cuentas`), () => /** @type {LocalizedString} */ (`すべてのアカウント`)));
-export { admin_list_title as "admin_list_title" };
-
-/** @typedef {{}} Admin_Providers_AddInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add key" |
-**/
-const admin_providers_add = /** @type {__ParaglideOptionalMessage<Admin_Providers_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_add", () => /** @type {LocalizedString} */ (`新增 key`), () => /** @type {LocalizedString} */ (`Add key`), () => /** @type {LocalizedString} */ (`Añadir clave`), () => /** @type {LocalizedString} */ (`キーを追加`)));
-export { admin_providers_add as "admin_providers_add" };
-
-/** @typedef {{}} Admin_Providers_Chain_DescInputs */
-
-/**
-* | output |
-* | --- |
-* | "The build-time fallback chain; changes go through a providers.config.yaml PR." |
-**/
-const admin_providers_chain_desc = /** @type {__ParaglideOptionalMessage<Admin_Providers_Chain_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_providers_chain_desc", () => /** @type {LocalizedString} */ (`build-time 設定的保底鏈；修改走 providers.config.yaml PR。`), () => /** @type {LocalizedString} */ (`The build-time fallback chain; changes go through a providers.config.yaml PR.`), () => /** @type {LocalizedString} */ (`La cadena de respaldo definida en build; los cambios van por PR de providers.config.yaml.`), () => /** @type {LocalizedString} */ (`ビルド時に設定されるフォールバックチェーン。変更は providers.config.yaml の PR で行います。`)));
-export { admin_providers_chain_desc as "admin_providers_chain_desc" };

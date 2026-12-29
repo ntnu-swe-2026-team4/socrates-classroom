@@ -23,6 +23,7 @@ export interface AuthPorts {
   readonly authSecret: string;
   readonly environment: string | undefined;
   publishClassroom(classroomId: string, resource: ClassroomEventResource, removedUserId?: string): Promise<void>;
+  classroomInteractionAllowed(db: Db, classroomId: string, userId: string): Promise<boolean>;
   revokeUserSessions(userId: string): Promise<void>;
   deleteUserData(userId: string, footprint: AccountFootprint): Promise<void>;
   ensureParticipant(activityId: string, participant: { id: string; name: string }, now: string): Promise<unknown>;

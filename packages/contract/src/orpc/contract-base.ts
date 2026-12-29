@@ -71,6 +71,7 @@ export const ERROR_CODES = [
   "tos_required",
   "name_taken",
   "account_disabled",
+  "classroom_banned",
   "activity_finished",
   "activity_running",
   "llm_unavailable",

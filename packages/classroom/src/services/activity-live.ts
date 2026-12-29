@@ -13,6 +13,7 @@ import {
 } from "@socrates/contract";
 import { all, type Db } from "@socrates/lib";
 import { quotaWindowKindOf, quotaWindowOf } from "@socrates/gateway/gateway/quota-window";
+import { activeDispositionsByUser } from "./violation-dispositions";
 
 const toneOfEmotion = new Map<string, LiveTone>([
   ["happy", "engaged"],
@@ -176,6 +177,8 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
 }
 
 interface SnapshotRow extends EventRow {
+  participant_user_id: string | null;
+  classroom_id: string;
   checkpoint: number | null;
   projector_version: number | null;
   display_name: string;
@@ -198,7 +201,8 @@ export interface LiveSnapshot {
 export async function activityLiveSnapshot(db: Db, activityId: string): Promise<LiveSnapshot | null> {
   const rows = await all<SnapshotRow>(
     db,
-    `SELECT p.id AS participant_id, p.display_name, p.kind AS participant_kind, a.finished_at, a.live_projection_legacy,
+    `SELECT p.id AS participant_id, p.user_id AS participant_user_id, p.display_name, p.kind AS participant_kind,
+            a.classroom_id, a.finished_at, a.live_projection_legacy,
             c.last_entry_id AS checkpoint, c.projector_version,
             e.entry_id, e.kind, e.role, e.emotion, e.violation_type, e.mode, e.occurred_at
      FROM activities a
@@ -211,7 +215,9 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   if (!rows.length) return null;
   const now = Date.now();
   const first = rows[0];
+  if (!first) return null;
   const asOf = new Date(now).toISOString();
+  const restrictions = await activeDispositionsByUser(db, first.classroom_id, asOf);
   const finishedAt = first?.finished_at ?? null;
   const students: StudentLive[] = [];
   const grouped = new Map<
@@ -219,6 +225,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     {
       name: string;
       kind: "member" | "guest";
+      userId: string | null;
       checkpoint: number | null;
       projectorVersion: number | null;
       legacy: number;
@@ -235,6 +242,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
     grouped.set(row.participant_id, {
       name: row.display_name,
       kind: row.participant_kind === "guest" ? "guest" : "member",
+      userId: row.participant_user_id,
       checkpoint: row.checkpoint,
       projectorVersion: row.projector_version,
       legacy: row.live_projection_legacy,
@@ -245,10 +253,14 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
   for (const [participantId, entry] of grouped) {
     if (entry.projectorVersion !== null && entry.projectorVersion < CHAT_PROJECTOR_VERSION)
       reproject.push(participantId);
+    const restriction = entry.userId ? restrictions.get(entry.userId) : undefined;
+    const identity = entry.userId ? { userId: entry.userId } : {};
+    const restrictionField = restriction ? { restriction } : {};
     if (entry.checkpoint === null && entry.legacy === 1) {
       reproject.push(participantId);
       students.push({
         id: participantId,
+        ...identity,
         name: entry.name,
         kind: entry.kind,
         status: "unknown",
@@ -259,12 +271,14 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
         flags: null,
         tone: null,
         mode: null,
+        ...restrictionField,
       });
       continue;
     }
     const derived = liveAggregateOf(entry.events);
     students.push({
       id: participantId,
+      ...identity,
       name: entry.name,
       kind: entry.kind,
       status: studentLiveStatusOf(derived.rounds, derived.lastActiveAt, derived.concludedAt, now),
@@ -275,6 +289,7 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
       flags: derived.flags,
       tone: derived.tone,
       mode: derived.mode,
+      ...restrictionField,
     });
   }
   const live: ActivityLiveRoster =

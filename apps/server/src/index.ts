@@ -2,6 +2,7 @@ import { RateLimiter } from "@socrates/auth/rate-limiter";
 import { ClassroomEvents } from "@socrates/classroom/classroom-events";
 import { ReportWorkflow } from "@socrates/classroom/report-workflow";
 import { activityTopicText, participantIsGuest, teacherOfActivity } from "@socrates/classroom/services/members";
+import { activityRestriction } from "@socrates/classroom/services/violation-dispositions";
 import { Chat as DialogueChat } from "@socrates/dialogue/chat";
 import { SoloChat } from "@socrates/dialogue/solo-chat";
 import { RoutingLedger } from "@socrates/gateway/routing-ledger";
@@ -42,7 +43,7 @@ function withSecurityHeaders(response: Response): Response {
 
 export class Chat extends DialogueChat {
   constructor(ctx: DurableObjectState, env: Env) {
-    super(ctx, env, { teacherOfActivity, activityTopicText, participantIsGuest });
+    super(ctx, env, { activityRestriction, teacherOfActivity, activityTopicText, participantIsGuest });
   }
 }
 
