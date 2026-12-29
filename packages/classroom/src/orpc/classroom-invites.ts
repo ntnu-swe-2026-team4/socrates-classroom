@@ -8,17 +8,18 @@ import {
   nowIso,
   one,
   sha256Hex,
-  startParticipantSession,
+  run,
+  startSession,
   uniqueViolationColumns,
   type NamedSqlEntry,
 } from "@socrates/lib";
+import { anonymousUserOf, createAnonymousAccount } from "@socrates/lib/anonymous";
 import type { Db } from "@socrates/lib/d1";
 import { headersCookieSink } from "@socrates/lib/session";
 import { z } from "zod";
 import { publishClassroom } from "../classroom-events";
 import { classroomAccess, localizedTopicOf, memberOfClassroomSql } from "../services/members";
 import {
-  heldParticipantOf,
   requireUserOf,
   translationContextOf,
   userOf,
@@ -120,13 +121,17 @@ async function redeem(
   if (invite.finished_at) fail(409, "activity_finished");
   if (context.principal.kind === "disabled") fail(403, "account_disabled");
   const guest = invite.scope === "activity_guest";
-  const user = guest ? userOf(context) : requireUserOf(context);
-  const held = user ? null : await heldParticipantOf(context);
-  const heldId = held?.activityId === invite.activity_id ? held?.participantId : null;
-  const name = user?.name ?? input.name;
-  if (!name && !heldId) fail(422, "validation");
-
-  const params = { invite: invite.id, uid: user?.id ?? null, name, held: heldId, pid: newId("p_"), at: nowIso() };
+  let user = guest ? userOf(context) : requireUserOf(context);
+  if (user && !guest && user.isAnonymous) fail(403, "forbidden");
+  let createdAccount: Awaited<ReturnType<typeof createAnonymousAccount>> | null = null;
+  if (!user) {
+    const name = input.name?.trim();
+    if (!name) fail(422, "validation");
+    createdAccount = await createAnonymousAccount(db, { name, lang: context.lang });
+    user = anonymousUserOf(createdAccount);
+  }
+  const name = user.name;
+  const params = { invite: invite.id, uid: user.id, name, held: null, pid: newId("p_"), at: nowIso() };
   const entries: Array<NamedSqlEntry & { name: RedeemStep }> = [
     {
       name: "join_classroom",
@@ -190,6 +195,11 @@ async function redeem(
       result = parsed.data;
     }
   } catch (error) {
+    if (createdAccount) {
+      await run(db, "DELETE FROM users WHERE id = $id AND is_anonymous = 1", { id: createdAccount.id }).catch(
+        () => null,
+      );
+    }
     if (
       uniqueViolationColumns(error).some(
         ([table, column]) =>
@@ -201,19 +211,25 @@ async function redeem(
     throw error;
   }
   if (!result) {
+    if (createdAccount) {
+      await run(db, "DELETE FROM users WHERE id = $id AND is_anonymous = 1", { id: createdAccount.id }).catch(
+        () => null,
+      );
+    }
     const latest = await resolve(db, token);
     if (latest.finished_at) fail(409, "activity_finished");
     fail(409, "conflict");
   }
   if (result.activity_id) {
     if (result.kind !== "teacher" && !result.participant_id) fail(422, "validation");
-    if (!user && result.participant_id) {
-      await startParticipantSession(
-        { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
-        headersCookieSink(context.resHeaders),
-        result.activity_id,
-        result.participant_id,
-      );
+  }
+  if (createdAccount) {
+    const scope = {
+      env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment },
+      req: { url: context.url },
+    };
+    if ((await startSession(db, scope, headersCookieSink(context.resHeaders), user)).kind === "user_missing") {
+      fail(500, "internal_error");
     }
   }
   if (joinedClassroom) {

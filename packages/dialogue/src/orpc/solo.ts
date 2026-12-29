@@ -1,6 +1,16 @@
 import type { GuestSoloSession, SoloThread } from "@socrates/contract";
-import { GUEST_SOLO_COOKIE, all, cookieValue, fail, lookupGuestSolo, newId, nowIso, one, run } from "@socrates/lib";
-import { headersCookieSink, startGuestSoloSession } from "@socrates/lib/session";
+import {
+  all,
+  anonymousExpiryOf,
+  anonymousNameOf,
+  fail,
+  newId,
+  nowIso,
+  one,
+  run,
+  startAnonymousAccountSession,
+} from "@socrates/lib";
+import { headersCookieSink } from "@socrates/lib/session";
 import { requireUserOf, type DialogueImplementer } from "./ports";
 
 interface SoloThreadRow {
@@ -20,45 +30,81 @@ function toSoloThread(row: SoloThreadRow): SoloThread {
   };
 }
 
-function guestSession(held: NonNullable<Awaited<ReturnType<typeof lookupGuestSolo>>>): GuestSoloSession {
+async function latestThreadId(db: Parameters<typeof one>[0], userId: string): Promise<string | null> {
+  const row = await one<{ id: string }>(
+    db,
+    "SELECT id FROM solo_threads WHERE user_id = $uid ORDER BY updated_at DESC, created_at DESC, id DESC LIMIT 1",
+    { uid: userId },
+  );
+  return row?.id ?? null;
+}
+
+async function createGuestThread(db: Parameters<typeof one>[0], userId: string): Promise<string> {
+  const id = newId("solo_");
+  const now = nowIso();
+  await run(
+    db,
+    "INSERT INTO solo_threads (id, user_id, title, created_at, updated_at) VALUES ($id, $uid, $title, $now, $now)",
+    {
+      id,
+      uid: userId,
+      title: "",
+      now,
+    },
+  );
+  return id;
+}
+
+function guestSession(userId: string, threadId: string, expiresAt: number): GuestSoloSession {
   return {
-    guestId: held.guestId,
-    threadId: held.threadId,
-    expiresAt: new Date(held.expiresAt).toISOString(),
+    guestId: userId,
+    threadId,
+    expiresAt: new Date(expiresAt).toISOString(),
   };
 }
 
 export function registerDialogueSolo(implementer: DialogueImplementer) {
   const get = implementer.solo.guest.get.handler(async ({ context }) => {
     const ports = context.dialoguePorts;
-    const held = await lookupGuestSolo(
-      { env: { AUTH_SECRET: ports.authSecret } },
-      cookieValue(context.cookieHeader, GUEST_SOLO_COOKIE),
-    );
-    return held ? guestSession(held) : null;
+    if (context.principal.kind === "disabled") fail(403, "account_disabled");
+    if (context.principal.kind !== "ok" || !context.principal.user.isAnonymous) return null;
+    const userId = context.principal.user.id;
+    const threadId = await latestThreadId(ports.db, userId);
+    const expiresAt = await anonymousExpiryOf(ports.db, userId);
+    if (!threadId || expiresAt === null) return null;
+    return guestSession(userId, threadId, expiresAt);
   });
 
   const start = implementer.solo.guest.start.handler(async ({ input, context }) => {
     const ports = context.dialoguePorts;
-    const held = await lookupGuestSolo(
-      { env: { AUTH_SECRET: ports.authSecret } },
-      cookieValue(context.cookieHeader, GUEST_SOLO_COOKIE),
-    );
-    if (held && !input.fresh) return guestSession(held);
-    const guestId = held?.guestId ?? newId("g_");
-    const threadId = newId("solo_");
+    if (context.principal.kind === "disabled") fail(403, "account_disabled");
+    if (context.principal.kind === "ok") {
+      const user = context.principal.user;
+      if (!user.isAnonymous) fail(409, "conflict");
+      const expiresAt = await anonymousExpiryOf(ports.db, user.id);
+      if (expiresAt === null) fail(401, "unauthorized");
+      const threadId = input.fresh
+        ? await createGuestThread(ports.db, user.id)
+        : ((await latestThreadId(ports.db, user.id)) ?? (await createGuestThread(ports.db, user.id)));
+      return guestSession(user.id, threadId, expiresAt);
+    }
     const sink = headersCookieSink(context.resHeaders);
-    const session = await startGuestSoloSession(
-      { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
-      sink,
-      guestId,
-      threadId,
-    );
-    return {
-      guestId: session.guestId,
-      threadId: session.threadId,
-      expiresAt: new Date(session.expiresAt).toISOString(),
+    const scope = {
+      env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment },
+      req: { url: context.url },
     };
+    let started: Awaited<ReturnType<typeof startAnonymousAccountSession>>;
+    try {
+      started = await startAnonymousAccountSession(ports.db, scope, sink, {
+        name: anonymousNameOf(context.lang),
+        lang: context.lang,
+      });
+    } catch (error) {
+      console.warn("[solo] anonymous start failed", error);
+      fail(500, "internal_error");
+    }
+    const threadId = await createGuestThread(ports.db, started.user.id);
+    return guestSession(started.user.id, threadId, started.expiresAt);
   });
 
   const list = implementer.solo.threads.list.handler(async ({ context }) => {

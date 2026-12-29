@@ -113,7 +113,7 @@ describe("activity invites", () => {
     expect(str(await missing.json(), "code")).toBe("invite_invalid");
   });
 
-  it("anonymous guest joins without creating a user or a roster member", async () => {
+  it("anonymous guest joins with a temporary account, unified session, and no roster member", async () => {
     const { token } = await createInvite();
     const usersBefore = await count("users");
     const membersBefore = await count("members");
@@ -125,9 +125,9 @@ describe("activity invites", () => {
     expect(str(joinedBody, "activityId")).toBe(activityId);
     expect(str(joinedBody, "kind")).toBe("guest");
     const cookie = cookieOf(res);
-    expect(cookie.startsWith("socrates_participant=")).toBe(true);
+    expect(cookie.startsWith("socrates_session=")).toBe(true);
 
-    expect(await count("users")).toBe(usersBefore);
+    expect(await count("users")).toBe(usersBefore + 1);
     expect(await count("members")).toBe(membersBefore);
 
     const participant = await one<{ user_id: string | null; kind: string; display_name: string }>(
@@ -135,10 +135,21 @@ describe("activity invites", () => {
       "SELECT user_id, kind, display_name FROM activity_participants WHERE activity_id = $aid AND id = $pid",
       { aid: activityId, pid: joinedId },
     );
-    expect(participant).toEqual({ user_id: null, kind: "guest", display_name: "無痕訪客" });
+    expect(participant).toMatchObject({ kind: "guest", display_name: "無痕訪客" });
+    const userId = must(participant?.user_id, "anonymous user id");
+    const account = await one<{
+      is_anonymous: number;
+      email: string | null;
+      password_hash: string | null;
+      anonymous_expires_at: number;
+    }>(env.DB, "SELECT is_anonymous, email, password_hash, anonymous_expires_at FROM users WHERE id = $id", {
+      id: userId,
+    });
+    expect(account).toMatchObject({ is_anonymous: 1, email: null, password_hash: null });
+    expect(account?.anonymous_expires_at).toBeGreaterThan(Date.now());
 
     const me = await call("/api/me", { headers: { Cookie: cookie } });
-    expect(await me.json()).toBeNull();
+    expect(await me.json()).toMatchObject({ id: userId, isAnonymous: true, emailVerified: true });
 
     const info = await call(`/api/activities/${activityId}`, { headers: { Cookie: cookie } });
     expect(info.status).toBe(200);
@@ -147,10 +158,6 @@ describe("activity invites", () => {
     const repeated = await joinInvite(token, "另一個名字");
     expect(str(await repeated.json(), "participantId")).not.toBe(joinedId);
     expect(repeated.status).toBe(200);
-
-    const clash = await joinInvite(token, "無痕訪客");
-    expect(clash.status).toBe(409);
-    expect(str(await clash.json(), "code")).toBe("name_taken");
   });
 
   it("reopening the link with the same participant cookie resumes the same participant", async () => {
@@ -234,7 +241,7 @@ describe("activity invites", () => {
     await speak(`${activityId}:${joinedId}`, browserCookie, "這樣算參與嗎？");
   }, 20_000);
 
-  it("a member reclaims their display_name from a squatting guest", async () => {
+  it("a member joining with an anonymous guest's display_name gets a distinct suffix", async () => {
     const squatter = await joinGuest(classroomCode, "搶名學生");
     const account = await registerStudent(classroomCode, "搶名學生");
 
@@ -249,15 +256,19 @@ describe("activity invites", () => {
     expect(str(joinedBody, "kind")).toBe("member");
     expect(joinedId).not.toBe(squatter.participantId);
 
-    const rows = await all<{ id: string; user_id: string | null; kind: string; display_name: string }>(
-      env.DB,
-      "SELECT id, user_id, kind, display_name FROM activity_participants WHERE activity_id = $aid",
-      { aid: activityId },
-    );
-    const member = rows.find((row) => row.id === joinedId);
-    const guest = rows.find((row) => row.id === squatter.participantId);
-    expect(member).toMatchObject({ user_id: account.userId, kind: "member", display_name: "搶名學生" });
-    expect(guest).toMatchObject({ user_id: null, kind: "guest", display_name: "搶名學生（訪客）" });
+    const participantRows = await all<{
+      id: string;
+      user_id: string | null;
+      kind: string;
+      display_name: string;
+    }>(env.DB, "SELECT id, user_id, kind, display_name FROM activity_participants WHERE activity_id = $aid", {
+      aid: activityId,
+    });
+    const member = participantRows.find((row) => row.id === joinedId);
+    const guest = participantRows.find((row) => row.id === squatter.participantId);
+    expect(member).toMatchObject({ user_id: account.userId, kind: "member", display_name: "搶名學生 2" });
+    expect(guest).toMatchObject({ kind: "guest", display_name: "搶名學生" });
+    expect(guest?.user_id).not.toBeNull();
   });
 
   it("a logged-in joiner whose display_name is held by another account keeps joining with a suffix", async () => {
@@ -414,21 +425,21 @@ describe("activity invites", () => {
     expect(new Set(report.map((student) => str(student, "pseudonym"))).size).toBe(participants.length);
   }, 70_000);
 
-  it("guest participants never see a report, even before the activity closes", async () => {
+  it("anonymous guest participants can read their own report state", async () => {
     const { token } = await createInvite();
     const res = await joinInvite(token, "報告外訪客");
     const cookie = cookieOf(res);
     const report = await call(`/api/activities/${activityId}/report`, { headers: { Cookie: cookie } });
-    expect(report.status).toBe(403);
+    expect(report.status).toBe(200);
   });
 });
 
-describe("removed legacy guest users", () => {
-  it("POST /join keeps the class roster path but no longer mints users for anonymous joiners", async () => {
+describe("anonymous accounts via join", () => {
+  it("POST /join mints an anonymous account and links the participant to its unified session", async () => {
     const usersBefore = await count("users");
     const guest = await joinGuest(classroomCode, "班碼訪客");
     expect(guest.participantId).toBeTruthy();
-    expect(await count("users")).toBe(usersBefore);
+    expect(await count("users")).toBe(usersBefore + 1);
     const thread = `${activityId}:${guest.participantId}`;
     expect(await participantIdOf(activityId, guest.cookie)).toBe(guest.participantId);
     await speak(thread, guest.cookie, "班碼進來的訪客");

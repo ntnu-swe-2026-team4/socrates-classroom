@@ -29,7 +29,7 @@ export function registerDialogueLookup(implementer: DialogueImplementer) {
         DIALOGUE_PROFILES.lookup,
         lookupInput(input.term, context.lang),
         null,
-        caller.kind === "guest" ? { platformOnly: true } : undefined,
+        caller.platformOnly ? { platformOnly: true } : undefined,
       );
       markdown = profileTextOf(result).trim();
     } catch (error) {

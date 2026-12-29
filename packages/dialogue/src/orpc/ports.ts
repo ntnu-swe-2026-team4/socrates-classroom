@@ -1,13 +1,6 @@
 import type { Implementer } from "@orpc/server";
 import type { DialogueContract, RestContext } from "@socrates/contract/orpc";
-import {
-  GUEST_SOLO_COOKIE,
-  PARTICIPANT_COOKIE,
-  cookieValue,
-  fail,
-  lookupGuestSolo,
-  lookupParticipant,
-} from "@socrates/lib";
+import { fail } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
 import type { RateLimiterBindings } from "@socrates/lib/http";
 import type { DialogueCaller, DialogueEnv, SoloChatNamespace } from "../env";
@@ -38,27 +31,14 @@ export function requireUserOf(context: RestContext): { id: string } {
 }
 
 export async function requireDialogueCaller(context: DialogueContext): Promise<DialogueCaller> {
-  if (context.principal.kind === "ok") return { kind: "user", id: context.principal.user.id };
+  if (context.principal.kind === "ok") {
+    const { id, isAnonymous } = context.principal.user;
+    return { kind: "user", id, platformOnly: isAnonymous };
+  }
   if (context.principal.kind === "disabled") fail(403, "account_disabled");
-  const guest = await dialogueGuestCaller(context);
-  if (guest) return { kind: "guest", id: guest };
   fail(401, "unauthorized");
 }
 
-export async function dialogueCallerIdentifierOf(context: DialogueContext): Promise<string | undefined> {
-  if (context.principal.kind === "ok") return `user:${context.principal.user.id}`;
-  if (context.principal.kind === "disabled") return undefined;
-  const guest = await dialogueGuestCaller(context);
-  if (guest) return `guest:${guest}`;
-  return undefined;
-}
-
-async function dialogueGuestCaller(context: DialogueContext): Promise<string | undefined> {
-  const cookieHeader = context.cookieHeader;
-  const secretCtx = { env: { AUTH_SECRET: context.dialoguePorts.authSecret } };
-  const guestSolo = await lookupGuestSolo(secretCtx, cookieValue(cookieHeader, GUEST_SOLO_COOKIE));
-  if (guestSolo) return guestSolo.guestId;
-  const participant = await lookupParticipant(secretCtx, cookieValue(cookieHeader, PARTICIPANT_COOKIE));
-  if (participant) return participant.participantId;
-  return undefined;
+export function dialogueCallerIdentifierOf(context: DialogueContext): Promise<string | undefined> {
+  return Promise.resolve(context.principal.kind === "ok" ? `user:${context.principal.user.id}` : undefined);
 }

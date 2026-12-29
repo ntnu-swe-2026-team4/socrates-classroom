@@ -1,17 +1,16 @@
-import { fail, memberOfClassroom, newId, nowIso, one, startParticipantSession } from "@socrates/lib";
+import { fail, memberOfClassroom, newId, nowIso, one, run, startSession } from "@socrates/lib";
+import { anonymousUserOf, createAnonymousAccount } from "@socrates/lib/anonymous";
 import type { Db } from "@socrates/lib/d1";
 import { headersCookieSink } from "@socrates/lib/session";
 import {
   activityAccess,
-  createGuestParticipant,
   displayKindOf,
   ensureParticipant,
   localizedTopicOf,
-  participantOf,
   resolveInvite,
   type InviteRow,
 } from "../services/members";
-import { heldParticipantOf, requireUserOf, translationContextOf, userOf, type ClassroomImplementer } from "./ports";
+import { requireUserOf, translationContextOf, userOf, type ClassroomImplementer } from "./ports";
 
 async function activeInvite(db: Db, activityId: string): Promise<InviteRow | null> {
   return await one<InviteRow>(
@@ -28,7 +27,7 @@ export function registerInvites(implementer: ClassroomImplementer) {
     const ports = context.classroomPorts;
     const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
     const user = requireUserOf(context);
-    const { activity, classroom } = await activityAccess(ports.db, input.id, { user, participant: null });
+    const { activity, classroom } = await activityAccess(ports.db, input.id, { user });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     if (activity.mode === "test") fail(409, "conflict");
     if (activity.finished_at) fail(409, "activity_finished");
@@ -77,61 +76,48 @@ export function registerInvites(implementer: ClassroomImplementer) {
     const { activity, classroom } = await resolveInvite(ports.db, token);
     if (activity.finished_at) fail(409, "activity_finished");
 
-    const user = userOf(context);
-    if (user && classroom.teacher_id === user.id) {
+    const existingUser = userOf(context);
+    if (existingUser && classroom.teacher_id === existingUser.id) {
       return { kind: "teacher" as const, activityId: activity.id, classroomId: classroom.id };
     }
-    const held = await heldParticipantOf(context);
-    if (held?.activityId === activity.id) {
-      const existing = await participantOf(ports.db, activity.id, held.participantId);
-      if (existing && existing.user_id === (user?.id ?? null)) {
-        await startParticipantSession(
-          { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
-          sink,
-          activity.id,
-          existing.id,
-        );
+    const scope = {
+      env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment },
+      req: { url: context.url },
+    };
+    const at = nowIso();
+    if (!existingUser) {
+      const name = parsed.name?.trim();
+      if (!name) fail(422, "validation");
+      const account = await createAnonymousAccount(ports.db, { name, lang: context.lang });
+      const anonymous = anonymousUserOf(account);
+      try {
+        const participant = await ensureParticipant(ports.db, activity.id, anonymous, at, "guest");
+        if ((await startSession(ports.db, scope, sink, anonymous)).kind === "user_missing") {
+          fail(500, "internal_error");
+        }
         return {
           activityId: activity.id,
-          participantId: existing.id,
-          displayName: existing.display_name,
-          kind: displayKindOf(existing.kind),
+          participantId: participant.id,
+          displayName: participant.display_name,
+          kind: displayKindOf(participant.kind),
         };
+      } catch (error) {
+        await run(ports.db, "DELETE FROM users WHERE id = $id AND is_anonymous = 1", { id: account.id }).catch(
+          () => null,
+        );
+        throw error;
       }
     }
 
-    const at = nowIso();
-    if (user) {
-      const member = await memberOfClassroom(ports.db, activity.classroom_id, user.id);
-      const participant = await ensureParticipant(ports.db, activity.id, user, at, member ? "member" : "guest");
-      await startParticipantSession(
-        { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
-        sink,
-        activity.id,
-        participant.id,
-      );
-      return {
-        activityId: activity.id,
-        participantId: participant.id,
-        displayName: participant.display_name,
-        kind: displayKindOf(participant.kind),
-      };
-    }
-
-    const name = parsed.name?.trim();
-    if (!name) fail(422, "validation");
-    const participant = await createGuestParticipant(ports.db, activity.id, name, at);
-    await startParticipantSession(
-      { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
-      sink,
-      activity.id,
-      participant.id,
-    );
+    const member = existingUser.isAnonymous
+      ? null
+      : await memberOfClassroom(ports.db, activity.classroom_id, existingUser.id);
+    const participant = await ensureParticipant(ports.db, activity.id, existingUser, at, member ? "member" : "guest");
     return {
       activityId: activity.id,
       participantId: participant.id,
       displayName: participant.display_name,
-      kind: "guest" as const,
+      kind: displayKindOf(participant.kind),
     };
   });
 

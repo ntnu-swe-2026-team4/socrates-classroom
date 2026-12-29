@@ -7,16 +7,16 @@ import {
   nowIso,
   one,
   run,
-  startParticipantSession,
+  startSession,
   uniqueViolationColumns,
 } from "@socrates/lib";
+import { anonymousUserOf, createAnonymousAccount } from "@socrates/lib/anonymous";
 import { headersCookieSink } from "@socrates/lib/session";
 import type { User } from "@socrates/contract";
 import { publishClassroom } from "../classroom-events";
 import { activityByJoinCode } from "../services/join-code";
-import { createGuestParticipant, ensureParticipant, localizedTopicOf, participantOf } from "../services/members";
+import { ensureParticipant, localizedTopicOf } from "../services/members";
 import {
-  heldParticipantOf,
   translationContextOf,
   userOf,
   type ClassroomContext,
@@ -75,41 +75,42 @@ async function enrollClassroomMember(ports: ClassroomPorts, classroomId: string,
 
 type ParticipantSink = ReturnType<typeof headersCookieSink>;
 
-async function startGuestParticipantSession(
-  ports: ClassroomPorts,
-  context: ClassroomContext,
-  sink: ParticipantSink,
-  activityId: string,
-  participantId: string,
-): Promise<void> {
-  await startParticipantSession(
-    { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
-    sink,
-    activityId,
-    participantId,
-  );
-}
-
-async function resumeOrCreateGuest(
+async function joinAsAnonymous(
   ports: ClassroomPorts,
   context: ClassroomContext,
   sink: ParticipantSink,
   activity: JoinActivityRow,
   rawName: string | undefined,
 ) {
-  const held = await heldParticipantOf(context);
-  if (held?.activityId === activity.id) {
-    const participant = await participantOf(ports.db, activity.id, held.participantId);
-    if (participant && participant.user_id === null) {
-      await startGuestParticipantSession(ports, context, sink, activity.id, participant.id);
-      return { kind: "guest" as const, activityId: activity.id, participantId: participant.id };
-    }
-  }
   if (activity.finished_at) fail(409, "activity_finished");
   const name = rawName?.trim();
   if (!name) fail(422, "validation");
-  const participant = await createGuestParticipant(ports.db, activity.id, name, nowIso());
-  await startGuestParticipantSession(ports, context, sink, activity.id, participant.id);
+  const account = await createAnonymousAccount(ports.db, { name, lang: context.lang });
+  const anonymous = anonymousUserOf(account);
+  try {
+    const participant = await ensureParticipant(ports.db, activity.id, anonymous, nowIso(), "guest");
+    const started = await startSession(
+      ports.db,
+      { env: { AUTH_SECRET: ports.authSecret, ENVIRONMENT: ports.environment }, req: { url: context.url } },
+      sink,
+      anonymous,
+    );
+    if (started.kind === "user_missing") fail(500, "internal_error");
+    return { kind: "guest" as const, activityId: activity.id, participantId: participant.id };
+  } catch (error) {
+    await run(ports.db, "DELETE FROM users WHERE id = $id AND is_anonymous = 1", { id: account.id }).catch(
+      () => null,
+    );
+    throw error;
+  }
+}
+
+async function joinAsAnonymousUser(
+  ports: ClassroomPorts,
+  activity: JoinActivityRow,
+  user: User,
+) {
+  const participant = await ensureParticipant(ports.db, activity.id, user, nowIso(), "guest");
   return { kind: "guest" as const, activityId: activity.id, participantId: participant.id };
 }
 
@@ -160,12 +161,15 @@ export function registerJoin(implementer: ClassroomImplementer) {
       if (user?.id === classroom.teacher_id) {
         return { kind: "teacher" as const, user, activityId: activityTarget.id, classroomId: classroom.id };
       }
+      if (user?.isAnonymous) {
+        return await joinAsAnonymousUser(ports, activityTarget, user);
+      }
       if (user) {
         await enrollClassroomMember(ports, classroom.id, user);
         const participant = await ensureParticipant(ports.db, activityTarget.id, user, nowIso());
         return { kind: "member" as const, user, activityId: activityTarget.id, participantId: participant.id };
       }
-      return await resumeOrCreateGuest(
+      return await joinAsAnonymous(
         ports,
         context,
         sink,
@@ -191,6 +195,13 @@ export function registerJoin(implementer: ClassroomImplementer) {
         return chosen
           ? { kind: "teacher" as const, user, activityId: chosen.id, classroomId: classroom.id }
           : { kind: "classroom_only" as const, user, classroomId: classroom.id, activityId: null };
+      }
+      if (user.isAnonymous) {
+        if (active.length > 1 && !explicit) fail(422, "validation");
+        const chosen =
+          explicit ?? single ?? (await one<JoinActivityRow>(ports.db, LATEST_LIVE_SQL, { cid: classroom.id }));
+        if (!chosen) fail(401, "unauthorized");
+        return await joinAsAnonymousUser(ports, chosen, user);
       }
       await enrollClassroomMember(ports, classroom.id, user);
       const chosen = explicit ?? single;
@@ -218,7 +229,7 @@ export function registerJoin(implementer: ClassroomImplementer) {
       if (!latest) fail(401, "unauthorized");
       activity = latest;
     }
-    return await resumeOrCreateGuest(ports, context, sink, activity, input.name);
+    return await joinAsAnonymous(ports, context, sink, activity, input.name);
   });
 
   return { info, join };

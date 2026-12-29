@@ -54,7 +54,7 @@ it("serves 1,000 named participants only to the classroom owner", async () => {
     { aid: activityId, ids: JSON.stringify(Array.from({ length: 998 }, (_, i) => i)) },
   );
   expect((await live(activityId)).status).toBe(401);
-  expect((await live(activityId, guest.cookie)).status).toBe(401);
+  expect((await live(activityId, guest.cookie)).status).toBe(403);
   expect((await live(activityId, student.cookie)).status).toBe(403);
   const response = await live(activityId, teacher);
   expect(response.status).toBe(200);

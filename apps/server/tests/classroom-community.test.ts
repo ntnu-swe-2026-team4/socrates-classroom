@@ -153,7 +153,8 @@ it("creates an anonymous guest participant when a signed-out visitor redeems an 
     "SELECT user_id, kind, display_name FROM activity_participants WHERE activity_id = $aid AND id = $pid",
     { aid: activityId, pid: participantId },
   );
-  expect(row).toMatchObject({ user_id: null, kind: "guest", display_name: "匿名訪客" });
+  expect(row).toMatchObject({ kind: "guest", display_name: "匿名訪客" });
+  expect(row?.user_id).not.toBeNull();
   expect(
     await one(env.DB, "SELECT user_id FROM members WHERE classroom_id = $cid AND user_id IS NULL", {
       cid: classroomId,

@@ -11,7 +11,7 @@ import {
   type TopicGenerationBackgroundTask,
   TopicGenSchema,
 } from "@socrates/contract";
-import { all, fail, newId, nowIso, one, run } from "@socrates/lib";
+import { all, fail, isAnonymousUser, newId, nowIso, one, run } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
 import { z } from "zod";
 import { retryReport } from "../report-launch";
@@ -72,13 +72,15 @@ async function generateTopicDrafts(
   if (env.LLM_PROVIDER === "mock") return withGeneratedTopicIds(mockTopics(direction).topics, "zh");
   if (!env.AI) fail(502, "llm_unavailable");
   try {
+    const platformOnly = await isAnonymousUser(env.DB, userId);
     const { harness, endpoint } = await openClassroomHarness(env, "topic-gen");
     const result = await runProfile(
       harness,
       endpoint,
       CLASSROOM_PROFILES["topic-gen"],
       topicGenInput(direction, lang),
-      userId,
+      platformOnly ? null : userId,
+      platformOnly ? { platformOnly: true } : {},
     );
     const gen = TopicGenSchema.safeParse(JSON.parse(profileTextOf(result)));
     if (!gen.success) throw new Error("schema_mismatch");
@@ -332,14 +334,14 @@ export async function listBackgroundTasks(db: Db, userId: string, lang: Lang): P
 
 export async function retryReportTask(
   ports: ClassroomPorts,
-  user: { id: string; name: string; isAdmin: boolean; emailVerified: boolean },
+  user: { id: string; name: string; isAdmin: boolean; emailVerified: boolean; isAnonymous?: boolean },
   activityId: string,
   lang: Lang,
 ): Promise<ReportBackgroundTask> {
   const existing = await reportTaskById(ports.db, user.id, activityId, lang);
   if (!existing) fail(404, "not_found");
   if (existing.status !== "failed") fail(409, "conflict");
-  const { activity, classroom } = await activityAccess(ports.db, activityId, { user, participant: null });
+  const { activity, classroom } = await activityAccess(ports.db, activityId, { user });
   if (classroom.teacher_id !== user.id) fail(403, "forbidden");
   if (!activity.finished_at) fail(409, "conflict");
   const teacherAxes = activity.report_axes === "teacher" ? axesFromJson(activity.topic_axes) : null;

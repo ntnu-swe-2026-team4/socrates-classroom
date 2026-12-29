@@ -86,7 +86,7 @@ beforeAll(async () => {
 });
 
 describe("Guest one-click solo trial (#743)", () => {
-  it("issues, resumes, and rotates a guest solo session without creating a user row", async () => {
+  it("creates an anonymous user with a unified session, resumes, and rotates the thread", async () => {
     const usersBefore = must(await one<{ n: number }>(env.DB, "SELECT COUNT(*) AS n FROM users"), "users before").n;
 
     const empty = await call("/api/solo/guest");
@@ -100,10 +100,28 @@ describe("Guest one-click solo trial (#743)", () => {
     });
     expect(started.status).toBe(200);
     const guestCookie = cookieOf(started);
-    expect(guestCookie).toMatch(/^socrates_guest=/);
+    expect(guestCookie).toMatch(/^socrates_session=/);
     const first = GuestSoloSessionSchema.parse(await started.json());
-    expect(first.guestId).toMatch(/^g_/);
+    expect(first.guestId).toMatch(/^u_/);
     expect(first.threadId).toMatch(/^solo_/);
+    const user = must(
+      await one<{
+        is_anonymous: number;
+        email: string | null;
+        password_hash: string | null;
+        anonymous_expires_at: number;
+      }>(env.DB, "SELECT is_anonymous, email, password_hash, anonymous_expires_at FROM users WHERE id = $id", {
+        id: first.guestId,
+      }),
+      "anonymous user",
+    );
+    expect(user.is_anonymous).toBe(1);
+    expect(user.email).toBeNull();
+    expect(user.password_hash).toBeNull();
+    expect(user.anonymous_expires_at).toBeGreaterThan(Date.now());
+    const me = await call("/api/me", { headers: { Cookie: guestCookie } });
+    expect(me.status).toBe(200);
+    expect(await me.json()).toMatchObject({ id: first.guestId, isAnonymous: true, emailVerified: true });
 
     const resumedGet = await call("/api/solo/guest", { headers: { Cookie: guestCookie } });
     expect(resumedGet.status).toBe(200);
@@ -129,7 +147,7 @@ describe("Guest one-click solo trial (#743)", () => {
     expect(fresh.threadId).toMatch(/^solo_/);
 
     const usersAfter = must(await one<{ n: number }>(env.DB, "SELECT COUNT(*) AS n FROM users"), "users after").n;
-    expect(usersAfter).toBe(usersBefore);
+    expect(usersAfter).toBe(usersBefore + 1);
   });
 
   it("completes a guest solo dialogue turn and enforces strict WS isolation", async () => {
@@ -140,7 +158,7 @@ describe("Guest one-click solo trial (#743)", () => {
     });
     const guestCookie = cookieOf(started);
     const session = GuestSoloSessionSchema.parse(await started.json());
-    const guestThread = `guest:${session.guestId}:${session.threadId}`;
+    const guestThread = `${session.guestId}:${session.threadId}`;
 
     const socket = await connectAgent("solo-chat", guestThread, guestCookie);
     try {
@@ -164,7 +182,7 @@ describe("Guest one-click solo trial (#743)", () => {
     const noCookieSocket = await connectAgent("solo-chat", guestThread);
     expect(await closeCodeOf(noCookieSocket)).toBe(1008);
 
-    const wrongThreadSocket = await connectAgent("solo-chat", `guest:${session.guestId}:gsolo_other`, guestCookie);
+    const wrongThreadSocket = await connectAgent("solo-chat", `${session.guestId}:gsolo_other`, guestCookie);
     expect(await closeCodeOf(wrongThreadSocket)).toBe(1008);
 
     const memberAsGuestSocket = await connectAgent("solo-chat", guestThread, teacherCookie);
@@ -255,7 +273,7 @@ describe("Guest BYOK cost guardrail (#743)", () => {
     });
     const guestCookie = cookieOf(started);
     const session = GuestSoloSessionSchema.parse(await started.json());
-    const guestThread = `guest:${session.guestId}:${session.threadId}`;
+    const guestThread = `${session.guestId}:${session.threadId}`;
 
     const stub = env.SoloChat.get(env.SoloChat.idFromName(guestThread));
     await runInDurableObject(stub, (instance) => {

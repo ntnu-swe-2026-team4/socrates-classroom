@@ -4,7 +4,7 @@ import { type PiReceipt, type PiSession, type PiSubmitOptions, ROOT_SESSION } fr
 import { Lifecycle, type LifecycleJobContext } from "agents/lifecycle";
 import { WebSockets } from "agents/websockets";
 import type { DialogueEnv } from "./env";
-import { PRINCIPAL_HEADER, parsePrincipal, run, nowIso } from "@socrates/lib";
+import { PRINCIPAL_HEADER, isAnonymousUser, parsePrincipal, run, nowIso } from "@socrates/lib";
 import { DialogueConclusion } from "./conclusion";
 import type { Lang } from "@socrates/contract";
 import { forkBtw } from "./extensions/btw";
@@ -107,9 +107,10 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     if (job.fn === RUN_DEADLINE_JOB) await this.tracker.checkRun(job);
   }
 
-  #credentialScope(): DialogueCredentialScope {
+  async #credentialScope(): Promise<DialogueCredentialScope> {
     const name = parseSoloThreadName(this.ctx.id.name);
     if (!name || name.kind === "guest") return { kind: "platform_only" };
+    if (await isAnonymousUser(this.env.DB, name.userId)) return { kind: "platform_only" };
     return { kind: "owner", ownerId: name.userId };
   }
 
