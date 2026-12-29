@@ -202,6 +202,24 @@ describe("scripts/install-playwright-deps.sh", () => {
     expect(result.cacheFiles).toEqual(["fresh.deb"]);
   });
 
+  it("installs the browser binary when cached packages fail and the browser cache misses", () => {
+    const result = runInstall({
+      browserCacheHit: false,
+      depsCacheHit: true,
+      cachedDebs: ["broken.deb"],
+      archivedDebs: ["fresh.deb"],
+      sudoFails: true,
+    });
+    expect(result.calls[0]).toMatch(/^sudo dpkg --auto-deconfigure --unpack .*broken\.deb$/);
+    expect(result.calls.slice(1, 5)).toEqual([
+      "sudo apt-get update",
+      "sudo apt-get install -y --fix-broken",
+      ...result.prepareCalls,
+    ]);
+    expect(result.calls[5]).toBe("pnpm exec playwright install --with-deps chromium");
+    expect(result.cacheFiles).toEqual(["fresh.deb"]);
+  });
+
   it("removes stale cached packages when apt archives are empty", () => {
     const result = runInstall({
       browserCacheHit: true,
