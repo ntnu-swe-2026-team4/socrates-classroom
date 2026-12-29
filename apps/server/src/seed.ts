@@ -87,7 +87,6 @@ export interface FixtureClassroom {
   name: string;
   code: string;
   activityId: string;
-  activityCode: string;
   topicId: string;
   teacherEmail: string;
   members: readonly string[];
@@ -99,7 +98,6 @@ export const FIXTURE_CLASSROOMS: readonly FixtureClassroom[] = [
     name: "高二哲學選修 A",
     code: "demo-phil",
     activityId: "a_fx_philosophy",
-    activityCode: "k7m2xq",
     topicId: "t_fx_trolley",
     teacherEmail: "demo@socrates.tw",
     members: ["chen@socrates.tw", "student-a@socrates.tw", "student-b@socrates.tw"],
@@ -109,7 +107,6 @@ export const FIXTURE_CLASSROOMS: readonly FixtureClassroom[] = [
     name: "倫理學讀書會",
     code: "demo-eths",
     activityId: "a_fx_ethics",
-    activityCode: "h3p9tz",
     topicId: "t_fx_surrogate",
     teacherEmail: "demo@socrates.tw",
     members: [],
@@ -150,7 +147,6 @@ async function resetClassroom(db: Db, spec: FixtureClassroom, teacherId: string,
        name = excluded.name,
        teacher_id = excluded.teacher_id,
        join_code = excluded.join_code,
-       join_code_enabled = 1,
        is_default = 1
      RETURNING id`,
     { id: spec.id, name: spec.name, tid: teacherId, code: spec.code, at },
@@ -178,12 +174,11 @@ async function resetActivity(db: Db, spec: FixtureClassroom, classroomId: string
       params: { aid: spec.activityId },
     },
     {
-      sql: `INSERT INTO activities (id, classroom_id, topic_id, topic_axes, join_code, created_at)
-            VALUES ($aid, $cid, $tid, COALESCE((SELECT axes FROM topics WHERE id = $tid), '[]'), $activityCode, $at)
+      sql: `INSERT INTO activities (id, classroom_id, topic_id, topic_axes, created_at)
+            VALUES ($aid, $cid, $tid, COALESCE((SELECT axes FROM topics WHERE id = $tid), '[]'), $at)
             ON CONFLICT(id) DO UPDATE SET classroom_id = $cid, topic_id = $tid,
-              topic_axes = COALESCE((SELECT axes FROM topics WHERE id = $tid), '[]'),
-              join_code = excluded.join_code, finished_at = NULL`,
-      params: { aid: spec.activityId, cid: classroomId, tid: spec.topicId, activityCode: spec.activityCode, at },
+              topic_axes = COALESCE((SELECT axes FROM topics WHERE id = $tid), '[]'), finished_at = NULL`,
+      params: { aid: spec.activityId, cid: classroomId, tid: spec.topicId, at },
     },
     {
       sql: `INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at)

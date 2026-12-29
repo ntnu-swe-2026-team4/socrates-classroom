@@ -1,0 +1,1 @@
+- 語音管線升級路徑存底：CF catalog 盤點（Flux／smart-turn-v2／grok-voice）與 zh-TW TTS 候選排序，觸發條件＝實測 grok-tts zh-TW 品質失敗才替換，不預做（#752）

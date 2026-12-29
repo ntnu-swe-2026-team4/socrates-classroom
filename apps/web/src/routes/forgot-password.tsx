@@ -34,7 +34,7 @@ function ForgotPasswordPage() {
         </p>
       ) : (
         <form
-          className="mt-stack flex flex-col gap-stack"
+          className="mt-3 flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();

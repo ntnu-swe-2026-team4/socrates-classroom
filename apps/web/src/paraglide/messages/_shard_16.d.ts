@@ -2,118 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Message (optional)" |
-*
-*/
-export const notify_field_body: __ParaglideOptionalMessage<Notify_Field_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Title" |
-*
-*/
-export const notify_field_title: __ParaglideOptionalMessage<Notify_Field_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Send notice" |
-*
-*/
-export const notify_send: __ParaglideOptionalMessage<Notify_SendInputs>;
-/**
-* | output |
-* | --- |
-* | "System notices" |
-*
-*/
-export const notify_title: __ParaglideOptionalMessage<Notify_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Collapse panel" |
-*
-*/
-export const panel_collapse: __ParaglideOptionalMessage<Panel_CollapseInputs>;
-/**
-* | output |
-* | --- |
-* | "Expand panel" |
-*
-*/
-export const panel_expand: __ParaglideOptionalMessage<Panel_ExpandInputs>;
-/**
-* | output |
-* | --- |
-* | "Password updated." |
-*
-*/
-export const password_changed: __ParaglideOptionalMessage<Password_ChangedInputs>;
-/**
-* | output |
-* | --- |
-* | "Old password" |
-*
-*/
-export const password_current: __ParaglideOptionalMessage<Password_CurrentInputs>;
-/**
-* | output |
-* | --- |
-* | "Changing the password signs out every other device; this one stays signed in." |
-*
-*/
-export const password_desc: __ParaglideOptionalMessage<Password_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "The current password is not correct." |
-*
-*/
-export const password_err_current: __ParaglideOptionalMessage<Password_Err_CurrentInputs>;
-/**
-* | output |
-* | --- |
-* | "This password has appeared in large data breaches. Choose another one." |
-*
-*/
-export const password_err_pwned: __ParaglideOptionalMessage<Password_Err_PwnedInputs>;
-/**
-* | output |
-* | --- |
-* | "This password is too easy to guess (a common password, keyboard pattern, or repetition). Choose another one." |
-*
-*/
-export const password_err_weak: __ParaglideOptionalMessage<Password_Err_WeakInputs>;
-/**
-* | output |
-* | --- |
-* | "Hide" |
-*
-*/
-export const password_hide: __ParaglideOptionalMessage<Password_HideInputs>;
-/**
-* | output |
-* | --- |
-* | "Password must be {min}–{max} characters" |
-*
-*/
-export const password_length_hint: __ParaglideMessage<Password_Length_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "New password" |
-*
-*/
-export const password_new: __ParaglideOptionalMessage<Password_NewInputs>;
-/**
-* | output |
-* | --- |
-* | "Show" |
-*
-*/
-export const password_show: __ParaglideOptionalMessage<Password_ShowInputs>;
-/**
-* | output |
-* | --- |
 * | "Password" |
 *
 */
@@ -335,23 +223,119 @@ export const privacy_purpose_service: __ParaglideOptionalMessage<Privacy_Purpose
 *
 */
 export const privacy_purpose_title: __ParaglideOptionalMessage<Privacy_Purpose_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "We do not sell your personal data and never use it for marketing or advertising; the platform dialogue chain uses zero-data-retention (ZDR) AI providers and ..." |
+*
+*/
+export const privacy_purpose_training: __ParaglideOptionalMessage<Privacy_Purpose_TrainingInputs>;
+/**
+* | output |
+* | --- |
+* | "Signing up and signing in require a name and email; without them you cannot create or use an account. Joining as a guest only needs a classroom display name...." |
+*
+*/
+export const privacy_refusal_body: __ParaglideOptionalMessage<Privacy_Refusal_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Effects of not providing data" |
+*
+*/
+export const privacy_refusal_title: __ParaglideOptionalMessage<Privacy_Refusal_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "The service runs on Cloudflare's global network, and personal data is stored in Cloudflare data centers (D1, R2, Durable Objects)." |
+*
+*/
+export const privacy_region_body: __ParaglideOptionalMessage<Privacy_Region_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "For the personal data this service holds about you, you may exercise the rights to query, review, obtain a copy, supplement or correct, stop the collection, ..." |
+*
+*/
+export const privacy_rights_body: __ParaglideOptionalMessage<Privacy_Rights_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "How to exercise them: email {email} (preferably from your account email so we can verify your identity), or ask your teacher to forward the request; we will ..." |
+*
+*/
+export const privacy_rights_how: __ParaglideMessage<Privacy_Rights_HowInputs>;
+/**
+* | output |
+* | --- |
+* | "Your rights and how to exercise them" |
+*
+*/
+export const privacy_rights_title: __ParaglideOptionalMessage<Privacy_Rights_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "To provide the service, your data is shared with the following third parties:" |
+*
+*/
+export const privacy_thirdparty_intro: __ParaglideOptionalMessage<Privacy_Thirdparty_IntroInputs>;
+/**
+* | output |
+* | --- |
+* | "AI services: the platform dialogue chain uses zero-data-retention (ZDR) providers (Cloudflare Workers AI and others); conversation content is sent to them to..." |
+*
+*/
+export const privacy_tp_ai: __ParaglideOptionalMessage<Privacy_Tp_AiInputs>;
+/**
+* | output |
+* | --- |
+* | "Cloudflare (Workers, D1, R2, Durable Objects): infrastructure and storage." |
+*
+*/
+export const privacy_tp_cloudflare: __ParaglideOptionalMessage<Privacy_Tp_CloudflareInputs>;
+/**
+* | output |
+* | --- |
+* | "System emails (verification, password reset, quota alerts) are sent through Cloudflare Email Service." |
+*
+*/
+export const privacy_tp_email: __ParaglideOptionalMessage<Privacy_Tp_EmailInputs>;
+/**
+* | output |
+* | --- |
+* | "Google/Facebook: when you use third-party sign-in, those platforms process the sign-in data under their own privacy policies." |
+*
+*/
+export const privacy_tp_sso: __ParaglideOptionalMessage<Privacy_Tp_SsoInputs>;
+/**
+* | output |
+* | --- |
+* | "Providers with teacher-supplied keys: when a teacher configures Teacher keys, conversation content is sent to that provider per their configuration; its rete..." |
+*
+*/
+export const privacy_tp_teacher_keys: __ParaglideOptionalMessage<Privacy_Tp_Teacher_KeysInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice: speech recognition (Cloudflare Workers AI Whisper) and speech synthesis (the TTS model) receive the current audio or text; recordings are not retained..." |
+*
+*/
+export const privacy_tp_voice: __ParaglideOptionalMessage<Privacy_Tp_VoiceInputs>;
+/**
+* | output |
+* | --- |
+* | "Background colour" |
+*
+*/
+export const profile_avatar: __ParaglideOptionalMessage<Profile_AvatarInputs>;
+/**
+* | output |
+* | --- |
+* | "Apply crop" |
+*
+*/
+export const profile_avatar_apply: __ParaglideOptionalMessage<Profile_Avatar_ApplyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Notify_Field_BodyInputs = {};
-export type Notify_Field_TitleInputs = {};
-export type Notify_SendInputs = {};
-export type Notify_TitleInputs = {};
-export type Panel_CollapseInputs = {};
-export type Panel_ExpandInputs = {};
-export type Password_ChangedInputs = {};
-export type Password_CurrentInputs = {};
-export type Password_DescInputs = {};
-export type Password_Err_CurrentInputs = {};
-export type Password_Err_PwnedInputs = {};
-export type Password_Err_WeakInputs = {};
-export type Password_HideInputs = {};
-export type Password_Length_HintInputs = { min: NonNullable<unknown>, max: NonNullable<unknown> };
-export type Password_NewInputs = {};
-export type Password_ShowInputs = {};
 export type Password_TitleInputs = {};
 export type Privacy_Access_AdminInputs = {};
 export type Privacy_Access_IntroInputs = {};
@@ -384,3 +368,19 @@ export type Privacy_Purpose_OpsInputs = {};
 export type Privacy_Purpose_SecurityInputs = {};
 export type Privacy_Purpose_ServiceInputs = {};
 export type Privacy_Purpose_TitleInputs = {};
+export type Privacy_Purpose_TrainingInputs = {};
+export type Privacy_Refusal_BodyInputs = {};
+export type Privacy_Refusal_TitleInputs = {};
+export type Privacy_Region_BodyInputs = {};
+export type Privacy_Rights_BodyInputs = {};
+export type Privacy_Rights_HowInputs = { email: NonNullable<unknown> };
+export type Privacy_Rights_TitleInputs = {};
+export type Privacy_Thirdparty_IntroInputs = {};
+export type Privacy_Tp_AiInputs = {};
+export type Privacy_Tp_CloudflareInputs = {};
+export type Privacy_Tp_EmailInputs = {};
+export type Privacy_Tp_SsoInputs = {};
+export type Privacy_Tp_Teacher_KeysInputs = {};
+export type Privacy_Tp_VoiceInputs = {};
+export type Profile_AvatarInputs = {};
+export type Profile_Avatar_ApplyInputs = {};

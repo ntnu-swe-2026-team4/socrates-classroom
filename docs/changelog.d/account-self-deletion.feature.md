@@ -1,0 +1,1 @@
+- 使用者可於設定頁自助刪除帳號（#233）：re-auth 後 DELETE /api/me，session 全滅、cascade 依 D1 FK 定案（擁有班級一併刪除、participant/報告留存）、Chat/SoloChat DO transcript 清零、R2 頭像刪除；新增 /data-deletion 免登入說明頁解除 Meta Data Deletion Instructions URL 待辦。 隱私權政策「資料刪除」章節與 /data-deletion 說明同步更新為指出設定頁自助刪除流程與 operator 聯絡信箱（三語）。

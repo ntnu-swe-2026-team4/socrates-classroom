@@ -11,22 +11,11 @@ export function isClassroomInviteScope(value: string): value is ClassroomInviteS
 }
 
 const pendingInviteKey = "socrates:classroom-invite-return";
-function isInvitePath(path: string) {
-  if (/^\/join\/i\/[a-f0-9]{32}$/.test(path)) return true;
-  const match = /^\/join\/[a-z0-9]{6}(?:\?draft=(.+))?$/.exec(path);
-  if (!match) return false;
-  const draft = match[1];
-  if (!draft) return true;
-  try {
-    return encodeURIComponent(decodeURIComponent(draft)) === draft;
-  } catch {
-    return false;
-  }
-}
+const invitePath = /^\/join\/i\/[a-f0-9]{32}$/;
 
 export function rememberClassroomInvite(next: string) {
   try {
-    if (isInvitePath(next)) {
+    if (invitePath.test(next)) {
       sessionStorage.setItem(pendingInviteKey, JSON.stringify({ next, expiresAt: Date.now() + 15 * 60_000 }));
     } else {
       sessionStorage.removeItem(pendingInviteKey);
@@ -45,7 +34,7 @@ export function takeClassroomInvite(): string | undefined {
     if (typeof saved !== "object" || saved === null) return undefined;
     const next: unknown = Reflect.get(saved, "next");
     const expiresAt: unknown = Reflect.get(saved, "expiresAt");
-    if (typeof next === "string" && isInvitePath(next) && typeof expiresAt === "number" && expiresAt > Date.now()) {
+    if (typeof next === "string" && invitePath.test(next) && typeof expiresAt === "number" && expiresAt > Date.now()) {
       return next;
     }
   } catch {

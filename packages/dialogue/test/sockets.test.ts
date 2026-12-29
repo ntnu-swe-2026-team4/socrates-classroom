@@ -115,7 +115,7 @@ class FakeHarness {
         return watch;
       },
       submit: () => Promise.resolve({ operationId: "op", session: id, accepted: true }),
-      abort: () => Promise.resolve({ withdrawn: [] }),
+      abort: () => Promise.resolve(true),
       entries: () => Promise.resolve({ items: [] }),
     };
   }

@@ -48,26 +48,6 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} Api_Err_Invalid_CredentialsInputs */
-
-/**
-* | output |
-* | --- |
-* | "That password is not correct." |
-**/
-const api_err_invalid_credentials = /** @type {__ParaglideOptionalMessage<Api_Err_Invalid_CredentialsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_invalid_credentials", () => /** @type {LocalizedString} */ (`密碼不正確。`), () => /** @type {LocalizedString} */ (`That password is not correct.`), () => /** @type {LocalizedString} */ (`Esa contraseña no es correcta.`), () => /** @type {LocalizedString} */ (`パスワードが正しくありません。`)));
-export { api_err_invalid_credentials as "api_err_invalid_credentials" };
-
-/** @typedef {{}} Api_Err_Invite_ExpiredInputs */
-
-/**
-* | output |
-* | --- |
-* | "This activity invite link has expired." |
-**/
-const api_err_invite_expired = /** @type {__ParaglideOptionalMessage<Api_Err_Invite_ExpiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_invite_expired", () => /** @type {LocalizedString} */ (`這個活動邀請連結已過期。`), () => /** @type {LocalizedString} */ (`This activity invite link has expired.`), () => /** @type {LocalizedString} */ (`Este enlace de invitación a la actividad ha caducado.`), () => /** @type {LocalizedString} */ (`このアクティビティの招待リンクは有効期限が切れています。`)));
-export { api_err_invite_expired as "api_err_invite_expired" };
-
 /** @typedef {{}} Api_Err_Invite_InvalidInputs */
 
 /**
@@ -527,3 +507,23 @@ export { bg_tasks_empty as "bg_tasks_empty" };
 **/
 const bg_tasks_running = /** @type {__ParaglideOptionalMessage<Bg_Tasks_RunningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_running", () => /** @type {LocalizedString} */ (`有生成正在進行`), () => /** @type {LocalizedString} */ (`Generation in progress`), () => /** @type {LocalizedString} */ (`Hay una generación en curso`), () => /** @type {LocalizedString} */ (`生成が進行中です`)));
 export { bg_tasks_running as "bg_tasks_running" };
+
+/** @typedef {{}} Bg_Tasks_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Running in background" |
+**/
+const bg_tasks_title = /** @type {__ParaglideOptionalMessage<Bg_Tasks_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_title", () => /** @type {LocalizedString} */ (`背景運行中`), () => /** @type {LocalizedString} */ (`Running in background`), () => /** @type {LocalizedString} */ (`En ejecución en segundo plano`), () => /** @type {LocalizedString} */ (`バックグラウンドで実行中`)));
+export { bg_tasks_title as "bg_tasks_title" };
+
+/** @typedef {{}} Bg_Tasks_UnseenInputs */
+
+/**
+* | output |
+* | --- |
+* | "Completed items to review" |
+**/
+const bg_tasks_unseen = /** @type {__ParaglideOptionalMessage<Bg_Tasks_UnseenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_unseen", () => /** @type {LocalizedString} */ (`有尚未檢視的完成項目`), () => /** @type {LocalizedString} */ (`Completed items to review`), () => /** @type {LocalizedString} */ (`Hay elementos completados sin revisar`), () => /** @type {LocalizedString} */ (`未確認の完了項目があります`)));
+export { bg_tasks_unseen as "bg_tasks_unseen" };

@@ -1,0 +1,1 @@
+- 對話回覆在直播 delta 尚未被前端觀察到就完成時（例如 WebSocket projector 把 live 增量與最終 assistant entry 合併進同一個 ops frame，常見於 CI 高負載），朗讀會退化成整段一次性合成；現在 `completePending` 的後備路徑與手動重播一律走句子佇列，逐句送 `/api/tts`（#485）。

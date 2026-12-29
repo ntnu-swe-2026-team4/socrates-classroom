@@ -2,7 +2,6 @@ import {
   DevAccountsSchema,
   LANGUAGES,
   PreferencesSchema,
-  ProfileSchema,
   type DevAccount,
   type DevAccountClassroom,
 } from "@socrates/contract";
@@ -125,19 +124,6 @@ export interface SessionOptions {
   initScript?: () => void;
 }
 
-async function normalizeLanguage(request: APIRequestContext, lang: string): Promise<void> {
-  const current = await request.get("/api/me/profile");
-  if (current.status() === 200) {
-    const parsed = ProfileSchema.safeParse(await current.json());
-    if (parsed.success && parsed.data.lang === lang) return;
-  }
-  const normalized = await patchWith429Retry(
-    () => request.patch("/api/me", { data: { lang } }),
-    `PATCH /api/me lang=${lang}`,
-  );
-  expect(normalized.status() === 200 || normalized.status() === 404, `PATCH /api/me lang=${lang}`).toBe(true);
-}
-
 export async function openSessionFor(
   browser: Browser,
   account: DevAccount,
@@ -161,7 +147,8 @@ export async function openSessionFor(
   }
   await loginAsFixture(context.request, account.email);
   const { lang } = language;
-  await normalizeLanguage(context.request, lang);
+  const normalized = await context.request.patch("/api/me", { data: { lang } });
+  expect(normalized.status() === 200 || normalized.status() === 404, `PATCH /api/me lang=${lang}`).toBe(true);
   const preferencePatches: Record<string, unknown>[] = [{ tourSeen: true }];
   if (options.preferences) preferencePatches.unshift(options.preferences);
   const stored = await storedPreferences(context.request);

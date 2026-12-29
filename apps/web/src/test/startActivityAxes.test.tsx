@@ -55,15 +55,7 @@ const withAxes: Topic = {
   axes: [{ name: "Justice", left: "Rules", right: "Outcomes" }],
 };
 const legacy: Topic = { ...withAxes, id: "t_legacy", title: "Old topic", axes: [] };
-const started = {
-  classroomId: "c1",
-  code: "abcdef",
-  url: "u",
-  activityId: "a1",
-  mode: "live" as const,
-  joinCode: "ghjkmn",
-  joinUrl: "/join/ghjkmn",
-};
+const started = { classroomId: "c1", code: "abcdef", url: "u", activityId: "a1", mode: "live" as const };
 const MISSING_AXES = "This topic has no value axes yet. Add 1–3 axes in the topic editor first.";
 
 function renderStart(

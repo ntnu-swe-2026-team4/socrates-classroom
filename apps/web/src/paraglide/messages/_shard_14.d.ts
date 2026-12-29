@@ -2,111 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Limit of {max} reached" |
-*
-*/
-export const live_slots_cap: __ParaglideMessage<Live_Slots_CapInputs>;
-/**
-* | output |
-* | --- |
-* | "After adding: {n} student analyses in the report" |
-*
-*/
-export const live_slots_cost: __ParaglideMessage<Live_Slots_CostInputs>;
-/**
-* | output |
-* | --- |
-* | "How many to add" |
-*
-*/
-export const live_slots_count: __ParaglideOptionalMessage<Live_Slots_CountInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter a whole number from 1 to {max}" |
-*
-*/
-export const live_slots_count_invalid: __ParaglideMessage<Live_Slots_Count_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "Add test dialogues" |
-*
-*/
-export const live_slots_create: __ParaglideOptionalMessage<Live_Slots_CreateInputs>;
-/**
-* | output |
-* | --- |
-* | "No test dialogues yet. Add one, then open its window." |
-*
-*/
-export const live_slots_empty: __ParaglideOptionalMessage<Live_Slots_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "One fewer" |
-*
-*/
-export const live_slots_fewer: __ParaglideOptionalMessage<Live_Slots_FewerInputs>;
-/**
-* | output |
-* | --- |
-* | "The activity has ended; no more test dialogues can be added. The report is generated as usual." |
-*
-*/
-export const live_slots_finished: __ParaglideOptionalMessage<Live_Slots_FinishedInputs>;
-/**
-* | output |
-* | --- |
-* | "One more" |
-*
-*/
-export const live_slots_more: __ParaglideOptionalMessage<Live_Slots_MoreInputs>;
-/**
-* | output |
-* | --- |
-* | "Test dialogues" |
-*
-*/
-export const live_slots_title: __ParaglideOptionalMessage<Live_Slots_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Updates unavailable. Showing the roster from {time}." |
-*
-*/
-export const live_stale: __ParaglideMessage<Live_StaleInputs>;
-/**
-* | output |
-* | --- |
-* | "Recently active" |
-*
-*/
-export const live_stat_active: __ParaglideOptionalMessage<Live_Stat_ActiveInputs>;
-/**
-* | output |
-* | --- |
-* | "Flagged" |
-*
-*/
-export const live_stat_flagged: __ParaglideOptionalMessage<Live_Stat_FlaggedInputs>;
-/**
-* | output |
-* | --- |
-* | "Idle" |
-*
-*/
-export const live_stat_idle: __ParaglideOptionalMessage<Live_Stat_IdleInputs>;
-/**
-* | output |
-* | --- |
-* | "Not started" |
-*
-*/
-export const live_stat_silent: __ParaglideOptionalMessage<Live_Stat_SilentInputs>;
-/**
-* | output |
-* | --- |
 * | "Students" |
 *
 */
@@ -335,22 +230,112 @@ export const login_err_oauth_failed: __ParaglideOptionalMessage<Login_Err_Oauth_
 *
 */
 export const login_err_oauth_state: __ParaglideOptionalMessage<Login_Err_Oauth_StateInputs>;
+/**
+* | output |
+* | --- |
+* | "This sign-in method is not configured." |
+*
+*/
+export const login_err_oauth_unavailable: __ParaglideOptionalMessage<Login_Err_Oauth_UnavailableInputs>;
+/**
+* | output |
+* | --- |
+* | "The email on this third-party account is not verified. Verify it, then sign in again." |
+*
+*/
+export const login_err_oauth_unverified: __ParaglideOptionalMessage<Login_Err_Oauth_UnverifiedInputs>;
+/**
+* | output |
+* | --- |
+* | "Too many attempts. Please try again later." |
+*
+*/
+export const login_err_rate_limited: __ParaglideOptionalMessage<Login_Err_Rate_LimitedInputs>;
+/**
+* | output |
+* | --- |
+* | "Check the email format; passwords need at least 8 characters." |
+*
+*/
+export const login_err_validation: __ParaglideOptionalMessage<Login_Err_ValidationInputs>;
+/**
+* | output |
+* | --- |
+* | "This password is too easy to guess. Choose another one." |
+*
+*/
+export const login_err_weak_password: __ParaglideOptionalMessage<Login_Err_Weak_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in with Facebook" |
+*
+*/
+export const login_facebook: __ParaglideOptionalMessage<Login_FacebookInputs>;
+/**
+* | output |
+* | --- |
+* | "Forgot password?" |
+*
+*/
+export const login_forgot: __ParaglideOptionalMessage<Login_ForgotInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in with Google" |
+*
+*/
+export const login_google: __ParaglideOptionalMessage<Login_GoogleInputs>;
+/**
+* | output |
+* | --- |
+* | "No account? Use an invite code to join one activity as a guest — the guest pass ends with the activity." |
+*
+*/
+export const login_guest_hint: __ParaglideOptionalMessage<Login_Guest_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Have an invite code?" |
+*
+*/
+export const login_have_code: __ParaglideOptionalMessage<Login_Have_CodeInputs>;
+/**
+* | output |
+* | --- |
+* | "Enji · A classroom for Socratic questioning" |
+*
+*/
+export const login_hero_tagline: __ParaglideOptionalMessage<Login_Hero_TaglineInputs>;
+/**
+* | output |
+* | --- |
+* | "Welcome back to the stoa." |
+*
+*/
+export const login_hero_title: __ParaglideOptionalMessage<Login_Hero_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Guests don't need an account — enter from the invite link." |
+*
+*/
+export const login_hint: __ParaglideOptionalMessage<Login_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Email or student username" |
+*
+*/
+export const login_identifier: __ParaglideOptionalMessage<Login_IdentifierInputs>;
+/**
+* | output |
+* | --- |
+* | "you@example.com or abc123-01" |
+*
+*/
+export const login_identifier_placeholder: __ParaglideOptionalMessage<Login_Identifier_PlaceholderInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Live_Slots_CapInputs = { max: NonNullable<unknown> };
-export type Live_Slots_CostInputs = { n: NonNullable<unknown> };
-export type Live_Slots_CountInputs = {};
-export type Live_Slots_Count_InvalidInputs = { max: NonNullable<unknown> };
-export type Live_Slots_CreateInputs = {};
-export type Live_Slots_EmptyInputs = {};
-export type Live_Slots_FewerInputs = {};
-export type Live_Slots_FinishedInputs = {};
-export type Live_Slots_MoreInputs = {};
-export type Live_Slots_TitleInputs = {};
-export type Live_StaleInputs = { time: NonNullable<unknown> };
-export type Live_Stat_ActiveInputs = {};
-export type Live_Stat_FlaggedInputs = {};
-export type Live_Stat_IdleInputs = {};
-export type Live_Stat_SilentInputs = {};
 export type Live_Stat_TotalInputs = {};
 export type Live_Status_ActiveInputs = {};
 export type Live_Status_ConcludedInputs = {};
@@ -384,3 +369,18 @@ export type Login_Err_CredentialsInputs = {};
 export type Login_Err_Email_TakenInputs = {};
 export type Login_Err_Oauth_FailedInputs = {};
 export type Login_Err_Oauth_StateInputs = {};
+export type Login_Err_Oauth_UnavailableInputs = {};
+export type Login_Err_Oauth_UnverifiedInputs = {};
+export type Login_Err_Rate_LimitedInputs = {};
+export type Login_Err_ValidationInputs = {};
+export type Login_Err_Weak_PasswordInputs = {};
+export type Login_FacebookInputs = {};
+export type Login_ForgotInputs = {};
+export type Login_GoogleInputs = {};
+export type Login_Guest_HintInputs = {};
+export type Login_Have_CodeInputs = {};
+export type Login_Hero_TaglineInputs = {};
+export type Login_Hero_TitleInputs = {};
+export type Login_HintInputs = {};
+export type Login_IdentifierInputs = {};
+export type Login_Identifier_PlaceholderInputs = {};

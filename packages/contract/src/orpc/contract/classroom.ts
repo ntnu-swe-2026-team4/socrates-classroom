@@ -19,7 +19,6 @@ import {
   ClassroomCreateInputSchema,
   ClassroomCreatedSchema,
   ClassroomInviteCreateSchema,
-  ClassroomJoinCodeSchema,
   ClassroomPageQuerySchema,
   ClassroomSummarySchema,
   EngagementVisibilitySchema,
@@ -64,10 +63,9 @@ export const classroomContract = {
       .route({
         method: "GET",
         path: "/join/{code}",
-        summary: "Join preview for an activity or classroom join code",
+        summary: "Join preview for a classroom code",
         tags: ["join"],
-        successDescription:
-          "Activity-scoped target for a live activity code, or classroom scope with active live activities, the last finished live activity, or an empty list before the first one",
+        successDescription: "Classroom and current topic",
       })
       .input(z.object({ code: z.string() }))
       .output(JoinInfoSchema),
@@ -75,7 +73,7 @@ export const classroomContract = {
       .route({
         method: "POST",
         path: "/join",
-        summary: "Join a live activity by activity code or a classroom by classroom code",
+        summary: "Join the current activity (member, guest, or classroom-only)",
         tags: ["join"],
         successDescription: "Joined now or idempotently re-joined",
       })
@@ -193,26 +191,16 @@ export const classroomContract = {
       })
       .input(ClassroomCreateInputSchema)
       .output(ClassroomCreatedSchema),
-    resetJoinCode: userOc(noLimit("own classroom write"))
-      .route({
-        method: "POST",
-        path: "/classrooms/{id}/join-code/reset",
-        summary: "Reset the classroom invite code and enable it (classroom owner)",
-        tags: ["classroom"],
-        successDescription: "Fresh invite code",
-      })
-      .input(z.object({ id: z.string() }))
-      .output(ClassroomJoinCodeSchema),
-    setJoinCodeEnabled: userOc(noLimit("own classroom write"))
-      .route({
-        method: "PUT",
-        path: "/classrooms/{id}/join-code",
-        summary: "Enable or disable the classroom invite code (classroom owner)",
-        tags: ["classroom"],
-        successDescription: "Updated invite code state",
-      })
-      .input(z.object({ id: z.string(), enabled: z.boolean() }))
-      .output(ClassroomJoinCodeSchema),
+    archive: userOc(noLimit("own classroom write"))
+  .route({
+    method: "POST",
+    path: "/classrooms/{id}/archive",
+    successStatus: 204,
+    summary: "Archive a classroom without deleting its history",
+    tags: ["classroom"],
+  })
+  .input(z.object({ id: z.string() }))
+  .output(z.void()),
     topics: userOc(noLimit("read-only"))
       .route({
         method: "GET",

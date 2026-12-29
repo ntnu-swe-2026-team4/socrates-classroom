@@ -2,118 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "We do not sell your personal data and never use it for marketing or advertising; the platform dialogue chain uses zero-data-retention (ZDR) AI providers and ..." |
-*
-*/
-export const privacy_purpose_training: __ParaglideOptionalMessage<Privacy_Purpose_TrainingInputs>;
-/**
-* | output |
-* | --- |
-* | "Signing up and signing in require a name and email; without them you cannot create or use an account. Joining as a guest only needs a classroom display name...." |
-*
-*/
-export const privacy_refusal_body: __ParaglideOptionalMessage<Privacy_Refusal_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Effects of not providing data" |
-*
-*/
-export const privacy_refusal_title: __ParaglideOptionalMessage<Privacy_Refusal_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "The service runs on Cloudflare's global network, and personal data is stored in Cloudflare data centers (D1, R2, Durable Objects)." |
-*
-*/
-export const privacy_region_body: __ParaglideOptionalMessage<Privacy_Region_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "For the personal data this service holds about you, you may exercise the rights to query, review, obtain a copy, supplement or correct, stop the collection, ..." |
-*
-*/
-export const privacy_rights_body: __ParaglideOptionalMessage<Privacy_Rights_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "How to exercise them: email {email} (preferably from your account email so we can verify your identity), or ask your teacher to forward the request; we will ..." |
-*
-*/
-export const privacy_rights_how: __ParaglideMessage<Privacy_Rights_HowInputs>;
-/**
-* | output |
-* | --- |
-* | "Your rights and how to exercise them" |
-*
-*/
-export const privacy_rights_title: __ParaglideOptionalMessage<Privacy_Rights_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "To provide the service, your data is shared with the following third parties:" |
-*
-*/
-export const privacy_thirdparty_intro: __ParaglideOptionalMessage<Privacy_Thirdparty_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "AI services: the platform dialogue chain uses zero-data-retention (ZDR) providers (Cloudflare Workers AI and others); conversation content is sent to them to..." |
-*
-*/
-export const privacy_tp_ai: __ParaglideOptionalMessage<Privacy_Tp_AiInputs>;
-/**
-* | output |
-* | --- |
-* | "Cloudflare (Workers, D1, R2, Durable Objects): infrastructure and storage." |
-*
-*/
-export const privacy_tp_cloudflare: __ParaglideOptionalMessage<Privacy_Tp_CloudflareInputs>;
-/**
-* | output |
-* | --- |
-* | "System emails (verification, password reset, quota alerts) are sent through Cloudflare Email Service." |
-*
-*/
-export const privacy_tp_email: __ParaglideOptionalMessage<Privacy_Tp_EmailInputs>;
-/**
-* | output |
-* | --- |
-* | "Google/Facebook: when you use third-party sign-in, those platforms process the sign-in data under their own privacy policies." |
-*
-*/
-export const privacy_tp_sso: __ParaglideOptionalMessage<Privacy_Tp_SsoInputs>;
-/**
-* | output |
-* | --- |
-* | "Providers with teacher-supplied keys: when a teacher configures Teacher keys, conversation content is sent to that provider per their configuration; its rete..." |
-*
-*/
-export const privacy_tp_teacher_keys: __ParaglideOptionalMessage<Privacy_Tp_Teacher_KeysInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice: speech recognition (Cloudflare Workers AI Whisper) and speech synthesis (the TTS model) receive the current audio or text; recordings are not retained..." |
-*
-*/
-export const privacy_tp_voice: __ParaglideOptionalMessage<Privacy_Tp_VoiceInputs>;
-/**
-* | output |
-* | --- |
-* | "Background colour" |
-*
-*/
-export const profile_avatar: __ParaglideOptionalMessage<Profile_AvatarInputs>;
-/**
-* | output |
-* | --- |
-* | "Apply crop" |
-*
-*/
-export const profile_avatar_apply: __ParaglideOptionalMessage<Profile_Avatar_ApplyInputs>;
-/**
-* | output |
-* | --- |
 * | "Discard image" |
 *
 */
@@ -226,7 +114,7 @@ export const profile_title: __ParaglideOptionalMessage<Profile_TitleInputs>;
 /**
 * | output |
 * | --- |
-* | "Invite QR code" |
+* | "Classroom invite QR code" |
 *
 */
 export const qr_alt: __ParaglideOptionalMessage<Qr_AltInputs>;
@@ -335,23 +223,119 @@ export const report_engagement_share_class: __ParaglideOptionalMessage<Report_En
 *
 */
 export const report_engagement_share_failed: __ParaglideOptionalMessage<Report_Engagement_Share_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Each student's own report" |
+*
+*/
+export const report_engagement_share_student: __ParaglideOptionalMessage<Report_Engagement_Share_StudentInputs>;
+/**
+* | output |
+* | --- |
+* | "Substance" |
+*
+*/
+export const report_engagement_substance: __ParaglideOptionalMessage<Report_Engagement_SubstanceInputs>;
+/**
+* | output |
+* | --- |
+* | "Not seen in this conversation" |
+*
+*/
+export const report_engagement_unseen: __ParaglideOptionalMessage<Report_Engagement_UnseenInputs>;
+/**
+* | output |
+* | --- |
+* | "Uptake" |
+*
+*/
+export const report_engagement_uptake: __ParaglideOptionalMessage<Report_Engagement_UptakeInputs>;
+/**
+* | output |
+* | --- |
+* | "Report generation failed — the model's response could not be parsed, or something else went wrong." |
+*
+*/
+export const report_failed_other: __ParaglideOptionalMessage<Report_Failed_OtherInputs>;
+/**
+* | output |
+* | --- |
+* | "Report generation failed — ask your teacher to run it again." |
+*
+*/
+export const report_failed_student: __ParaglideOptionalMessage<Report_Failed_StudentInputs>;
+/**
+* | output |
+* | --- |
+* | "Report generation timed out — the model did not respond in time." |
+*
+*/
+export const report_failed_timeout: __ParaglideOptionalMessage<Report_Failed_TimeoutInputs>;
+/**
+* | output |
+* | --- |
+* | "Generating the report — check back in a moment…" |
+*
+*/
+export const report_generating: __ParaglideOptionalMessage<Report_GeneratingInputs>;
+/**
+* | output |
+* | --- |
+* | "Group" |
+*
+*/
+export const report_group: __ParaglideOptionalMessage<Report_GroupInputs>;
+/**
+* | output |
+* | --- |
+* | "Individual" |
+*
+*/
+export const report_individual: __ParaglideOptionalMessage<Report_IndividualInputs>;
+/**
+* | output |
+* | --- |
+* | "No analysis available" |
+*
+*/
+export const report_no_data: __ParaglideOptionalMessage<Report_No_DataInputs>;
+/**
+* | output |
+* | --- |
+* | "This discussion is still running. The report is created once it ends." |
+*
+*/
+export const report_not_finished: __ParaglideOptionalMessage<Report_Not_FinishedInputs>;
+/**
+* | output |
+* | --- |
+* | "Class overview" |
+*
+*/
+export const report_overview: __ParaglideOptionalMessage<Report_OverviewInputs>;
+/**
+* | output |
+* | --- |
+* | "The class report failed to generate (retryable); the completed individual reports follow." |
+*
+*/
+export const report_partial: __ParaglideOptionalMessage<Report_PartialInputs>;
+/**
+* | output |
+* | --- |
+* | "Download all student reports PDF" |
+*
+*/
+export const report_pdf_all: __ParaglideOptionalMessage<Report_Pdf_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "Could not download the PDF. Try again." |
+*
+*/
+export const report_pdf_error: __ParaglideOptionalMessage<Report_Pdf_ErrorInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Privacy_Purpose_TrainingInputs = {};
-export type Privacy_Refusal_BodyInputs = {};
-export type Privacy_Refusal_TitleInputs = {};
-export type Privacy_Region_BodyInputs = {};
-export type Privacy_Rights_BodyInputs = {};
-export type Privacy_Rights_HowInputs = { email: NonNullable<unknown> };
-export type Privacy_Rights_TitleInputs = {};
-export type Privacy_Thirdparty_IntroInputs = {};
-export type Privacy_Tp_AiInputs = {};
-export type Privacy_Tp_CloudflareInputs = {};
-export type Privacy_Tp_EmailInputs = {};
-export type Privacy_Tp_SsoInputs = {};
-export type Privacy_Tp_Teacher_KeysInputs = {};
-export type Privacy_Tp_VoiceInputs = {};
-export type Profile_AvatarInputs = {};
-export type Profile_Avatar_ApplyInputs = {};
 export type Profile_Avatar_DiscardInputs = {};
 export type Profile_Avatar_ErrorInputs = {};
 export type Profile_Avatar_GraphiteInputs = {};
@@ -384,3 +368,19 @@ export type Report_Engagement_PseudonymInputs = {};
 export type Report_Engagement_ShareInputs = {};
 export type Report_Engagement_Share_ClassInputs = {};
 export type Report_Engagement_Share_FailedInputs = {};
+export type Report_Engagement_Share_StudentInputs = {};
+export type Report_Engagement_SubstanceInputs = {};
+export type Report_Engagement_UnseenInputs = {};
+export type Report_Engagement_UptakeInputs = {};
+export type Report_Failed_OtherInputs = {};
+export type Report_Failed_StudentInputs = {};
+export type Report_Failed_TimeoutInputs = {};
+export type Report_GeneratingInputs = {};
+export type Report_GroupInputs = {};
+export type Report_IndividualInputs = {};
+export type Report_No_DataInputs = {};
+export type Report_Not_FinishedInputs = {};
+export type Report_OverviewInputs = {};
+export type Report_PartialInputs = {};
+export type Report_Pdf_AllInputs = {};
+export type Report_Pdf_ErrorInputs = {};

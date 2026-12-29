@@ -2,27 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "AI routing status is temporarily incomplete; the data below may be missing entries." |
-*
-*/
-export const health_ledger_degraded: __ParaglideOptionalMessage<Health_Ledger_DegradedInputs>;
-/**
-* | output |
-* | --- |
-* | "AI routing is healthy; no provider is cooling down." |
-*
-*/
-export const health_ledger_healthy: __ParaglideOptionalMessage<Health_Ledger_HealthyInputs>;
-/**
-* | output |
-* | --- |
-* | "AI provider routing" |
-*
-*/
-export const health_ledger_title: __ParaglideOptionalMessage<Health_Ledger_TitleInputs>;
-/**
-* | output |
-* | --- |
 * | "Loading…" |
 *
 */
@@ -254,10 +233,10 @@ export const identity_bind: __ParaglideOptionalMessage<Identity_BindInputs>;
 /**
 * | output |
 * | --- |
-* | "We will send a verification email. Open its link within {minutes} minutes to finish linking; your linked third-party sign-in keeps working." |
+* | "We will send a verification email. Until you verify it, email + password cannot be used to sign in; your linked third-party sign-in keeps working." |
 *
 */
-export const identity_bind_email_hint: __ParaglideMessage<Identity_Bind_Email_HintInputs>;
+export const identity_bind_email_hint: __ParaglideOptionalMessage<Identity_Bind_Email_HintInputs>;
 /**
 * | output |
 * | --- |
@@ -272,27 +251,6 @@ export const identity_bind_email_submit: __ParaglideOptionalMessage<Identity_Bin
 *
 */
 export const identity_bind_email_title: __ParaglideOptionalMessage<Identity_Bind_Email_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel linking" |
-*
-*/
-export const identity_bind_pending_cancel: __ParaglideOptionalMessage<Identity_Bind_Pending_CancelInputs>;
-/**
-* | output |
-* | --- |
-* | "We sent a verification link to {email}. Open it within {minutes} minutes to finish linking; until then the address does not belong to your account." |
-*
-*/
-export const identity_bind_pending_hint: __ParaglideMessage<Identity_Bind_Pending_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Email awaiting verification" |
-*
-*/
-export const identity_bind_pending_title: __ParaglideOptionalMessage<Identity_Bind_Pending_TitleInputs>;
 /**
 * | output |
 * | --- |
@@ -335,10 +293,49 @@ export const identity_change_submit: __ParaglideOptionalMessage<Identity_Change_
 *
 */
 export const identity_change_title: __ParaglideOptionalMessage<Identity_Change_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "An account can have several sign-in methods, but at least one must remain. You confirm your identity again before linking or removing one." |
+*
+*/
+export const identity_desc: __ParaglideOptionalMessage<Identity_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Email and password" |
+*
+*/
+export const identity_email: __ParaglideOptionalMessage<Identity_EmailInputs>;
+/**
+* | output |
+* | --- |
+* | "Email" |
+*
+*/
+export const identity_email_label: __ParaglideOptionalMessage<Identity_Email_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "That did not work. Please try again." |
+*
+*/
+export const identity_err_generic: __ParaglideOptionalMessage<Identity_Err_GenericInputs>;
+/**
+* | output |
+* | --- |
+* | "That account is already linked to another user." |
+*
+*/
+export const identity_err_identity_taken: __ParaglideOptionalMessage<Identity_Err_Identity_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "You have already linked this sign-in method." |
+*
+*/
+export const identity_err_provider_already_linked: __ParaglideOptionalMessage<Identity_Err_Provider_Already_LinkedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Health_Ledger_DegradedInputs = {};
-export type Health_Ledger_HealthyInputs = {};
-export type Health_Ledger_TitleInputs = {};
 export type Health_LoadingInputs = {};
 export type Health_Panel_TitleInputs = {};
 export type Health_RetryInputs = {};
@@ -372,15 +369,18 @@ export type Home_Stat_ClassroomsInputs = {};
 export type Home_Stat_RunningInputs = { n: NonNullable<unknown> };
 export type Home_Stat_StudentsInputs = { n: NonNullable<unknown> };
 export type Identity_BindInputs = {};
-export type Identity_Bind_Email_HintInputs = { minutes: NonNullable<unknown> };
+export type Identity_Bind_Email_HintInputs = {};
 export type Identity_Bind_Email_SubmitInputs = {};
 export type Identity_Bind_Email_TitleInputs = {};
-export type Identity_Bind_Pending_CancelInputs = {};
-export type Identity_Bind_Pending_HintInputs = { email: NonNullable<unknown>, minutes: NonNullable<unknown> };
-export type Identity_Bind_Pending_TitleInputs = {};
 export type Identity_CancelInputs = {};
 export type Identity_ChangeInputs = {};
 export type Identity_Change_HintInputs = {};
 export type Identity_Change_SentInputs = {};
 export type Identity_Change_SubmitInputs = {};
 export type Identity_Change_TitleInputs = {};
+export type Identity_DescInputs = {};
+export type Identity_EmailInputs = {};
+export type Identity_Email_LabelInputs = {};
+export type Identity_Err_GenericInputs = {};
+export type Identity_Err_Identity_TakenInputs = {};
+export type Identity_Err_Provider_Already_LinkedInputs = {};

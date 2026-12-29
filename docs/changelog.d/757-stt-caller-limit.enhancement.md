@@ -1,0 +1,1 @@
+- 語音轉文字 `/api/stt` 限流改以呼叫者身分（帳號或訪客身分）20/min 計算，同一對外 IP 的整班學生不再互相擠爆額度；whisper 固定開 `vad_filter: true` 與 `hallucination_silence_threshold` 靜音幻覺防護，`zh` 另附台灣繁體中文 `initial_prompt`，只有靜音的錄音回 `{text: ""}` 而非編造句子（#757）

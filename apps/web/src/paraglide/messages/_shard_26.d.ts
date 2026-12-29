@@ -2,90 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Notifications" |
-*
-*/
-export const tour_notifications_title: __ParaglideOptionalMessage<Tour_Notifications_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Skip" |
-*
-*/
-export const tour_skip: __ParaglideOptionalMessage<Tour_SkipInputs>;
-/**
-* | output |
-* | --- |
-* | "Switch between the light and dark look." |
-*
-*/
-export const tour_theme_body: __ParaglideOptionalMessage<Tour_Theme_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Light and dark" |
-*
-*/
-export const tour_theme_title: __ParaglideOptionalMessage<Tour_Theme_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "When usage reaches 60%, 80% and 100% of the quota, you and the administrators get an email. Each level is sent once a month." |
-*
-*/
-export const usage_alert_hint: __ParaglideOptionalMessage<Usage_Alert_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "{time} UTC: {tokens} tokens, {requests} requests, {cost}" |
-*
-*/
-export const usage_bar_aria: __ParaglideMessage<Usage_Bar_AriaInputs>;
-/**
-* | output |
-* | --- |
-* | "Daily" |
-*
-*/
-export const usage_bucket_day: __ParaglideOptionalMessage<Usage_Bucket_DayInputs>;
-/**
-* | output |
-* | --- |
-* | "No usage at {time} UTC" |
-*
-*/
-export const usage_bucket_empty: __ParaglideMessage<Usage_Bucket_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Hourly" |
-*
-*/
-export const usage_bucket_hour: __ParaglideOptionalMessage<Usage_Bucket_HourInputs>;
-/**
-* | output |
-* | --- |
-* | "Bucket size" |
-*
-*/
-export const usage_bucket_label: __ParaglideOptionalMessage<Usage_Bucket_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Weekly" |
-*
-*/
-export const usage_bucket_week: __ParaglideOptionalMessage<Usage_Bucket_WeekInputs>;
-/**
-* | output |
-* | --- |
-* | "Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned." |
-*
-*/
-export const usage_chart_hint: __ParaglideOptionalMessage<Usage_Chart_HintInputs>;
-/**
-* | output |
-* | --- |
 * | "Usage time series" |
 *
 */
@@ -335,19 +251,91 @@ export const usage_quota_invalid: __ParaglideOptionalMessage<Usage_Quota_Invalid
 *
 */
 export const usage_quota_label: __ParaglideOptionalMessage<Usage_Quota_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove quota" |
+*
+*/
+export const usage_quota_remove: __ParaglideOptionalMessage<Usage_Quota_RemoveInputs>;
+/**
+* | output |
+* | --- |
+* | "{from} to {to}" |
+*
+*/
+export const usage_range: __ParaglideMessage<Usage_RangeInputs>;
+/**
+* | output |
+* | --- |
+* | "Resets {date}" |
+*
+*/
+export const usage_resets: __ParaglideMessage<Usage_ResetsInputs>;
+/**
+* | output |
+* | --- |
+* | "Retry" |
+*
+*/
+export const usage_retry: __ParaglideOptionalMessage<Usage_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "All" |
+*
+*/
+export const usage_source_all: __ParaglideOptionalMessage<Usage_Source_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "Source pool" |
+*
+*/
+export const usage_source_label: __ParaglideOptionalMessage<Usage_Source_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform keys" |
+*
+*/
+export const usage_source_platform: __ParaglideOptionalMessage<Usage_Source_PlatformInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher keys" |
+*
+*/
+export const usage_source_teacher: __ParaglideOptionalMessage<Usage_Source_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform keys {platform} ({platformPct}%) · Teacher keys {teacher} ({teacherPct}%)" |
+*
+*/
+export const usage_split: __ParaglideMessage<Usage_SplitInputs>;
+/**
+* | output |
+* | --- |
+* | "Email sent" |
+*
+*/
+export const usage_threshold_emailed: __ParaglideOptionalMessage<Usage_Threshold_EmailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Reached, email pending" |
+*
+*/
+export const usage_threshold_pending: __ParaglideOptionalMessage<Usage_Threshold_PendingInputs>;
+/**
+* | output |
+* | --- |
+* | "Not reached" |
+*
+*/
+export const usage_threshold_waiting: __ParaglideOptionalMessage<Usage_Threshold_WaitingInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Tour_Notifications_TitleInputs = {};
-export type Tour_SkipInputs = {};
-export type Tour_Theme_BodyInputs = {};
-export type Tour_Theme_TitleInputs = {};
-export type Usage_Alert_HintInputs = {};
-export type Usage_Bar_AriaInputs = { time: NonNullable<unknown>, tokens: NonNullable<unknown>, requests: NonNullable<unknown>, cost: NonNullable<unknown> };
-export type Usage_Bucket_DayInputs = {};
-export type Usage_Bucket_EmptyInputs = { time: NonNullable<unknown> };
-export type Usage_Bucket_HourInputs = {};
-export type Usage_Bucket_LabelInputs = {};
-export type Usage_Bucket_WeekInputs = {};
-export type Usage_Chart_HintInputs = {};
 export type Usage_Chart_LabelInputs = {};
 export type Usage_DescInputs = {};
 export type Usage_Detail_ClearInputs = {};
@@ -384,3 +372,15 @@ export type Usage_Panel_TitleInputs = {};
 export type Usage_PercentInputs = { percent: NonNullable<unknown> };
 export type Usage_Quota_InvalidInputs = {};
 export type Usage_Quota_LabelInputs = {};
+export type Usage_Quota_RemoveInputs = {};
+export type Usage_RangeInputs = { from: NonNullable<unknown>, to: NonNullable<unknown> };
+export type Usage_ResetsInputs = { date: NonNullable<unknown> };
+export type Usage_RetryInputs = {};
+export type Usage_Source_AllInputs = {};
+export type Usage_Source_LabelInputs = {};
+export type Usage_Source_PlatformInputs = {};
+export type Usage_Source_TeacherInputs = {};
+export type Usage_SplitInputs = { platform: NonNullable<unknown>, platformPct: NonNullable<unknown>, teacher: NonNullable<unknown>, teacherPct: NonNullable<unknown> };
+export type Usage_Threshold_EmailedInputs = {};
+export type Usage_Threshold_PendingInputs = {};
+export type Usage_Threshold_WaitingInputs = {};

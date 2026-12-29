@@ -87,20 +87,11 @@ export const JoinActivitySchema = z.object({
 });
 export type JoinActivity = z.infer<typeof JoinActivitySchema>;
 
-export const JoinInfoSchema = z.discriminatedUnion("scope", [
-  z.strictObject({
-    scope: z.literal("activity"),
-    code: z.string(),
-    classroomName: z.string(),
-    activity: JoinActivitySchema,
-  }),
-  z.strictObject({
-    scope: z.literal("classroom"),
-    code: z.string(),
-    classroomName: z.string(),
-    activities: z.array(JoinActivitySchema),
-  }),
-]);
+export const JoinInfoSchema = z.object({
+  code: z.string(),
+  classroomName: z.string(),
+  activities: z.array(JoinActivitySchema),
+});
 export type JoinInfo = z.infer<typeof JoinInfoSchema>;
 
 export const ACTIVITY_MODES = ["live", "test"] as const;
@@ -118,20 +109,12 @@ export const ClassroomCreatedSchema = z.object({
 });
 export type ClassroomCreated = z.infer<typeof ClassroomCreatedSchema>;
 
-export const ClassroomJoinCodeSchema = z.discriminatedUnion("enabled", [
-  z.strictObject({ enabled: z.literal(true), code: z.string(), url: z.string() }),
-  z.strictObject({ enabled: z.literal(false), code: z.null(), url: z.null() }),
-]);
-export type ClassroomJoinCode = z.infer<typeof ClassroomJoinCodeSchema>;
-
 export const ActivityStartedSchema = z.object({
   classroomId: z.string(),
   code: z.string(),
   url: z.string(),
   activityId: z.string(),
   mode: ActivityModeSchema,
-  joinCode: z.string().nullable(),
-  joinUrl: z.string().nullable(),
 });
 export type ActivityStarted = z.infer<typeof ActivityStartedSchema>;
 
@@ -184,8 +167,6 @@ export const ActivityInfoSchema = withLifecycle({
   participantId: z.string().nullable(),
   participantKind: ParticipantKindSchema.nullable(),
   mode: ActivityModeSchema,
-  joinCode: z.string().nullable(),
-  joinUrl: z.string().nullable(),
   topic: TopicSchema,
 });
 export type ActivityInfo = z.infer<typeof ActivityInfoSchema>;
@@ -239,7 +220,6 @@ export const SOCRATES_MODE_KIND = "app.socrates_mode";
 export const SOCRATIC_MODES = ["probing", "challenging", "confirming", "thinking", "summarizing", "lookup"] as const;
 export const SocraticModeSchema = z.enum(SOCRATIC_MODES);
 export type SocraticMode = z.infer<typeof SocraticModeSchema>;
-export const DEFAULT_INITIAL_MODE: SocraticMode = "probing";
 
 export const StudentLiveSchema = z.object({
   id: z.string(),
@@ -259,8 +239,6 @@ export type StudentLive = z.infer<typeof StudentLiveSchema>;
 export const ActivityLiveSchema = withLifecycle({
   activityId: z.string(),
   asOf: z.iso.datetime(),
-  joinCode: z.string().nullable(),
-  joinUrl: z.string().nullable(),
   systemHealth: SystemHealthSchema,
   byokQuota: ByokQuotaStateSchema,
   students: z.array(StudentLiveSchema),
@@ -708,7 +686,7 @@ export const JoinInputSchema = z.object({
   tosAccepted: z.boolean(),
   activityId: z.string().min(1).optional(),
 });
-const ActivityJoinResultSchema = z.discriminatedUnion("kind", [
+export const JoinResultSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("member"),
     user: UserSchema,
@@ -730,15 +708,6 @@ const ActivityJoinResultSchema = z.discriminatedUnion("kind", [
     user: UserSchema,
     activityId: z.string(),
     classroomId: z.string(),
-  }),
-]);
-export const JoinResultSchema = z.union([
-  ActivityJoinResultSchema,
-  z.strictObject({
-    kind: z.literal("classroom_only"),
-    user: UserSchema,
-    classroomId: z.string(),
-    activityId: z.null(),
   }),
 ]);
 export type JoinResult = z.infer<typeof JoinResultSchema>;
@@ -1433,7 +1402,6 @@ export function schemaApiErrorOf(issues: readonly unknown[]): ApiError | null {
 
 export * from "./reports";
 export * from "./conclusion";
-export * from "./judgment";
 export type { RateLimitPolicy } from "./orpc/contract-base";
 export { noLimit, perCaller, perIp, perUser } from "./orpc/contract-base";
 export * from "./diagram";

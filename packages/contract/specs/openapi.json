@@ -18,12 +18,6 @@
               "id": {
                 "type": "string"
               },
-              "joinCode": {
-                "type": ["string", "null"]
-              },
-              "joinUrl": {
-                "type": ["string", "null"]
-              },
               "mode": {
                 "enum": ["live", "test"],
                 "type": "string"
@@ -57,8 +51,6 @@
               "participantId",
               "participantKind",
               "mode",
-              "joinCode",
-              "joinUrl",
               "topic",
               "status",
               "finishedAt"
@@ -81,12 +73,6 @@
               },
               "id": {
                 "type": "string"
-              },
-              "joinCode": {
-                "type": ["string", "null"]
-              },
-              "joinUrl": {
-                "type": ["string", "null"]
               },
               "mode": {
                 "enum": ["live", "test"],
@@ -121,8 +107,6 @@
               "participantId",
               "participantKind",
               "mode",
-              "joinCode",
-              "joinUrl",
               "topic",
               "status",
               "finishedAt"
@@ -231,12 +215,6 @@
               "finishedAt": {
                 "type": "null"
               },
-              "joinCode": {
-                "type": ["string", "null"]
-              },
-              "joinUrl": {
-                "type": ["string", "null"]
-              },
               "status": {
                 "const": "active",
                 "type": "string"
@@ -412,17 +390,7 @@
                 ]
               }
             },
-            "required": [
-              "activityId",
-              "asOf",
-              "joinCode",
-              "joinUrl",
-              "systemHealth",
-              "byokQuota",
-              "students",
-              "status",
-              "finishedAt"
-            ],
+            "required": ["activityId", "asOf", "systemHealth", "byokQuota", "students", "status", "finishedAt"],
             "type": "object"
           },
           {
@@ -502,12 +470,6 @@
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                 "type": "string"
-              },
-              "joinCode": {
-                "type": ["string", "null"]
-              },
-              "joinUrl": {
-                "type": ["string", "null"]
               },
               "status": {
                 "const": "finished",
@@ -684,17 +646,7 @@
                 ]
               }
             },
-            "required": [
-              "activityId",
-              "asOf",
-              "joinCode",
-              "joinUrl",
-              "systemHealth",
-              "byokQuota",
-              "students",
-              "status",
-              "finishedAt"
-            ],
+            "required": ["activityId", "asOf", "systemHealth", "byokQuota", "students", "status", "finishedAt"],
             "type": "object"
           }
         ]
@@ -766,12 +718,6 @@
           "code": {
             "type": "string"
           },
-          "joinCode": {
-            "type": ["string", "null"]
-          },
-          "joinUrl": {
-            "type": ["string", "null"]
-          },
           "mode": {
             "enum": ["live", "test"],
             "type": "string"
@@ -780,7 +726,7 @@
             "type": "string"
           }
         },
-        "required": ["classroomId", "code", "url", "activityId", "mode", "joinCode", "joinUrl"],
+        "required": ["classroomId", "code", "url", "activityId", "mode"],
         "type": "object"
       },
       "AdminAction": {
@@ -1576,44 +1522,6 @@
         "required": ["classroomId", "activityId", "participantId", "displayName", "kind"],
         "type": "object"
       },
-      "ClassroomJoinCode": {
-        "oneOf": [
-          {
-            "additionalProperties": false,
-            "properties": {
-              "code": {
-                "type": "string"
-              },
-              "enabled": {
-                "const": true,
-                "type": "boolean"
-              },
-              "url": {
-                "type": "string"
-              }
-            },
-            "required": ["enabled", "code", "url"],
-            "type": "object"
-          },
-          {
-            "additionalProperties": false,
-            "properties": {
-              "code": {
-                "type": "null"
-              },
-              "enabled": {
-                "const": false,
-                "type": "boolean"
-              },
-              "url": {
-                "type": "null"
-              }
-            },
-            "required": ["enabled", "code", "url"],
-            "type": "object"
-          }
-        ]
-      },
       "ClassroomSummary": {
         "additionalProperties": false,
         "properties": {
@@ -2057,139 +1965,67 @@
         "type": "object"
       },
       "JoinInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/JoinActivity"
+            },
+            "type": "array"
+          },
+          "classroomName": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": ["code", "classroomName", "activities"],
+        "type": "object"
+      },
+      "JoinResult": {
         "oneOf": [
           {
             "additionalProperties": false,
             "properties": {
-              "activity": {
-                "$ref": "#/components/schemas/JoinActivity"
-              },
-              "classroomName": {
+              "activityId": {
                 "type": "string"
               },
-              "code": {
+              "kind": {
+                "const": "member",
                 "type": "string"
               },
-              "scope": {
-                "const": "activity",
+              "participantId": {
                 "type": "string"
+              },
+              "user": {
+                "$ref": "#/components/schemas/User"
               }
             },
-            "required": ["scope", "code", "classroomName", "activity"],
+            "required": ["kind", "user", "activityId", "participantId"],
             "type": "object"
-          },
-          {
-            "additionalProperties": false,
-            "properties": {
-              "activities": {
-                "items": {
-                  "$ref": "#/components/schemas/JoinActivity"
-                },
-                "type": "array"
-              },
-              "classroomName": {
-                "type": "string"
-              },
-              "code": {
-                "type": "string"
-              },
-              "scope": {
-                "const": "classroom",
-                "type": "string"
-              }
-            },
-            "required": ["scope", "code", "classroomName", "activities"],
-            "type": "object"
-          }
-        ]
-      },
-      "JoinResult": {
-        "anyOf": [
-          {
-            "oneOf": [
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "activityId": {
-                    "type": "string"
-                  },
-                  "kind": {
-                    "const": "member",
-                    "type": "string"
-                  },
-                  "participantId": {
-                    "type": "string"
-                  },
-                  "user": {
-                    "$ref": "#/components/schemas/User"
-                  }
-                },
-                "required": ["kind", "user", "activityId", "participantId"],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "activityId": {
-                    "type": "string"
-                  },
-                  "kind": {
-                    "const": "guest",
-                    "type": "string"
-                  },
-                  "participantId": {
-                    "type": "string"
-                  }
-                },
-                "required": ["kind", "activityId", "participantId"],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "activityId": {
-                    "type": "string"
-                  },
-                  "kind": {
-                    "const": "classroom_only",
-                    "type": "string"
-                  },
-                  "user": {
-                    "$ref": "#/components/schemas/User"
-                  }
-                },
-                "required": ["kind", "user", "activityId"],
-                "type": "object"
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "activityId": {
-                    "type": "string"
-                  },
-                  "classroomId": {
-                    "type": "string"
-                  },
-                  "kind": {
-                    "const": "teacher",
-                    "type": "string"
-                  },
-                  "user": {
-                    "$ref": "#/components/schemas/User"
-                  }
-                },
-                "required": ["kind", "user", "activityId", "classroomId"],
-                "type": "object"
-              }
-            ]
           },
           {
             "additionalProperties": false,
             "properties": {
               "activityId": {
-                "type": "null"
+                "type": "string"
               },
-              "classroomId": {
+              "kind": {
+                "const": "guest",
+                "type": "string"
+              },
+              "participantId": {
+                "type": "string"
+              }
+            },
+            "required": ["kind", "activityId", "participantId"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activityId": {
                 "type": "string"
               },
               "kind": {
@@ -2200,7 +2036,27 @@
                 "$ref": "#/components/schemas/User"
               }
             },
-            "required": ["kind", "user", "classroomId", "activityId"],
+            "required": ["kind", "user", "activityId"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "activityId": {
+                "type": "string"
+              },
+              "classroomId": {
+                "type": "string"
+              },
+              "kind": {
+                "const": "teacher",
+                "type": "string"
+              },
+              "user": {
+                "$ref": "#/components/schemas/User"
+              }
+            },
+            "required": ["kind", "user", "activityId", "classroomId"],
             "type": "object"
           }
         ]
@@ -8971,7 +8827,7 @@
           }
         },
         "security": [],
-        "summary": "Confirm a pending email change or email bind with the token from the verification mail",
+        "summary": "Confirm an email change with the token from the change mail",
         "tags": ["auth"],
         "x-socrates-auth": "public"
       }
@@ -10930,112 +10786,6 @@
         "x-socrates-auth": "user"
       }
     },
-    "/api/classrooms/{id}/join-code": {
-      "put": {
-        "operationId": "classrooms.setJoinCodeEnabled",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "enabled": {
-                    "type": "boolean"
-                  }
-                },
-                "required": ["enabled"],
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClassroomJoinCode"
-                }
-              }
-            },
-            "description": "Updated invite code state"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            },
-            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
-          }
-        },
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "summary": "Enable or disable the classroom invite code (classroom owner)",
-        "tags": ["classroom"],
-        "x-socrates-auth": "user"
-      }
-    },
-    "/api/classrooms/{id}/join-code/reset": {
-      "post": {
-        "operationId": "classrooms.resetJoinCode",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClassroomJoinCode"
-                }
-              }
-            },
-            "description": "Fresh invite code"
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            },
-            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
-          }
-        },
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "summary": "Reset the classroom invite code and enable it (classroom owner)",
-        "tags": ["classroom"],
-        "x-socrates-auth": "user"
-      }
-    },
     "/api/classrooms/{id}/members": {
       "get": {
         "operationId": "community.members",
@@ -12002,7 +11752,7 @@
           }
         },
         "security": [],
-        "summary": "Join a live activity by activity code or a classroom by classroom code",
+        "summary": "Join the current activity (member, guest, or classroom-only)",
         "tags": ["join"],
         "x-socrates-auth": "public"
       }
@@ -12029,7 +11779,7 @@
                 }
               }
             },
-            "description": "Activity-scoped target for a live activity code, or classroom scope with active live activities, the last finished live activity, or an empty list before the first one"
+            "description": "Classroom and current topic"
           },
           "default": {
             "content": {
@@ -12043,7 +11793,7 @@
           }
         },
         "security": [],
-        "summary": "Join preview for an activity or classroom join code",
+        "summary": "Join preview for a classroom code",
         "tags": ["join"],
         "x-socrates-auth": "public"
       }
@@ -12393,7 +12143,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Cancel a pending email change or email bind (by session or cancel token)",
+        "summary": "Cancel a pending email change (by session or cancel token)",
         "tags": ["auth"],
         "x-socrates-auth": "session"
       }
@@ -12468,7 +12218,7 @@
                 }
               }
             },
-            "description": "Staged email (pending verification)"
+            "description": "Bound email (pending verification)"
           },
           "default": {
             "content": {
@@ -12486,7 +12236,7 @@
             "sessionCookie": []
           }
         ],
-        "summary": "Stage an email+password method; it takes effect once the mailed link is confirmed (reauth protected)",
+        "summary": "Bind an email+password method (reauth protected)",
         "tags": ["identity"],
         "x-socrates-auth": "user"
       }

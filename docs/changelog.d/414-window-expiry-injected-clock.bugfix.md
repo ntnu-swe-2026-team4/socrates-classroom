@@ -1,0 +1,1 @@
+- 視窗過期測試的確定時鐘抽成共用 stepClock helper：Date.now 以 spy 凍結、由測試整段推進，rate-limit／gateway／identities 九處重複樣板收斂為單一注入點，視窗過期斷言不再與真實時鐘及 workerd 排程競速，CI 整包測試不再偶發失敗（#414）

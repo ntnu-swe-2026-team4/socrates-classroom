@@ -83,7 +83,6 @@ describe("rows: classrooms readers", () => {
     name: "班級",
     teacher_id: "u_1",
     join_code: "ABC123",
-    join_code_enabled: 1,
   };
 
   it("reads a classroom by id", async () => {
@@ -96,9 +95,7 @@ describe("rows: classrooms readers", () => {
   it("reads a classroom by join code", async () => {
     const { db, queries } = dbReturning([classroom]);
     const row = await classroomByJoinCode(db, "ABC123");
-    expect(queries).toEqual([
-      { sql: "SELECT * FROM classrooms WHERE join_code = ? AND join_code_enabled = 1", values: ["ABC123"] },
-    ]);
+    expect(queries).toEqual([{ sql: "SELECT * FROM classrooms WHERE join_code = ?", values: ["ABC123"] }]);
     expect(row).toEqual(classroom);
   });
 

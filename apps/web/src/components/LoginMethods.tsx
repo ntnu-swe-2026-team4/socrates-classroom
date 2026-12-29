@@ -1,14 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Link2, ShieldCheck } from "lucide-react";
-import {
-  EMAIL_CHANGE_TTL_MINUTES,
-  OAUTH_PROVIDERS,
-  PASSWORD_MAX,
-  PASSWORD_MIN,
-  type LoginMethod,
-  type OAuthProvider,
-} from "@socrates/contract";
+import { OAUTH_PROVIDERS, PASSWORD_MAX, PASSWORD_MIN, type LoginMethod, type OAuthProvider } from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
 import { meQueryOptions } from "@/api/me";
@@ -52,7 +45,6 @@ export function LoginMethods() {
   const oauth = data?.oauth ?? {};
   const linkedProviders = OAUTH_PROVIDERS.filter((provider) => oauth[provider] !== undefined);
   const pendingEmail = data?.pendingEmail ?? null;
-  const bindPending = pendingEmail !== null && email === null;
   const reauthActive = data?.reauthExpiresAt != null;
   const methodCount = data?.methods.length ?? 0;
   const lastVerifiedProvider = email !== null && !email.verified && linkedProviders.length === 1;
@@ -143,7 +135,7 @@ export function LoginMethods() {
     method === "email" ? t("identity_email") : t(PROVIDER_LABELS[method]);
 
   return (
-    <Card className="flex flex-col gap-stack">
+    <Card className="flex flex-col gap-5 p-5">
       <div className="flex flex-col gap-1">
         <h3 className="font-serif text-[17px] font-semibold text-ink">{t("identity_title")}</h3>
         <p className="text-[13px] leading-relaxed text-ink-soft">{t("identity_desc")}</p>
@@ -160,7 +152,7 @@ export function LoginMethods() {
           <section
             aria-label={t("identity_reauth_title")}
             className={cn(
-              "flex flex-col gap-stack rounded-lg border p-3.5",
+              "flex flex-col gap-3 rounded-lg border p-3.5",
               reauthActive ? "border-line-strong bg-paper-deep/60" : "border-dashed border-line-strong",
             )}
           >
@@ -184,7 +176,7 @@ export function LoginMethods() {
               <div className="flex flex-col gap-2.5">
                 {email && (
                   <form
-                    className="flex flex-wrap items-end gap-inline"
+                    className="flex flex-wrap items-end gap-2"
                     onSubmit={(event) => {
                       event.preventDefault();
                       if (password.length > 0) void reauthWithPassword();
@@ -192,7 +184,7 @@ export function LoginMethods() {
                   >
                     <Field label={t("identity_reauth_password")}>
                       <Input
-                        className="w-48 max-w-full"
+                        className="min-w-48 flex-1"
                         type="password"
                         autoComplete="current-password"
                         maxLength={128}
@@ -210,7 +202,7 @@ export function LoginMethods() {
                   </form>
                 )}
                 {linkedProviders.length > 0 && (
-                  <div className="flex flex-wrap gap-inline">
+                  <div className="flex flex-wrap gap-2">
                     {linkedProviders.map((provider) => (
                       <Button
                         key={provider}
@@ -230,17 +222,12 @@ export function LoginMethods() {
           {pendingEmail && (
             <div className="flex flex-col gap-2.5 rounded-lg border border-line-strong bg-paper-deep/60 p-3.5">
               <div className="flex flex-col gap-1">
-                <p className="text-[13.5px] font-semibold text-ink">
-                  {t(bindPending ? "identity_bind_pending_title" : "identity_pending_title")}
-                </p>
+                <p className="text-[13.5px] font-semibold text-ink">{t("identity_pending_title")}</p>
                 <p className="text-[12.5px] leading-relaxed text-ink-soft">
-                  {t(bindPending ? "identity_bind_pending_hint" : "identity_pending_hint", {
-                    email: pendingEmail,
-                    minutes: EMAIL_CHANGE_TTL_MINUTES,
-                  })}
+                  {t("identity_pending_hint", { email: pendingEmail })}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-inline">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -248,7 +235,7 @@ export function LoginMethods() {
                   aria-busy={busy === "cancel-email"}
                   onClick={() => void cancelPendingEmail()}
                 >
-                  {t(bindPending ? "identity_bind_pending_cancel" : "identity_pending_cancel")}
+                  {t("identity_pending_cancel")}
                 </Button>
               </div>
             </div>
@@ -276,7 +263,7 @@ export function LoginMethods() {
                   onChange={(event) => setChangeEmail(event.target.value)}
                 />
               </Field>
-              <div className="flex flex-wrap items-center gap-inline">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="submit"
                   disabled={changeEmail.trim().length === 0 || busy !== null || !reauthActive}
@@ -298,16 +285,16 @@ export function LoginMethods() {
           )}
 
           <ul className="flex flex-col divide-y divide-line">
-            <li className="flex flex-wrap items-center gap-stack py-3 first:pt-0">
+            <li className="flex flex-wrap items-center gap-3 py-3 first:pt-0">
               <span
                 aria-hidden
                 className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-paper-deep text-ink-soft"
               >
                 <Link2 className="size-4" />
               </span>
-              <div className="flex min-w-0 flex-[1_1_10rem] flex-col">
+              <div className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[13.5px] font-semibold text-ink">{t("identity_email")}</span>
-                <span className="wrap-anywhere text-[12.5px] text-ink-soft">
+                <span className="truncate text-[12.5px] text-ink-soft">
                   <Truncate text={email ? email.email : t("identity_not_linked")} kind="body" />
                 </span>
               </div>
@@ -359,16 +346,16 @@ export function LoginMethods() {
               const identity = oauth[provider];
               const enabled = providers.data?.providers.includes(provider) ?? false;
               return (
-                <li key={provider} className="flex flex-wrap items-center gap-stack py-3 last:pb-0">
+                <li key={provider} className="flex flex-wrap items-center gap-3 py-3 last:pb-0">
                   <span
                     aria-hidden
                     className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-paper-deep text-ink-soft"
                   >
                     <span className="size-2 rounded-full bg-current" />
                   </span>
-                  <div className="flex min-w-0 flex-[1_1_10rem] flex-col">
+                  <div className="flex min-w-0 flex-1 flex-col">
                     <span className="text-[13.5px] font-semibold text-ink">{t(PROVIDER_LABELS[provider])}</span>
-                    <span className="wrap-anywhere text-[12.5px] text-ink-soft">
+                    <span className="truncate text-[12.5px] text-ink-soft">
                       <Truncate
                         text={
                           identity
@@ -404,7 +391,7 @@ export function LoginMethods() {
             })}
           </ul>
 
-          {email === null && pendingEmail === null && (
+          {email === null && (
             <form
               aria-label={t("identity_bind_email_title")}
               className="flex flex-col gap-2.5 rounded-lg border border-line-strong bg-paper-deep/60 p-3.5"
@@ -416,9 +403,7 @@ export function LoginMethods() {
             >
               <div className="flex flex-col gap-1">
                 <p className="text-[13.5px] font-semibold text-ink">{t("identity_bind_email_title")}</p>
-                <p className="text-[12.5px] leading-relaxed text-ink-soft">
-                  {t("identity_bind_email_hint", { minutes: EMAIL_CHANGE_TTL_MINUTES })}
-                </p>
+                <p className="text-[12.5px] leading-relaxed text-ink-soft">{t("identity_bind_email_hint")}</p>
               </div>
               <Field label={t("identity_email_label")}>
                 <Input
@@ -456,7 +441,7 @@ export function LoginMethods() {
                   />
                 </Field>
               </div>
-              <div className="flex items-center gap-inline">
+              <div className="flex items-center gap-2">
                 <Button
                   type="submit"
                   size="sm"

@@ -109,7 +109,7 @@ beforeAll(async () => {
 });
 
 describe("classroom / topic decoupling (#135)", () => {
-  it("#569 previews an empty classroom without inventing a topic or activity", async () => {
+  it("a classroom can exist with no activity: empty topic set, no current, join code unusable", async () => {
     const rooms = rows(await (await call("/api/classrooms", { headers: { Cookie: teacher } })).json());
     const room = rooms.find((entry) => str(entry, "id") === classroomId);
     expect(room !== undefined && field(room, "currentActivities")).toEqual([]);
@@ -131,16 +131,8 @@ describe("classroom / topic decoupling (#135)", () => {
       "classroom join_code row",
     );
     const preview = await call(`/api/join/${code.join_code}`);
-    expect(preview.status).toBe(200);
-    expect(await preview.json()).toEqual({
-      scope: "classroom",
-      code: code.join_code,
-      classroomName: "空班",
-      activities: [],
-    });
-    const invalid = await call("/api/join/missing-code");
-    expect(invalid.status).toBe(404);
-    expect(str(await invalid.json(), "code")).toBe("join_code_invalid");
+    expect(preview.status).toBe(404);
+    expect(str(await preview.json(), "code")).toBe("join_code_invalid");
   });
 
   it("topics created inside a classroom belong to it and stay out of the personal pool", async () => {

@@ -29,7 +29,6 @@ import {
   resumeSession,
   run,
   sealAccountToken,
-  sendEmailBindVerifyEmail,
   sendEmailChangeNoticeEmail,
   sendEmailChangeVerifyEmail,
   sendPasswordResetEmail,
@@ -42,11 +41,9 @@ import {
 } from "@socrates/lib";
 import { allowIdentifierByEnv, clearIdentifierLimitByEnv, failLimitedByEnv } from "@socrates/lib/http";
 import {
-  CLEAR_PENDING_EMAIL,
   HAS_EMAIL_LOGIN_METHOD,
   LACKS_EMAIL_LOGIN_METHOD,
   OAUTH_UNBIND_ALLOWED,
-  PENDING_EMAIL_PROMOTABLE,
   emailMethodOf,
   identityPresence,
 } from "../identity-state";
@@ -69,8 +66,7 @@ import {
   beginOAuth,
   cookieScopeOf,
   cookieValue,
-  emailOwnedByAnother,
-  releaseStaleLinkedEmail,
+  emailPendingClaimed,
   failUnbind,
   isJpeg,
   isStaleUnverified,
@@ -309,8 +305,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     await enforcePasswordPolicy({ password: input.newPassword, email: row.email, name: row.name });
     const updated = await run(
       ports.db,
-      `UPDATE users SET password_hash = $next, ${CLEAR_PENDING_EMAIL}, session_version = session_version + 1
-       WHERE id = $id AND password_hash = $current`,
+      "UPDATE users SET password_hash = $next, session_version = session_version + 1 WHERE id = $id AND password_hash = $current",
       { id: user.id, next: await hashPassword(input.newPassword), current: row.password_hash },
     );
     if (!updated.meta.changes) fail(409, "conflict");
@@ -380,13 +375,23 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     if (row.email === null) fail(409, "email_not_set");
     await requireReauthIn(context, ports);
     if (input.email === row.email) return undefined;
-    await releaseStaleLinkedEmail(ports.db, input.email, user.id);
-    if (await emailOwnedByAnother(ports.db, input.email, user.id)) fail(409, "email_taken");
-    await run(
+    const claimed = await one<{ id: string }>(
       ports.db,
-      "UPDATE users SET pending_email = $email, pending_email_at = $at, pending_password_hash = NULL WHERE id = $id",
-      { email: input.email, at: nowIso(), id: user.id },
+      "SELECT id FROM users WHERE (email = $email OR (pending_email = $email AND pending_email_at > $cutoff)) AND id IS NOT $id",
+      { email: input.email, cutoff: pendingEmailCutoff(), id: user.id },
     );
+    if (claimed) fail(409, "email_taken");
+    const at = nowIso();
+    await run(ports.db, "UPDATE users SET pending_email = $email, pending_email_at = $at WHERE id = $id", {
+      email: input.email,
+      at,
+      id: user.id,
+    }).catch((error: unknown) => {
+      if (uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "pending_email")) {
+        fail(409, "email_taken");
+      }
+      throw error;
+    });
     const token = await sealAccountToken(
       { env: ports.llm },
       "email_change_verify",
@@ -437,7 +442,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       if (!claims || !row?.email || !row.pending_email) fail(400, "cancel_token_invalid");
       const cleared = await run(
         ports.db,
-        `UPDATE users SET ${CLEAR_PENDING_EMAIL} WHERE id = $id AND pending_email = $pending`,
+        "UPDATE users SET pending_email = NULL, pending_email_at = NULL WHERE id = $id AND pending_email = $pending",
         { id: claims.uid, pending: row.pending_email },
       );
       if (!cleared.meta.changes) fail(400, "cancel_token_invalid");
@@ -445,7 +450,9 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     }
     const user = userOf(context);
     await requireReauthIn(context, ports);
-    await run(ports.db, `UPDATE users SET ${CLEAR_PENDING_EMAIL} WHERE id = $id`, { id: user.id });
+    await run(ports.db, "UPDATE users SET pending_email = NULL, pending_email_at = NULL WHERE id = $id", {
+      id: user.id,
+    });
     return undefined;
   });
 
@@ -466,9 +473,8 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     const promoted = await run(
       ports.db,
       `UPDATE users
-       SET email = pending_email, password_hash = COALESCE(password_hash, pending_password_hash),
-           ${CLEAR_PENDING_EMAIL}, email_verified_at = $at
-       WHERE id = $id AND pending_email = $pending AND pending_email_at > $cutoff AND ${PENDING_EMAIL_PROMOTABLE}`,
+       SET email = pending_email, pending_email = NULL, pending_email_at = NULL, email_verified_at = $at
+       WHERE id = $id AND pending_email = $pending AND email IS NOT NULL AND pending_email_at > $cutoff`,
       { id: claims.uid, pending, at: nowIso(), cutoff: pendingEmailCutoff() },
     ).catch((error: unknown) => {
       if (uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "email")) {
@@ -512,31 +518,14 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     const ports = context.authPorts;
     if (!input.tosAccepted) fail(422, "tos_required");
     await enforcePasswordPolicy(input);
-    const activityCode = await one<{ id: string; classroom_id: string; finished_at: string | null }>(
+    const classroom = await one<{ id: string; teacher_id: string }>(
       ports.db,
-      "SELECT id, classroom_id, finished_at FROM activities WHERE join_code = $code AND mode = 'live'",
+      "SELECT id, teacher_id FROM classrooms WHERE join_code = $code",
       { code: input.code },
     );
-    if (activityCode) {
-      if (activityCode.finished_at) fail(409, "activity_finished");
-      if (input.activityId !== undefined && input.activityId !== activityCode.id) fail(404, "not_found");
-    }
-    const classroom = activityCode
-      ? await one<{ id: string; teacher_id: string }>(
-          ports.db,
-          "SELECT id, teacher_id FROM classrooms WHERE id = $id",
-          { id: activityCode.classroom_id },
-        )
-      : await one<{ id: string; teacher_id: string }>(
-          ports.db,
-          "SELECT id, teacher_id FROM classrooms WHERE join_code = $code AND join_code_enabled = 1",
-          { code: input.code },
-        );
     if (!classroom) fail(404, "join_code_invalid");
     let activity: { id: string; finished_at: string | null } | null;
-    if (activityCode) {
-      activity = { id: activityCode.id, finished_at: activityCode.finished_at };
-    } else if (input.activityId !== undefined) {
+    if (input.activityId !== undefined) {
       activity = await one<{ id: string; finished_at: string | null }>(
         ports.db,
         "SELECT id, finished_at FROM activities WHERE classroom_id = $cid AND id = $id AND mode = 'live'",
@@ -561,10 +550,11 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
            ORDER BY created_at DESC, id DESC LIMIT 1`,
           { cid: classroom.id },
         ));
+      if (!activity) fail(404, "join_code_invalid");
     }
-    if (activity?.finished_at) fail(409, "activity_finished");
+    if (activity.finished_at) fail(409, "activity_finished");
     const hash = await hashPassword(input.password);
-    await releaseStaleLinkedEmail(ports.db, input.email);
+    if (await emailPendingClaimed(ports.db, input.email)) fail(409, "email_taken");
     const emailTaken = await one<EmailClaimRow>(
       ports.db,
       "SELECT id, email_verified_at, created_at FROM users WHERE email = $email",
@@ -620,7 +610,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     await ports.publishClassroom(classroom.id, "members");
     queueVerificationMail(ports, context, { id, email: input.email, lang: context.lang });
     const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
-    if (activity) await ports.ensureParticipant(activity.id, user, at);
+    await ports.ensureParticipant(activity.id, user, at);
     if ((await startSession(ports.db, cookieScopeOf(ports, context), sinkOf(context), user)).kind === "user_missing") {
       fail(500, "internal_error");
     }
@@ -631,8 +621,8 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     const ports = context.authPorts;
     if (!input.tosAccepted) fail(422, "tos_required");
     await enforcePasswordPolicy(input);
+    if (await emailPendingClaimed(ports.db, input.email)) fail(409, "email_taken");
     const hash = await hashPassword(input.password);
-    await releaseStaleLinkedEmail(ports.db, input.email);
     let id = newId("u_");
     try {
       await batch(ports.db, [
@@ -846,34 +836,22 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     );
     if (!row) fail(404, "not_found");
     if (row.email !== null || row.password_hash !== null) fail(409, "email_already_linked");
-    await releaseStaleLinkedEmail(ports.db, input.email, user.id);
-    if (await emailOwnedByAnother(ports.db, input.email, user.id)) fail(409, "email_taken");
+    if (await emailPendingClaimed(ports.db, input.email)) fail(409, "email_taken");
     await enforcePasswordPolicy({ password: input.password, email: input.email, name: user.name });
     const hash = await hashPassword(input.password);
     const updated = await run(
       ports.db,
-      `UPDATE users SET pending_email = $email, pending_email_at = $at, pending_password_hash = $hash
+      `UPDATE users SET email = $email, password_hash = $hash, email_verified_at = NULL
        WHERE id = $id AND ${LACKS_EMAIL_LOGIN_METHOD}`,
-      { id: user.id, email: input.email, at: nowIso(), hash },
-    );
+      { id: user.id, email: input.email, hash },
+    ).catch((error: unknown) => {
+      if (uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "email")) {
+        fail(409, "email_taken");
+      }
+      throw error;
+    });
     if (!updated.meta.changes) fail(409, "email_already_linked");
-    const token = await sealAccountToken(
-      { env: ports.llm },
-      "email_change_verify",
-      user.id,
-      emailVerifyBinding(input.email),
-    );
-    context.waitUntil?.(
-      sendEmailBindVerifyEmail(ports.llm, {
-        to: input.email,
-        lang: coerceLang(row.lang),
-        name: user.name,
-        link: `${publicBaseOf(ports, context)}/verify-email#bind=${token}`,
-        minutes: EMAIL_CHANGE_TTL_MINUTES,
-      }).catch((error: unknown) => {
-        console.warn("[auth] email bind mail failed:", error instanceof Error ? error.message : typeof error);
-      }),
-    );
+    queueVerificationMail(ports, context, { id: user.id, email: input.email, lang: coerceLang(row.lang) });
     return { email: input.email, verified: false } satisfies BindEmailResult;
   });
 
@@ -887,8 +865,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       const updated = await run(
         ports.db,
         `UPDATE users
-         SET email = NULL, password_hash = NULL, email_verified_at = NULL, ${CLEAR_PENDING_EMAIL},
-             session_version = session_version + 1
+         SET email = NULL, password_hash = NULL, email_verified_at = NULL, session_version = session_version + 1
          WHERE id = $id
            AND ${HAS_EMAIL_LOGIN_METHOD}
            AND EXISTS (SELECT 1 FROM user_identities WHERE user_id = $id)`,
@@ -969,7 +946,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     await enforcePasswordPolicy({ password: input.password, email: row.email, name: row.name });
     const result = await run(
       ports.db,
-      `UPDATE users SET password_hash = $next, ${CLEAR_PENDING_EMAIL}, session_version = session_version + 1
+      `UPDATE users SET password_hash = $next, session_version = session_version + 1
        WHERE id = $id AND password_hash = $current AND email = $email`,
       { id: row.id, next: await hashPassword(input.password), current: row.password_hash, email: row.email },
     );

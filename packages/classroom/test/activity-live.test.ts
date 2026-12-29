@@ -1,4 +1,4 @@
-import { DEFAULT_INITIAL_MODE, type SocraticMode, type StudentLive } from "@socrates/contract";
+import type { SocraticMode, StudentLive } from "@socrates/contract";
 import { describe, expect, it } from "vitest";
 import {
   BYOK_WARNING_RATIO,
@@ -119,30 +119,9 @@ function concludedRow(entryId: number): EventRow {
 }
 
 describe("liveAggregateOf mode derivation", () => {
-  it("returns null mode before any mode event or turn", () => {
+  it("returns null mode before any mode event", () => {
     const aggregate = liveAggregateOf([]);
     expect(aggregate.mode).toBeNull();
-    expect(DEFAULT_INITIAL_MODE).toBe("probing");
-  });
-
-  it("projects the default probing mode once a student has started a turn without declaring a mode", () => {
-    expect(liveAggregateOf([userRow(1)]).mode).toBe("probing");
-    expect(liveAggregateOf([userRow(1), modeEventRow(2, "challenging")]).mode).toBe("challenging");
-  });
-
-  it("keeps mode null for silent students who have no turns or declaration", () => {
-    const emotionOnly: EventRow = {
-      participant_id: "p1",
-      entry_id: 1,
-      kind: "emotion",
-      role: null,
-      emotion: "neutral",
-      violation_type: null,
-      mode: null,
-      occurred_at: NOW,
-    };
-    expect(liveAggregateOf([emotionOnly]).mode).toBeNull();
-    expect(liveAggregateOf([concludedRow(1)]).mode).toBeNull();
   });
 
   it("derives the mode from the latest mode event by entry id", () => {

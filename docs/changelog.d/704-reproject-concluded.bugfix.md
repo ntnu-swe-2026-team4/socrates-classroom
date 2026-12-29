@@ -1,0 +1,1 @@
+- 補上投影缺口：在 #648 上線後、#685 上線前結束討論的對話，因當時的投影不認得結束事件而在教師即時面板永遠顯示「閒置」。投影 checkpoint 改為記錄 projector 版本（migration 040），舊版本寫入的 checkpoint 會在下一次 drain 從頭重掃並補上 `concluded`／`conclusion_proposed` 事件；即時面板與測試活動 slot 列表都會觸發這次補投影，活動結束後也一樣（#704）

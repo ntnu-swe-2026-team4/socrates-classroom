@@ -2,20 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Detect automatically" |
-*
-*/
-export const admin_topic_auto_language: __ParaglideOptionalMessage<Admin_Topic_Auto_LanguageInputs>;
-/**
-* | output |
-* | --- |
-* | "Value axes (optional)" |
-*
-*/
-export const admin_topic_axes: __ParaglideOptionalMessage<Admin_Topic_AxesInputs>;
-/**
-* | output |
-* | --- |
 * | "Add system topic" |
 *
 */
@@ -335,9 +321,21 @@ export const api_err_identity_taken: __ParaglideOptionalMessage<Api_Err_Identity
 *
 */
 export const api_err_internal_error: __ParaglideOptionalMessage<Api_Err_Internal_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "That password is not correct." |
+*
+*/
+export const api_err_invalid_credentials: __ParaglideOptionalMessage<Api_Err_Invalid_CredentialsInputs>;
+/**
+* | output |
+* | --- |
+* | "This activity invite link has expired." |
+*
+*/
+export const api_err_invite_expired: __ParaglideOptionalMessage<Api_Err_Invite_ExpiredInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Admin_Topic_Auto_LanguageInputs = {};
-export type Admin_Topic_AxesInputs = {};
 export type Admin_Topic_CreateInputs = {};
 export type Admin_Topic_DeleteInputs = {};
 export type Admin_Topic_Delete_ConfirmInputs = {};
@@ -384,3 +382,5 @@ export type Api_Err_ForbiddenInputs = {};
 export type Api_Err_Identity_Not_FoundInputs = {};
 export type Api_Err_Identity_TakenInputs = {};
 export type Api_Err_Internal_ErrorInputs = {};
+export type Api_Err_Invalid_CredentialsInputs = {};
+export type Api_Err_Invite_ExpiredInputs = {};

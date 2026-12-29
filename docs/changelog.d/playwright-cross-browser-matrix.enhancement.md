@@ -1,0 +1,1 @@
+- E2E CI 擴展為 Chromium、Firefox、WebKit 三引擎矩陣，Chromium 4 個 shard、Firefox 與 WebKit 各 3 個，Playwright 瀏覽器快取改為逐引擎存放，Linux WebKit 因缺 MediaRecorder 跳過兩個按住說話擷取測試

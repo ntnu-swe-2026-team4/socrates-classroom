@@ -31,29 +31,6 @@ function submittedInput(payload: string): string | undefined {
   return parsed.ok && parsed.request.method === "submit" ? parsed.request.params.input : undefined;
 }
 
-function decodedFirefoxInput(payload: string): string | undefined {
-  const decoded = Buffer.from(payload, "latin1").toString("utf8");
-  if (decoded === payload || Buffer.from(decoded, "utf8").toString("latin1") !== payload) return undefined;
-  return submittedInput(decoded);
-}
-
-export interface SubmitTracker {
-  inputs(): string[];
-}
-
-export function trackSubmits(page: SocketSource, browserName: "chromium" | "firefox" | "webkit"): SubmitTracker {
-  const inputs: string[] = [];
-  page.on("websocket", (socket) => {
-    socket.on("framesent", ({ payload }) => {
-      if (typeof payload !== "string") return;
-      const input =
-        browserName === "firefox" ? (decodedFirefoxInput(payload) ?? submittedInput(payload)) : submittedInput(payload);
-      if (input !== undefined) inputs.push(input);
-    });
-  });
-  return { inputs: () => inputs };
-}
-
 export function watchDialogueFrames(
   page: SocketSource,
   message: string,
@@ -68,7 +45,10 @@ export function watchDialogueFrames(
       if (typeof payload !== "string") return;
       let input = submittedInput(payload);
       if (browserName === "firefox" && input !== expected) {
-        input = decodedFirefoxInput(payload) ?? input;
+        const decoded = Buffer.from(payload, "latin1").toString("utf8");
+        if (decoded !== payload && Buffer.from(decoded, "utf8").toString("latin1") === payload) {
+          input = submittedInput(decoded) ?? input;
+        }
       }
       if (input === undefined) return;
       if (input === expected) {

@@ -17,7 +17,11 @@ import {
 } from "@socrates/gateway/endpoint/contract";
 
 export type StructuredFailureReason =
-  "stream_error" | "stream_aborted" | "no_answer" | "no_structured_answer" | "invalid_payload";
+  | "stream_error"
+  | "stream_aborted"
+  | "no_answer"
+  | "no_structured_answer"
+  | "invalid_payload";
 
 export interface SchemaIssue {
   readonly path: string;

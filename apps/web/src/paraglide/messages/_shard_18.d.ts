@@ -2,118 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Each student's own report" |
-*
-*/
-export const report_engagement_share_student: __ParaglideOptionalMessage<Report_Engagement_Share_StudentInputs>;
-/**
-* | output |
-* | --- |
-* | "Substance" |
-*
-*/
-export const report_engagement_substance: __ParaglideOptionalMessage<Report_Engagement_SubstanceInputs>;
-/**
-* | output |
-* | --- |
-* | "Not seen in this conversation" |
-*
-*/
-export const report_engagement_unseen: __ParaglideOptionalMessage<Report_Engagement_UnseenInputs>;
-/**
-* | output |
-* | --- |
-* | "Uptake" |
-*
-*/
-export const report_engagement_uptake: __ParaglideOptionalMessage<Report_Engagement_UptakeInputs>;
-/**
-* | output |
-* | --- |
-* | "Report generation failed — the model's response could not be parsed, or something else went wrong." |
-*
-*/
-export const report_failed_other: __ParaglideOptionalMessage<Report_Failed_OtherInputs>;
-/**
-* | output |
-* | --- |
-* | "Report generation failed — ask your teacher to run it again." |
-*
-*/
-export const report_failed_student: __ParaglideOptionalMessage<Report_Failed_StudentInputs>;
-/**
-* | output |
-* | --- |
-* | "Report generation timed out — the model did not respond in time." |
-*
-*/
-export const report_failed_timeout: __ParaglideOptionalMessage<Report_Failed_TimeoutInputs>;
-/**
-* | output |
-* | --- |
-* | "Generating the report — check back in a moment…" |
-*
-*/
-export const report_generating: __ParaglideOptionalMessage<Report_GeneratingInputs>;
-/**
-* | output |
-* | --- |
-* | "Group" |
-*
-*/
-export const report_group: __ParaglideOptionalMessage<Report_GroupInputs>;
-/**
-* | output |
-* | --- |
-* | "Individual" |
-*
-*/
-export const report_individual: __ParaglideOptionalMessage<Report_IndividualInputs>;
-/**
-* | output |
-* | --- |
-* | "No analysis available" |
-*
-*/
-export const report_no_data: __ParaglideOptionalMessage<Report_No_DataInputs>;
-/**
-* | output |
-* | --- |
-* | "This discussion is still running. The report is created once it ends." |
-*
-*/
-export const report_not_finished: __ParaglideOptionalMessage<Report_Not_FinishedInputs>;
-/**
-* | output |
-* | --- |
-* | "Class overview" |
-*
-*/
-export const report_overview: __ParaglideOptionalMessage<Report_OverviewInputs>;
-/**
-* | output |
-* | --- |
-* | "The class report failed to generate (retryable); the completed individual reports follow." |
-*
-*/
-export const report_partial: __ParaglideOptionalMessage<Report_PartialInputs>;
-/**
-* | output |
-* | --- |
-* | "Download all student reports PDF" |
-*
-*/
-export const report_pdf_all: __ParaglideOptionalMessage<Report_Pdf_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "Could not download the PDF. Try again." |
-*
-*/
-export const report_pdf_error: __ParaglideOptionalMessage<Report_Pdf_ErrorInputs>;
-/**
-* | output |
-* | --- |
 * | "Preparing PDF…" |
 *
 */
@@ -335,23 +223,119 @@ export const room_announce_empty: __ParaglideOptionalMessage<Room_Announce_Empty
 *
 */
 export const room_announce_placeholder: __ParaglideOptionalMessage<Room_Announce_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "Post" |
+*
+*/
+export const room_announce_publish: __ParaglideOptionalMessage<Room_Announce_PublishInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete this reply?" |
+*
+*/
+export const room_board_delete_reply_title: __ParaglideOptionalMessage<Room_Board_Delete_Reply_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "All of its replies will be deleted too. This can't be undone." |
+*
+*/
+export const room_board_delete_thread_body: __ParaglideOptionalMessage<Room_Board_Delete_Thread_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete this thread?" |
+*
+*/
+export const room_board_delete_thread_title: __ParaglideOptionalMessage<Room_Board_Delete_Thread_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "No discussions yet — start the first one." |
+*
+*/
+export const room_board_empty: __ParaglideOptionalMessage<Room_Board_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Hide replies" |
+*
+*/
+export const room_board_hide_replies: __ParaglideOptionalMessage<Room_Board_Hide_RepliesInputs>;
+/**
+* | output |
+* | --- |
+* | "Ask a question or share an idea with the class…" |
+*
+*/
+export const room_board_placeholder: __ParaglideOptionalMessage<Room_Board_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "Post" |
+*
+*/
+export const room_board_post: __ParaglideOptionalMessage<Room_Board_PostInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} replies" |
+*
+*/
+export const room_board_replies: __ParaglideMessage<Room_Board_RepliesInputs>;
+/**
+* | output |
+* | --- |
+* | "Reply" |
+*
+*/
+export const room_board_reply: __ParaglideOptionalMessage<Room_Board_ReplyInputs>;
+/**
+* | output |
+* | --- |
+* | "Write a reply…" |
+*
+*/
+export const room_board_reply_placeholder: __ParaglideOptionalMessage<Room_Board_Reply_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "Couldn’t copy the link. Select it above to copy it manually." |
+*
+*/
+export const room_copy_failed: __ParaglideOptionalMessage<Room_Copy_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete" |
+*
+*/
+export const room_delete: __ParaglideOptionalMessage<Room_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "This can't be undone." |
+*
+*/
+export const room_delete_body: __ParaglideOptionalMessage<Room_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Join classroom" |
+*
+*/
+export const room_invite_accept_classroom: __ParaglideOptionalMessage<Room_Invite_Accept_ClassroomInputs>;
+/**
+* | output |
+* | --- |
+* | "Join classroom and activity" |
+*
+*/
+export const room_invite_accept_combined: __ParaglideOptionalMessage<Room_Invite_Accept_CombinedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Report_Engagement_Share_StudentInputs = {};
-export type Report_Engagement_SubstanceInputs = {};
-export type Report_Engagement_UnseenInputs = {};
-export type Report_Engagement_UptakeInputs = {};
-export type Report_Failed_OtherInputs = {};
-export type Report_Failed_StudentInputs = {};
-export type Report_Failed_TimeoutInputs = {};
-export type Report_GeneratingInputs = {};
-export type Report_GroupInputs = {};
-export type Report_IndividualInputs = {};
-export type Report_No_DataInputs = {};
-export type Report_Not_FinishedInputs = {};
-export type Report_OverviewInputs = {};
-export type Report_PartialInputs = {};
-export type Report_Pdf_AllInputs = {};
-export type Report_Pdf_ErrorInputs = {};
 export type Report_Pdf_GeneratingInputs = {};
 export type Report_Pdf_GroupInputs = {};
 export type Report_Pdf_PageInputs = { page: NonNullable<unknown>, pages: NonNullable<unknown> };
@@ -384,3 +368,19 @@ export type Room_Activity_TestInputs = {};
 export type Room_Announce_Delete_TitleInputs = {};
 export type Room_Announce_EmptyInputs = {};
 export type Room_Announce_PlaceholderInputs = {};
+export type Room_Announce_PublishInputs = {};
+export type Room_Board_Delete_Reply_TitleInputs = {};
+export type Room_Board_Delete_Thread_BodyInputs = {};
+export type Room_Board_Delete_Thread_TitleInputs = {};
+export type Room_Board_EmptyInputs = {};
+export type Room_Board_Hide_RepliesInputs = {};
+export type Room_Board_PlaceholderInputs = {};
+export type Room_Board_PostInputs = {};
+export type Room_Board_RepliesInputs = { n: NonNullable<unknown> };
+export type Room_Board_ReplyInputs = {};
+export type Room_Board_Reply_PlaceholderInputs = {};
+export type Room_Copy_FailedInputs = {};
+export type Room_DeleteInputs = {};
+export type Room_Delete_BodyInputs = {};
+export type Room_Invite_Accept_ClassroomInputs = {};
+export type Room_Invite_Accept_CombinedInputs = {};

@@ -2,118 +2,6 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
-* | "Auto" |
-*
-*/
-export const stance_cluster_auto: __ParaglideOptionalMessage<Stance_Cluster_AutoInputs>;
-/**
-* | output |
-* | --- |
-* | "{axis}: average position {at}" |
-*
-*/
-export const stance_cluster_axis: __ParaglideMessage<Stance_Cluster_AxisInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} groups" |
-*
-*/
-export const stance_cluster_count: __ParaglideMessage<Stance_Cluster_CountInputs>;
-/**
-* | output |
-* | --- |
-* | "Fewer than 3 students took a position on all of these axes, so they cannot be grouped." |
-*
-*/
-export const stance_cluster_few: __ParaglideOptionalMessage<Stance_Cluster_FewInputs>;
-/**
-* | output |
-* | --- |
-* | "Too many students to group on this view." |
-*
-*/
-export const stance_cluster_many: __ParaglideOptionalMessage<Stance_Cluster_ManyInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} students" |
-*
-*/
-export const stance_cluster_members: __ParaglideMessage<Stance_Cluster_MembersInputs>;
-/**
-* | output |
-* | --- |
-* | "Group {n}" |
-*
-*/
-export const stance_cluster_name: __ParaglideMessage<Stance_Cluster_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "None" |
-*
-*/
-export const stance_cluster_off: __ParaglideOptionalMessage<Stance_Cluster_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "Not enough students for that many groups; showing {n}." |
-*
-*/
-export const stance_cluster_short: __ParaglideMessage<Stance_Cluster_ShortInputs>;
-/**
-* | output |
-* | --- |
-* | "Groups" |
-*
-*/
-export const stance_clusters: __ParaglideOptionalMessage<Stance_ClustersInputs>;
-/**
-* | output |
-* | --- |
-* | "No axis picked, so everyone sits in the middle. Pick an axis to spread them out." |
-*
-*/
-export const stance_empty: __ParaglideOptionalMessage<Stance_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Each dot is one student. Pick up to {max} axes and the map unfolds from a line to a plane to a cube." |
-*
-*/
-export const stance_hint: __ParaglideMessage<Stance_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "did not talk about this axis" |
-*
-*/
-export const stance_not_on_axis: __ParaglideOptionalMessage<Stance_Not_On_AxisInputs>;
-/**
-* | output |
-* | --- |
-* | "Hollow dots: the student did not talk about one of these axes. They sit in the middle of that axis and are left out of the groups." |
-*
-*/
-export const stance_partial_note: __ParaglideOptionalMessage<Stance_Partial_NoteInputs>;
-/**
-* | output |
-* | --- |
-* | "Axes to unfold" |
-*
-*/
-export const stance_pick_axes: __ParaglideOptionalMessage<Stance_Pick_AxesInputs>;
-/**
-* | output |
-* | --- |
-* | "Reset view" |
-*
-*/
-export const stance_reset_view: __ParaglideOptionalMessage<Stance_Reset_ViewInputs>;
-/**
-* | output |
-* | --- |
 * | "Drag or use the arrow keys to turn" |
 *
 */
@@ -335,23 +223,119 @@ export const terms_use_title: __ParaglideOptionalMessage<Terms_Use_TitleInputs>;
 *
 */
 export const theme_toggle: __ParaglideOptionalMessage<Theme_ToggleInputs>;
+/**
+* | output |
+* | --- |
+* | "States the strongest reason for the other side and what would change their own mind." |
+*
+*/
+export const thinking_a1_criterion: __ParaglideOptionalMessage<Thinking_A1_CriterionInputs>;
+/**
+* | output |
+* | --- |
+* | "Opposing view" |
+*
+*/
+export const thinking_a1_name: __ParaglideOptionalMessage<Thinking_A1_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Their certainty about the same judgement changes from start to end, and they can say why." |
+*
+*/
+export const thinking_a2_criterion: __ParaglideOptionalMessage<Thinking_A2_CriterionInputs>;
+/**
+* | output |
+* | --- |
+* | "Shift in certainty" |
+*
+*/
+export const thinking_a2_name: __ParaglideOptionalMessage<Thinking_A2_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Points out an unexamined premise or a possible bias in their own thinking." |
+*
+*/
+export const thinking_c1_criterion: __ParaglideOptionalMessage<Thinking_C1_CriterionInputs>;
+/**
+* | output |
+* | --- |
+* | "Blind spots" |
+*
+*/
+export const thinking_c1_name: __ParaglideOptionalMessage<Thinking_C1_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Separates what the case gives from a premise they brought in without justifying it." |
+*
+*/
+export const thinking_c2_criterion: __ParaglideOptionalMessage<Thinking_C2_CriterionInputs>;
+/**
+* | output |
+* | --- |
+* | "Hidden premises" |
+*
+*/
+export const thinking_c2_name: __ParaglideOptionalMessage<Thinking_C2_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Thinking chart: {n} goals" |
+*
+*/
+export const thinking_chart_label: __ParaglideMessage<Thinking_Chart_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Six axes for six thinking goals, showing what was observed in this dialogue. This is not a grade." |
+*
+*/
+export const thinking_hint: __ParaglideOptionalMessage<Thinking_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Not observed" |
+*
+*/
+export const thinking_level_0: __ParaglideOptionalMessage<Thinking_Level_0Inputs>;
+/**
+* | output |
+* | --- |
+* | "Emerging" |
+*
+*/
+export const thinking_level_1: __ParaglideOptionalMessage<Thinking_Level_1Inputs>;
+/**
+* | output |
+* | --- |
+* | "Partly" |
+*
+*/
+export const thinking_level_2: __ParaglideOptionalMessage<Thinking_Level_2Inputs>;
+/**
+* | output |
+* | --- |
+* | "Met" |
+*
+*/
+export const thinking_level_3: __ParaglideOptionalMessage<Thinking_Level_3Inputs>;
+/**
+* | output |
+* | --- |
+* | "States a rule that applies beyond this case and names the value it rests on." |
+*
+*/
+export const thinking_s1_criterion: __ParaglideOptionalMessage<Thinking_S1_CriterionInputs>;
+/**
+* | output |
+* | --- |
+* | "General principle" |
+*
+*/
+export const thinking_s1_name: __ParaglideOptionalMessage<Thinking_S1_NameInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
-export type Stance_Cluster_AutoInputs = {};
-export type Stance_Cluster_AxisInputs = { axis: NonNullable<unknown>, at: NonNullable<unknown> };
-export type Stance_Cluster_CountInputs = { n: NonNullable<unknown> };
-export type Stance_Cluster_FewInputs = {};
-export type Stance_Cluster_ManyInputs = {};
-export type Stance_Cluster_MembersInputs = { n: NonNullable<unknown> };
-export type Stance_Cluster_NameInputs = { n: NonNullable<unknown> };
-export type Stance_Cluster_OffInputs = {};
-export type Stance_Cluster_ShortInputs = { n: NonNullable<unknown> };
-export type Stance_ClustersInputs = {};
-export type Stance_EmptyInputs = {};
-export type Stance_HintInputs = { max: NonNullable<unknown> };
-export type Stance_Not_On_AxisInputs = {};
-export type Stance_Partial_NoteInputs = {};
-export type Stance_Pick_AxesInputs = {};
-export type Stance_Reset_ViewInputs = {};
 export type Stance_Rotate_HintInputs = {};
 export type Stance_Select_HintInputs = {};
 export type Stance_SelectedInputs = {};
@@ -384,3 +368,19 @@ export type Terms_Suspension_TitleInputs = {};
 export type Terms_Use_BodyInputs = {};
 export type Terms_Use_TitleInputs = {};
 export type Theme_ToggleInputs = {};
+export type Thinking_A1_CriterionInputs = {};
+export type Thinking_A1_NameInputs = {};
+export type Thinking_A2_CriterionInputs = {};
+export type Thinking_A2_NameInputs = {};
+export type Thinking_C1_CriterionInputs = {};
+export type Thinking_C1_NameInputs = {};
+export type Thinking_C2_CriterionInputs = {};
+export type Thinking_C2_NameInputs = {};
+export type Thinking_Chart_LabelInputs = { n: NonNullable<unknown> };
+export type Thinking_HintInputs = {};
+export type Thinking_Level_0Inputs = {};
+export type Thinking_Level_1Inputs = {};
+export type Thinking_Level_2Inputs = {};
+export type Thinking_Level_3Inputs = {};
+export type Thinking_S1_CriterionInputs = {};
+export type Thinking_S1_NameInputs = {};

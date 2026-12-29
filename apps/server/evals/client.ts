@@ -2,9 +2,11 @@ import type { Api, AssistantMessage, Model, ThinkingLevel, Tool, TranscriptConte
 import { normalizeContext } from "@earendil-works/pi-ai";
 import { builtinProviders } from "@earendil-works/pi-ai/providers/all";
 import { createModels } from "@earendil-works/pi-ai/models";
+import { modeRequestOptions } from "@socrates/dialogue/extensions/socrates-mode";
 
 export type CompletionOutcome =
-  { readonly kind: "done"; readonly message: AssistantMessage } | { readonly kind: "failed"; readonly reason: string };
+  | { readonly kind: "done"; readonly message: AssistantMessage }
+  | { readonly kind: "failed"; readonly reason: string };
 
 const modelsByProvider = new Map<string, ReturnType<typeof createModels>>();
 
@@ -34,7 +36,8 @@ export async function completeOf(
   effort: ThinkingLevel,
   signal?: AbortSignal,
 ): Promise<CompletionOutcome> {
-  const stream = modelsOf(providerId).streamSimple(model, context, { reasoning: effort, apiKey, signal });
+  const options = modeRequestOptions(context.messages, { reasoning: effort, apiKey, signal });
+  const stream = modelsOf(providerId).streamSimple(model, context, options);
   for await (const event of stream) {
     if (event.type === "done") return { kind: "done", message: event.message };
     if (event.type === "error") return { kind: "failed", reason: event.reason };

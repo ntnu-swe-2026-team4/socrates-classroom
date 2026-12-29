@@ -11,7 +11,7 @@ import {
 } from "@/api/queries";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessageSquare, QrCode } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { ACTIVITY_SLOT_MAX } from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { meOf } from "@/api/me";
@@ -23,7 +23,6 @@ import {
   Field,
   Input,
   PageHeader,
-  PageShell,
   ProgressBar,
   SectionTitle,
   Spinner,
@@ -31,7 +30,6 @@ import {
   Truncate,
 } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useI18n, useT } from "@/i18n";
-import { JoinCodeModal } from "@/components/JoinCodeModal";
 import { LiveHiveWall } from "@/components/LiveHiveWall";
 import { LiveBoard } from "@/components/LiveBoard";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
@@ -66,7 +64,6 @@ function LivePage() {
   const report = useQuery({ ...reportOptions(id, apiLangOf(locale)), enabled: finished });
   const reportProgress = report.data?.status === "generating" ? report.data.progress : 0;
   const [confirming, setConfirming] = useState<string | null>(null);
-  const [inviteOpen, setInviteOpen] = useState(false);
   const finish = useMutation({
     mutationFn: () => client.activity.finish({ id }),
     onSuccess: () =>
@@ -89,7 +86,7 @@ function LivePage() {
 
   const topic = activity.data?.topic;
   return (
-    <PageShell>
+    <div className="flex min-h-full flex-col">
       <PageHeader
         eyebrow={t("eyebrow_teacher")}
         title={t("live_title")}
@@ -103,12 +100,6 @@ function LivePage() {
               >
                 {t("classroom_back_to_room")}
               </Link>
-            )}
-            {!finished && activity.data?.mode === "live" && activity.data.joinCode && activity.data.joinUrl && (
-              <Button variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setInviteOpen(true)}>
-                <QrCode className="size-3.5" aria-hidden />
-                {t("live_invite_students")}
-              </Button>
             )}
             {finished ? (
               <Link to="/report/$id" params={{ id }} className={buttonStyles({ variant: "outline", size: "sm" })}>
@@ -139,89 +130,80 @@ function LivePage() {
         onConfirm={() => void finishAndReport()}
         onCancel={() => setConfirming(null)}
       />
-      {inviteOpen && !finished && activity.data?.joinCode && activity.data.joinUrl && (
-        <JoinCodeModal
-          onClose={() => setInviteOpen(false)}
-          label={t("activity_code_title")}
-          title={t("live_invite_title")}
-          subtitle={topic?.title}
-          code={activity.data.joinCode}
-          url={activity.data.joinUrl}
-          hint={t("activity_code_hint")}
-        />
-      )}
-      {finished && (report.data?.status === "pending" || report.data?.status === "generating") && (
-        <Card>
-          <p className="mb-3 text-[13px] text-ink-soft">{t("report_generating")}</p>
-          <ProgressBar value={reportProgress} label={t("report_progress", { n: reportProgress })} />
-        </Card>
-      )}
-      {finish.isError && (
-        <p role="alert" className="text-[13px] text-flag">
-          {t("common_error")}
-        </p>
-      )}
-      {topic && (
-        <Card>
-          <p className="text-[12.5px] font-medium text-ember">
-            {activity.data?.mode === "test" ? t("live_test_badge") : t("live_live_badge")}
-          </p>
-          <h2 className="mt-1.5 font-serif text-2xl leading-snug text-ink">{topic.title}</h2>
-          <p className="mt-3 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
-            {topic.statement}
-          </p>
-          <TopicTranslationNotice status={topic.translationStatus} />
-        </Card>
-      )}
-
-      {activity.data?.mode === "test" && <SlotPanel activityId={id} finished={finished} />}
-      {activity.data?.mode === "live" &&
-        (boardUnavailable ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-stack rounded-xl border border-line bg-paper p-card text-sm text-ink"
-          >
-            <p>{t(sessionExpired ? "live_session_expired" : "live_unavailable")}</p>
-            {sessionExpired ? (
-              <Link
-                to="/login"
-                search={{ next: `/t/live/${id}` }}
-                className={buttonStyles({ variant: "outline", size: "sm" })}
-              >
-                {t("login_title")}
-              </Link>
-            ) : (
-              <Link to="/classrooms" className={buttonStyles({ variant: "outline", size: "sm" })}>
-                {t("live_back_classrooms")}
-              </Link>
-            )}
-          </div>
-        ) : board.data ? (
-          <>
-            <LiveHiveWall key={id} snapshot={board.data} />
-            <LiveBoard
-              key={`${id}-roster`}
-              snapshot={board.data}
-              sync={board.fetchStatus === "paused" ? "offline" : board.isError ? "failed" : "current"}
-              retrying={board.isFetching}
-              onRetry={() => void board.refetch()}
-            />
-          </>
-        ) : (
-          <Card className="text-sm text-ink-soft">
-            {board.isError ? (
-              <div className="flex flex-wrap items-center gap-stack">
-                <p role="alert">{t("live_load_failed")}</p>
-                <Button variant="outline" size="sm" onClick={() => void board.refetch()} disabled={board.isFetching}>
-                  {t("live_retry")}
-                </Button>
-              </div>
-            ) : (
-              <p role="status">{t(board.fetchStatus === "paused" ? "live_load_failed" : "live_loading")}</p>
-            )}
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 md:px-6">
+        {finished && (report.data?.status === "pending" || report.data?.status === "generating") && (
+          <Card className="p-5">
+            <p className="mb-3 text-[13px] text-ink-soft">{t("report_generating")}</p>
+            <ProgressBar value={reportProgress} label={t("report_progress", { n: reportProgress })} />
           </Card>
-        ))}
-    </PageShell>
+        )}
+        {finish.isError && (
+          <p role="alert" className="text-[13px] text-flag">
+            {t("common_error")}
+          </p>
+        )}
+        {topic && (
+          <Card className="p-6">
+            <p className="text-[12.5px] font-medium text-ember">
+              {activity.data?.mode === "test" ? t("live_test_badge") : t("live_live_badge")}
+            </p>
+            <h2 className="mt-1.5 font-serif text-2xl leading-snug text-ink">{topic.title}</h2>
+            <p className="mt-3 border-l-2 border-ember-deep pl-4 font-serif text-[15px] leading-8 text-ink-soft">
+              {topic.statement}
+            </p>
+            <TopicTranslationNotice status={topic.translationStatus} />
+          </Card>
+        )}
+
+        {activity.data?.mode === "test" && <SlotPanel activityId={id} finished={finished} />}
+        {activity.data?.mode === "live" &&
+          (boardUnavailable ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-paper p-5 text-sm text-ink"
+            >
+              <p>{t(sessionExpired ? "live_session_expired" : "live_unavailable")}</p>
+              {sessionExpired ? (
+                <Link
+                  to="/login"
+                  search={{ next: `/t/live/${id}` }}
+                  className={buttonStyles({ variant: "outline", size: "sm" })}
+                >
+                  {t("login_title")}
+                </Link>
+              ) : (
+                <Link to="/classrooms" className={buttonStyles({ variant: "outline", size: "sm" })}>
+                  {t("live_back_classrooms")}
+                </Link>
+              )}
+            </div>
+          ) : board.data ? (
+            <>
+              <LiveHiveWall key={id} snapshot={board.data} />
+              <LiveBoard
+                key={`${id}-roster`}
+                snapshot={board.data}
+                sync={board.fetchStatus === "paused" ? "offline" : board.isError ? "failed" : "current"}
+                retrying={board.isFetching}
+                onRetry={() => void board.refetch()}
+              />
+            </>
+          ) : (
+            <Card className="p-5 text-sm text-ink-soft">
+              {board.isError ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <p role="alert">{t("live_load_failed")}</p>
+                  <Button variant="outline" size="sm" onClick={() => void board.refetch()} disabled={board.isFetching}>
+                    {t("live_retry")}
+                  </Button>
+                </div>
+              ) : (
+                <p role="status">{t(board.fetchStatus === "paused" ? "live_load_failed" : "live_loading")}</p>
+              )}
+            </Card>
+          ))}
+      </div>
+    </div>
   );
 }
 
@@ -259,21 +241,21 @@ function SlotPanel({ activityId, finished }: { activityId: string; finished: boo
   return (
     <section>
       <SectionTitle>{t("live_slots_title")}</SectionTitle>
-      <Card>
+      <Card className="p-6">
         <p className="text-[13px] leading-relaxed text-ink-soft">{t("live_test_body")}</p>
         <p className="mt-1.5 text-[12px] text-ink-faint">{t("live_slots_cap", { max })}</p>
 
-        {slots.isError && <p className="mt-stack text-[13px] text-flag">{t("common_error")}</p>}
+        {slots.isError && <p className="mt-4 text-[13px] text-flag">{t("common_error")}</p>}
         {!slots.isError && list.length === 0 && (
-          <p className="mt-section rounded-2xl border border-dashed border-line-strong px-4 py-6 text-center text-[13px] text-ink-faint">
+          <p className="mt-6 rounded-2xl border border-dashed border-line-strong px-4 py-6 text-center text-[13px] text-ink-faint">
             {t("live_slots_empty")}
           </p>
         )}
 
-        <ul className="mt-stack flex flex-col gap-inline">
+        <ul className="mt-4 flex flex-col gap-2">
           {list.map((slot) => (
             <li key={slot.id}>
-              <div className="flex flex-wrap items-center gap-stack rounded-2xl border border-line bg-paper-deep px-4 py-3">
+              <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-paper-deep px-4 py-3">
                 <span className="min-w-0 flex-1">
                   <b className="block font-serif text-[15px] font-medium text-ink">{slot.name}</b>
                   <span className="mt-0.5 block truncate text-[12.5px] text-ink-faint">
@@ -306,11 +288,11 @@ function SlotPanel({ activityId, finished }: { activityId: string; finished: boo
         </ul>
 
         {finished ? (
-          <p className="mt-section text-[13px] text-ink-faint">{t("live_slots_finished")}</p>
+          <p className="mt-5 text-[13px] text-ink-faint">{t("live_slots_finished")}</p>
         ) : (
           <form
             noValidate
-            className="mt-section flex flex-wrap items-end gap-stack"
+            className="mt-6 flex flex-wrap items-end gap-3"
             onSubmit={(event) => {
               event.preventDefault();
               if (validCount === null || create.isPending || !slots.data) return;

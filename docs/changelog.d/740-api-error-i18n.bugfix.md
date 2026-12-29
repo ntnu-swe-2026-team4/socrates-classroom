@@ -1,0 +1,1 @@
+- 通知發送、登入方式、教師與管理員 API 金鑰、開課與報告頁的錯誤訊息改以 `ApiError.code` → 三語字典 key 映射顯示（`API_ERROR_KEYS` 窮舉所有 `ErrorCode` 並由測試鎖定），不再直接渲染伺服器端字串；無對應 code 時退回通用 `common_error` 文案（#740）

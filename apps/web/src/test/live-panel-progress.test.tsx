@@ -28,8 +28,6 @@ const activity = {
   participantId: null,
   participantKind: null,
   mode: "live",
-  joinCode: null,
-  joinUrl: null,
   topic,
   status: "finished",
   finishedAt: "2026-01-01T01:00:00.000Z",
@@ -38,8 +36,6 @@ const activity = {
 const liveBoard = {
   activityId: "activity-1",
   asOf: "2026-01-01T01:00:00.000Z",
-  joinCode: null,
-  joinUrl: null,
   systemHealth: { kind: "healthy" },
   byokQuota: { kind: "unused" },
   students: [],

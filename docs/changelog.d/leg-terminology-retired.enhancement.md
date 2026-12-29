@@ -1,0 +1,1 @@
+- 術語清洗：chain 備選項統一改稱 member（key 下 model 設定改稱 model entry），對齊上游 magpie 詞彙；`AdminProviderChain` 回應欄位同步改名為 `members`（#782）

@@ -55,10 +55,6 @@ const CONFIG = {
     "emotion": "@cf/cloudflare/clef-flash",
     "violation": "@cf/cloudflare/clef-flash"
   },
-  "judgment": {
-    "provider": "workers-ai",
-    "maxConcurrency": 20
-  },
   "voice": {
     "stt": "@cf/openai/whisper-large-v3-turbo",
     "tts": "xai/grok-tts"
@@ -110,42 +106,15 @@ const CONFIG = {
       }
     ]
   },
-  "chains": {
-    "batch": {
-      "availability": [
-        {
-          "provider": "workers-ai",
-          "model": "@cf/zai-org/glm-5.3",
-          "credential": "platform",
-          "maxConcurrency": 4,
-          "priority": 1
-        },
-        {
-          "provider": "workers-ai",
-          "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
-          "credential": "platform",
-          "maxConcurrency": 4,
-          "priority": 2
-        },
-        {
-          "provider": "workers-ai",
-          "model": "@cf/zai-org/glm-4.7-flash",
-          "credential": "platform",
-          "maxConcurrency": 8,
-          "priority": 3
-        }
-      ]
-    }
-  },
   "trafficClasses": {
     "interactive": {
       "availability": "defaults"
     },
     "judgment": {
-      "availability": "classifiers"
+      "availability": "defaults"
     },
     "batch": {
-      "availability": "batch"
+      "availability": "defaults"
     }
   }
 } as unknown;

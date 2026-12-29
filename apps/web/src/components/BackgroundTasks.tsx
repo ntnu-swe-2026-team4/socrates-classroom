@@ -3,7 +3,7 @@ import { backgroundTasksOptions, backgroundTasksScopeOptions } from "@/api/queri
 import { client } from "@/api";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Card, PageHeader, PageShell, ProgressBar, Spinner, buttonStyles, cn } from "@/components/ui";
+import { Button, Card, PageHeader, ProgressBar, Spinner, buttonStyles, cn } from "@/components/ui";
 import { markBackgroundTasksSeen } from "@/lib/backgroundTasksSeen";
 import { type MessageKey, useT } from "@/i18n";
 
@@ -32,7 +32,7 @@ export function BackgroundTasksPage({ userId }: { userId: string }) {
   const list = tasks.data ?? [];
 
   return (
-    <PageShell>
+    <div className="flex min-h-full flex-col">
       <PageHeader title={t("bg_tasks_title")} />
       <section
         aria-label={t("bg_tasks_title")}
@@ -40,30 +40,33 @@ export function BackgroundTasksPage({ userId }: { userId: string }) {
         ref={(node) => {
           if (node && tasks.data) markBackgroundTasksSeen(userId, tasks.data);
         }}
-        className="flex-1"
+        className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 md:px-6"
       >
         {tasks.isPending ? (
           <div className="flex justify-center py-10">
             <Spinner />
           </div>
         ) : list.length === 0 ? (
-          <Card className="text-[14px] text-ink-soft">
+          <Card className="p-6 text-[14px] text-ink-soft">
             <p role="status">{t("bg_tasks_empty")}</p>
           </Card>
         ) : (
-          <ul className="grid gap-stack md:grid-cols-2">
+          <ul className="grid gap-4 md:grid-cols-2">
             {list.map((task) => {
               const retrying = retry.isPending && retry.variables?.id === task.id;
               const label = task.kind === "report_generation" ? t("bg_task_report") : t("bg_task_topic");
               return (
                 <li
                   key={`${task.kind}:${task.id}`}
-                  className="flex flex-col gap-stack rounded-2xl border border-line bg-card p-card"
+                  className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-5"
                 >
                   <div className="min-w-0">
                     <p className="text-[12px] font-medium text-ember">{label}</p>
                     <p className="mt-1 break-words font-serif text-[19px] leading-snug text-ink">{task.title}</p>
-                    <p className="mt-1 text-[13px] text-ink-soft">{t(STATUS_KEYS[task.status])}</p>
+                    <p className="mt-1 text-[13px] text-ink-soft">
+                      {t(STATUS_KEYS[task.status])}
+                      {task.status === "running" ? ` · ${t("bg_task_progress", { n: task.progress })}` : null}
+                    </p>
                   </div>
                   {(task.status === "pending" || task.status === "running") && (
                     <ProgressBar value={task.progress} label={t("bg_task_progress", { n: task.progress })} />
@@ -73,7 +76,7 @@ export function BackgroundTasksPage({ userId }: { userId: string }) {
                       {t(ERROR_KEYS[task.error.code])}
                     </p>
                   )}
-                  <div className="mt-auto flex flex-wrap items-center gap-inline">
+                  <div className="mt-auto flex flex-wrap items-center gap-2">
                     {task.kind === "report_generation" ? (
                       <Link
                         to="/report/$id"
@@ -116,6 +119,6 @@ export function BackgroundTasksPage({ userId }: { userId: string }) {
           </ul>
         )}
       </section>
-    </PageShell>
+    </div>
   );
 }

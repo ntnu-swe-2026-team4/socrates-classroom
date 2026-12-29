@@ -15,17 +15,16 @@ import { StudentAnalysisSchema, ThinkingIndicatorsSchema, type Lang } from "@soc
 import {
   MODE_ROOTS,
   SET_MODE_TOOL,
-  activeModeOf,
+  extractModeSkillHistory,
   isSocraticMode,
   modeMenu,
+  modeRequestMessages,
   modeSkillReply,
-  modeSkillRequestMessages,
   type SocraticMode,
 } from "@socrates/dialogue/extensions/socrates-mode";
 import { topicBlock, withReplyLanguage } from "@socrates/dialogue/prompts/assemble";
 import { completeOf, targetModelOf, transcriptContextOf } from "./client";
 import type { EvalCase } from "./cases";
-import { lengthCheckOf, type LengthCheck } from "./length";
 
 export interface EvalRunRecord {
   readonly suite: string;
@@ -39,7 +38,6 @@ export interface EvalRunRecord {
   readonly failure: string | null;
   readonly payloadValid: boolean;
   readonly output: string;
-  readonly lengthCheck: LengthCheck | null;
 }
 
 export interface EvalAssets {
@@ -150,7 +148,7 @@ export async function runCase(
   let inputTokens = 0;
   let outputTokens = 0;
   let mode: SocraticMode | undefined;
-  const record = (output: string, failure: string | null, lengthCheck: LengthCheck | null = null): EvalRunRecord => ({
+  const record = (output: string, failure: string | null): EvalRunRecord => ({
     suite: suiteOf(testCase),
     caseId: testCase.caseId,
     variant,
@@ -162,13 +160,12 @@ export async function runCase(
     failure,
     payloadValid: failure === null,
     output,
-    lengthCheck,
   });
   const send = async (turn: readonly Message[]) => {
     const context = transcriptContextOf(request.systemPrompt, { messages: [...turn], tools: [request.tool] });
     const input =
       testCase.kind === "dialogue"
-        ? { ...context, messages: [...modeSkillRequestMessages(context.messages, "zh")] }
+        ? { ...context, messages: [...modeRequestMessages(context.messages, "zh")] }
         : context;
     const outcome = await complete(providerId, model, apiKey, input, effort);
     if (outcome.kind === "done") {
@@ -179,31 +176,29 @@ export async function runCase(
   };
   let outcome: Awaited<ReturnType<typeof completeOf>>;
   try {
-    if (testCase.kind === "dialogue") mode = activeModeOf(messages);
     outcome = await send(messages);
     if (testCase.kind === "dialogue" && outcome.kind === "done") {
       const calls = outcome.message.content.filter((part) => part.type === "toolCall");
       const call = calls[0];
-      if (call) {
-        if (
-          calls.length !== 1 ||
-          call.name !== SET_MODE_TOOL.name ||
-          !isSocraticMode(call.arguments.mode) ||
-          messageTextOf(outcome.message).trim()
-        ) {
-          return record("", "invalid_set_mode");
-        }
-        mode = call.arguments.mode;
-        messages.push(outcome.message, {
-          role: "toolResult",
-          toolCallId: call.id,
-          toolName: call.name,
-          content: [{ type: "text", text: modeSkillReply(mode, "zh") }],
-          isError: false,
-          timestamp: Date.now(),
-        });
-        outcome = await send(messages);
+      if (!call) return record("", "missing_set_mode");
+      if (
+        calls.length !== 1 ||
+        call.name !== SET_MODE_TOOL.name ||
+        !isSocraticMode(call.arguments.mode) ||
+        messageTextOf(outcome.message).trim()
+      ) {
+        return record("", "invalid_set_mode");
       }
+      mode = call.arguments.mode;
+      messages.push(outcome.message, {
+        role: "toolResult",
+        toolCallId: call.id,
+        toolName: call.name,
+        content: [{ type: "text", text: modeSkillReply(mode, "zh") }],
+        isError: false,
+        timestamp: Date.now(),
+      });
+      outcome = await send(extractModeSkillHistory(messages, "zh"));
     }
   } catch (error) {
     return record("", error instanceof Error ? error.message : "request_failed");
@@ -217,8 +212,5 @@ export async function runCase(
   }
   const payload = structuredPayloadOf(message, request.tool.name);
   if (payload === undefined) return record(messageTextOf(message), "no_structured_answer");
-  const payloadValid = request.validate(payload);
-  const lengthCheck =
-    testCase.kind === "student-analysis" && payloadValid ? lengthCheckOf(payloadKeyOf(payload, "report"), "zh") : null;
-  return record(request.outputOf(message, payload), payloadValid ? null : "invalid_payload", lengthCheck);
+  return record(request.outputOf(message, payload), request.validate(payload) ? null : "invalid_payload");
 }

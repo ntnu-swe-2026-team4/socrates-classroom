@@ -59,7 +59,8 @@ export interface DialogueViewProps {
 }
 
 export type DialogueIntro =
-  { readonly kind: "socrates"; readonly text: string } | { readonly kind: "topic"; readonly statement: string };
+  | { readonly kind: "socrates"; readonly text: string }
+  | { readonly kind: "topic"; readonly statement: string };
 
 export function DialogueView({
   threadId,
@@ -82,9 +83,6 @@ export function DialogueView({
   initialVoiceMode = false,
 }: DialogueViewProps) {
   const t = useT();
-  const [openingIndex, setOpeningIndex] = useState(0);
-  const openingIndexSafe = prompts.length === 0 ? 0 : openingIndex % prompts.length;
-  const openingPrompt = prompts[openingIndexSafe];
   const {
     items,
     draft,
@@ -105,7 +103,6 @@ export function DialogueView({
     conclude,
   } = useDialogue(threadId, userId, {
     agent,
-    openingPromptIndex: prompts.length > 0 ? openingIndexSafe : undefined,
     autoSend,
     autoSendOperationId,
     onAutoSent,
@@ -269,18 +266,14 @@ export function DialogueView({
     if (submit(text)) setText("");
   }
 
+  const showPrompts = !hasEntries && !draft;
   const showIntro = !hasEntries && !draft;
   const topicStatement = intro?.kind === "topic" ? intro.statement : undefined;
 
   return (
-    <div className="@container/dialogue flex min-h-0 min-w-0 flex-1">
-      <section
-        className={cn(
-          "@container/chat relative flex min-h-0 min-w-0 flex-1 flex-col",
-          sidePanel && "@max-3xl/dialogue:hidden",
-        )}
-      >
-        <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-inline border-b border-line bg-paper py-1 pr-3 pl-14 md:pl-stack">
+    <div className="flex min-h-0 flex-1">
+      <section className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-paper pr-3 pl-14 md:pl-2">
           <SidebarToggle />
           <div className="min-w-0 flex-1 pl-1">
             <h1 className="truncate text-[14.5px] font-medium text-ink">
@@ -292,12 +285,12 @@ export function DialogueView({
               </p>
             )}
           </div>
-          {status && <span className="state-shimmer hidden text-[12px] @2xl/chat:inline">{status}</span>}
+          {status && <span className="state-shimmer hidden text-[12px] sm:inline">{status}</span>}
           {busy && (
             <button
               type="button"
               onClick={interrupt}
-              className="touch-target min-h-8 cursor-pointer rounded-full px-2.5 text-xs text-ink-soft hover:bg-paper-deep hover:text-ink"
+              className="h-8 cursor-pointer rounded-full px-2.5 text-xs text-ink-soft hover:bg-paper-deep hover:text-ink"
             >
               {t("dlg_tap_to_interrupt")}
             </button>
@@ -311,14 +304,14 @@ export function DialogueView({
             aria-pressed={sidePanel === "btw"}
             title={t("btw_slash_hint")}
             className={cn(
-              "touch-target flex min-h-8 shrink-0 cursor-pointer items-center justify-center gap-inline rounded-full border px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+              "flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50",
               sidePanel === "btw"
                 ? "border-ember bg-ember-wash text-ember"
                 : "border-line-strong text-ink-soft hover:border-ember-deep hover:text-ink",
             )}
           >
             <MessageCircleQuestionMark className="size-3.5" />
-            <span className="hidden @xl/chat:inline">{t("btw_panel")}</span>
+            <span className="hidden sm:inline">{t("btw_panel")}</span>
           </button>
           <button
             type="button"
@@ -328,31 +321,31 @@ export function DialogueView({
             aria-pressed={panelOpen}
             title={t("term_panel")}
             className={cn(
-              "touch-target flex min-h-8 shrink-0 cursor-pointer items-center justify-center gap-inline rounded-full border px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+              "flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50",
               panelOpen
                 ? "border-ember bg-ember-wash text-ember"
                 : "border-line-strong text-ink-soft hover:border-ember-deep hover:text-ink",
             )}
           >
             <TextSearch className="size-3.5" />
-            <span className="hidden @xl/chat:inline">{t("term_panel")}</span>
+            <span className="hidden sm:inline">{t("term_panel")}</span>
           </button>
         </header>
 
-        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden @2xl/chat:flex-row-reverse">
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
           <SocratesWindow bottomInset={overlayHeight} />
           <div
             ref={scrollRef}
             onScroll={onScroll}
-            className="stream-scroll min-h-0 min-w-0 flex-1 overflow-y-auto"
+            className={cn("stream-scroll min-h-0 flex-1 overflow-y-auto px-4 md:px-8")}
             style={overlayHeight ? { paddingBottom: overlayHeight } : undefined}
             aria-busy={busy}
           >
-            <div className="mx-auto flex w-full max-w-page flex-col gap-stack px-gutter py-section wrap-anywhere">
+            <div className="flex w-full flex-col gap-4 py-5">
               {showIntro && intro?.kind === "socrates" && <Turn speaker="assistant" text={intro.text} />}
               {showIntro && topicStatement && <Turn speaker="assistant" text={t("dlg_intro_guidance")} />}
               {topicStatement && (
-                <div className="pl-[calc(--spacing(8)+var(--spacing-stack))]">
+                <div className="pl-11">
                   <p className="text-[11px] tracking-wider text-ink-faint">{t("dlg_intro_statement_label")}</p>
                   <p
                     data-intro-statement=""
@@ -362,28 +355,26 @@ export function DialogueView({
                   </p>
                 </div>
               )}
-              {showIntro && openingPrompt && (
-                <div className="flex max-w-[56rem] flex-wrap items-center gap-x-stack gap-y-inline">
-                  <div aria-live="polite" className="min-w-0 flex-1" data-opening-question="">
-                    <Turn speaker="assistant" text={openingPrompt} />
-                  </div>
-                  {prompts.length > 1 && (
+              {showPrompts && prompts.length > 0 && (
+                <div className="flex flex-wrap gap-2 pl-11">
+                  {prompts.map((prompt) => (
                     <button
                       type="button"
-                      disabled={Boolean(closed)}
-                      onClick={() => setOpeningIndex((current) => (current + 1) % prompts.length)}
-                      className="touch-target shrink-0 cursor-pointer rounded-full border border-line-strong px-3 py-1 text-[12.5px] text-ink-soft transition-colors hover:border-ember hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                      key={prompt}
+                      disabled={awaitingReply || !viewReady || Boolean(closed)}
+                      onClick={() => void submit(prompt)}
+                      className="cursor-pointer rounded-full border border-line-strong px-4 py-1.5 text-[13px] text-ink-soft transition-colors hover:border-ember hover:text-ink disabled:opacity-50"
                     >
-                      {t("dlg_another_question")}
+                      {prompt}
                     </button>
-                  )}
+                  ))}
                 </div>
               )}
               {canLoadEarlier && (
                 <button
                   type="button"
                   onClick={loadEarlier}
-                  className="touch-target mx-auto cursor-pointer rounded-full border border-line-strong px-3 py-1 text-[12.5px] text-ink-soft transition-colors hover:text-ink"
+                  className="mx-auto cursor-pointer rounded-full border border-line-strong px-3 py-1 text-[12.5px] text-ink-soft transition-colors hover:text-ink"
                 >
                   {t("dlg_load_earlier")}
                 </button>
@@ -395,7 +386,7 @@ export function DialogueView({
                       type="button"
                       key={`gap-${item.after}-${item.upTo}`}
                       onClick={() => void fillGap(item)}
-                      className="touch-target mx-auto cursor-pointer rounded-full border border-line-strong px-3 py-1 text-[12.5px] text-ink-soft transition-colors hover:text-ink"
+                      className="mx-auto cursor-pointer rounded-full border border-line-strong px-3 py-1 text-[12.5px] text-ink-soft transition-colors hover:text-ink"
                     >
                       {t("dlg_load_missing")}
                     </button>
@@ -442,8 +433,8 @@ export function DialogueView({
         <footer
           ref={footerRef}
           className={cn(
-            "pb-stack",
-            voiceOverlay ? "absolute inset-x-0 bottom-0 pt-20" : "shrink-0 border-t border-line pt-stack",
+            "px-4 pb-4 md:px-8",
+            voiceOverlay ? "absolute inset-x-0 bottom-0 pt-20" : "shrink-0 border-t border-line pt-3",
           )}
         >
           {voiceOverlay && (
@@ -453,12 +444,12 @@ export function DialogueView({
               style={{ maskImage: VEIL_MASK, WebkitMaskImage: VEIL_MASK }}
             />
           )}
-          <div className="relative mx-auto flex w-full max-w-page flex-col gap-inline px-gutter wrap-anywhere">
+          <div className="relative flex w-full flex-col gap-2">
             <VoicePreview text={voice.preview} />
             {voice.error && (
               <p
                 role="alert"
-                className="wrap-anywhere rounded-full bg-flag-wash px-4 py-1.5 text-center text-[13px] text-flag"
+                className="truncate rounded-full bg-flag-wash px-4 py-1.5 text-center text-[13px] text-flag"
               >
                 <Truncate text={t(VOICE_ERROR_KEY[voice.error])} kind="body" />
               </p>
@@ -524,7 +515,7 @@ export function DialogueView({
                     onClick={() => switchMode(false)}
                     aria-label={t("dlg_text_mode")}
                     title={t("dlg_text_mode")}
-                    className="touch-target flex size-10 shrink-0 cursor-pointer items-center justify-center justify-self-end rounded-full border border-line-strong bg-paper-deep text-ink-soft transition-colors hover:border-ember-deep hover:text-ink"
+                    className="flex size-10 shrink-0 cursor-pointer items-center justify-center justify-self-end rounded-full border border-line-strong bg-paper-deep text-ink-soft transition-colors hover:border-ember-deep hover:text-ink"
                   >
                     <Keyboard className="size-4" />
                   </button>
@@ -535,7 +526,7 @@ export function DialogueView({
                       onClick={interrupt}
                       aria-label={t("dlg_tap_to_interrupt")}
                       title={t("dlg_tap_to_interrupt")}
-                      className="touch-target flex size-10 shrink-0 cursor-pointer items-center justify-center justify-self-start rounded-full bg-ink text-paper"
+                      className="flex size-10 shrink-0 cursor-pointer items-center justify-center justify-self-start rounded-full bg-ink text-paper"
                     >
                       <Square className="size-3.5" />
                     </button>
@@ -548,14 +539,14 @@ export function DialogueView({
                 </p>
               </div>
             ) : (
-              <div className="flex items-center gap-inline">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => switchMode(true)}
                   aria-label={t("dlg_voice_mode")}
                   title={t("dlg_voice_mode")}
                   disabled={!viewReady}
-                  className="touch-target flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-paper-deep text-ink-soft transition-colors hover:border-ember-deep hover:text-ink disabled:opacity-50"
+                  className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-paper-deep text-ink-soft transition-colors hover:border-ember-deep hover:text-ink disabled:opacity-50"
                 >
                   <Mic className="size-4" />
                 </button>
@@ -575,14 +566,14 @@ export function DialogueView({
                       submitText();
                     }
                   }}
-                  className="touch-target block max-h-[160px] min-h-10 min-w-0 flex-1 resize-none rounded-[20px] border border-line-strong bg-paper-deep px-4 py-2 text-sm leading-6 text-ink outline-none placeholder:text-ink-faint focus:border-ink"
+                  className="block max-h-[160px] min-h-10 min-w-0 flex-1 resize-none rounded-[20px] border border-line-strong bg-paper-deep px-4 py-2 text-sm leading-6 text-ink outline-none placeholder:text-ink-faint focus:border-ink"
                 />
                 {awaitingReply ? (
                   <button
                     type="button"
                     onClick={interrupt}
                     aria-label={t("dlg_tap_to_interrupt")}
-                    className="touch-target flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink text-paper"
+                    className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink text-paper"
                   >
                     <Square className="size-3.5" />
                   </button>
@@ -592,7 +583,7 @@ export function DialogueView({
                     onClick={submitText}
                     disabled={!text.trim() || (!viewReady && !BTW_COMMAND.test(text.trim()))}
                     aria-label={t("common_send")}
-                    className="touch-target flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink text-paper transition-colors hover:bg-ember hover:text-on-ember disabled:opacity-50"
+                    className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink text-paper transition-colors hover:bg-ember hover:text-on-ember disabled:opacity-50"
                   >
                     <Send className="size-4" />
                   </button>
@@ -639,41 +630,28 @@ export function HoldToTalkButton({
 }) {
   const t = useT();
   const listening = voice.state === "listening";
-
-  const beginHold = () => {
-    playSound("transitionUp", 0.5);
-    void voice.start();
-  };
-
-  const endHold = () => {
-    playSound("transitionDown", 0.5);
-    voice.stop();
-  };
-
   return (
     <button
       ref={ref}
       type="button"
       aria-label={t("dlg_hold_to_talk")}
       title={t("dlg_hold_to_talk")}
-      data-no-click-sound
       disabled={disabled}
       onPointerDown={(event) => {
         event.preventDefault();
-        beginHold();
+        void voice.start();
       }}
-      onPointerUp={() => listening && endHold()}
-      onPointerCancel={endHold}
-      onPointerLeave={() => listening && endHold()}
+      onPointerUp={() => void voice.stop()}
+      onPointerCancel={() => void voice.stop()}
+      onPointerLeave={() => listening && void voice.stop()}
       onKeyDown={(event) => {
-        if (event.repeat) return;
         if (event.key === " " || event.key === "Enter") {
           event.preventDefault();
-          beginHold();
+          void voice.start();
         }
       }}
-      onKeyUp={() => listening && endHold()}
-      onBlur={() => listening && endHold()}
+      onKeyUp={() => listening && void voice.stop()}
+      onBlur={() => listening && void voice.stop()}
       style={{ touchAction: "none" }}
       className={cn(
         "flex size-14 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors disabled:opacity-50",
@@ -703,7 +681,7 @@ function Notice({
       ref={focusRef}
       tabIndex={focusRef ? -1 : undefined}
       role={tone === "alert" ? "alert" : "status"}
-      className="flex items-center gap-inline rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink-soft"
+      className="flex items-center gap-2 rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink-soft"
     >
       <span className="min-w-0 flex-1">{text}</span>
       {action && (
@@ -724,11 +702,11 @@ const THINKING_DOT = "size-1.5 rounded-full bg-ink-soft motion-safe:animate-boun
 export function ThinkingTurn() {
   const t = useT();
   return (
-    <div className="anim-rise flex items-start gap-stack">
+    <div className="anim-rise flex items-start gap-3">
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line-strong bg-paper-deep font-serif text-sm text-ember">
         {t("bubble_socrates")}
       </span>
-      <p className="flex min-h-8 items-center gap-inline text-[13.5px] text-ink-soft">
+      <p className="flex min-h-8 items-center gap-2 text-[13.5px] text-ink-soft">
         <span aria-hidden className="flex items-center gap-1">
           <i className={THINKING_DOT} />
           <i className={cn(THINKING_DOT, "[animation-delay:150ms]")} />
@@ -749,7 +727,7 @@ export function Turn({ speaker, text, caret }: { speaker: "user" | "assistant"; 
     [mine, text, idPrefix],
   );
   return (
-    <div className={cn("anim-rise flex items-start gap-stack", mine && "flex-row-reverse")}>
+    <div className={cn("anim-rise flex items-start gap-3", mine && "flex-row-reverse")}>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line-strong bg-paper-deep font-serif text-sm text-ember">
         {mine ? t("bubble_me") : t("bubble_socrates")}
       </span>
