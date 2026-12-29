@@ -1,1 +1,0 @@
-- Hono 全面退役：84 個 REST 端點改由 oRPC contract 提供，server shell 改為 plain fetch handler（#730）

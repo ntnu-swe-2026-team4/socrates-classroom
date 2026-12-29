@@ -1,0 +1,79 @@
+import { getLocale, experimentalStaticLocale } from '../runtime.js';
+
+/** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+
+/** @import { __ParaglideOptions, __ParaglideMessage, __ParaglideOptionalMessage } from './_shard_types.js' */
+
+/**
+ * @template I
+ * @param {string} name
+ * @param {(i: I) => LocalizedString} locale0
+ * @param {(i: I) => LocalizedString} locale1
+ * @param {(i: I) => LocalizedString} locale2
+ * @param {(i: I) => LocalizedString} locale3
+ * @returns {__ParaglideMessage<I>}
+ */
+function __paraglideMessage(name, locale0, locale1, locale2, locale3) {
+  /** @type {(inputs: I, options?: __ParaglideOptions) => LocalizedString} */
+  const message = (i, options = {}) => {
+    const locale = experimentalStaticLocale ?? options.locale ?? getLocale();
+    if (locale === "en") return locale1(i);
+    if (locale === "es") return locale2(i);
+    if (locale === "ja") return locale3(i);
+    return locale0(i);
+  };
+  Object.defineProperty(message, "name", { value: name });
+  return message;
+}
+
+/**
+ * @template I
+ * @param {string} name
+ * @param {(i: I) => LocalizedString} locale0
+ * @param {(i: I) => LocalizedString} locale1
+ * @param {(i: I) => LocalizedString} locale2
+ * @param {(i: I) => LocalizedString} locale3
+ * @returns {__ParaglideOptionalMessage<I>}
+ */
+function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
+  /** @type {(inputs?: I, options?: __ParaglideOptions) => LocalizedString} */
+  const message = (i = /** @type {I} */ ({}), options = {}) => {
+    const locale = experimentalStaticLocale ?? options.locale ?? getLocale();
+    if (locale === "en") return locale1(i);
+    if (locale === "es") return locale2(i);
+    if (locale === "ja") return locale3(i);
+    return locale0(i);
+  };
+  Object.defineProperty(message, "name", { value: name });
+  return message;
+}
+
+/** @typedef {{}} Message$$8f09$$5165$$6545$$4e8b$Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Loading story" |
+**/
+const $$8f09$$5165$$6545$$4e8b$ = /** @type {__ParaglideOptionalMessage<Message$$8f09$$5165$$6545$$4e8b$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$8f09$$5165$$6545$$4e8b$", () => /** @type {LocalizedString} */ (`載入故事`), () => /** @type {LocalizedString} */ (`Loading story`), () => /** @type {LocalizedString} */ (`Cargando la historia`), () => /** @type {LocalizedString} */ (`ストーリーを読み込み中`)));
+export { $$8f09$$5165$$6545$$4e8b$ as "載入故事" };
+
+/** @typedef {{}} Message$$9032$$5165$$6559$$5ba4$Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Enter the classroom" |
+**/
+const $$9032$$5165$$6559$$5ba4$ = /** @type {__ParaglideOptionalMessage<Message$$9032$$5165$$6559$$5ba4$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$9032$$5165$$6559$$5ba4$", () => /** @type {LocalizedString} */ (`進入教室`), () => /** @type {LocalizedString} */ (`Enter the classroom`), () => /** @type {LocalizedString} */ (`Entrar al aula`), () => /** @type {LocalizedString} */ (`教室に入る`)));
+export { $$9032$$5165$$6559$$5ba4$ as "進入教室" };
+
+/** @typedef {{ label: NonNullable<unknown> }} ____Label_____Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Replay the “{label}” illustration" |
+**/
+const ____label_____ = /** @type {__ParaglideMessage<____Label_____Inputs>} */ (/* @__PURE__ */ __paraglideMessage("____label_____", i => /** @type {LocalizedString} */ (`重播「${i?.label}」的插畫`), i => /** @type {LocalizedString} */ (`Replay the “${i?.label}” illustration`), i => /** @type {LocalizedString} */ (`Repetir la ilustración «${i?.label}»`), i => /** @type {LocalizedString} */ (`「${i?.label}」のイラストを再生`)));
+export { ____label_____ as "重播「{label}」的插畫" };

@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Privacy_Access_TeacherInputs */
+
+/**
+* | output |
+* | --- |
+* | "Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-stud..." |
+**/
+const privacy_access_teacher = /** @type {__ParaglideOptionalMessage<Privacy_Access_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_access_teacher", () => /** @type {LocalizedString} */ (`授課老師：其教室的成員名單、對話紀錄與報告；群體報告以假名呈現，老師的個人報告保留本名與假名對照。`), () => /** @type {LocalizedString} */ (`Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-student report keeps the real-name mapping.`), () => /** @type {LocalizedString} */ (`El docente de tu aula: la lista de miembros, los registros de conversación y los informes de su aula; los informes de grupo usan seudónimos y el informe individual del docente conserva la correspondencia con el nombre real.`), () => /** @type {LocalizedString} */ (`担当教師：その教室のメンバー名簿、会話記録、レポート。クラスレポートは仮名で表示され、教師用の個人レポートには本名と仮名の対応表が含まれます。`)));
+export { privacy_access_teacher as "privacy_access_teacher" };
+
+/** @typedef {{}} Privacy_Changes_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Pleas..." |
+**/
+const privacy_changes_body = /** @type {__ParaglideOptionalMessage<Privacy_Changes_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_changes_body", () => /** @type {LocalizedString} */ (`本政策如有變更，我們會在本頁更新並修改生效日期；重大變更會另以系統公告通知。建議定期查看本頁。`), () => /** @type {LocalizedString} */ (`When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Please check this page regularly.`), () => /** @type {LocalizedString} */ (`Si esta política cambia, actualizaremos esta página y revisaremos la fecha de entrada en vigor; los cambios importantes se anunciarán además mediante avisos del sistema. Revisa esta página con regularidad.`), () => /** @type {LocalizedString} */ (`本ポリシーに変更がある場合は、このページを更新し発効日を変更します。重要な変更は別途システムのお知らせで通知します。定期的にこのページをご確認ください。`)));
+export { privacy_changes_body as "privacy_changes_body" };
+
+/** @typedef {{}} Privacy_Changes_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Updates to this policy" |
+**/
+const privacy_changes_title = /** @type {__ParaglideOptionalMessage<Privacy_Changes_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_changes_title", () => /** @type {LocalizedString} */ (`政策的更新`), () => /** @type {LocalizedString} */ (`Updates to this policy`), () => /** @type {LocalizedString} */ (`Actualizaciones de esta política`), () => /** @type {LocalizedString} */ (`ポリシーの更新`)));
+export { privacy_changes_title as "privacy_changes_title" };
+
 /** @typedef {{}} Privacy_Collect_AccountInputs */
 
 /**
@@ -497,33 +527,3 @@ export { profile_avatar_graphite as "profile_avatar_graphite" };
 **/
 const profile_avatar_ink = /** @type {__ParaglideOptionalMessage<Profile_Avatar_InkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_ink", () => /** @type {LocalizedString} */ (`墨黑`), () => /** @type {LocalizedString} */ (`Ink black`), () => /** @type {LocalizedString} */ (`Negro tinta`), () => /** @type {LocalizedString} */ (`墨黒`)));
 export { profile_avatar_ink as "profile_avatar_ink" };
-
-/** @typedef {{}} Profile_Avatar_MossInputs */
-
-/**
-* | output |
-* | --- |
-* | "Moss green" |
-**/
-const profile_avatar_moss = /** @type {__ParaglideOptionalMessage<Profile_Avatar_MossInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_moss", () => /** @type {LocalizedString} */ (`苔綠`), () => /** @type {LocalizedString} */ (`Moss green`), () => /** @type {LocalizedString} */ (`Verde musgo`), () => /** @type {LocalizedString} */ (`苔緑`)));
-export { profile_avatar_moss as "profile_avatar_moss" };
-
-/** @typedef {{}} Profile_Avatar_OchreInputs */
-
-/**
-* | output |
-* | --- |
-* | "Ochre" |
-**/
-const profile_avatar_ochre = /** @type {__ParaglideOptionalMessage<Profile_Avatar_OchreInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_ochre", () => /** @type {LocalizedString} */ (`赭金`), () => /** @type {LocalizedString} */ (`Ochre`), () => /** @type {LocalizedString} */ (`Ocre`), () => /** @type {LocalizedString} */ (`黄土`)));
-export { profile_avatar_ochre as "profile_avatar_ochre" };
-
-/** @typedef {{}} Profile_Avatar_PreviewInputs */
-
-/**
-* | output |
-* | --- |
-* | "Avatar crop preview" |
-**/
-const profile_avatar_preview = /** @type {__ParaglideOptionalMessage<Profile_Avatar_PreviewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_preview", () => /** @type {LocalizedString} */ (`頭像裁切預覽`), () => /** @type {LocalizedString} */ (`Avatar crop preview`), () => /** @type {LocalizedString} */ (`Vista previa del recorte`), () => /** @type {LocalizedString} */ (`アバター切り抜きプレビュー`)));
-export { profile_avatar_preview as "profile_avatar_preview" };

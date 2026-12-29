@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Identity_LoadingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Loading sign-in methods…" |
+**/
+const identity_loading = /** @type {__ParaglideOptionalMessage<Identity_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_loading", () => /** @type {LocalizedString} */ (`載入登入方式…`), () => /** @type {LocalizedString} */ (`Loading sign-in methods…`), () => /** @type {LocalizedString} */ (`Cargando métodos de acceso…`), () => /** @type {LocalizedString} */ (`サインイン方法を読み込み中…`)));
+export { identity_loading as "identity_loading" };
+
+/** @typedef {{}} Identity_Not_LinkedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Not linked" |
+**/
+const identity_not_linked = /** @type {__ParaglideOptionalMessage<Identity_Not_LinkedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_not_linked", () => /** @type {LocalizedString} */ (`尚未綁定`), () => /** @type {LocalizedString} */ (`Not linked`), () => /** @type {LocalizedString} */ (`Sin vincular`), () => /** @type {LocalizedString} */ (`未紐付け`)));
+export { identity_not_linked as "identity_not_linked" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Identity_Notice_LinkedInputs */
+
+/**
+* | output |
+* | --- |
+* | "{name} is linked." |
+**/
+const identity_notice_linked = /** @type {__ParaglideMessage<Identity_Notice_LinkedInputs>} */ (/* @__PURE__ */ __paraglideMessage("identity_notice_linked", i => /** @type {LocalizedString} */ (`已綁定 ${i?.name}。`), i => /** @type {LocalizedString} */ (`${i?.name} is linked.`), i => /** @type {LocalizedString} */ (`${i?.name} está vinculado.`), i => /** @type {LocalizedString} */ (`${i?.name} を紐付けました。`)));
+export { identity_notice_linked as "identity_notice_linked" };
+
 /** @typedef {{}} Identity_Notice_ReauthInputs */
 
 /**
@@ -497,33 +527,3 @@ export { join_start as "join_start" };
 **/
 const join_teacher_goto = /** @type {__ParaglideOptionalMessage<Join_Teacher_GotoInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_teacher_goto", () => /** @type {LocalizedString} */ (`前往教室`), () => /** @type {LocalizedString} */ (`Go to your classroom`), () => /** @type {LocalizedString} */ (`Ir a tu clase`), () => /** @type {LocalizedString} */ (`教室へ移動`)));
 export { join_teacher_goto as "join_teacher_goto" };
-
-/** @typedef {{}} Join_Teacher_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Teachers don't join their own classroom with an invite code — you are not counted as a student." |
-**/
-const join_teacher_hint = /** @type {__ParaglideOptionalMessage<Join_Teacher_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_teacher_hint", () => /** @type {LocalizedString} */ (`老師不必用邀請碼加入自己的教室——你不會被列入學生名單。`), () => /** @type {LocalizedString} */ (`Teachers don't join their own classroom with an invite code — you are not counted as a student.`), () => /** @type {LocalizedString} */ (`Quien imparte la clase no se une a su propia clase con un código de invitación; no se te contará como estudiante.`), () => /** @type {LocalizedString} */ (`教師は招待コードで自分の教室に参加する必要はありません——学生名簿には含まれません。`)));
-export { join_teacher_hint as "join_teacher_hint" };
-
-/** @typedef {{}} Join_Teacher_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "This is your own classroom" |
-**/
-const join_teacher_title = /** @type {__ParaglideOptionalMessage<Join_Teacher_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_teacher_title", () => /** @type {LocalizedString} */ (`這是你自己的教室`), () => /** @type {LocalizedString} */ (`This is your own classroom`), () => /** @type {LocalizedString} */ (`Esta es tu propia clase`), () => /** @type {LocalizedString} */ (`これはあなた自身の教室です`)));
-export { join_teacher_title as "join_teacher_title" };
-
-/** @typedef {{}} Join_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "You're about to begin" |
-**/
-const join_title = /** @type {__ParaglideOptionalMessage<Join_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_title", () => /** @type {LocalizedString} */ (`即將開始`), () => /** @type {LocalizedString} */ (`You're about to begin`), () => /** @type {LocalizedString} */ (`Estás a punto de empezar`), () => /** @type {LocalizedString} */ (`まもなく開始です`)));
-export { join_title as "join_title" };

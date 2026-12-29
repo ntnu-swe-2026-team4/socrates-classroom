@@ -2,10 +2,23 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { afterEach, beforeAll, describe, expect, inject, test, vi } from "vitest";
 import { seedFixture } from "../src/seed";
-import { IdentitySummarySchema } from "@socrates/contract";
+import { EMAIL_CHANGE_TTL_MINUTES, EMAIL_VERIFY_TTL_HOURS, IdentitySummarySchema } from "@socrates/contract";
 import { GOOGLE_JWKS_URL, GOOGLE_TOKEN_URL, resetGoogleKeyCache, verifyGoogleIdToken } from "@socrates/auth/oauth";
-import { call, cookieOf, field, must, stepClock, str, verifyUserEmail } from "./helpers";
+import {
+  call,
+  confirmPendingEmail,
+  cookieOf,
+  field,
+  must,
+  scopedEnv,
+  stepClock,
+  str,
+  verifyPendingEmail,
+  verifyUserEmail,
+  workerFetch,
+} from "./helpers";
 import { one, run } from "@socrates/lib/d1";
+import { hashPassword } from "@socrates/lib/session";
 
 const migrations = inject("d1Migrations");
 const CLIENT_ID = "test-google-client-id";
@@ -183,6 +196,36 @@ async function finishGoogle(oauth: OAuthStart, session: string): Promise<Respons
   });
 }
 
+interface SentEmail {
+  to: string;
+  subject: string;
+  text: string;
+}
+
+type Call = (path: string, init?: RequestInit) => Promise<Response>;
+
+function mailbox(): { sent: SentEmail[]; request: Call } {
+  const sent: SentEmail[] = [];
+  const scoped = scopedEnv({
+    ALERT_FROM_EMAIL: "noreply@socrates.test",
+    SEND_EMAIL: {
+      send: async (message: SentEmail) => {
+        sent.push(message);
+        return { messageId: "m" };
+      },
+    },
+  });
+  const request: Call = async (path, init = {}) => {
+    const pending: Promise<unknown>[] = [];
+    const res = await workerFetch(scoped, new Request(`http://worker.test${path}`, init), (promise) => {
+      pending.push(promise);
+    });
+    await Promise.all(pending);
+    return res;
+  };
+  return { sent, request };
+}
+
 async function identities(cookie: string): Promise<Response> {
   return call("/api/me/identities", { headers: { Cookie: cookie } });
 }
@@ -256,7 +299,7 @@ describe("google JWKS cache (#603)", () => {
 });
 
 describe("verified-method gate alignment (#138 × #437)", () => {
-  async function googleWithUnverifiedEmail(sub: string, email: string, password: string) {
+  async function googleWithPendingEmail(sub: string, email: string, password: string) {
     const user = await loginWithGoogle(sub);
     const bind = await call("/api/me/identities/email", {
       method: "POST",
@@ -267,29 +310,39 @@ describe("verified-method gate alignment (#138 × #437)", () => {
     return user;
   }
 
-  test("an unverified bound email does not gate an account that keeps a verified SSO method", async () => {
-    const user = await googleWithUnverifiedEmail("id-gate-aligned", "gate-aligned@example.com", "Pw7qx9Kz2Vt!mQe");
+  async function googleWithLegacyUnverifiedEmail(sub: string, email: string, password: string) {
+    const user = await loginWithGoogle(sub);
+    await run(
+      env.DB,
+      "UPDATE users SET email = $email, password_hash = $hash, email_verified_at = NULL WHERE id = $id",
+      { id: user.id, email, hash: await hashPassword(password) },
+    );
+    return user;
+  }
+
+  test("a pending bound email does not gate an account that keeps a verified SSO method", async () => {
+    const user = await googleWithPendingEmail("id-gate-aligned", "gate-aligned@example.com", "Pw7qx9Kz2Vt!mQe");
     const res = await call("/api/classrooms", { headers: { Cookie: user.session } });
     expect(res.status).toBe(200);
     const me = await call("/api/me", { headers: { Cookie: user.session } });
     expect(field(await me.json(), "emailVerified")).toBe(true);
   });
 
-  test("unverified email + password cannot sign in while the account has another entry", async () => {
-    const user = await googleWithUnverifiedEmail("id-login-method", "login-method@example.com", "Tt8wmRc4Yhn!Zp6f");
+  test("a pending email + password cannot sign in until the address is confirmed", async () => {
+    const user = await googleWithPendingEmail("id-login-method", "login-method@example.com", "Tt8wmRc4Yhn!Zp6f");
     const blocked = await call("/api/auth/login", {
       method: "POST",
       headers: json,
       body: JSON.stringify({ email: "login-method@example.com", password: "Tt8wmRc4Yhn!Zp6f" }),
     });
-    expect(blocked.status).toBe(403);
-    expect(str(await blocked.json(), "code")).toBe("email_unverified");
+    expect(blocked.status).toBe(401);
+    expect(str(await blocked.json(), "code")).toBe("unauthorized");
     expect(cookieNamed(blocked, "socrates_session")).toBeUndefined();
 
     const sso = await loginWithGoogle("id-login-method");
     expect(sso.id).toBe(user.id);
 
-    await verifyUserEmail(user.id);
+    await confirmPendingEmail(user.id, "login-method@example.com");
     const login = await call("/api/auth/login", {
       method: "POST",
       headers: json,
@@ -299,27 +352,40 @@ describe("verified-method gate alignment (#138 × #437)", () => {
     expect(str(await login.json(), "id")).toBe(user.id);
   });
 
-  test("the last verified method cannot be unbound while the email stays unverified", async () => {
-    const user = await googleWithUnverifiedEmail("id-last-verified", "last-verified@example.com", "Vb5nrGw8Tsk!Hd3e");
-    const cookies = await reauthed(user.session, "Vb5nrGw8Tsk!Hd3e");
+  test("a pending email is not a login method: only the confirmed address unlocks unbinding Google", async () => {
+    const user = await googleWithPendingEmail("id-last-verified", "last-verified@example.com", "Vb5nrGw8Tsk!Hd3e");
+    const cookies = await reauthWithGoogle(user.session, "id-last-verified");
     const blocked = await unbind(cookies, "google");
     expect(blocked.status).toBe(409);
-    expect(str(await blocked.json(), "code")).toBe("last_verified_method");
+    expect(str(await blocked.json(), "code")).toBe("last_login_method");
+    const noEmail = await unbind(cookies, "email");
+    expect(noEmail.status).toBe(404);
+    expect(str(await noEmail.json(), "code")).toBe("identity_not_found");
 
-    const emailRemoved = await unbind(cookies, "email");
-    expect(emailRemoved.status).toBe(204);
-    const googleKept = await call("/api/classrooms", { headers: { Cookie: cookieOf(emailRemoved) } });
-    expect(googleKept.status).toBe(200);
-
-    const rebound = await googleWithUnverifiedEmail(
-      "id-last-verified",
-      "last-verified@example.com",
-      "Vb5nrGw8Tsk!Hd3e",
-    );
-    expect(rebound.id).toBe(user.id);
-    await verifyUserEmail(user.id);
-    const allowed = await unbind(await reauthed(rebound.session, "Vb5nrGw8Tsk!Hd3e"), "google");
+    await confirmPendingEmail(user.id, "last-verified@example.com");
+    const allowed = await unbind(await reauthed(user.session, "Vb5nrGw8Tsk!Hd3e"), "google");
     expect(allowed.status).toBe(204);
+  });
+
+  test("a legacy unverified bound email still cannot sign in or become the last method", async () => {
+    const user = await googleWithLegacyUnverifiedEmail(
+      "id-legacy-unverified",
+      "legacy-unverified@example.com",
+      "Tt8wmRc4Yhn!Zp6f",
+    );
+    const blocked = await call("/api/auth/login", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ email: "legacy-unverified@example.com", password: "Tt8wmRc4Yhn!Zp6f" }),
+    });
+    expect(blocked.status).toBe(403);
+    expect(str(await blocked.json(), "code")).toBe("email_unverified");
+    expect(cookieNamed(blocked, "socrates_session")).toBeUndefined();
+
+    const cookies = await reauthed(user.session, "Tt8wmRc4Yhn!Zp6f");
+    const lastVerified = await unbind(cookies, "google");
+    expect(lastVerified.status).toBe(409);
+    expect(str(await lastVerified.json(), "code")).toBe("last_verified_method");
   });
 });
 
@@ -534,7 +600,7 @@ describe("bind email (#138 D6)", () => {
     const body = await res.json();
     expect(str(body, "email")).toBe("bound.user@example.com");
     expect(field(body, "verified")).toBe(false);
-    await verifyUserEmail(user.id);
+    await confirmPendingEmail(user.id, "bound.user@example.com");
 
     const login = await call("/api/auth/login", {
       method: "POST",
@@ -681,7 +747,7 @@ describe("unbind (#138 D5/D7)", () => {
       "identity-limit-bind@example.com",
     );
     expect(bound.status).toBe(200);
-    await verifyUserEmail(binder.id);
+    await confirmPendingEmail(binder.id, "identity-limit-bind@example.com");
 
     for (let i = 0; i < 10; i += 1) {
       const res = await unbindFrom(holderCookies, "google");
@@ -720,7 +786,7 @@ describe("unbind (#138 D5/D7)", () => {
       body: JSON.stringify({ email: "unbind-email@example.com", password: "Pw7qx9Kz2Vt!mQe" }),
     });
     expect(bind.status).toBe(200);
-    await verifyUserEmail(user.id);
+    await confirmPendingEmail(user.id, "unbind-email@example.com");
 
     const res = await unbind(await reauthed(user.session, "Pw7qx9Kz2Vt!mQe"), "email");
     expect(res.status).toBe(204);
@@ -748,7 +814,7 @@ describe("unbind (#138 D5/D7)", () => {
       body: JSON.stringify({ email: "unbind-window@example.com", password: "Tt8wmRc4Yhn!Zp6f" }),
     });
     expect(bind.status).toBe(200);
-    await verifyUserEmail(user.id);
+    await confirmPendingEmail(user.id, "unbind-window@example.com");
     const cookies = await reauthed(user.session, "Tt8wmRc4Yhn!Zp6f");
     const oldReauth = must(
       cookieNamed(await reauthWithPassword(user.session, "Tt8wmRc4Yhn!Zp6f"), "socrates_reauth"),
@@ -767,5 +833,282 @@ describe("unbind (#138 D5/D7)", () => {
     const stale = await unbind(`${refreshed}; ${oldReauth}`, "google");
     expect(stale.status).toBe(403);
     expect(str(await stale.json(), "code")).toBe("reauth_required");
+  });
+});
+
+describe("unverified email claims never own an account (#942)", () => {
+  const stale = (): string => new Date(Date.now() - (EMAIL_VERIFY_TTL_HOURS + 1) * 3_600_000).toISOString();
+
+  async function bindAs(request: Call, cookies: string, email: string, password: string): Promise<Response> {
+    return request("/api/me/identities/email", {
+      method: "POST",
+      headers: { ...json, Cookie: cookies },
+      body: JSON.stringify({ email, password }),
+    });
+  }
+
+  async function emailColumns(id: string) {
+    return one<{
+      email: string | null;
+      password_hash: string | null;
+      email_verified_at: string | null;
+      pending_email: string | null;
+      pending_password_hash: string | null;
+    }>(
+      env.DB,
+      "SELECT email, password_hash, email_verified_at, pending_email, pending_password_hash FROM users WHERE id = $id",
+      { id },
+    );
+  }
+
+  test("bind stages address and password as pending, mails a #bind link, and the link promotes both", async () => {
+    const { sent, request } = mailbox();
+    const user = await loginWithGoogle("id-942-bind");
+    const cookies = await reauthWithGoogle(user.session, "id-942-bind");
+    const bind = await bindAs(request, cookies, "bind-942@example.com", "Pw7qx9Kz2Vt!mQe");
+    expect(bind.status).toBe(200);
+
+    const staged = must(await emailColumns(user.id), "staged row");
+    expect(staged.email).toBeNull();
+    expect(staged.password_hash).toBeNull();
+    expect(staged.pending_email).toBe("bind-942@example.com");
+    expect(staged.pending_password_hash).not.toBeNull();
+
+    const overview = IdentitySummarySchema.parse(await (await identities(cookies)).json());
+    expect(overview.email).toBeNull();
+    expect(overview.pendingEmail).toBe("bind-942@example.com");
+    expect(overview.methods).toEqual(["google"]);
+
+    expect(sent).toHaveLength(1);
+    const mail = must(sent[0], "bind mail");
+    expect(mail.to).toBe("bind-942@example.com");
+    const token = must(mail.text.match(/\/verify-email#bind=([^\s]+)/)?.[1], "bind token");
+    const verified = await call("/api/auth/email/change/verify", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ token }),
+    });
+    expect(verified.status).toBe(204);
+
+    const promoted = must(await emailColumns(user.id), "promoted row");
+    expect(promoted.email).toBe("bind-942@example.com");
+    expect(promoted.password_hash).toBe(staged.pending_password_hash);
+    expect(promoted.email_verified_at).not.toBeNull();
+    expect(promoted.pending_email).toBeNull();
+    expect(promoted.pending_password_hash).toBeNull();
+
+    const login = await call("/api/auth/login", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ email: "bind-942@example.com", password: "Pw7qx9Kz2Vt!mQe" }),
+    });
+    expect(login.status).toBe(200);
+    expect(str(await login.json(), "id")).toBe(user.id);
+  });
+
+  test("a later signup with a pending bound address gets a fresh account the SSO holder cannot reach", async () => {
+    const attacker = await loginWithGoogle("id-942-attacker");
+    const bind = await bindAs(
+      call,
+      await reauthWithGoogle(attacker.session, "id-942-attacker"),
+      "victim-942@example.com",
+      "Pw7qx9Kz2Vt!mQe",
+    );
+    expect(bind.status).toBe(200);
+    await run(env.DB, "UPDATE users SET created_at = $at WHERE id = $id", { id: attacker.id, at: stale() });
+
+    const victim = await call("/api/auth/signup", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({
+        email: "victim-942@example.com",
+        password: "Tt8wmRc4Yhn!Zp6f",
+        name: "王老師",
+        tosAccepted: true,
+      }),
+    });
+    expect(victim.status).toBe(200);
+    const victimId = str(await victim.json(), "id");
+    expect(victimId).not.toBe(attacker.id);
+    const linked = await one<{ n: number }>(env.DB, "SELECT COUNT(*) AS n FROM user_identities WHERE user_id = $id", {
+      id: victimId,
+    });
+    expect(linked?.n).toBe(0);
+
+    const again = await loginWithGoogle("id-942-attacker");
+    expect(again.id).toBe(attacker.id);
+
+    const late = await verifyPendingEmail(attacker.id, "victim-942@example.com");
+    expect(late.status).toBe(409);
+    expect(str(await late.json(), "code")).toBe("email_taken");
+    expect(must(await emailColumns(attacker.id), "attacker row").email).toBeNull();
+  });
+
+  async function legacyUnverified(sub: string, email: string, createdAt: string) {
+    const holder = await loginWithGoogle(sub);
+    const hash = await hashPassword("Pw7qx9Kz2Vt!mQe");
+    await run(
+      env.DB,
+      "UPDATE users SET email = $email, password_hash = $hash, email_verified_at = NULL, created_at = $at WHERE id = $id",
+      { id: holder.id, email, hash, at: createdAt },
+    );
+    return { ...holder, sub, hash };
+  }
+
+  async function signupWith(email: string, name: string): Promise<Response> {
+    return call("/api/auth/signup", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ email, password: "Tt8wmRc4Yhn!Zp6f", name, tosAccepted: true }),
+    });
+  }
+
+  async function registerWith(email: string, name: string): Promise<Response> {
+    return call("/api/auth/register", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ code: "demo-phil", email, password: "Tt8wmRc4Yhn!Zp6f", name, tosAccepted: true }),
+    });
+  }
+
+  async function expectReleased(holder: { id: string; sub: string }, claimantId: string): Promise<void> {
+    expect(claimantId).not.toBe(holder.id);
+    const kept = must(await emailColumns(holder.id), "holder row");
+    expect(kept.email).toBeNull();
+    expect(kept.password_hash).toBeNull();
+    const name = await one<{ name: string }>(env.DB, "SELECT name FROM users WHERE id = $id", { id: holder.id });
+    expect(name?.name).toBe(`Google ${holder.sub}`);
+    const linked = await one<{ n: number }>(env.DB, "SELECT COUNT(*) AS n FROM user_identities WHERE user_id = $id", {
+      id: claimantId,
+    });
+    expect(linked?.n).toBe(0);
+    expect((await loginWithGoogle(holder.sub)).id).toBe(holder.id);
+  }
+
+  test("signup with a stale unverified address held by an SSO account releases it instead of reusing the account", async () => {
+    const holder = await legacyUnverified("id-942-legacy", "legacy-942@example.com", stale());
+    const res = await signupWith("legacy-942@example.com", "王老師");
+    expect(res.status).toBe(200);
+    await expectReleased(holder, str(await res.json(), "id"));
+  });
+
+  test("classroom-code register releases a stale unverified address held by an SSO account the same way", async () => {
+    const holder = await legacyUnverified("id-942-legacy-reg", "legacy-942-reg@example.com", stale());
+    const res = await registerWith("legacy-942-reg@example.com", `王同學${crypto.randomUUID().slice(0, 6)}`);
+    expect(res.status).toBe(200);
+    await expectReleased(holder, str(await res.json(), "id"));
+  });
+
+  test("an unverified address on an SSO account is kept inside the verification window", async () => {
+    const holder = await legacyUnverified("id-942-fresh", "fresh-942@example.com", new Date().toISOString());
+    const res = await signupWith("fresh-942@example.com", "太早來");
+    expect(res.status).toBe(409);
+    expect(str(await res.json(), "code")).toBe("email_taken");
+    const kept = must(await emailColumns(holder.id), "holder row");
+    expect(kept.email).toBe("fresh-942@example.com");
+    expect(kept.password_hash).toBe(holder.hash);
+  });
+
+  test("a verified address on an SSO account is never released", async () => {
+    const holder = await legacyUnverified("id-942-verified", "verified-942@example.com", stale());
+    await verifyUserEmail(holder.id);
+    const res = await signupWith("verified-942@example.com", "不該成功");
+    expect(res.status).toBe(409);
+    expect(must(await emailColumns(holder.id), "holder row").email).toBe("verified-942@example.com");
+  });
+
+  test("binding an address that a stale unverified SSO account holds releases it and stages the claim", async () => {
+    const holder = await legacyUnverified("id-942-legacy-bind", "legacy-942-bind@example.com", stale());
+    const claimant = await loginWithGoogle("id-942-claimant");
+    const bind = await bindAs(
+      call,
+      await reauthWithGoogle(claimant.session, "id-942-claimant"),
+      "legacy-942-bind@example.com",
+      "Tt8wmRc4Yhn!Zp6f",
+    );
+    expect(bind.status).toBe(200);
+    expect(must(await emailColumns(holder.id), "holder row").email).toBeNull();
+    await confirmPendingEmail(claimant.id, "legacy-942-bind@example.com");
+    expect(must(await emailColumns(claimant.id), "claimant row").email).toBe("legacy-942-bind@example.com");
+  });
+
+  test("classroom-code register is not blocked by another account's pending claim", async () => {
+    const claimant = await loginWithGoogle("id-942-pending-reg");
+    const email = "pending-942-reg@example.com";
+    const bind = await bindAs(
+      call,
+      await reauthWithGoogle(claimant.session, "id-942-pending-reg"),
+      email,
+      "Pw7qx9Kz2Vt!mQe",
+    );
+    expect(bind.status).toBe(200);
+    const res = await registerWith(email, `李同學${crypto.randomUUID().slice(0, 6)}`);
+    expect(res.status).toBe(200);
+    expect(str(await res.json(), "id")).not.toBe(claimant.id);
+    expect((await verifyPendingEmail(claimant.id, email)).status).toBe(409);
+  });
+
+  test("a pending address without a staged password cannot give an SSO-only account an email", async () => {
+    const user = await loginWithGoogle("id-942-nohash");
+    await run(env.DB, "UPDATE users SET pending_email = $email, pending_email_at = $at WHERE id = $id", {
+      id: user.id,
+      email: "nohash-942@example.com",
+      at: new Date().toISOString(),
+    });
+    const res = await verifyPendingEmail(user.id, "nohash-942@example.com");
+    expect(res.status).toBe(400);
+    expect(str(await res.json(), "code")).toBe("verify_token_invalid");
+    expect(must(await emailColumns(user.id), "row").email).toBeNull();
+  });
+
+  test("unbinding the email method drops a pending change with it", async () => {
+    const user = await signup("unbind-pending-942@example.com");
+    const start = await startBind(await reauthed(user.session));
+    const started = readStart(start, await start.json());
+    await mockGoogle(must(started.url.searchParams.get("nonce"), "nonce"), "id-942-unbind-pending");
+    await finishGoogle(started, user.session);
+    vi.restoreAllMocks();
+    await run(env.DB, "UPDATE users SET pending_email = $email, pending_email_at = $at WHERE id = $id", {
+      id: user.id,
+      email: "unbind-next-942@example.com",
+      at: new Date().toISOString(),
+    });
+
+    const res = await unbind(await reauthed(user.session), "email");
+    expect(res.status).toBe(204);
+    const row = must(await emailColumns(user.id), "row");
+    expect(row.email).toBeNull();
+    expect(row.pending_email).toBeNull();
+    expect((await verifyPendingEmail(user.id, "unbind-next-942@example.com")).status).toBe(400);
+  });
+
+  test("a lapsed or cancelled pending bind cannot be promoted and drops its staged password", async () => {
+    const user = await loginWithGoogle("id-942-lapse");
+    const cookies = await reauthWithGoogle(user.session, "id-942-lapse");
+    expect((await bindAs(call, cookies, "lapse-942@example.com", "Pw7qx9Kz2Vt!mQe")).status).toBe(200);
+    await run(env.DB, "UPDATE users SET pending_email_at = $at WHERE id = $id", {
+      id: user.id,
+      at: new Date(Date.now() - (EMAIL_CHANGE_TTL_MINUTES + 1) * 60_000).toISOString(),
+    });
+    const lapsed = await verifyPendingEmail(user.id, "lapse-942@example.com");
+    expect(lapsed.status).toBe(400);
+    expect(str(await lapsed.json(), "code")).toBe("verify_token_invalid");
+    expect(field(await (await identities(cookies)).json(), "pendingEmail")).toBeNull();
+
+    expect((await bindAs(call, cookies, "lapse-942-b@example.com", "Tt8wmRc4Yhn!Zp6f")).status).toBe(200);
+    expect(must(await emailColumns(user.id), "restaged row").pending_email).toBe("lapse-942-b@example.com");
+
+    const cancelled = await call("/api/me/email/change/cancel", {
+      method: "POST",
+      headers: { ...json, Cookie: cookies },
+      body: "{}",
+    });
+    expect(cancelled.status).toBe(204);
+    const cleared = must(await emailColumns(user.id), "cleared row");
+    expect(cleared.pending_email).toBeNull();
+    expect(cleared.pending_password_hash).toBeNull();
+    expect((await verifyPendingEmail(user.id, "lapse-942-b@example.com")).status).toBe(400);
+    expect(cleared.email).toBeNull();
+    expect(cleared.password_hash).toBeNull();
   });
 });

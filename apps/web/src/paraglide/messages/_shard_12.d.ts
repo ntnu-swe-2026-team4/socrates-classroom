@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Teachers don't join their own classroom with an invite code — you are not counted as a student." |
+*
+*/
+export const join_teacher_hint: __ParaglideOptionalMessage<Join_Teacher_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "This is your own classroom" |
+*
+*/
+export const join_teacher_title: __ParaglideOptionalMessage<Join_Teacher_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "You're about to begin" |
+*
+*/
+export const join_title: __ParaglideOptionalMessage<Join_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "I agree to use this classroom for philosophical inquiry — not for homework, coding, or testing the system." |
 *
 */
@@ -314,28 +335,10 @@ export const live_legend_concluded: __ParaglideOptionalMessage<Live_Legend_Concl
 *
 */
 export const live_legend_idle: __ParaglideMessage<Live_Legend_IdleInputs>;
-/**
-* | output |
-* | --- |
-* | "The dialogue proposed to end and is waiting for the student to confirm." |
-*
-*/
-export const live_legend_proposed: __ParaglideOptionalMessage<Live_Legend_ProposedInputs>;
-/**
-* | output |
-* | --- |
-* | "Joined but has not sent a message yet." |
-*
-*/
-export const live_legend_silent: __ParaglideOptionalMessage<Live_Legend_SilentInputs>;
-/**
-* | output |
-* | --- |
-* | "How is status decided?" |
-*
-*/
-export const live_legend_toggle: __ParaglideOptionalMessage<Live_Legend_ToggleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Join_Teacher_HintInputs = {};
+export type Join_Teacher_TitleInputs = {};
+export type Join_TitleInputs = {};
 export type Join_TosInputs = {};
 export type Join_Unavailable_TitleInputs = {};
 export type Join_With_AccountInputs = {};
@@ -381,6 +384,3 @@ export type Live_Last_NeverInputs = {};
 export type Live_Legend_ActiveInputs = { minutes: NonNullable<unknown> };
 export type Live_Legend_ConcludedInputs = {};
 export type Live_Legend_IdleInputs = { minutes: NonNullable<unknown> };
-export type Live_Legend_ProposedInputs = {};
-export type Live_Legend_SilentInputs = {};
-export type Live_Legend_ToggleInputs = {};

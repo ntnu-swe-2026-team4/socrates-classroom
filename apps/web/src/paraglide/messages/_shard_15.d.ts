@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "or" |
+*
+*/
+export const login_or: __ParaglideOptionalMessage<Login_OrInputs>;
+/**
+* | output |
+* | --- |
+* | "Password" |
+*
+*/
+export const login_password: __ParaglideOptionalMessage<Login_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "Not configured" |
+*
+*/
+export const login_provider_off: __ParaglideOptionalMessage<Login_Provider_OffInputs>;
+/**
+* | output |
+* | --- |
 * | "Sign out and switch account" |
 *
 */
@@ -314,28 +335,10 @@ export const privacy_access_intro: __ParaglideOptionalMessage<Privacy_Access_Int
 *
 */
 export const privacy_access_students: __ParaglideOptionalMessage<Privacy_Access_StudentsInputs>;
-/**
-* | output |
-* | --- |
-* | "Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-stud..." |
-*
-*/
-export const privacy_access_teacher: __ParaglideOptionalMessage<Privacy_Access_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Pleas..." |
-*
-*/
-export const privacy_changes_body: __ParaglideOptionalMessage<Privacy_Changes_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Updates to this policy" |
-*
-*/
-export const privacy_changes_title: __ParaglideOptionalMessage<Privacy_Changes_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Login_OrInputs = {};
+export type Login_PasswordInputs = {};
+export type Login_Provider_OffInputs = {};
 export type Login_Switch_AccountInputs = {};
 export type Login_Switch_To_LoginInputs = {};
 export type Login_Switch_To_RegisterInputs = {};
@@ -381,6 +384,3 @@ export type Password_TitleInputs = {};
 export type Privacy_Access_AdminInputs = {};
 export type Privacy_Access_IntroInputs = {};
 export type Privacy_Access_StudentsInputs = {};
-export type Privacy_Access_TeacherInputs = {};
-export type Privacy_Changes_BodyInputs = {};
-export type Privacy_Changes_TitleInputs = {};

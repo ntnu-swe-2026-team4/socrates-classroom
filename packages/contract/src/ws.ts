@@ -98,8 +98,7 @@ export type WsRequestIssue =
   | { readonly kind: "invalid_params"; readonly id: string; readonly method: WsMethod; readonly message: string };
 
 export type WsRequestParseResult =
-  | { readonly ok: true; readonly request: WsRequestFrame }
-  | { readonly ok: false; readonly issue: WsRequestIssue };
+  { readonly ok: true; readonly request: WsRequestFrame } | { readonly ok: false; readonly issue: WsRequestIssue };
 
 export function parseWsRequest(raw: string): WsRequestParseResult {
   let parsed: unknown;

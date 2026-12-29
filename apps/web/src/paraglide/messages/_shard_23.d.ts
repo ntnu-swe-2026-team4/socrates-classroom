@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "The value-axis setting changed. Review the current mode before starting again." |
+*
+*/
+export const setup_axes_policy_changed: __ParaglideOptionalMessage<Setup_Axes_Policy_ChangedInputs>;
+/**
+* | output |
+* | --- |
+* | "Add an axis" |
+*
+*/
+export const setup_axis_add: __ParaglideOptionalMessage<Setup_Axis_AddInputs>;
+/**
+* | output |
+* | --- |
+* | "Axis names must differ." |
+*
+*/
+export const setup_axis_duplicate: __ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>;
+/**
+* | output |
+* | --- |
 * | "Left end" |
 *
 */
@@ -314,28 +335,10 @@ export const stance_selected: __ParaglideOptionalMessage<Stance_SelectedInputs>;
 *
 */
 export const stance_stage_label: __ParaglideMessage<Stance_Stage_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Stance map" |
-*
-*/
-export const stance_title: __ParaglideOptionalMessage<Stance_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Ready to be questioned?" |
-*
-*/
-export const story_end_title: __ParaglideOptionalMessage<Story_End_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Your teacher manages your name and password — ask them to reset it if you forget." |
-*
-*/
-export const student_profile_hint: __ParaglideOptionalMessage<Student_Profile_HintInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Setup_Axes_Policy_ChangedInputs = {};
+export type Setup_Axis_AddInputs = {};
+export type Setup_Axis_DuplicateInputs = {};
 export type Setup_Axis_LeftInputs = {};
 export type Setup_Axis_NameInputs = {};
 export type Setup_Axis_RemoveInputs = {};
@@ -381,6 +384,3 @@ export type Stance_Rotate_HintInputs = {};
 export type Stance_Select_HintInputs = {};
 export type Stance_SelectedInputs = {};
 export type Stance_Stage_LabelInputs = { n: NonNullable<unknown>, axes: NonNullable<unknown> };
-export type Stance_TitleInputs = {};
-export type Story_End_TitleInputs = {};
-export type Student_Profile_HintInputs = {};

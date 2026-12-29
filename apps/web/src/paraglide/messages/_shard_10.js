@@ -308,14 +308,14 @@ export { home_stat_students as "home_stat_students" };
 const identity_bind = /** @type {__ParaglideOptionalMessage<Identity_BindInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind", () => /** @type {LocalizedString} */ (`綁定`), () => /** @type {LocalizedString} */ (`Link`), () => /** @type {LocalizedString} */ (`Vincular`), () => /** @type {LocalizedString} */ (`紐付ける`)));
 export { identity_bind as "identity_bind" };
 
-/** @typedef {{}} Identity_Bind_Email_HintInputs */
+/** @typedef {{ minutes: NonNullable<unknown> }} Identity_Bind_Email_HintInputs */
 
 /**
 * | output |
 * | --- |
-* | "We will send a verification email. Until you verify it, email + password cannot be used to sign in; your linked third-party sign-in keeps working." |
+* | "We will send a verification email. Open its link within {minutes} minutes to finish linking; your linked third-party sign-in keeps working." |
 **/
-const identity_bind_email_hint = /** @type {__ParaglideOptionalMessage<Identity_Bind_Email_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind_email_hint", () => /** @type {LocalizedString} */ (`綁定後會寄出驗證信，完成驗證前不能以 Email＋密碼登入；已綁的第三方登入不受影響。`), () => /** @type {LocalizedString} */ (`We will send a verification email. Until you verify it, email + password cannot be used to sign in; your linked third-party sign-in keeps working.`), () => /** @type {LocalizedString} */ (`Enviaremos un correo de verificación. Hasta verificarlo, no podrás iniciar sesión con email y contraseña; tu acceso externo vinculado sigue funcionando.`), () => /** @type {LocalizedString} */ (`確認メールを送信します。検証が完了するまで、メール＋パスワードではサインインできません。紐付け済みの外部サインインはそのまま使えます。`)));
+const identity_bind_email_hint = /** @type {__ParaglideMessage<Identity_Bind_Email_HintInputs>} */ (/* @__PURE__ */ __paraglideMessage("identity_bind_email_hint", i => /** @type {LocalizedString} */ (`送出後會寄出驗證信，${i?.minutes} 分鐘內點信中的連結才會完成綁定；已綁的第三方登入不受影響。`), i => /** @type {LocalizedString} */ (`We will send a verification email. Open its link within ${i?.minutes} minutes to finish linking; your linked third-party sign-in keeps working.`), i => /** @type {LocalizedString} */ (`Enviaremos un correo de verificación. Abre su enlace en los próximos ${i?.minutes} minutos para terminar de vincularlo; tu acceso externo vinculado sigue funcionando.`), i => /** @type {LocalizedString} */ (`確認メールを送信します。${i?.minutes} 分以内にそのリンクを開くと紐付けが完了します。紐付け済みの外部サインインはそのまま使えます。`)));
 export { identity_bind_email_hint as "identity_bind_email_hint" };
 
 /** @typedef {{}} Identity_Bind_Email_SubmitInputs */
@@ -337,6 +337,36 @@ export { identity_bind_email_submit as "identity_bind_email_submit" };
 **/
 const identity_bind_email_title = /** @type {__ParaglideOptionalMessage<Identity_Bind_Email_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind_email_title", () => /** @type {LocalizedString} */ (`加上 Email＋密碼`), () => /** @type {LocalizedString} */ (`Add email and password`), () => /** @type {LocalizedString} */ (`Añadir email y contraseña`), () => /** @type {LocalizedString} */ (`メールとパスワードを追加`)));
 export { identity_bind_email_title as "identity_bind_email_title" };
+
+/** @typedef {{}} Identity_Bind_Pending_CancelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Cancel linking" |
+**/
+const identity_bind_pending_cancel = /** @type {__ParaglideOptionalMessage<Identity_Bind_Pending_CancelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind_pending_cancel", () => /** @type {LocalizedString} */ (`取消綁定`), () => /** @type {LocalizedString} */ (`Cancel linking`), () => /** @type {LocalizedString} */ (`Cancelar la vinculación`), () => /** @type {LocalizedString} */ (`紐付けを取り消す`)));
+export { identity_bind_pending_cancel as "identity_bind_pending_cancel" };
+
+/** @typedef {{ email: NonNullable<unknown>, minutes: NonNullable<unknown> }} Identity_Bind_Pending_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "We sent a verification link to {email}. Open it within {minutes} minutes to finish linking; until then the address does not belong to your account." |
+**/
+const identity_bind_pending_hint = /** @type {__ParaglideMessage<Identity_Bind_Pending_HintInputs>} */ (/* @__PURE__ */ __paraglideMessage("identity_bind_pending_hint", i => /** @type {LocalizedString} */ (`驗證信已寄到 ${i?.email}；${i?.minutes} 分鐘內點信中的連結才會完成綁定，在那之前這個信箱不屬於你的帳號。`), i => /** @type {LocalizedString} */ (`We sent a verification link to ${i?.email}. Open it within ${i?.minutes} minutes to finish linking; until then the address does not belong to your account.`), i => /** @type {LocalizedString} */ (`Enviamos un enlace de verificación a ${i?.email}. Ábrelo en los próximos ${i?.minutes} minutos para terminar de vincularlo; hasta entonces la dirección no pertenece a tu cuenta.`), i => /** @type {LocalizedString} */ (`確認メールを ${i?.email} に送信しました。${i?.minutes} 分以内にリンクを開くと紐付けが完了します。それまでは、このアドレスはあなたのアカウントに属していません。`)));
+export { identity_bind_pending_hint as "identity_bind_pending_hint" };
+
+/** @typedef {{}} Identity_Bind_Pending_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Email awaiting verification" |
+**/
+const identity_bind_pending_title = /** @type {__ParaglideOptionalMessage<Identity_Bind_Pending_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind_pending_title", () => /** @type {LocalizedString} */ (`Email 綁定待驗證`), () => /** @type {LocalizedString} */ (`Email awaiting verification`), () => /** @type {LocalizedString} */ (`Correo pendiente de verificación`), () => /** @type {LocalizedString} */ (`メールアドレスの紐付け承認待ち`)));
+export { identity_bind_pending_title as "identity_bind_pending_title" };
 
 /** @typedef {{}} Identity_CancelInputs */
 
@@ -497,33 +527,3 @@ export { identity_last_method_hint as "identity_last_method_hint" };
 **/
 const identity_linked_at = /** @type {__ParaglideMessage<Identity_Linked_AtInputs>} */ (/* @__PURE__ */ __paraglideMessage("identity_linked_at", i => /** @type {LocalizedString} */ (`連結於 ${i?.date}`), i => /** @type {LocalizedString} */ (`Linked ${i?.date}`), i => /** @type {LocalizedString} */ (`Vinculado el ${i?.date}`), i => /** @type {LocalizedString} */ (`${i?.date} に紐付け`)));
 export { identity_linked_at as "identity_linked_at" };
-
-/** @typedef {{}} Identity_LoadingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Loading sign-in methods…" |
-**/
-const identity_loading = /** @type {__ParaglideOptionalMessage<Identity_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_loading", () => /** @type {LocalizedString} */ (`載入登入方式…`), () => /** @type {LocalizedString} */ (`Loading sign-in methods…`), () => /** @type {LocalizedString} */ (`Cargando métodos de acceso…`), () => /** @type {LocalizedString} */ (`サインイン方法を読み込み中…`)));
-export { identity_loading as "identity_loading" };
-
-/** @typedef {{}} Identity_Not_LinkedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Not linked" |
-**/
-const identity_not_linked = /** @type {__ParaglideOptionalMessage<Identity_Not_LinkedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_not_linked", () => /** @type {LocalizedString} */ (`尚未綁定`), () => /** @type {LocalizedString} */ (`Not linked`), () => /** @type {LocalizedString} */ (`Sin vincular`), () => /** @type {LocalizedString} */ (`未紐付け`)));
-export { identity_not_linked as "identity_not_linked" };
-
-/** @typedef {{ name: NonNullable<unknown> }} Identity_Notice_LinkedInputs */
-
-/**
-* | output |
-* | --- |
-* | "{name} is linked." |
-**/
-const identity_notice_linked = /** @type {__ParaglideMessage<Identity_Notice_LinkedInputs>} */ (/* @__PURE__ */ __paraglideMessage("identity_notice_linked", i => /** @type {LocalizedString} */ (`已綁定 ${i?.name}。`), i => /** @type {LocalizedString} */ (`${i?.name} is linked.`), i => /** @type {LocalizedString} */ (`${i?.name} está vinculado.`), i => /** @type {LocalizedString} */ (`${i?.name} を紐付けました。`)));
-export { identity_notice_linked as "identity_notice_linked" };

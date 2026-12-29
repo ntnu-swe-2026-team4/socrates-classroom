@@ -1,0 +1,17 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Verified placeholder credentials and password alphabet constants"
+regexes = [
+  '''^abcdefghjkmnpqrstuvwxyz23456789$''',
+  '''^abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789$''',
+  '''^sk-live-abc123\.\.\.$''',
+  '''^sk-or-v1-(?:abcdefgh|limits476b?c?|newkey123|student01|teacherkey)$''',
+  '''^sk-e2e-monthly-000001$''',
+  '''^monthly-e2e-pass-1$''',
+  '''^e2e-fixture-byok-enc-key$''',
+  '''^1234567890abcdef1234567890abcdef$''',
+  '''^0123456789abcdef0123456789abcdef$''',
+  '''^Zx7q-Mw4v-Nt8k-Pp2b$''',
+]

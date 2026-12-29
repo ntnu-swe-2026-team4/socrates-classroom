@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   ActivityInfoSchema,
@@ -28,8 +28,8 @@ function expectJsonRoundTrip<T>(parse: (value: unknown) => T, value: T): void {
 }
 
 describe("HTTP contract union properties", () => {
-  it("ReportStatusResponseSchema: all five states round-trip through a JSON boundary", () => {
-    fc.assert(
+  it("ReportStatusResponseSchema: all five states round-trip through a JSON boundary", async () => {
+    await fc.assert(
       fc.property(reportStatusResponseArb, (response) => {
         expectJsonRoundTrip(ReportStatusResponseSchema.parse, response);
       }),
@@ -74,8 +74,8 @@ describe("HTTP contract union properties", () => {
     ).toBe(false);
   });
 
-  it("JoinResultSchema: all kinds round-trip and strictObject rejects extra keys", () => {
-    fc.assert(
+  it("JoinResultSchema: all kinds round-trip and strictObject rejects extra keys", async () => {
+    await fc.assert(
       fc.property(joinResultArb, (result) => {
         expectJsonRoundTrip(JoinResultSchema.parse, result);
       }),
@@ -97,8 +97,8 @@ describe("HTTP contract union properties", () => {
     ).toBe(false);
   });
 
-  it("IdentitySummarySchema: valid identities round-trip; the pendingEmail/email refine holds", () => {
-    fc.assert(
+  it("IdentitySummarySchema: valid identities round-trip; the pendingEmail/email refine holds", async () => {
+    await fc.assert(
       fc.property(identitySummaryArb, (identity) => {
         expectJsonRoundTrip(IdentitySummarySchema.parse, identity);
       }),
@@ -115,8 +115,8 @@ describe("HTTP contract union properties", () => {
     ).toBe(false);
   });
 
-  it("AdminKeyStatusSchema: strictObject round-trips and rejects unknown keys and bad zdr states", () => {
-    fc.assert(
+  it("AdminKeyStatusSchema: strictObject round-trips and rejects unknown keys and bad zdr states", async () => {
+    await fc.assert(
       fc.property(adminKeyStatusArb, (status) => {
         expectJsonRoundTrip(AdminKeyStatusSchema.parse, status);
       }),
@@ -140,20 +140,20 @@ describe("HTTP contract union properties", () => {
     expect(AdminKeyStatusSchema.safeParse({ ...valid, zdr: { status: "approved" } }).success).toBe(false);
   });
 
-  it("lifecycle schemas: active/finished round-trip; cross-state finishedAt shapes are illegal", () => {
-    fc.assert(
+  it("lifecycle schemas: active/finished round-trip; cross-state finishedAt shapes are illegal", async () => {
+    await fc.assert(
       fc.property(activityLiveArb, (live) => {
         expectJsonRoundTrip(ActivityLiveSchema.parse, live);
       }),
       { numRuns: RUNS },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(activityInfoArb, (info) => {
         expectJsonRoundTrip(ActivityInfoSchema.parse, info);
       }),
       { numRuns: RUNS },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.record({ activityId: fc.string(), asOf: fc.string() }), ({ activityId, asOf }) => {
         expect(
           ActivityLiveSchema.safeParse({ activityId, asOf, students: [], status: "active", finishedAt: asOf }).success,
@@ -167,8 +167,8 @@ describe("HTTP contract union properties", () => {
     );
   });
 
-  it("CalendarEventSchema: events round-trip through a JSON boundary", () => {
-    fc.assert(
+  it("CalendarEventSchema: events round-trip through a JSON boundary", async () => {
+    await fc.assert(
       fc.property(calendarEventArb, (event) => {
         expectJsonRoundTrip(CalendarEventSchema.parse, event);
       }),

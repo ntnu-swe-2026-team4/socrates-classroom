@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { StoredAdminJsonCodec, StoredStudentReportsCodec, StoredTeacherReportCodec } from "../src/stored";
@@ -156,8 +156,8 @@ const ALL_CODECS = [StoredTeacherReportCodec, StoredStudentReportsCodec, StoredA
 const RUNS = 200;
 
 describe("stored codec round-trip properties", () => {
-  it("StoredTeacherReportCodec: decode(encode(x)) == x through a JSON boundary", () => {
-    fc.assert(
+  it("StoredTeacherReportCodec: decode(encode(x)) == x through a JSON boundary", async () => {
+    await fc.assert(
       fc.property(teacherReportArb, (report) => {
         const stored = z.encode(StoredTeacherReportCodec, report);
         expect(stored).toEqual({ v: 1, data: report });
@@ -167,8 +167,8 @@ describe("stored codec round-trip properties", () => {
     );
   });
 
-  it("StoredStudentReportsCodec: decode(encode(x)) == x through a JSON boundary", () => {
-    fc.assert(
+  it("StoredStudentReportsCodec: decode(encode(x)) == x through a JSON boundary", async () => {
+    await fc.assert(
       fc.property(studentReportsArb, (reports) => {
         const stored = z.encode(StoredStudentReportsCodec, reports);
         expect(stored).toEqual({ v: 1, data: reports });
@@ -178,8 +178,8 @@ describe("stored codec round-trip properties", () => {
     );
   });
 
-  it("StoredAdminJsonCodec: decode(encode(x)) == x through a JSON boundary", () => {
-    fc.assert(
+  it("StoredAdminJsonCodec: decode(encode(x)) == x through a JSON boundary", async () => {
+    await fc.assert(
       fc.property(adminJsonArb, (summary) => {
         const stored = z.encode(StoredAdminJsonCodec, summary);
         expect(stored).toEqual({ v: 1, data: summary });
@@ -189,8 +189,8 @@ describe("stored codec round-trip properties", () => {
     );
   });
 
-  it("all codecs reject unknown envelope versions (v > 1) for arbitrary data", () => {
-    fc.assert(
+  it("all codecs reject unknown envelope versions (v > 1) for arbitrary data", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 2, max: 100_000 }),
         fc
@@ -208,8 +208,8 @@ describe("stored codec round-trip properties", () => {
     );
   });
 
-  it("all codecs reject negative versions and malformed envelopes", () => {
-    fc.assert(
+  it("all codecs reject negative versions and malformed envelopes", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -1000, max: -1 }),
         fc.constantFrom("scalar", "null", "array", "string-data"),
@@ -243,7 +243,7 @@ describe("stored codec round-trip properties", () => {
     );
   });
 
-  it("legacy v0 student entries upcast deterministically (defaults filled from pseudonym/null/[])", () => {
+  it("legacy v0 student entries upcast deterministically (defaults filled from pseudonym/null/[])", async () => {
     const v0EntryArb = fc.record({
       participantName: fc.option(textArb, { nil: undefined }),
       pseudonym: textArb,
@@ -253,7 +253,7 @@ describe("stored codec round-trip properties", () => {
       violations: fc.array(violationSliceArb, { maxLength: 4 }),
       positions: fc.option(fc.array(reportPositionArb, { maxLength: 4 }), { nil: undefined }),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(fc.tuple(recordKeyArb, v0EntryArb), { maxLength: 4 }).map((entries) => Object.fromEntries(entries)),
         (legacy) => {

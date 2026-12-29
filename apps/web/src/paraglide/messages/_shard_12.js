@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Join_Teacher_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Teachers don't join their own classroom with an invite code — you are not counted as a student." |
+**/
+const join_teacher_hint = /** @type {__ParaglideOptionalMessage<Join_Teacher_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_teacher_hint", () => /** @type {LocalizedString} */ (`老師不必用邀請碼加入自己的教室——你不會被列入學生名單。`), () => /** @type {LocalizedString} */ (`Teachers don't join their own classroom with an invite code — you are not counted as a student.`), () => /** @type {LocalizedString} */ (`Quien imparte la clase no se une a su propia clase con un código de invitación; no se te contará como estudiante.`), () => /** @type {LocalizedString} */ (`教師は招待コードで自分の教室に参加する必要はありません——学生名簿には含まれません。`)));
+export { join_teacher_hint as "join_teacher_hint" };
+
+/** @typedef {{}} Join_Teacher_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "This is your own classroom" |
+**/
+const join_teacher_title = /** @type {__ParaglideOptionalMessage<Join_Teacher_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_teacher_title", () => /** @type {LocalizedString} */ (`這是你自己的教室`), () => /** @type {LocalizedString} */ (`This is your own classroom`), () => /** @type {LocalizedString} */ (`Esta es tu propia clase`), () => /** @type {LocalizedString} */ (`これはあなた自身の教室です`)));
+export { join_teacher_title as "join_teacher_title" };
+
+/** @typedef {{}} Join_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "You're about to begin" |
+**/
+const join_title = /** @type {__ParaglideOptionalMessage<Join_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_title", () => /** @type {LocalizedString} */ (`即將開始`), () => /** @type {LocalizedString} */ (`You're about to begin`), () => /** @type {LocalizedString} */ (`Estás a punto de empezar`), () => /** @type {LocalizedString} */ (`まもなく開始です`)));
+export { join_title as "join_title" };
+
 /** @typedef {{}} Join_TosInputs */
 
 /**
@@ -497,33 +527,3 @@ export { live_legend_concluded as "live_legend_concluded" };
 **/
 const live_legend_idle = /** @type {__ParaglideMessage<Live_Legend_IdleInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_legend_idle", i => /** @type {LocalizedString} */ (`發過言，但已超過 ${i?.minutes} 分鐘沒有再發言。`), i => /** @type {LocalizedString} */ (`Has spoken, but not in the last ${i?.minutes} minutes.`), i => /** @type {LocalizedString} */ (`Ya habló, pero no en los últimos ${i?.minutes} minutos.`), i => /** @type {LocalizedString} */ (`発言はありましたが、直近 ${i?.minutes} 分以内にはありません。`)));
 export { live_legend_idle as "live_legend_idle" };
-
-/** @typedef {{}} Live_Legend_ProposedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The dialogue proposed to end and is waiting for the student to confirm." |
-**/
-const live_legend_proposed = /** @type {__ParaglideOptionalMessage<Live_Legend_ProposedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_proposed", () => /** @type {LocalizedString} */ (`對話已提議結束，等學生確認。`), () => /** @type {LocalizedString} */ (`The dialogue proposed to end and is waiting for the student to confirm.`), () => /** @type {LocalizedString} */ (`El diálogo propuso terminar y espera la confirmación del estudiante.`), () => /** @type {LocalizedString} */ (`対話側が終了を提案しており、学生の確認待ちです。`)));
-export { live_legend_proposed as "live_legend_proposed" };
-
-/** @typedef {{}} Live_Legend_SilentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Joined but has not sent a message yet." |
-**/
-const live_legend_silent = /** @type {__ParaglideOptionalMessage<Live_Legend_SilentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_silent", () => /** @type {LocalizedString} */ (`已加入，但還沒送出任何發言。`), () => /** @type {LocalizedString} */ (`Joined but has not sent a message yet.`), () => /** @type {LocalizedString} */ (`Se unió, pero aún no ha enviado ningún mensaje.`), () => /** @type {LocalizedString} */ (`参加済みですが、まだ発言していません。`)));
-export { live_legend_silent as "live_legend_silent" };
-
-/** @typedef {{}} Live_Legend_ToggleInputs */
-
-/**
-* | output |
-* | --- |
-* | "How is status decided?" |
-**/
-const live_legend_toggle = /** @type {__ParaglideOptionalMessage<Live_Legend_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_toggle", () => /** @type {LocalizedString} */ (`狀態怎麼判斷？`), () => /** @type {LocalizedString} */ (`How is status decided?`), () => /** @type {LocalizedString} */ (`¿Cómo se decide el estado?`), () => /** @type {LocalizedString} */ (`状態はどう判定されますか？`)));
-export { live_legend_toggle as "live_legend_toggle" };

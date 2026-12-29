@@ -9,14 +9,14 @@
     "./prompt-mode": "./src/prompt-mode.ts"
   },
   "dependencies": {
-    "@orpc/contract": "^1.17.3",
-    "@orpc/openapi": "^1.17.3",
+    "@orpc/contract": "^1.17.4",
+    "@orpc/openapi": "^1.17.4",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@earendil-works/chord": "catalog:",
     "@earendil-works/pi-durable": "catalog:",
-    "fast-check": "^4.11.0",
+    "fast-check": "^5.0.1",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

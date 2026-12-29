@@ -27,7 +27,7 @@ import type { Env } from "../src/env";
 import type { Ai } from "@cloudflare/workers-types";
 import type { ToolExecutionResult, ToolPark, ToolRegistration } from "@earendil-works/pi-durable";
 import { b64url } from "@socrates/lib/crypto";
-import { sealAccountToken, type AccountTokenPurpose } from "@socrates/lib/session";
+import { emailVerifyBinding, sealAccountToken, type AccountTokenPurpose } from "@socrates/lib/session";
 import { run } from "@socrates/lib/d1";
 import { beginReportRun } from "@socrates/classroom/report-store";
 import { parseServerMessage } from "@socrates/dialogue/ws/protocol";
@@ -283,6 +283,20 @@ export async function verifyUserEmail(userId: string): Promise<void> {
     id: userId,
     at: new Date().toISOString(),
   });
+}
+
+export async function verifyPendingEmail(userId: string, email: string): Promise<Response> {
+  const token = await sealAccountToken({ env }, "email_change_verify", userId, emailVerifyBinding(email));
+  return call("/api/auth/email/change/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+}
+
+export async function confirmPendingEmail(userId: string, email: string): Promise<void> {
+  const res = await verifyPendingEmail(userId, email);
+  if (res.status !== 204) throw new Error(`pending email ${email} was not promoted: ${res.status}`);
 }
 
 export async function registerStudent(

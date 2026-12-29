@@ -5,9 +5,7 @@ export interface SearchHit {
 }
 
 export type SearchOutcome =
-  | { kind: "found"; hits: SearchHit[] }
-  | { kind: "empty" }
-  | { kind: "failed"; error: string };
+  { kind: "found"; hits: SearchHit[] } | { kind: "empty" } | { kind: "failed"; error: string };
 
 export function searchOutcomeOf(hits: SearchHit[], error: string | null): SearchOutcome {
   if (error !== null) return { kind: "failed", error };

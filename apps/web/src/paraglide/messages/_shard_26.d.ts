@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Model" |
+*
+*/
+export const usage_dimension_model: __ParaglideOptionalMessage<Usage_Dimension_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "Provider" |
+*
+*/
+export const usage_dimension_provider: __ParaglideOptionalMessage<Usage_Dimension_ProviderInputs>;
+/**
+* | output |
+* | --- |
+* | "Email delivery is not switched on yet, so alerts only show here and in the admin console for now." |
+*
+*/
+export const usage_email_off: __ParaglideOptionalMessage<Usage_Email_OffInputs>;
+/**
+* | output |
+* | --- |
 * | "No usage in this range yet." |
 *
 */
@@ -289,53 +310,35 @@ export const verify_account_warning: __ParaglideOptionalMessage<Verify_Account_W
 /**
 * | output |
 * | --- |
-* | "Verifying this link…" |
+* | "This email is linked. You can now sign in with email and password." |
 *
 */
-export const verify_busy: __ParaglideOptionalMessage<Verify_BusyInputs>;
+export const verify_bind_done: __ParaglideOptionalMessage<Verify_Bind_DoneInputs>;
 /**
 * | output |
 * | --- |
-* | "The email change has been cancelled." |
+* | "This link adds this address as the account sign-in email. If you did not request it, just close this page." |
 *
 */
-export const verify_cancel_done: __ParaglideOptionalMessage<Verify_Cancel_DoneInputs>;
+export const verify_bind_hint: __ParaglideOptionalMessage<Verify_Bind_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "This link cancels the requested email change." |
+* | "Finish linking" |
 *
 */
-export const verify_cancel_hint: __ParaglideOptionalMessage<Verify_Cancel_HintInputs>;
+export const verify_bind_submit: __ParaglideOptionalMessage<Verify_Bind_SubmitInputs>;
 /**
 * | output |
 * | --- |
-* | "Cancel the change" |
+* | "Confirm linking this email" |
 *
 */
-export const verify_cancel_submit: __ParaglideOptionalMessage<Verify_Cancel_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel the email change" |
-*
-*/
-export const verify_cancel_title: __ParaglideOptionalMessage<Verify_Cancel_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "The sign-in email has been updated." |
-*
-*/
-export const verify_change_done: __ParaglideOptionalMessage<Verify_Change_DoneInputs>;
-/**
-* | output |
-* | --- |
-* | "This link switches the account sign-in email to this address." |
-*
-*/
-export const verify_change_hint: __ParaglideOptionalMessage<Verify_Change_HintInputs>;
+export const verify_bind_title: __ParaglideOptionalMessage<Verify_Bind_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Dimension_ModelInputs = {};
+export type Usage_Dimension_ProviderInputs = {};
+export type Usage_Email_OffInputs = {};
 export type Usage_EmptyInputs = {};
 export type Usage_ErrorInputs = {};
 export type Usage_Load_MoreInputs = {};
@@ -377,10 +380,7 @@ export type Usage_TitleInputs = {};
 export type Usage_TokensInputs = { tokens: NonNullable<unknown>, requests: NonNullable<unknown> };
 export type Verify_Account_CaptionInputs = {};
 export type Verify_Account_WarningInputs = {};
-export type Verify_BusyInputs = {};
-export type Verify_Cancel_DoneInputs = {};
-export type Verify_Cancel_HintInputs = {};
-export type Verify_Cancel_SubmitInputs = {};
-export type Verify_Cancel_TitleInputs = {};
-export type Verify_Change_DoneInputs = {};
-export type Verify_Change_HintInputs = {};
+export type Verify_Bind_DoneInputs = {};
+export type Verify_Bind_HintInputs = {};
+export type Verify_Bind_SubmitInputs = {};
+export type Verify_Bind_TitleInputs = {};

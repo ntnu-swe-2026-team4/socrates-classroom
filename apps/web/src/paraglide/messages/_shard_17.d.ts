@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Moss green" |
+*
+*/
+export const profile_avatar_moss: __ParaglideOptionalMessage<Profile_Avatar_MossInputs>;
+/**
+* | output |
+* | --- |
+* | "Ochre" |
+*
+*/
+export const profile_avatar_ochre: __ParaglideOptionalMessage<Profile_Avatar_OchreInputs>;
+/**
+* | output |
+* | --- |
+* | "Avatar crop preview" |
+*
+*/
+export const profile_avatar_preview: __ParaglideOptionalMessage<Profile_Avatar_PreviewInputs>;
+/**
+* | output |
+* | --- |
 * | "Remove image" |
 *
 */
@@ -314,28 +335,10 @@ export const report_pdf_page: __ParaglideMessage<Report_Pdf_PageInputs>;
 *
 */
 export const report_pdf_person: __ParaglideOptionalMessage<Report_Pdf_PersonInputs>;
-/**
-* | output |
-* | --- |
-* | "All student reports" |
-*
-*/
-export const report_pdf_title_all: __ParaglideOptionalMessage<Report_Pdf_Title_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "Class discussion report" |
-*
-*/
-export const report_pdf_title_group: __ParaglideOptionalMessage<Report_Pdf_Title_GroupInputs>;
-/**
-* | output |
-* | --- |
-* | "Individual discussion report" |
-*
-*/
-export const report_pdf_title_person: __ParaglideOptionalMessage<Report_Pdf_Title_PersonInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Profile_Avatar_MossInputs = {};
+export type Profile_Avatar_OchreInputs = {};
+export type Profile_Avatar_PreviewInputs = {};
 export type Profile_Avatar_RemoveInputs = {};
 export type Profile_Avatar_UploadInputs = {};
 export type Profile_Avatar_VermilionInputs = {};
@@ -381,6 +384,3 @@ export type Report_Pdf_GeneratingInputs = {};
 export type Report_Pdf_GroupInputs = {};
 export type Report_Pdf_PageInputs = { page: NonNullable<unknown>, pages: NonNullable<unknown> };
 export type Report_Pdf_PersonInputs = {};
-export type Report_Pdf_Title_AllInputs = {};
-export type Report_Pdf_Title_GroupInputs = {};
-export type Report_Pdf_Title_PersonInputs = {};

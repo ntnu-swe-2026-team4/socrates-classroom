@@ -19,8 +19,7 @@ export type ReportOutcome = { kind: "ready"; classReport: ClassReport } | { kind
 export type ReportRunBegin = { status: "reset"; episode: number } | { status: "already_ready" };
 
 export type ReportRetryBegin =
-  | { status: "reset"; episode: number }
-  | { status: "unchanged"; current: ReportStatusOrNone };
+  { status: "reset"; episode: number } | { status: "unchanged"; current: ReportStatusOrNone };
 
 export function reportProgressOf(done: number, total: number): number {
   if (total <= 0 || done <= 0) return 0;

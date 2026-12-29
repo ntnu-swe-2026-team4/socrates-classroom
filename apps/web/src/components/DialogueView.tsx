@@ -59,8 +59,7 @@ export interface DialogueViewProps {
 }
 
 export type DialogueIntro =
-  | { readonly kind: "socrates"; readonly text: string }
-  | { readonly kind: "topic"; readonly statement: string };
+  { readonly kind: "socrates"; readonly text: string } | { readonly kind: "topic"; readonly statement: string };
 
 export function DialogueView({
   threadId,

@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Report_Pdf_Title_AllInputs */
+
+/**
+* | output |
+* | --- |
+* | "All student reports" |
+**/
+const report_pdf_title_all = /** @type {__ParaglideOptionalMessage<Report_Pdf_Title_AllInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_title_all", () => /** @type {LocalizedString} */ (`全班個人報告`), () => /** @type {LocalizedString} */ (`All student reports`), () => /** @type {LocalizedString} */ (`Informes individuales de la clase`), () => /** @type {LocalizedString} */ (`全学生レポート`)));
+export { report_pdf_title_all as "report_pdf_title_all" };
+
+/** @typedef {{}} Report_Pdf_Title_GroupInputs */
+
+/**
+* | output |
+* | --- |
+* | "Class discussion report" |
+**/
+const report_pdf_title_group = /** @type {__ParaglideOptionalMessage<Report_Pdf_Title_GroupInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_title_group", () => /** @type {LocalizedString} */ (`全班討論報告`), () => /** @type {LocalizedString} */ (`Class discussion report`), () => /** @type {LocalizedString} */ (`Informe de discusión de la clase`), () => /** @type {LocalizedString} */ (`クラス討論レポート`)));
+export { report_pdf_title_group as "report_pdf_title_group" };
+
+/** @typedef {{}} Report_Pdf_Title_PersonInputs */
+
+/**
+* | output |
+* | --- |
+* | "Individual discussion report" |
+**/
+const report_pdf_title_person = /** @type {__ParaglideOptionalMessage<Report_Pdf_Title_PersonInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_title_person", () => /** @type {LocalizedString} */ (`個人討論報告`), () => /** @type {LocalizedString} */ (`Individual discussion report`), () => /** @type {LocalizedString} */ (`Informe de discusión individual`), () => /** @type {LocalizedString} */ (`個人討論レポート`)));
+export { report_pdf_title_person as "report_pdf_title_person" };
+
 /** @typedef {{ at: NonNullable<unknown> }} Report_PositionInputs */
 
 /**
@@ -497,33 +527,3 @@ export { room_invite_classroom_activity as "room_invite_classroom_activity" };
 **/
 const room_invite_expired = /** @type {__ParaglideOptionalMessage<Room_Invite_ExpiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_expired", () => /** @type {LocalizedString} */ (`已到期`), () => /** @type {LocalizedString} */ (`Expired`), () => /** @type {LocalizedString} */ (`Caducada`), () => /** @type {LocalizedString} */ (`期限切れ`)));
 export { room_invite_expired as "room_invite_expired" };
-
-/** @typedef {{ date: NonNullable<unknown> }} Room_Invite_ExpiresInputs */
-
-/**
-* | output |
-* | --- |
-* | "Expires {date}" |
-**/
-const room_invite_expires = /** @type {__ParaglideMessage<Room_Invite_ExpiresInputs>} */ (/* @__PURE__ */ __paraglideMessage("room_invite_expires", i => /** @type {LocalizedString} */ (`${i?.date} 到期`), i => /** @type {LocalizedString} */ (`Expires ${i?.date}`), i => /** @type {LocalizedString} */ (`Caduca el ${i?.date}`), i => /** @type {LocalizedString} */ (`${i?.date} に期限切れ`)));
-export { room_invite_expires as "room_invite_expires" };
-
-/** @typedef {{}} Room_Invite_GuestInputs */
-
-/**
-* | output |
-* | --- |
-* | "Join the activity as a guest" |
-**/
-const room_invite_guest = /** @type {__ParaglideOptionalMessage<Room_Invite_GuestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_guest", () => /** @type {LocalizedString} */ (`以訪客身分參加活動`), () => /** @type {LocalizedString} */ (`Join the activity as a guest`), () => /** @type {LocalizedString} */ (`Participar como invitado`), () => /** @type {LocalizedString} */ (`ゲストとしてアクティビティに参加`)));
-export { room_invite_guest as "room_invite_guest" };
-
-/** @typedef {{}} Room_Invite_No_ActivityInputs */
-
-/**
-* | output |
-* | --- |
-* | "Start a live activity to create an invitation for it." |
-**/
-const room_invite_no_activity = /** @type {__ParaglideOptionalMessage<Room_Invite_No_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_no_activity", () => /** @type {LocalizedString} */ (`開始一場正式活動後即可發出活動邀請。`), () => /** @type {LocalizedString} */ (`Start a live activity to create an invitation for it.`), () => /** @type {LocalizedString} */ (`Inicia una actividad para crear una invitación.`), () => /** @type {LocalizedString} */ (`本番アクティビティを開始すると、そのアクティビティへの招待を作成できます。`)));
-export { room_invite_no_activity as "room_invite_no_activity" };

@@ -73,6 +73,7 @@ const TURN_TIMING = { frames: 24, columns: 6, fillMs: 1500, drainMs: 650 } as co
 const HEAD_SPIN = { frames: 36, columns: 6, idle: 0.22, fast: 2.3, wakeAfter: 2.2 } as const;
 const PLATE = "flex min-h-9 items-stretch border-2 border-comic-ink bg-comic-paper text-comic-ink";
 const PLATE_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember";
+const HEADER_FOCUS = "focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current";
 const CTA_FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-comic-paper";
 const TAG_REST: { x: number; y: number } = { x: 0.5, y: 0.8 };
 const PAINT_MS = 30;
@@ -1644,7 +1645,7 @@ function LanguageMenu() {
         onClick={pinned ? popover.close : popover.pin}
         className={cn(
           "touch-target flex flex-1 cursor-pointer items-center justify-center gap-1 text-[12.5px] font-bold hover:bg-comic-ink hover:text-comic-paper",
-          PLATE_FOCUS,
+          HEADER_FOCUS,
           expanded && "bg-comic-ink text-comic-paper",
         )}
       >
@@ -1654,9 +1655,12 @@ function LanguageMenu() {
       <div
         id={menuId}
         aria-hidden={!expanded}
+        inert={!expanded}
         className={cn(
-          "absolute -inset-x-0.5 top-full border-2 border-comic-ink transition-[clip-path,visibility] duration-200 ease-out motion-reduce:transition-none",
-          expanded ? "visible [clip-path:inset(0)]" : "invisible [clip-path:inset(0_0_100%)]",
+          "absolute -inset-x-0.5 top-full border-2 border-comic-ink duration-200 ease-out motion-reduce:transition-none",
+          expanded
+            ? "visible transition-[clip-path] [clip-path:inset(0)]"
+            : "invisible transition-[clip-path,visibility] [clip-path:inset(0_0_100%)]",
         )}
       >
         <fieldset className="m-0 flex min-w-0 flex-col p-0">
@@ -1676,8 +1680,7 @@ function LanguageMenu() {
               }}
               className={cn(
                 "touch-target h-9 shrink-0 cursor-pointer text-[12.5px] [button+&]:border-t-2 [button+&]:border-comic-ink",
-                PLATE_FOCUS,
-                "focus-visible:-outline-offset-2",
+                HEADER_FOCUS,
                 locale === lang.code
                   ? "bg-comic-ink font-bold text-comic-paper"
                   : "bg-comic-paper hover:bg-comic-ground",
@@ -1822,7 +1825,7 @@ function ComicLanding() {
             onClick={skipToEnd}
             className={cn(
               "touch-target flex shrink-0 cursor-pointer items-center justify-center gap-inline border-r-2 border-comic-ink px-2.5 text-[12px] font-bold tracking-[0.14em] whitespace-nowrap hover:bg-comic-ink hover:text-comic-paper",
-              PLATE_FOCUS,
+              HEADER_FOCUS,
             )}
           >
             <svg aria-hidden viewBox="0 0 12 14" fill="none" className="h-3.5 w-3 stroke-current" strokeWidth={2}>
@@ -1834,6 +1837,7 @@ function ComicLanding() {
           <div
             data-header-join={heroCtaInView ? "shown" : "hidden"}
             aria-hidden={!heroCtaInView}
+            inert={!heroCtaInView}
             className={cn(
               "grid min-w-0 transition-[grid-template-columns,opacity,visibility] duration-300 ease-out motion-reduce:transition-none",
               heroCtaInView ? "visible grid-cols-[1fr] opacity-100" : "invisible grid-cols-[0fr] opacity-0",
@@ -1856,8 +1860,8 @@ function ComicLanding() {
                   autoComplete="off"
                   onChange={(event) => setCode(event.target.value)}
                   className={cn(
-                    "w-32 min-w-0 border-l-2 border-comic-ink bg-transparent px-2.5 text-[12px] font-semibold tracking-[0.06em] text-comic-ink placeholder:font-medium placeholder:text-comic-ink/50 md:w-36",
-                    PLATE_FOCUS,
+                    "w-42 min-w-0 border-l-2 border-comic-ink bg-transparent px-2.5 text-[12px] font-semibold tracking-[0.06em] text-comic-ink placeholder:font-medium placeholder:tracking-normal placeholder:text-comic-graphite",
+                    HEADER_FOCUS,
                   )}
                 />
                 <button
@@ -1866,7 +1870,7 @@ function ComicLanding() {
                   disabled={!code.trim()}
                   className={cn(
                     "touch-target shrink-0 cursor-pointer border-l-2 border-comic-ink bg-comic-paper px-2.5 text-[12px] font-bold tracking-[0.14em] whitespace-nowrap text-comic-ink hover:bg-comic-ink hover:text-comic-paper disabled:pointer-events-none disabled:opacity-60",
-                    PLATE_FOCUS,
+                    HEADER_FOCUS,
                   )}
                 >
                   {t("login_code_go")}
@@ -1877,6 +1881,7 @@ function ComicLanding() {
           <div
             data-header-cta={heroCtaInView ? "hidden" : "shown"}
             aria-hidden={heroCtaInView}
+            inert={heroCtaInView}
             className={cn(
               "grid min-w-0 transition-[grid-template-columns,opacity,visibility] duration-300 ease-out motion-reduce:transition-none",
               heroCtaInView ? "invisible grid-cols-[0fr] opacity-0" : "visible grid-cols-[1fr] opacity-100",
@@ -1890,7 +1895,7 @@ function ComicLanding() {
                 onClick={leaveLanding}
                 className={cn(
                   "touch-target flex shrink-0 items-center border-l-2 border-comic-ink bg-vermilion px-2.5 text-[12px] font-bold tracking-[0.14em] whitespace-nowrap text-comic-paper hover:bg-comic-ink max-[400px]:tracking-normal sm:px-3.5",
-                  PLATE_FOCUS,
+                  HEADER_FOCUS,
                 )}
               >
                 {t("guest_try_short")}
@@ -1902,7 +1907,7 @@ function ComicLanding() {
                 onClick={leaveLanding}
                 className={cn(
                   "touch-target group flex min-w-0 items-center gap-1.5 border-l-2 border-comic-ink px-2.5 text-[12px] font-bold tracking-[0.16em] whitespace-nowrap max-[400px]:tracking-normal hover:bg-comic-ink hover:text-comic-paper sm:gap-2 sm:px-3.5 sm:text-[12.5px] sm:tracking-[0.2em]",
-                  PLATE_FOCUS,
+                  HEADER_FOCUS,
                 )}
               >
                 <span aria-hidden className="anim-breathe-gold size-[7px] shrink-0" />

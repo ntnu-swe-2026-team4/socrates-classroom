@@ -184,10 +184,10 @@ export const identity_bind: __ParaglideOptionalMessage<Identity_BindInputs>;
 /**
 * | output |
 * | --- |
-* | "We will send a verification email. Until you verify it, email + password cannot be used to sign in; your linked third-party sign-in keeps working." |
+* | "We will send a verification email. Open its link within {minutes} minutes to finish linking; your linked third-party sign-in keeps working." |
 *
 */
-export const identity_bind_email_hint: __ParaglideOptionalMessage<Identity_Bind_Email_HintInputs>;
+export const identity_bind_email_hint: __ParaglideMessage<Identity_Bind_Email_HintInputs>;
 /**
 * | output |
 * | --- |
@@ -202,6 +202,27 @@ export const identity_bind_email_submit: __ParaglideOptionalMessage<Identity_Bin
 *
 */
 export const identity_bind_email_title: __ParaglideOptionalMessage<Identity_Bind_Email_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Cancel linking" |
+*
+*/
+export const identity_bind_pending_cancel: __ParaglideOptionalMessage<Identity_Bind_Pending_CancelInputs>;
+/**
+* | output |
+* | --- |
+* | "We sent a verification link to {email}. Open it within {minutes} minutes to finish linking; until then the address does not belong to your account." |
+*
+*/
+export const identity_bind_pending_hint: __ParaglideMessage<Identity_Bind_Pending_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Email awaiting verification" |
+*
+*/
+export const identity_bind_pending_title: __ParaglideOptionalMessage<Identity_Bind_Pending_TitleInputs>;
 /**
 * | output |
 * | --- |
@@ -314,27 +335,6 @@ export const identity_last_method_hint: __ParaglideOptionalMessage<Identity_Last
 *
 */
 export const identity_linked_at: __ParaglideMessage<Identity_Linked_AtInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading sign-in methods…" |
-*
-*/
-export const identity_loading: __ParaglideOptionalMessage<Identity_LoadingInputs>;
-/**
-* | output |
-* | --- |
-* | "Not linked" |
-*
-*/
-export const identity_not_linked: __ParaglideOptionalMessage<Identity_Not_LinkedInputs>;
-/**
-* | output |
-* | --- |
-* | "{name} is linked." |
-*
-*/
-export const identity_notice_linked: __ParaglideMessage<Identity_Notice_LinkedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Health_Storage_TitleInputs = {};
 export type Health_Storage_UnknownInputs = {};
@@ -362,9 +362,12 @@ export type Home_Stat_ClassroomsInputs = {};
 export type Home_Stat_RunningInputs = { n: NonNullable<unknown> };
 export type Home_Stat_StudentsInputs = { n: NonNullable<unknown> };
 export type Identity_BindInputs = {};
-export type Identity_Bind_Email_HintInputs = {};
+export type Identity_Bind_Email_HintInputs = { minutes: NonNullable<unknown> };
 export type Identity_Bind_Email_SubmitInputs = {};
 export type Identity_Bind_Email_TitleInputs = {};
+export type Identity_Bind_Pending_CancelInputs = {};
+export type Identity_Bind_Pending_HintInputs = { email: NonNullable<unknown>, minutes: NonNullable<unknown> };
+export type Identity_Bind_Pending_TitleInputs = {};
 export type Identity_CancelInputs = {};
 export type Identity_ChangeInputs = {};
 export type Identity_Change_HintInputs = {};
@@ -381,6 +384,3 @@ export type Identity_Err_Reauth_Identity_MismatchInputs = {};
 export type Identity_Err_Reauth_RequiredInputs = {};
 export type Identity_Last_Method_HintInputs = {};
 export type Identity_Linked_AtInputs = { date: NonNullable<unknown> };
-export type Identity_LoadingInputs = {};
-export type Identity_Not_LinkedInputs = {};
-export type Identity_Notice_LinkedInputs = { name: NonNullable<unknown> };

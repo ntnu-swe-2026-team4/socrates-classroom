@@ -26,11 +26,7 @@ export type TopicTranslateProfileName = "topic-translate";
 export type HarnessProfileName = TopicGenProfileName | TopicTranslateProfileName;
 
 export type ReportProfileName =
-  | "student-report"
-  | "student-indicators"
-  | "student-engagement"
-  | "class-report"
-  | "class-report-axes";
+  "student-report" | "student-indicators" | "student-engagement" | "class-report" | "class-report-axes";
 
 export interface ReportProfile {
   readonly name: ReportProfileName;
