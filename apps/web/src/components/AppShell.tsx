@@ -6,37 +6,40 @@ import { AVATAR_CLASS, adoptAccountLocale, useProfile } from "@/lib/profile";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Bell,
   BookMarked,
   BookOpen,
-  ChevronDown,
+  ChartNoAxesColumn,
   Clock,
-  Eye,
   GraduationCap,
-  Home,
   LogIn,
   LogOut,
   Menu,
   MessageCircle,
   Moon,
+  MoreHorizontal,
   Presentation,
   Settings,
-  ShieldCheck,
   Sparkles,
   Sun,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { client, logout as sessionLogout, type User } from "@/api";
 import { emailVerifyTargetOptions, meQueryOptions, preferencesQueryOptions, profileQueryOptions } from "@/api/me";
 import { SESSION_SIGNAL_KEY } from "@/api/session";
 import { AUTH_BOX, AUTH_FOCUS, AuthPage } from "@/components/AuthPage";
-import { NotificationBell } from "@/components/Notifications";
+import { NotificationDialog, useNotificationFeed } from "@/components/Notifications";
 import { USER_GUIDE_REL, USER_GUIDE_URL } from "@/components/UserGuideLink";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import { HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopover, Truncate } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
+import { useSound } from "@/hooks/useSound";
 import { SoundToggleButton } from "@/components/SoundToggleButton";
+import { ADMIN_SECTIONS } from "@/lib/adminSections";
 import { backgroundTaskBadge, type BackgroundTaskBadgeState, useSeenTaskKeys } from "@/lib/backgroundTasksSeen";
-import { isSoundName, playSound } from "@/lib/sound";
-import { useI18n } from "@/i18n";
+import { isSoundName, playSound, resumeDesiredBgm, stopAllSounds } from "@/lib/sound";
+import { useI18n, type MessageKey } from "@/i18n";
 import {
   CURRENT_VERSION,
   dismissChangelog,
@@ -46,7 +49,7 @@ import {
 } from "@/lib/changelog";
 import { adoptAccountPreferences } from "@/lib/accountPreferences";
 import { tourRequested, useTourActive } from "@/lib/tour";
-import { type ClassroomsViewpoint, VIEWPOINT_ITEMS, writeViewpoint } from "@/lib/viewpoint";
+import { writeViewpoint } from "@/lib/viewpoint";
 import { toggleTheme, useTheme } from "@/theme";
 
 const SocratesCompanion = lazy(() =>
@@ -115,6 +118,23 @@ const RAIL_SQUARE_BTN = cn(
   "comic-sink touch-target flex size-10 cursor-pointer items-center justify-center rounded-none border-[1.5px] border-ht-line bg-ht-surface text-ht-ink hover:border-ht-line hover:bg-ht-hover hover:text-ht-ink",
   RAIL_FOCUS,
 );
+const POPUP_ITEM =
+  "touch-target flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left text-[13.5px] text-ink transition-colors hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-ember";
+
+type RailRole = "student" | "teacher" | "admin";
+
+const ROLE_OPTIONS: ReadonlyArray<{ role: RailRole; label: MessageKey; adminOnly?: boolean }> = [
+  { role: "student", label: "rail_role_student" },
+  { role: "teacher", label: "rail_role_teacher" },
+  { role: "admin", label: "rail_role_admin", adminOnly: true },
+];
+
+function roleForLocation(pathname: string, classroomsView: string | undefined, isAdmin: boolean): RailRole {
+  if (isAdmin && pathname.startsWith("/admin")) return "admin";
+  if (pathname.startsWith("/topics")) return "teacher";
+  if ((pathname === "/classrooms" && classroomsView === "teaching") || pathname.startsWith("/t/")) return "teacher";
+  return "student";
+}
 
 function TaskBadgeDot({ state, className }: { state: BackgroundTaskBadgeState; className?: string }) {
   if (!state) return null;
@@ -129,36 +149,6 @@ function TaskBadgeDot({ state, className }: { state: BackgroundTaskBadgeState; c
     />
   );
 }
-
-const NAV = [
-  { to: "/home", label: "nav_home", icon: Home, match: ["/home"], tour: "home" },
-  { to: "/chat", label: "nav_chat", icon: MessageCircle, match: ["/chat"], tour: "chat" },
-  {
-    to: "/classrooms",
-    tour: "classrooms",
-    label: "nav_classrooms",
-    icon: GraduationCap,
-    match: ["/classrooms", "/join", "/dialogue", "/t/", "/report"],
-  },
-  {
-    to: "/topics",
-    tour: "topics",
-    label: "nav_topic_library",
-    icon: BookMarked,
-    match: ["/topics"],
-  },
-] as const;
-
-const CLASSROOM_ICONS = {
-  enrolled: BookOpen,
-  teaching: Presentation,
-} as const satisfies Record<ClassroomsViewpoint, typeof BookOpen>;
-
-const CLASSROOM_SUBMENU = VIEWPOINT_ITEMS.map(({ value, label }) => ({
-  view: value,
-  label,
-  icon: CLASSROOM_ICONS[value],
-}));
 
 const BASE_THEME_ROUTES = [/^\/data-deletion\/?$/];
 
@@ -315,9 +305,11 @@ function VerifyGate() {
 function RailShell({ pathname, children }: { pathname: string; children: React.ReactNode }) {
   const { t } = useI18n();
   const theme = useTheme();
+  const { enabled: soundEnabled, setEnabled: setSoundEnabled } = useSound();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const account = useHoverPopover();
   const classroomsView = useRouterState({
     select: (state) => {
@@ -326,19 +318,28 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
       return "view" in search && typeof search.view === "string" ? search.view : undefined;
     },
   });
-  const [classroomsOpen, setClassroomsOpen] = useState(pathname.startsWith("/classrooms"));
+  const adminTab = useRouterState({
+    select: (state) => {
+      const search: unknown = state.location.search;
+      if (state.location.pathname !== "/admin" || typeof search !== "object" || search === null) return undefined;
+      return "tab" in search && typeof search.tab === "string" ? search.tab : undefined;
+    },
+  });
 
   const me = useQuery(meQueryOptions);
+  const isAdmin = Boolean(me.data?.isAdmin);
   const seenTasks = useSeenTaskKeys(me.data?.id);
   const backgroundTasks = useQuery({ ...backgroundTasksOptions(), enabled: Boolean(me.data) });
   const taskBadge = backgroundTaskBadge(backgroundTasks.data ?? [], seenTasks);
   const taskBadgeKey = taskBadge === "unseen" ? "bg_tasks_unseen" : taskBadge === "running" ? "bg_tasks_running" : null;
+  const notifications = useNotificationFeed(me.data?.id);
   const profile = useProfile(me.data);
   const accountProfile = useQuery({ ...profileQueryOptions, enabled: Boolean(me.data) });
   const logout = useMutation({
     mutationFn: () => sessionLogout(),
     onSuccess: async () => {
       account.close();
+      setNotificationsOpen(false);
       queryClient.clear();
       queryClient.setQueryData(meQueryOptions.queryKey, null);
       await navigate({ to: "/" });
@@ -352,12 +353,13 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
     account.pin();
   }
 
-  const [prevPathname, setPrevPathname] = useState(pathname);
-  if (pathname !== prevPathname) {
-    setPrevPathname(pathname);
+  const locationKey = `${pathname}|${classroomsView ?? ""}`;
+  const [prevLocationKey, setPrevLocationKey] = useState(locationKey);
+  if (locationKey !== prevLocationKey) {
+    setPrevLocationKey(locationKey);
     setDrawerOpen(false);
     account.close();
-    if (pathname.startsWith("/classrooms")) setClassroomsOpen(true);
+    setNotificationsOpen(false);
   }
 
   const accountPreferences = useQuery({ ...preferencesQueryOptions(me.data?.id ?? ""), enabled: Boolean(me.data) });
@@ -366,14 +368,47 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   const tourWants = useTourActive(preferencesReady ? me.data?.id : undefined);
   const touring = tourWants && (!accountPreferences.data?.tourSeen || tourRequested()) && !gateRequired;
 
-  const inAdmin = pathname.startsWith("/admin");
   const halftone = !BASE_THEME_ROUTES.some((re) => re.test(pathname));
-  const themeTip = t("theme_toggle");
+  const visibleRoles = ROLE_OPTIONS.filter((option) => !option.adminOnly || isAdmin);
+  const railRole: RailRole = touring ? "student" : roleForLocation(pathname, classroomsView, isAdmin);
+  const enrolledActive =
+    (pathname === "/classrooms" && classroomsView !== "teaching") ||
+    pathname.startsWith("/join") ||
+    pathname.startsWith("/dialogue");
+  const teachingActive = (pathname === "/classrooms" && classroomsView === "teaching") || pathname.startsWith("/t/");
+  const reportsActive = pathname.startsWith("/reports") || pathname.startsWith("/report/");
+  const chatActive = pathname.startsWith("/chat");
+  const topicsActive = pathname.startsWith("/topics");
+  const currentAdminTab = adminTab ?? "overview";
 
-  const rail = (classroomsMenuId: string) => (
+  const selectRole = (role: RailRole) => {
+    if (role === "student") {
+      if (me.data) writeViewpoint(me.data.id, "enrolled");
+      void navigate({ to: "/classrooms", search: { view: "enrolled" } });
+    } else if (role === "teacher") {
+      if (me.data) writeViewpoint(me.data.id, "teaching");
+      void navigate({ to: "/classrooms", search: { view: "teaching" } });
+    } else if (isAdmin) {
+      void navigate({ to: "/admin", search: {} });
+    }
+  };
+
+  const toggleSound = () => {
+    if (!soundEnabled) {
+      setSoundEnabled(true);
+      playSound("toggleOn");
+      resumeDesiredBgm();
+    } else {
+      playSound("toggleOff", 0.5, { survivesStopAll: true });
+      setSoundEnabled(false);
+      stopAllSounds();
+    }
+  };
+
+  const rail = () => (
     <nav className="flex h-full w-[88px] flex-col items-center overflow-x-hidden overflow-y-auto border-r-[1.5px] border-ht-line bg-ht-surface py-4 font-comic-sans">
       <Link
-        to="/home"
+        to="/classrooms"
         aria-label={t("brand_name")}
         className={cn(
           "flex size-11 shrink-0 items-center justify-center bg-ht-solid font-comic-serif text-[21px] font-black text-ht-on-solid",
@@ -387,171 +422,253 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
       </span>
       <i aria-hidden className="my-3.5 block w-11 shrink-0 border-t-2 border-dotted border-ht-dotted" />
 
-      <div className="flex flex-col items-center gap-1.5">
-        {!me.data && (
+      {me.data ? (
+        <>
+          <fieldset
+            aria-label={t("rail_role_label")}
+            className="mb-3 flex w-[76px] shrink-0 flex-col gap-0.5 border-[1.5px] border-ht-line bg-ht-surface p-0.5"
+          >
+            {visibleRoles.map((option) => {
+              const pressed = railRole === option.role;
+              return (
+                <button
+                  key={option.role}
+                  type="button"
+                  data-rail-role={option.role}
+                  aria-pressed={pressed}
+                  onClick={() => selectRole(option.role)}
+                  className={cn(
+                    "touch-target min-h-11 w-full cursor-pointer py-1 text-center text-[11px] leading-tight transition-colors",
+                    RAIL_FOCUS,
+                    pressed
+                      ? "bg-ht-solid font-bold text-ht-on-solid"
+                      : "text-ht-soft hover:bg-ht-hover hover:text-ht-ink",
+                  )}
+                >
+                  {t(option.label)}
+                </button>
+              );
+            })}
+          </fieldset>
+
+          <div className="flex flex-col items-center gap-1.5">
+            {railRole === "student" && (
+              <>
+                <Link
+                  to="/classrooms"
+                  search={{ view: "enrolled" }}
+                  onClick={() => {
+                    if (me.data) writeViewpoint(me.data.id, "enrolled");
+                  }}
+                  data-tour="classrooms"
+                  data-menu="enrolled"
+                  aria-current={enrolledActive ? "page" : undefined}
+                  className={cn(NAV_BTN, enrolledActive && NAV_ACTIVE)}
+                >
+                  <BookOpen className="size-[19px]" />
+                  <span className="max-w-full text-center leading-tight wrap-anywhere">
+                    {t("nav_classrooms_enrolled")}
+                  </span>
+                </Link>
+                <Link
+                  to="/reports"
+                  data-tour="reports"
+                  data-rail="reports"
+                  aria-current={reportsActive ? "page" : undefined}
+                  className={cn(NAV_BTN, reportsActive && NAV_ACTIVE)}
+                >
+                  <ChartNoAxesColumn className="size-[19px]" />
+                  <span className="max-w-full text-center leading-tight wrap-anywhere">{t("room_my_reports")}</span>
+                </Link>
+                <Link
+                  to="/chat"
+                  data-tour="chat"
+                  data-rail="chat"
+                  aria-current={chatActive ? "page" : undefined}
+                  className={cn(NAV_BTN, chatActive && NAV_ACTIVE)}
+                >
+                  <MessageCircle className="size-[19px]" />
+                  <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_chat")}</span>
+                </Link>
+              </>
+            )}
+
+            {railRole === "teacher" && (
+              <>
+                <Link
+                  to="/classrooms"
+                  search={{ view: "teaching" }}
+                  onClick={() => {
+                    if (me.data) writeViewpoint(me.data.id, "teaching");
+                  }}
+                  data-menu="teaching"
+                  aria-current={teachingActive ? "page" : undefined}
+                  className={cn(NAV_BTN, teachingActive && NAV_ACTIVE)}
+                >
+                  <Presentation className="size-[19px]" />
+                  <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_classrooms_manage")}</span>
+                </Link>
+                <Link
+                  to="/topics"
+                  data-rail="topics"
+                  aria-current={topicsActive ? "page" : undefined}
+                  className={cn(NAV_BTN, topicsActive && NAV_ACTIVE)}
+                >
+                  <BookMarked className="size-[19px]" />
+                  <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_topic_library")}</span>
+                </Link>
+              </>
+            )}
+
+            {railRole === "admin" &&
+              ADMIN_SECTIONS.map((section) => {
+                const Icon = section.icon;
+                const active = pathname.startsWith("/admin") && currentAdminTab === section.tab;
+                return (
+                  <Link
+                    key={section.tab}
+                    to="/admin"
+                    search={section.tab === "overview" ? {} : { tab: section.tab }}
+                    data-rail={`admin-${section.tab}`}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(NAV_BTN, active && NAV_ACTIVE)}
+                  >
+                    <Icon className="size-[19px]" />
+                    <span className="max-w-full text-center leading-tight wrap-anywhere">{t(section.label)}</span>
+                  </Link>
+                );
+              })}
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-col items-center gap-1.5">
           <Link to="/try" data-rail="try" className={cn(NAV_BTN, pathname.startsWith("/try") && NAV_ACTIVE)}>
             <MessageCircle className="size-[19px]" />
             <span className="max-w-full text-center leading-tight wrap-anywhere">{t("guest_try_short")}</span>
           </Link>
-        )}
-        {NAV.map((item) => {
-          if (item.to === "/chat" && !me.data) return null;
-          if (item.to === "/topics" && !me.data) return null;
-          const active = item.match.some((prefix) => pathname === prefix || pathname.startsWith(prefix));
-          const Icon = item.icon;
-          if (item.to === "/classrooms" && me.data) {
-            return (
-              <div key={item.to} data-tour={item.tour} className="flex flex-col items-center gap-1">
-                <button
-                  type="button"
-                  data-rail="classrooms"
-                  data-click-sound="select"
-                  aria-expanded={classroomsOpen}
-                  aria-controls={classroomsMenuId}
-                  onClick={() => setClassroomsOpen(!classroomsOpen)}
-                  className={cn(NAV_BTN, "relative", active && NAV_ACTIVE)}
-                >
-                  <Icon className="size-[19px]" />
-                  <span className="max-w-full text-center leading-tight wrap-anywhere">{t(item.label)}</span>
-                  <ChevronDown
-                    aria-hidden
-                    className={cn("absolute top-1.5 right-1.5 size-3", classroomsOpen && "rotate-180")}
-                  />
-                </button>
-                <div id={classroomsMenuId} hidden={!classroomsOpen} className="flex flex-col items-center gap-1.5">
-                  {CLASSROOM_SUBMENU.map((sub) => (
-                    <Link
-                      key={sub.view}
-                      to="/classrooms"
-                      search={{ view: sub.view }}
-                      onClick={() => {
-                        if (me.data) writeViewpoint(me.data.id, sub.view);
-                      }}
-                      data-menu={sub.view}
-                      aria-current={classroomsView === sub.view ? "page" : undefined}
-                      className={cn(
-                        NAV_BTN,
-                        classroomsView === sub.view && "border-ht-line bg-ht-hover font-bold text-ht-ink",
-                      )}
-                    >
-                      <sub.icon className="size-[19px]" />
-                      <span className="max-w-full text-center leading-tight wrap-anywhere">{t(sub.label)}</span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            );
-          }
-          return (
-            <Link key={item.to} to={item.to} data-tour={item.tour} className={cn(NAV_BTN, active && NAV_ACTIVE)}>
-              <Icon className="size-[19px]" />
-              <span className="max-w-full text-center leading-tight wrap-anywhere">{t(item.label)}</span>
-            </Link>
-          );
-        })}
-        {me.data && (
           <Link
-            to="/background-tasks"
-            data-rail="background-tasks"
-            className={cn(NAV_BTN, "relative", pathname.startsWith("/background-tasks") && NAV_ACTIVE)}
+            to="/classrooms"
+            data-rail="classrooms"
+            className={cn(
+              NAV_BTN,
+              (pathname.startsWith("/classrooms") ||
+                pathname.startsWith("/join") ||
+                pathname.startsWith("/dialogue") ||
+                pathname.startsWith("/report")) &&
+                NAV_ACTIVE,
+            )}
           >
-            <span className="relative">
-              <Clock className="size-[19px]" />
-              <TaskBadgeDot state={taskBadge} className="-top-1 -right-1.5" />
-            </span>
-            <span className="max-w-full text-center leading-tight wrap-anywhere">{t("bg_tasks_title")}</span>
-            {taskBadgeKey && <span className="sr-only">{t(taskBadgeKey)}</span>}
-          </Link>
-        )}
-        <a
-          href={USER_GUIDE_URL}
-          target="_blank"
-          rel={USER_GUIDE_REL}
-          data-rail="user-guide"
-          className={cn(NAV_BTN, "touch-target")}
-        >
-          <BookOpen className="size-[19px]" />
-          <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_user_guide")}</span>
-        </a>
-      </div>
-
-      <div className="flex-1" />
-
-      {me.data?.isAdmin && (
-        <div className="mb-3 flex w-full justify-center">
-          <Link to={inAdmin ? "/home" : "/admin"} data-rail="site" className={NAV_BTN}>
-            {inAdmin ? <Eye className="size-[19px]" /> : <ShieldCheck className="size-[19px]" />}
-            <span className="max-w-full text-center leading-tight wrap-anywhere">
-              {t(inAdmin ? "nav_back_to_site" : "nav_manage_site")}
-            </span>
+            <GraduationCap className="size-[19px]" />
+            <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_classrooms")}</span>
           </Link>
         </div>
       )}
-      <div className="mb-3.5 flex flex-col items-center gap-2 pt-3">
-        {me.data && (
-          <div data-tour="notifications" className="flex">
-            <NotificationBell key={me.data.id} userId={me.data.id} className={RAIL_SQUARE_BTN} />
-          </div>
-        )}
-        <SoundToggleButton className={RAIL_SQUARE_BTN} />
-        <button
-          type="button"
-          data-tour="theme"
-          onClick={toggleTheme}
-          aria-label={themeTip}
-          title={themeTip}
-          className={RAIL_SQUARE_BTN}
-        >
-          {theme === "dark" ? <Moon className="size-[17px]" /> : <Sun className="size-[17px]" />}
-        </button>
-      </div>
-      {me.data ? (
-        <button
-          type="button"
-          {...account.hoverProps}
-          onClick={() => {
-            setDrawerOpen(false);
-            account.pin();
-          }}
-          aria-haspopup="dialog"
-          aria-expanded={account.open}
-          data-tour="account"
-          className={cn(
-            "flex w-full shrink-0 cursor-pointer flex-col items-center gap-1.25 border-t-2 border-dotted border-ht-dotted pt-3.5 pb-1 text-ht-ink transition-colors hover:bg-ht-hover",
-            RAIL_FOCUS,
-          )}
-        >
-          {profile.image ? (
-            <ProfileAvatar profile={profile} className="size-8 rounded-none" aria-hidden />
-          ) : (
-            <Initial
-              aria-hidden
-              name={profile.name}
+
+      <a
+        href={USER_GUIDE_URL}
+        target="_blank"
+        rel={USER_GUIDE_REL}
+        data-rail="user-guide"
+        className={cn(NAV_BTN, "touch-target mt-2")}
+      >
+        <BookOpen className="size-[19px]" />
+        <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_user_guide")}</span>
+      </a>
+
+      <div className="flex-1" />
+
+      <div className="mt-3 flex w-full shrink-0 flex-col items-center gap-2 border-t-2 border-dotted border-ht-dotted pt-3">
+        {me.data ? (
+          <>
+            <Link
+              to="/background-tasks"
+              data-rail="background-tasks"
+              aria-current={pathname.startsWith("/background-tasks") ? "page" : undefined}
+              className={cn(NAV_BTN, "relative", pathname.startsWith("/background-tasks") && NAV_ACTIVE)}
+            >
+              <span className="relative">
+                <Clock className="size-[19px]" />
+                <TaskBadgeDot state={taskBadge} className="-top-1 -right-1.5" />
+              </span>
+              <span className="max-w-full text-center leading-tight wrap-anywhere">{t("bg_tasks_title")}</span>
+              {taskBadgeKey && <span className="sr-only">{t(taskBadgeKey)}</span>}
+            </Link>
+            <button
+              type="button"
+              {...account.hoverProps}
+              onClick={() => {
+                setDrawerOpen(false);
+                account.pin();
+              }}
+              aria-haspopup="dialog"
+              aria-expanded={account.open}
+              data-tour="account"
               className={cn(
-                "size-8 rounded-none bg-ht-solid font-comic-serif text-[14px] font-bold text-ht-on-solid",
-                profile.avatar !== "ink" && AVATAR_CLASS[profile.avatar],
+                "flex w-full shrink-0 cursor-pointer flex-col items-center gap-1.25 py-1.5 text-ht-ink transition-colors hover:bg-ht-hover",
+                RAIL_FOCUS,
               )}
-            />
-          )}
-          <span className="max-w-[76px] truncate text-center text-[11px] leading-tight">
-            <Truncate text={profile.name} kind="title" />
-          </span>
-        </button>
-      ) : (
-        me.isSuccess && (
-          <Link
-            to="/login"
-            data-rail="login"
-            className={cn(
-              "flex w-full shrink-0 flex-col items-center gap-1.25 border-t-2 border-dotted border-ht-dotted pt-3.5 pb-2 text-ht-ink transition-colors hover:bg-ht-hover",
-              RAIL_FOCUS,
+            >
+              <span className="relative">
+                {profile.image ? (
+                  <ProfileAvatar profile={profile} className="size-8 rounded-none" aria-hidden />
+                ) : (
+                  <Initial
+                    aria-hidden
+                    name={profile.name}
+                    className={cn(
+                      "size-8 rounded-none bg-ht-solid font-comic-serif text-[14px] font-bold text-ht-on-solid",
+                      profile.avatar !== "ink" && AVATAR_CLASS[profile.avatar],
+                    )}
+                  />
+                )}
+                {notifications.unread > 0 && (
+                  <span
+                    aria-hidden
+                    data-notice-dot
+                    className="anim-notice-blink absolute -top-1 -right-1 size-2.5 rounded-full border-2 border-ht-surface bg-vermilion"
+                  />
+                )}
+              </span>
+              <span className="max-w-[76px] truncate text-center text-[11px] leading-tight">
+                <Truncate text={profile.name} kind="title" />
+              </span>
+              {notifications.unread > 0 && (
+                <span className="sr-only">{t("notify_bell_unread", { n: notifications.unread })}</span>
+              )}
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              {...account.hoverProps}
+              onClick={() => {
+                setDrawerOpen(false);
+                account.pin();
+              }}
+              aria-label={t("rail_more_menu")}
+              aria-haspopup="dialog"
+              aria-expanded={account.open}
+              className={RAIL_SQUARE_BTN}
+            >
+              <MoreHorizontal className="size-[17px]" aria-hidden />
+            </button>
+            {me.isSuccess && (
+              <Link
+                to="/login"
+                data-rail="login"
+                className={cn(
+                  "flex w-full shrink-0 flex-col items-center gap-1.25 py-1.5 text-ht-ink transition-colors hover:bg-ht-hover",
+                  RAIL_FOCUS,
+                )}
+              >
+                <LogIn className="size-[19px]" />
+                <span className="text-[11px] leading-tight">{t("login_title")}</span>
+              </Link>
             )}
-          >
-            <LogIn className="size-[19px]" />
-            <span className="text-[11px] leading-tight">{t("login_title")}</span>
-          </Link>
-        )
-      )}
+          </>
+        )}
+      </div>
     </nav>
   );
 
@@ -568,7 +685,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
               touring && "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:block",
             )}
           >
-            {rail("rail-classrooms-menu")}
+            {rail()}
           </aside>
 
           <button
@@ -583,7 +700,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
 
           {drawerOpen && !touring && (
             <TrapDialog className="absolute inset-y-0 left-0" onClose={() => setDrawerOpen(false)}>
-              {rail("drawer-classrooms-menu")}
+              {rail()}
             </TrapDialog>
           )}
 
@@ -612,7 +729,13 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
               key={me.data.id}
               userId={me.data.id}
               onStep={(step) => {
-                if (step === "classrooms") setClassroomsOpen(true);
+                if (
+                  (step === "classrooms" || step === "reports" || step === "chat") &&
+                  roleForLocation(pathname, classroomsView, isAdmin) !== "student"
+                ) {
+                  if (me.data) writeViewpoint(me.data.id, "enrolled");
+                  void navigate({ to: "/classrooms", search: { view: "enrolled" } });
+                }
               }}
             />
           )}
@@ -653,54 +776,125 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             )}
           >
             <h2 id="account-title" className="sr-only">
-              {t("account_title")}
+              {me.data ? t("account_title") : t("rail_more_menu")}
             </h2>
             {me.data && (
-              <div className="flex items-center gap-3 px-2.5 py-2.5">
-                <ProfileAvatar profile={profile} className="size-9 text-[14px]" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[14px] font-medium text-ink">
-                    <Truncate text={profile.name} kind="title" />
+              <>
+                <Link
+                  to="/settings"
+                  data-menu="settings"
+                  title={t("settings_title")}
+                  onClick={() => account.close()}
+                  className="touch-target flex w-full cursor-pointer items-center gap-3 px-2.5 py-2.5 text-left text-ink transition-colors hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-ember"
+                >
+                  <ProfileAvatar profile={profile} className="size-9 text-[14px]" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[14px] font-medium text-ink">
+                      <Truncate text={profile.name} kind="title" />
+                    </div>
                   </div>
-                </div>
-              </div>
+                  <Settings className="size-4 shrink-0 text-ink-soft" aria-hidden />
+                  <span className="sr-only">{t("settings_title")}</span>
+                </Link>
+                <div className="my-1 h-px bg-line" aria-hidden />
+                <button
+                  type="button"
+                  data-menu="notifications"
+                  aria-label={
+                    notifications.unread > 0 ? t("notify_bell_unread", { n: notifications.unread }) : t("notify_bell")
+                  }
+                  onClick={() => {
+                    account.close();
+                    setNotificationsOpen(true);
+                    notifications.markSeen();
+                  }}
+                  className={POPUP_ITEM}
+                >
+                  <Bell className="size-4 text-ink-soft" aria-hidden />
+                  <span className="flex-1">{t("notify_bell")}</span>
+                  {notifications.unread > 0 && (
+                    <span className="rounded-full bg-vermilion px-1.5 py-0.5 font-mono text-[11px] font-bold text-comic-paper tabular-nums">
+                      {notifications.unread}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  data-menu="changelog"
+                  onClick={() => {
+                    account.close();
+                    openChangelog();
+                  }}
+                  className={POPUP_ITEM}
+                >
+                  <Sparkles className="size-4 text-ink-soft" aria-hidden />
+                  <span className="flex-1">{t("changelog_history_title")}</span>
+                  <span className="rounded-full border border-line-strong bg-paper-deep px-2 py-0.5 font-mono text-[11px] text-ink-soft">
+                    v{CURRENT_VERSION}
+                  </span>
+                </button>
+              </>
             )}
-            <div className="my-1 h-px bg-line" aria-hidden />
-            <Link
-              to="/settings"
-              data-menu="settings"
-              className="flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left text-[13.5px] text-ink transition-colors hover:bg-paper-deep"
-            >
-              <Settings className="size-4 text-ink-soft" />
-              <span className="flex-1">{t("settings_title")}</span>
-            </Link>
             <button
               type="button"
-              data-menu="changelog"
-              onClick={() => {
-                account.close();
-                openChangelog();
-              }}
-              className="flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left text-[13.5px] text-ink transition-colors hover:bg-paper-deep"
+              data-menu="sound"
+              data-sound-toggle="true"
+              aria-label={soundEnabled ? t("sound_off") : t("sound_on")}
+              onClick={toggleSound}
+              className={POPUP_ITEM}
             >
-              <Sparkles className="size-4 text-ink-soft" />
-              <span className="flex-1">{t("changelog_history_title")}</span>
-              <span className="rounded-full border border-line-strong bg-paper-deep px-2 py-0.5 font-mono text-[11px] text-ink-soft">
-                v{CURRENT_VERSION}
+              {soundEnabled ? (
+                <Volume2 className="size-4 text-ink-soft" aria-hidden />
+              ) : (
+                <VolumeX className="size-4 text-ink-soft" aria-hidden />
+              )}
+              <span className="flex-1">{t("sound_label")}</span>
+              <span className="text-[12px] text-ink-soft">
+                {t(soundEnabled ? "sound_state_on" : "sound_state_off")}
               </span>
             </button>
-            <div className="my-1 h-px bg-line" aria-hidden />
             <button
               type="button"
-              data-menu="logout"
-              onClick={() => logout.mutate()}
-              disabled={logout.isPending}
-              className="flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left text-[13.5px] text-flag transition-colors hover:bg-flag-wash"
+              data-menu="theme"
+              aria-label={t("theme_toggle")}
+              onClick={toggleTheme}
+              className={POPUP_ITEM}
             >
-              <LogOut className="size-4" />
-              {t("account_logout")}
+              {theme === "dark" ? (
+                <Moon className="size-4 text-ink-soft" aria-hidden />
+              ) : (
+                <Sun className="size-4 text-ink-soft" aria-hidden />
+              )}
+              <span className="flex-1">{t("theme_toggle")}</span>
+              <span className="text-[12px] text-ink-soft">
+                {t(theme === "dark" ? "theme_state_dark" : "theme_state_light")}
+              </span>
             </button>
+            {me.data && (
+              <>
+                <div className="my-1 h-px bg-line" aria-hidden />
+                <button
+                  type="button"
+                  data-menu="logout"
+                  onClick={() => logout.mutate()}
+                  disabled={logout.isPending}
+                  className={cn(POPUP_ITEM, "text-flag hover:bg-flag-wash")}
+                >
+                  <LogOut className="size-4" aria-hidden />
+                  {t("account_logout")}
+                </button>
+              </>
+            )}
           </HoverPopoverPanel>
+
+          {me.data && (
+            <NotificationDialog
+              open={notificationsOpen}
+              onClose={() => setNotificationsOpen(false)}
+              feed={notifications.feed}
+              seenError={notifications.seenError}
+            />
+          )}
         </>
       )}
     </div>

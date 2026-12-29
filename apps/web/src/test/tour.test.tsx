@@ -36,19 +36,22 @@ test("opens by itself for an account that has not seen it and walks the rail one
   const onStep = vi.fn();
   const { container } = render(<Harness userId="u1" onStep={onStep} />);
 
-  const dialog = screen.getByRole("dialog", { name: "首頁" });
+  const dialog = screen.getByRole("dialog", { name: "我選的課" });
   expect(dialog.textContent).toContain(`1 / ${TOUR_STEPS.length}`);
-  expect(container.querySelector('[data-tour-spot="home"][data-located="true"]')).not.toBeNull();
+  expect(container.querySelector('[data-tour-spot="classrooms"][data-located="true"]')).not.toBeNull();
   expect(screen.queryByRole("button", { name: "上一步" })).toBeNull();
 
   await user.click(screen.getByRole("button", { name: "下一步" }));
+  expect(screen.getByRole("dialog", { name: "我的報告" })).toBeTruthy();
+  expect(onStep).toHaveBeenLastCalledWith("reports");
+  expect(container.querySelector('[data-tour-spot="reports"]')).not.toBeNull();
+
   await user.click(screen.getByRole("button", { name: "下一步" }));
-  expect(screen.getByRole("dialog", { name: "教室" })).toBeTruthy();
-  expect(onStep).toHaveBeenLastCalledWith("classrooms");
-  expect(container.querySelector('[data-tour-spot="classrooms"]')).not.toBeNull();
+  expect(screen.getByRole("dialog", { name: "提問" })).toBeTruthy();
+  expect(onStep).toHaveBeenLastCalledWith("chat");
 
   await user.click(screen.getByRole("button", { name: "上一步" }));
-  expect(screen.getByRole("dialog", { name: "提問" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "我的報告" })).toBeTruthy();
 });
 
 test("finishing on the last step remembers the account and does not open again", async () => {
@@ -74,7 +77,7 @@ test("skip and Escape both close it, and each account is tracked separately", as
   first.unmount();
 
   render(<Harness userId="u2" />);
-  screen.getByRole("dialog", { name: "首頁" }).focus();
+  screen.getByRole("dialog", { name: "我選的課" }).focus();
   await user.keyboard("{Escape}");
   expect(screen.getByText("no tour")).toBeTruthy();
 });
@@ -84,7 +87,7 @@ test("replaying from settings shows it again from the first step, and guests nev
   const view = render(<Harness userId="u1" />);
   expect(screen.getByText("no tour")).toBeTruthy();
   act(() => startTour());
-  expect(screen.getByRole("dialog", { name: "首頁" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "我選的課" })).toBeTruthy();
   view.unmount();
 
   act(() => resetTourMemory());
@@ -95,6 +98,6 @@ test("replaying from settings shows it again from the first step, and guests nev
 test("falls back to a centred card when the button is not on screen", () => {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect());
   const { container } = render(<Harness userId="u1" />);
-  expect(screen.getByRole("dialog", { name: "首頁" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "我選的課" })).toBeTruthy();
   expect(container.querySelector('[data-tour-spot][data-located="false"]')).not.toBeNull();
 });

@@ -277,9 +277,9 @@ test("BYOK model picker pre-lists the whole provider catalog before search input
 test("settings tour can be replayed from the general section (#489)", async ({ browser, request }) => {
   const teacher = await openSessionAs(browser, request, "teacher", "/settings?section=general");
   await teacher.page.getByRole("button", { name: uiText("settings_tour_replay") }).click();
-  await expect(teacher.page.getByText(uiText("tour_home_body"))).toBeVisible({ timeout: 15_000 });
+  await expect(teacher.page.getByText(uiText("tour_classrooms_body"))).toBeVisible({ timeout: 15_000 });
   await teacher.page.getByRole("button", { name: uiText("tour_skip") }).click();
-  await expect(teacher.page.getByText(uiText("tour_home_body"))).toBeHidden();
+  await expect(teacher.page.getByText(uiText("tour_classrooms_body"))).toBeHidden();
   await closeSession(teacher);
 });
 

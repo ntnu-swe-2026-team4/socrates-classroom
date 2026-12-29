@@ -124,7 +124,7 @@ function VerifyEmailPage() {
           <p role="status" className="text-[13px] leading-relaxed text-comic-soft">
             {doneLabel}
           </p>
-          <Link to="/home" className={AUTH_PRIMARY}>
+          <Link to="/classrooms" className={AUTH_PRIMARY}>
             {t("verify_continue")}
           </Link>
         </div>
@@ -134,7 +134,7 @@ function VerifyEmailPage() {
           <p role="alert" className="text-[13px] leading-relaxed text-ember">
             {state === "taken" ? t("verify_taken") : state === "invalid" ? t("verify_invalid") : t("common_error")}
           </p>
-          <Link to="/home" className={AUTH_SECONDARY}>
+          <Link to="/classrooms" className={AUTH_SECONDARY}>
             {t("verify_continue")}
           </Link>
         </div>

@@ -27,8 +27,7 @@ function DevAccountsPage() {
     onSuccess: async (user, account) => {
       queryClient.clear();
       queryClient.setQueryData(meQueryOptions.queryKey, user);
-      if (account.fixtureRole === "student") await navigate({ to: "/home" });
-      else if (account.fixtureRole === "admin") await navigate({ to: "/admin" });
+      if (account.fixtureRole === "admin") await navigate({ to: "/admin" });
       else await navigate({ to: "/classrooms" });
     },
   });
