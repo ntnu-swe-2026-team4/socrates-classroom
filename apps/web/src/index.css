@@ -82,7 +82,7 @@
   --color-ht-halo: #111111;
   --color-ht-solid: #111111;
   --color-ht-on-solid: #ffffff;
-  --color-ht-accent: #e6e6e3;
+  --color-ht-accent: #c4ae7d;
   --color-ht-on-accent: #111111;
   --color-ht-chip-dot: #111111;
   --color-ht-dot: #5e5d58;
@@ -112,16 +112,16 @@
   --color-ht-halo: rgb(242 239 232 / 0.2);
   --color-ht-solid: #f2efe8;
   --color-ht-on-solid: #252527;
-  --color-ht-accent: #e8e7e3;
+  --color-ht-accent: #ceae62;
   --color-ht-on-accent: #1c1c1f;
-  --color-ht-chip-dot: #e8e7e3;
+  --color-ht-chip-dot: var(--color-ht-accent);
   --color-ht-dot: #f2efe8;
   --color-ht-shade: #0d0d0f;
   --color-ht-field-line: #f2efe8;
-  --color-ht-accent-line: #e8e7e3;
+  --color-ht-accent-line: var(--color-ht-accent);
   --color-ht-chip-line: #63625f;
   --color-ht-chip-bg: transparent;
-  --color-ht-greeting: #f2efe8;
+  --color-ht-greeting: var(--color-ht-accent);
   --color-ht-live: #161617;
   --color-ht-on-live: #f2efe8;
   --color-ht-live-line: #f2efe8;
@@ -149,17 +149,6 @@
   --color-moss-wash: rgb(154 171 110 / 0.14);
   --color-flag: #f4a49c;
   --color-flag-wash: rgb(244 164 156 / 0.14);
-}
-
-[data-tone="gold"] {
-  --color-ht-accent: #c4ae7d;
-}
-
-[data-theme="dark"][data-tone="gold"] {
-  --color-ht-accent: #ceae62;
-  --color-ht-chip-dot: #ceae62;
-  --color-ht-accent-line: #ceae62;
-  --color-ht-greeting: #ceae62;
 }
 
 :root {

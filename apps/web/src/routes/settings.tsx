@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { meOf, meQueryOptions } from "@/api/me";
@@ -42,8 +42,9 @@ import {
   Waypoints,
 } from "lucide-react";
 import { useOnUnmount } from "@/hooks/useSubscription";
-import { BUTTON_TONES, type ButtonTone } from "@socrates/contract";
-import { setButtonTone, useButtonTone } from "@/theme";
+import type { ButtonColor } from "@socrates/contract";
+import { BUTTON_COLOR_PRESETS, parseButtonColor } from "@/lib/buttonColor";
+import { setButtonColor, useButtonColor } from "@/theme";
 
 const SECTIONS = [
   { id: "account", label: "settings_nav_account", icon: ShieldCheck },
@@ -217,7 +218,7 @@ function SettingsPage() {
                 </div>
               </Card>
             )}
-            {section === "general" && <ButtonToneCard />}
+            {section === "general" && <ButtonColorCard />}
             {section === "general" && <ViewpointCard />}
             {section === "general" && <SoundCard />}
             {section === "general" && (
@@ -275,24 +276,95 @@ function SettingsPage() {
   );
 }
 
-const BUTTON_TONE_LABELS = {
-  neutral: "settings_button_tone_neutral",
-  gold: "settings_button_tone_gold",
-} as const satisfies Record<ButtonTone, MessageKey>;
-
-function ButtonToneCard() {
+function ButtonColorCard() {
   const t = useT();
-  const tone = useButtonTone();
+  const color = useButtonColor();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  const groupName = useId();
+  const codeId = useId();
+  const errorId = useId();
+  const choose = (next: ButtonColor) => {
+    setButtonColor(next);
+    setDraft(null);
+    setInvalid(false);
+  };
   return (
     <Card className="flex flex-col gap-stack">
-      <p className="font-serif text-[15.5px] text-ink">{t("settings_button_tone")}</p>
-      <Segmented
-        value={tone}
-        onChange={setButtonTone}
-        items={BUTTON_TONES.map((value) => ({ value, label: t(BUTTON_TONE_LABELS[value]) }))}
-        label={t("settings_button_tone")}
-      />
-      <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_button_tone_desc")}</p>
+      <fieldset className="flex flex-col gap-stack">
+        <legend className="mb-stack font-serif text-[15.5px] text-ink">{t("settings_button_color")}</legend>
+        <div className="flex flex-wrap gap-inline">
+          {BUTTON_COLOR_PRESETS.map((preset) => (
+            <label
+              key={preset.value}
+              className={cn(
+                "touch-target flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[13px] text-ink-soft hover:text-ink has-focus-visible:ring-2 has-focus-visible:ring-ink",
+                preset.value === color ? "border-ink font-semibold text-ink" : "border-line",
+              )}
+            >
+              <input
+                type="radio"
+                name={groupName}
+                value={preset.value}
+                checked={preset.value === color}
+                onChange={() => choose(preset.value)}
+                className="sr-only"
+              />
+              <span
+                aria-hidden
+                className="size-5 border border-line-strong"
+                style={{ backgroundColor: preset.value }}
+              />
+              {t(preset.label)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <form
+        className="flex flex-wrap items-center gap-inline"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const parsed = parseButtonColor(draft ?? color);
+          if (parsed) choose(parsed);
+          else setInvalid(true);
+        }}
+      >
+        <input
+          type="color"
+          value={color}
+          aria-label={t("settings_button_color_picker")}
+          onChange={(event) => {
+            const parsed = parseButtonColor(event.target.value);
+            if (parsed) choose(parsed);
+          }}
+          className="touch-target h-9 w-12 cursor-pointer border border-line-strong bg-transparent p-0.5"
+        />
+        <label htmlFor={codeId} className="sr-only">
+          {t("settings_button_color_code")}
+        </label>
+        <input
+          id={codeId}
+          value={draft ?? color}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setInvalid(false);
+          }}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? errorId : undefined}
+          placeholder="#c4ae7d · 196, 174, 125"
+          spellCheck={false}
+          className="h-9 w-48 border border-line-strong bg-paper px-2.5 font-mono text-[13px] text-ink"
+        />
+        <Button type="submit" variant="outline" size="sm">
+          {t("settings_button_color_apply")}
+        </Button>
+      </form>
+      {invalid && (
+        <p id={errorId} role="alert" className="text-[12.5px] text-flag">
+          {t("settings_button_color_invalid")}
+        </p>
+      )}
+      <p className="text-[13px] leading-relaxed text-ink-soft">{t("settings_button_color_desc")}</p>
     </Card>
   );
 }

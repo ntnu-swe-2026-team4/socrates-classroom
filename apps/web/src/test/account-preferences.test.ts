@@ -1,4 +1,4 @@
-import type { PreferencesPatch } from "@socrates/contract";
+import { ButtonColorSchema, type PreferencesPatch } from "@socrates/contract";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const calls = vi.hoisted(() => ({
@@ -48,17 +48,21 @@ test("#678: a guest's settings stay in this browser and never reach an account",
 
 test("the button color follows the account and can be changed from this browser", async () => {
   const m = await load();
-  expect(document.documentElement.dataset.tone).toBe("neutral");
-  expect(m.adoptAccountPreferences("u1", { buttonTone: "gold" })).toBe(true);
-  expect(m.buttonToneSnapshot()).toBe("gold");
-  expect(document.documentElement.dataset.tone).toBe("gold");
-  expect(localStorage.getItem("button-tone")).toBe("gold");
+  const root = document.documentElement.style;
+  expect(root.getPropertyValue("--color-ht-accent")).toBe("");
+  expect(m.buttonColorSnapshot()).toBe("#c4ae7d");
+  expect(m.adoptAccountPreferences("u1", { buttonColor: ButtonColorSchema.parse("#1f2a44") })).toBe(true);
+  expect(root.getPropertyValue("--color-ht-accent")).toBe("#1f2a44");
+  expect(root.getPropertyValue("--color-ht-on-accent")).toBe("#ffffff");
+  expect(localStorage.getItem("button-color")).toBe("#1f2a44");
   await settleWrites();
   expect(calls.update).not.toHaveBeenCalled();
-  m.setButtonTone("neutral");
+  m.setButtonColor(ButtonColorSchema.parse("#e6e6e3"));
   await settleWrites();
-  expect(document.documentElement.dataset.tone).toBe("neutral");
-  expect(calls.update).toHaveBeenCalledWith({ buttonTone: "neutral" });
+  expect(root.getPropertyValue("--color-ht-on-accent")).toBe("#111111");
+  expect(calls.update).toHaveBeenCalledWith({ buttonColor: "#e6e6e3" });
+  m.resetButtonColor();
+  expect(root.getPropertyValue("--color-ht-accent")).toBe("");
 });
 
 test("#678: signing in applies the account's settings to this browser without writing them back", async () => {

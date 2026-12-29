@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
-import { ButtonToneSchema, DEFAULT_BUTTON_TONE, type ButtonTone } from "@socrates/contract";
+import { ButtonColorSchema, DEFAULT_BUTTON_COLOR, type ButtonColor } from "@socrates/contract";
+import { inkOn } from "@/lib/buttonColor";
 import { pushPreference } from "@/lib/preferences";
-import { bootstrapButtonTone, bootstrapTheme } from "@/lib/bootstrapPreferences";
+import { bootstrapButtonColor, bootstrapTheme } from "@/lib/bootstrapPreferences";
 
 export type Theme = "light" | "dark";
 
@@ -75,52 +76,59 @@ export function useTheme(): Theme {
   return useSyncExternalStore(subscribeTheme, themeSnapshot);
 }
 
-const TONE_KEY = "button-tone";
-const toneListeners = new Set<() => void>();
+const COLOR_KEY = "button-color";
+const colorListeners = new Set<() => void>();
 
-export function explicitButtonTone(): ButtonTone | undefined {
+export function explicitButtonColor(): ButtonColor | undefined {
   try {
-    const parsed = ButtonToneSchema.safeParse(localStorage.getItem(TONE_KEY));
+    const parsed = ButtonColorSchema.safeParse(localStorage.getItem(COLOR_KEY));
     if (parsed.success) return parsed.data;
   } catch {}
   return undefined;
 }
 
-let currentTone: ButtonTone = bootstrapButtonTone() ?? explicitButtonTone() ?? DEFAULT_BUTTON_TONE;
+let currentColor: ButtonColor | undefined = bootstrapButtonColor() ?? explicitButtonColor();
 
-function applyTone() {
-  document.documentElement.dataset.tone = currentTone;
-  for (const notify of toneListeners) notify();
+function applyColor() {
+  const root = document.documentElement.style;
+  if (currentColor === undefined) {
+    root.removeProperty("--color-ht-accent");
+    root.removeProperty("--color-ht-on-accent");
+  } else {
+    root.setProperty("--color-ht-accent", currentColor);
+    root.setProperty("--color-ht-on-accent", inkOn(currentColor));
+  }
+  for (const notify of colorListeners) notify();
 }
 
-applyTone();
+applyColor();
 
-export function setButtonTone(tone: ButtonTone) {
-  currentTone = tone;
+export function setButtonColor(color: ButtonColor) {
+  currentColor = color;
   try {
-    localStorage.setItem(TONE_KEY, tone);
+    localStorage.setItem(COLOR_KEY, color);
   } catch {}
-  applyTone();
-  pushPreference({ buttonTone: tone });
+  applyColor();
+  pushPreference({ buttonColor: color });
 }
 
-export function resetButtonTone() {
+export function resetButtonColor() {
   try {
-    localStorage.removeItem(TONE_KEY);
+    localStorage.removeItem(COLOR_KEY);
   } catch {}
-  currentTone = DEFAULT_BUTTON_TONE;
-  applyTone();
+  currentColor = undefined;
+  applyColor();
 }
 
-function subscribeButtonTone(notify: () => void) {
-  toneListeners.add(notify);
-  return () => toneListeners.delete(notify);
+function subscribeButtonColor(notify: () => void) {
+  colorListeners.add(notify);
+  return () => colorListeners.delete(notify);
 }
 
-export function buttonToneSnapshot(): ButtonTone {
-  return currentTone;
+export function buttonColorSnapshot(): ButtonColor {
+  return currentColor ?? DEFAULT_BUTTON_COLOR;
 }
 
-export function useButtonTone(): ButtonTone {
-  return useSyncExternalStore(subscribeButtonTone, buttonToneSnapshot);
+export function useButtonColor(): ButtonColor {
+  return useSyncExternalStore(subscribeButtonColor, buttonColorSnapshot);
 }

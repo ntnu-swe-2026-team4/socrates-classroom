@@ -2415,8 +2415,8 @@
       "Preferences": {
         "additionalProperties": false,
         "properties": {
-          "buttonTone": {
-            "enum": ["neutral", "gold"],
+          "buttonColor": {
+            "pattern": "^#[0-9a-f]{6}$",
             "type": "string"
           },
           "changelogSeen": {
@@ -2492,8 +2492,8 @@
       "PreferencesPatch": {
         "additionalProperties": false,
         "properties": {
-          "buttonTone": {
-            "enum": ["neutral", "gold"],
+          "buttonColor": {
+            "pattern": "^#[0-9a-f]{6}$",
             "type": "string"
           },
           "changelogSeen": {

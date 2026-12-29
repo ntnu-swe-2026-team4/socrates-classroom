@@ -1,4 +1,4 @@
-import { PreferencesSchema, type BootstrapPayload, type ButtonTone, type Preferences } from "@socrates/contract";
+import { PreferencesSchema, type BootstrapPayload, type ButtonColor, type Preferences } from "@socrates/contract";
 import type { Theme } from "@/theme";
 
 const PREFS_ISLAND_ID = "bootstrap-prefs";
@@ -38,6 +38,6 @@ export function bootstrapTheme(): Theme | undefined {
   return theme === "light" || theme === "dark" ? theme : undefined;
 }
 
-export function bootstrapButtonTone(): ButtonTone | undefined {
-  return islandPayload()?.preferences.buttonTone;
+export function bootstrapButtonColor(): ButtonColor | undefined {
+  return islandPayload()?.preferences.buttonColor;
 }

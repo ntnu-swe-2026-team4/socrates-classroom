@@ -30,11 +30,11 @@ import {
 } from "@/lib/preferences";
 import { adoptTourSeen, tourSeen } from "@/lib/tour";
 import {
-  explicitButtonTone,
+  explicitButtonColor,
   explicitTheme,
   followSystemTheme,
-  resetButtonTone,
-  setButtonTone,
+  resetButtonColor,
+  setButtonColor,
   setTheme,
 } from "@/theme";
 
@@ -83,11 +83,11 @@ function sameValue(a: unknown, b: unknown): boolean {
 
 const BINDINGS: { [K in PreferenceKey]: Binding<PreferenceValues[K]> } = {
   theme: { scope: "browser", stored: explicitTheme, apply: (_, value) => setTheme(value), reset: followSystemTheme },
-  buttonTone: {
+  buttonColor: {
     scope: "browser",
-    stored: explicitButtonTone,
-    apply: (_, value) => setButtonTone(value),
-    reset: resetButtonTone,
+    stored: explicitButtonColor,
+    apply: (_, value) => setButtonColor(value),
+    reset: resetButtonColor,
   },
   companionVisible: {
     scope: "browser",
