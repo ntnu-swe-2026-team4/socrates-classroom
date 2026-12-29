@@ -2437,6 +2437,10 @@
       "Preferences": {
         "additionalProperties": false,
         "properties": {
+          "buttonColor": {
+            "pattern": "^#[0-9a-f]{6}$",
+            "type": "string"
+          },
           "changelogSeen": {
             "maxLength": 32,
             "minLength": 1,
@@ -2510,6 +2514,10 @@
       "PreferencesPatch": {
         "additionalProperties": false,
         "properties": {
+          "buttonColor": {
+            "pattern": "^#[0-9a-f]{6}$",
+            "type": "string"
+          },
           "changelogSeen": {
             "maxLength": 32,
             "minLength": 1,

@@ -10,6 +10,8 @@
       var __prefs;
       var __prefsTheme;
       var __accountTheme = null;
+      var __color;
+      var __luminance;
       try {
         __prefs = JSON.parse(document.getElementById("bootstrap-prefs")?.textContent ?? "");
         __prefsTheme = __prefs?.preferences;
@@ -20,6 +22,18 @@
         if (__theme !== "light" && __theme !== "dark")
           __theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         document.documentElement.dataset.theme = __theme;
+      } catch {}
+      try {
+        __color = __prefsTheme && "buttonColor" in __prefsTheme ? __prefsTheme.buttonColor : localStorage.getItem("button-color");
+        if (typeof __color === "string" && /^#[0-9a-f]{6}$/.test(__color)) {
+          __luminance = [1, 3, 5].reduce((sum, at, index) => {
+            var value = parseInt(__color.slice(at, at + 2), 16) / 255;
+            value = value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+            return sum + value * [0.2126, 0.7152, 0.0722][index];
+          }, 0);
+          document.documentElement.style.setProperty("--color-ht-accent", __color);
+          document.documentElement.style.setProperty("--color-ht-on-accent", __luminance > 0.179 ? "#111111" : "#ffffff");
+        }
       } catch {}
     </script>
     <meta name="description" content="大班課堂的蘇格拉底對話教室——語音提問、即時詰問、班級立場報告。" />

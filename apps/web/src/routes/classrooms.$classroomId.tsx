@@ -164,7 +164,7 @@ function ClassroomView({
       <div className="grid min-w-0 grid-cols-1 items-start gap-section md:grid-cols-[12rem_minmax(0,1fr)]">
         <aside className="min-w-0 rounded-xl border border-line bg-card p-2 md:sticky md:top-6">
           {rooms.length > 1 && (
-            <div className="-mx-2 -mt-2 mb-2 rounded-t-xl border-b border-line bg-[#C0AF83] in-data-[theme=dark]:bg-[#C9AF6D]">
+            <div className="-mx-2 -mt-2 mb-2 rounded-t-xl border-b border-line bg-ht-accent">
               <select
                 aria-label={t("classroom_pick_class")}
                 value={room.id}
@@ -175,7 +175,7 @@ function ClassroomView({
                     search: {},
                   })
                 }
-                className="h-12 w-full truncate rounded-t-xl bg-transparent px-3.5 text-sm font-medium text-[#161514] outline-none [color-scheme:light] hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ember/60"
+                className="h-12 w-full truncate rounded-t-xl bg-transparent px-3.5 text-sm font-medium text-ht-on-accent outline-none [color-scheme:light] hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ember/60"
               >
                 {rooms.map((entry) => (
                   <option key={entry.id} value={entry.id}>

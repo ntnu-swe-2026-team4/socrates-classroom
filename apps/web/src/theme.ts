@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
+import { ButtonColorSchema, DEFAULT_BUTTON_COLOR, type ButtonColor } from "@socrates/contract";
+import { inkOn } from "@/lib/buttonColor";
 import { pushPreference } from "@/lib/preferences";
-import { bootstrapTheme } from "@/lib/bootstrapPreferences";
+import { bootstrapButtonColor, bootstrapTheme } from "@/lib/bootstrapPreferences";
 
 export type Theme = "light" | "dark";
 
@@ -72,4 +74,61 @@ export function themeSnapshot(): Theme {
 
 export function useTheme(): Theme {
   return useSyncExternalStore(subscribeTheme, themeSnapshot);
+}
+
+const COLOR_KEY = "button-color";
+const colorListeners = new Set<() => void>();
+
+export function explicitButtonColor(): ButtonColor | undefined {
+  try {
+    const parsed = ButtonColorSchema.safeParse(localStorage.getItem(COLOR_KEY));
+    if (parsed.success) return parsed.data;
+  } catch {}
+  return undefined;
+}
+
+let currentColor: ButtonColor | undefined = bootstrapButtonColor() ?? explicitButtonColor();
+
+function applyColor() {
+  const root = document.documentElement.style;
+  if (currentColor === undefined) {
+    root.removeProperty("--color-ht-accent");
+    root.removeProperty("--color-ht-on-accent");
+  } else {
+    root.setProperty("--color-ht-accent", currentColor);
+    root.setProperty("--color-ht-on-accent", inkOn(currentColor));
+  }
+  for (const notify of colorListeners) notify();
+}
+
+applyColor();
+
+export function setButtonColor(color: ButtonColor) {
+  currentColor = color;
+  try {
+    localStorage.setItem(COLOR_KEY, color);
+  } catch {}
+  applyColor();
+  pushPreference({ buttonColor: color });
+}
+
+export function resetButtonColor() {
+  try {
+    localStorage.removeItem(COLOR_KEY);
+  } catch {}
+  currentColor = undefined;
+  applyColor();
+}
+
+function subscribeButtonColor(notify: () => void) {
+  colorListeners.add(notify);
+  return () => colorListeners.delete(notify);
+}
+
+export function buttonColorSnapshot(): ButtonColor {
+  return currentColor ?? DEFAULT_BUTTON_COLOR;
+}
+
+export function useButtonColor(): ButtonColor {
+  return useSyncExternalStore(subscribeButtonColor, buttonColorSnapshot);
 }

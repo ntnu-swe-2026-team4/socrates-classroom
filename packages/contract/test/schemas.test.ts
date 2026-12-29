@@ -791,6 +791,13 @@ describe("PreferencesSchema", () => {
     expect(PreferencesSchema.parse({})).toEqual({});
   });
 
+  it("stores a button color only as a lowercase six-digit hex code", () => {
+    expect(PreferencesSchema.parse({ buttonColor: "#8fa3b5" })).toEqual({ buttonColor: "#8fa3b5" });
+    for (const buttonColor of ["#8FA3B5", "#abc", "8fa3b5", "rgb(1, 2, 3)", "#8fa3b5ff"]) {
+      expect(PreferencesSchema.safeParse({ buttonColor }).success).toBe(false);
+    }
+  });
+
   it("rejects out-of-range values", () => {
     expect(PreferencesSchema.safeParse({ voiceVolume: 1.5 }).success).toBe(false);
     expect(PreferencesSchema.safeParse({ theme: "sepia" }).success).toBe(false);

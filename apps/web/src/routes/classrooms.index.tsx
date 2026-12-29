@@ -168,7 +168,7 @@ function ClassroomCard({ room }: { room: ClassroomSummary }) {
       params={{ classroomId: room.id }}
       className="group flex flex-col overflow-hidden comic-lift rounded-3xl border border-line bg-card hover:border-ember-deep"
     >
-      <div className="bg-gradient-to-br from-ember-wash via-ember-wash/60 to-transparent px-card pt-card pb-stack">
+      <div className="border-b border-line bg-paper-deep px-card pt-card pb-stack">
         <h3 className="truncate font-serif text-[19px] leading-snug text-ink">
           <Truncate text={room.name} kind="title" />
         </h3>

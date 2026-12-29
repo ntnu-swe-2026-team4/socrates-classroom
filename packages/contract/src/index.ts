@@ -644,9 +644,16 @@ export const VOICE_STYLES = ["elder", "natural"] as const;
 export type VoiceStyle = (typeof VOICE_STYLES)[number];
 export const VoiceStyleSchema = z.enum(VOICE_STYLES);
 export const DEFAULT_VOICE_STYLE: VoiceStyle = "elder";
+export const ButtonColorSchema = z
+  .string()
+  .regex(/^#[0-9a-f]{6}$/)
+  .brand<"ButtonColor">();
+export type ButtonColor = z.infer<typeof ButtonColorSchema>;
+export const DEFAULT_BUTTON_COLOR = ButtonColorSchema.parse("#c4ae7d");
 
 const preferenceFields = {
   theme: z.enum(["light", "dark"]),
+  buttonColor: ButtonColorSchema,
   companionVisible: z.boolean(),
   companionMuted: z.boolean(),
   voiceVolume: z.number().min(0).max(1),
