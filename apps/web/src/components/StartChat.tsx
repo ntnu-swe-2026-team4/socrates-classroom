@@ -136,11 +136,7 @@ export function StartChat({ userId }: { userId: string }) {
                   aria-label={t("common_send")}
                   className="touch-target flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink text-paper transition-colors hover:bg-ember hover:text-on-ember disabled:opacity-40"
                 >
-                  {start.isPending ? (
-                    <Spinner className="border-paper/30 border-t-paper" />
-                  ) : (
-                    <ArrowUp className="size-4" />
-                  )}
+                  {start.isPending ? <Spinner /> : <ArrowUp className="size-4" />}
                 </button>
               </div>
             </div>

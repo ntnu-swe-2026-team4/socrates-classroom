@@ -3,6 +3,7 @@ import { Keyboard, MessageCircleQuestionMark, Mic, Send, Square, TextSearch } fr
 import { BtwPanel, type BtwPanelHandle } from "@/components/BtwPanel";
 import { SidebarToggle, useSidebarOverlay } from "@/components/ChatLayout";
 import { Diagram } from "@/components/Diagram";
+import { DotMatrixLoader } from "@/components/DotMatrixLoader";
 import { SocratesWindow } from "@/components/SocratesCompanion";
 import { TermPanel, type TermPanelHandle } from "@/components/TermPanel";
 import { cn, Truncate } from "@/components/ui";
@@ -719,8 +720,6 @@ function Notice({
   );
 }
 
-const THINKING_DOT = "size-1.5 rounded-full bg-ink-soft motion-safe:animate-bounce";
-
 export function ThinkingTurn() {
   const t = useT();
   return (
@@ -729,11 +728,7 @@ export function ThinkingTurn() {
         {t("bubble_socrates")}
       </span>
       <p className="flex min-h-8 items-center gap-inline text-[13.5px] text-ink-soft">
-        <span aria-hidden className="flex items-center gap-1">
-          <i className={THINKING_DOT} />
-          <i className={cn(THINKING_DOT, "[animation-delay:150ms]")} />
-          <i className={cn(THINKING_DOT, "[animation-delay:300ms]")} />
-        </span>
+        <DotMatrixLoader pattern="sparkle" size="sm" className="text-ember" />
         {t("dlg_thinking")}
       </p>
     </div>

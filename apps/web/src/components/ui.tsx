@@ -5,6 +5,7 @@ import { cva } from "class-variance-authority";
 import { clsx } from "clsx";
 import { ArrowLeft } from "lucide-react";
 import { extendTailwindMerge } from "tailwind-merge";
+import { DotMatrixLoader, type DotMatrixPattern } from "@/components/DotMatrixLoader";
 import { useDomEvent, useTimeout } from "@/hooks/useSubscription";
 import { useI18n } from "@/i18n";
 import { type EllipsisKind, observeEllipsis } from "@/lib/ellipsis";
@@ -279,12 +280,8 @@ export function Wordmark({ sub }: { sub?: boolean }) {
   );
 }
 
-export function Spinner({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn("inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ember", className)}
-    />
-  );
+export function Spinner({ className, pattern = "spiral" }: { className?: string; pattern?: DotMatrixPattern }) {
+  return <DotMatrixLoader pattern={pattern} size="sm" className={className} />;
 }
 
 export function Pending({ label, page, className }: { label: string; page?: boolean; className?: string }) {
@@ -298,7 +295,7 @@ export function Pending({ label, page, className }: { label: string; page?: bool
         className,
       )}
     >
-      <Spinner />
+      <Spinner className="text-ember" />
       <span className="sr-only">{label}</span>
     </div>
   );

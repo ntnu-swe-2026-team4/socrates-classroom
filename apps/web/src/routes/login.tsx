@@ -618,7 +618,7 @@ function LoginPage() {
               >
                 {mode === "login" ? t("login_title") : t("register_submit")}
                 {busy ? (
-                  <Spinner className="border-comic-ink/25 border-t-comic-ink" />
+                  <Spinner />
                 ) : (
                   <span aria-hidden className="font-dot tracking-[0.2em]">
                     ● ● ●
