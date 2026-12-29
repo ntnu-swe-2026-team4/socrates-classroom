@@ -255,7 +255,7 @@ export { setup_title as "setup_title" };
 * | --- |
 * | "Add to topics" |
 **/
-const setup_topic_add = /** @type {__ParaglideOptionalMessage<Setup_Topic_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_add", () => /** @type {LocalizedString} */ (`加入議題集`), () => /** @type {LocalizedString} */ (`Add to topics`), () => /** @type {LocalizedString} */ (`Añadir a los temas`), () => /** @type {LocalizedString} */ (`題材に追加`)));
+const setup_topic_add = /** @type {__ParaglideOptionalMessage<Setup_Topic_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_add", () => /** @type {LocalizedString} */ (`加入主題`), () => /** @type {LocalizedString} */ (`Add to topics`), () => /** @type {LocalizedString} */ (`Añadir a los temas`), () => /** @type {LocalizedString} */ (`題材に追加`)));
 export { setup_topic_add as "setup_topic_add" };
 
 /** @typedef {{}} Setup_Topic_AddedInputs */
@@ -263,9 +263,9 @@ export { setup_topic_add as "setup_topic_add" };
 /**
 * | output |
 * | --- |
-* | "Added to the topic set" |
+* | "Added to topics" |
 **/
-const setup_topic_added = /** @type {__ParaglideOptionalMessage<Setup_Topic_AddedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_added", () => /** @type {LocalizedString} */ (`已加入議題集`), () => /** @type {LocalizedString} */ (`Added to the topic set`), () => /** @type {LocalizedString} */ (`Añadido al banco de temas`), () => /** @type {LocalizedString} */ (`トピック集に追加しました`)));
+const setup_topic_added = /** @type {__ParaglideOptionalMessage<Setup_Topic_AddedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_added", () => /** @type {LocalizedString} */ (`已加入主題`), () => /** @type {LocalizedString} */ (`Added to topics`), () => /** @type {LocalizedString} */ (`Añadido a los temas`), () => /** @type {LocalizedString} */ (`題材に追加しました`)));
 export { setup_topic_added as "setup_topic_added" };
 
 /** @typedef {{}} Setup_Topic_AiInputs */
@@ -355,7 +355,7 @@ export { setup_topic_title as "setup_topic_title" };
 * | --- |
 * | "This classroom has no topics yet." |
 **/
-const setup_topics_empty = /** @type {__ParaglideOptionalMessage<Setup_Topics_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topics_empty", () => /** @type {LocalizedString} */ (`這個班級還沒有議題。`), () => /** @type {LocalizedString} */ (`This classroom has no topics yet.`), () => /** @type {LocalizedString} */ (`Esta aula aún no tiene temas.`), () => /** @type {LocalizedString} */ (`この教室にはまだ題材がありません。`)));
+const setup_topics_empty = /** @type {__ParaglideOptionalMessage<Setup_Topics_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topics_empty", () => /** @type {LocalizedString} */ (`這個班級還沒有主題。`), () => /** @type {LocalizedString} */ (`This classroom has no topics yet.`), () => /** @type {LocalizedString} */ (`Esta aula aún no tiene temas.`), () => /** @type {LocalizedString} */ (`この教室にはまだ題材がありません。`)));
 export { setup_topics_empty as "setup_topics_empty" };
 
 /** @typedef {{}} Shell_Failure_BodyInputs */

@@ -125,7 +125,7 @@ export { topic_delete_action as "topic_delete_action" };
 * | --- |
 * | "Delete topic" |
 **/
-const topic_delete_confirm = /** @type {__ParaglideOptionalMessage<Topic_Delete_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_delete_confirm", () => /** @type {LocalizedString} */ (`刪除議題`), () => /** @type {LocalizedString} */ (`Delete topic`), () => /** @type {LocalizedString} */ (`Eliminar tema`), () => /** @type {LocalizedString} */ (`題材を削除`)));
+const topic_delete_confirm = /** @type {__ParaglideOptionalMessage<Topic_Delete_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_delete_confirm", () => /** @type {LocalizedString} */ (`刪除主題`), () => /** @type {LocalizedString} */ (`Delete topic`), () => /** @type {LocalizedString} */ (`Eliminar tema`), () => /** @type {LocalizedString} */ (`題材を削除`)));
 export { topic_delete_confirm as "topic_delete_confirm" };
 
 /** @typedef {{}} Topic_Delete_MessageInputs */
@@ -135,7 +135,7 @@ export { topic_delete_confirm as "topic_delete_confirm" };
 * | --- |
 * | "This topic will be removed from the classroom topic list. Existing activities and reports will be preserved." |
 **/
-const topic_delete_message = /** @type {__ParaglideOptionalMessage<Topic_Delete_MessageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_delete_message", () => /** @type {LocalizedString} */ (`刪除後，這個議題將不再出現在教室議題列表；既有活動與報告紀錄會保留。`), () => /** @type {LocalizedString} */ (`This topic will be removed from the classroom topic list. Existing activities and reports will be preserved.`), () => /** @type {LocalizedString} */ (`Este tema se eliminará de la lista de temas de la clase. Las actividades e informes existentes se conservarán.`), () => /** @type {LocalizedString} */ (`この題材はクラスルームの題材一覧から削除されます。既存のアクティビティとレポートは保持されます。`)));
+const topic_delete_message = /** @type {__ParaglideOptionalMessage<Topic_Delete_MessageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_delete_message", () => /** @type {LocalizedString} */ (`刪除後，這個主題將不再出現在教室主題列表；既有活動與報告紀錄會保留。`), () => /** @type {LocalizedString} */ (`This topic will be removed from the classroom topic list. Existing activities and reports will be preserved.`), () => /** @type {LocalizedString} */ (`Este tema se eliminará de la lista de temas de la clase. Las actividades e informes existentes se conservarán.`), () => /** @type {LocalizedString} */ (`この題材はクラスルームの題材一覧から削除されます。既存のアクティビティとレポートは保持されます。`)));
 export { topic_delete_message as "topic_delete_message" };
 
 /** @typedef {{ title: NonNullable<unknown> }} Topic_Delete_TitleInputs */

@@ -125,7 +125,7 @@ export { classroom_mode_test_hint as "classroom_mode_test_hint" };
 * | --- |
 * | "My topics" |
 **/
-const classroom_my_topics = /** @type {__ParaglideOptionalMessage<Classroom_My_TopicsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_my_topics", () => /** @type {LocalizedString} */ (`我的議題`), () => /** @type {LocalizedString} */ (`My topics`), () => /** @type {LocalizedString} */ (`Mis temas`), () => /** @type {LocalizedString} */ (`自分の題材`)));
+const classroom_my_topics = /** @type {__ParaglideOptionalMessage<Classroom_My_TopicsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_my_topics", () => /** @type {LocalizedString} */ (`我的主題`), () => /** @type {LocalizedString} */ (`My topics`), () => /** @type {LocalizedString} */ (`Mis temas`), () => /** @type {LocalizedString} */ (`自分の題材`)));
 export { classroom_my_topics as "classroom_my_topics" };
 
 /** @typedef {{}} Classroom_Name_LabelInputs */
@@ -185,7 +185,7 @@ export { classroom_no_topic as "classroom_no_topic" };
 * | --- |
 * | "No topics yet. Add one to start an activity." |
 **/
-const classroom_no_topics = /** @type {__ParaglideOptionalMessage<Classroom_No_TopicsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_no_topics", () => /** @type {LocalizedString} */ (`尚無議題。新增一個之後就能開活動。`), () => /** @type {LocalizedString} */ (`No topics yet. Add one to start an activity.`), () => /** @type {LocalizedString} */ (`Aún no hay temas. Añade uno para iniciar una actividad.`), () => /** @type {LocalizedString} */ (`題材がまだありません。追加するとアクティビティを開始できます。`)));
+const classroom_no_topics = /** @type {__ParaglideOptionalMessage<Classroom_No_TopicsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_no_topics", () => /** @type {LocalizedString} */ (`尚無主題。新增一個之後就能開活動。`), () => /** @type {LocalizedString} */ (`No topics yet. Add one to start an activity.`), () => /** @type {LocalizedString} */ (`Aún no hay temas. Añade uno para iniciar una actividad.`), () => /** @type {LocalizedString} */ (`題材がまだありません。追加するとアクティビティを開始できます。`)));
 export { classroom_no_topics as "classroom_no_topics" };
 
 /** @typedef {{}} Classroom_No_Topics_Line1Inputs */
@@ -195,7 +195,7 @@ export { classroom_no_topics as "classroom_no_topics" };
 * | --- |
 * | "You haven’t created any topics yet." |
 **/
-const classroom_no_topics_line1 = /** @type {__ParaglideOptionalMessage<Classroom_No_Topics_Line1Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_no_topics_line1", () => /** @type {LocalizedString} */ (`還沒有建立班級議題。`), () => /** @type {LocalizedString} */ (`You haven’t created any topics yet.`), () => /** @type {LocalizedString} */ (`Todavía no has creado ningún tema.`), () => /** @type {LocalizedString} */ (`まだクラス独自の題材がありません。`)));
+const classroom_no_topics_line1 = /** @type {__ParaglideOptionalMessage<Classroom_No_Topics_Line1Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_no_topics_line1", () => /** @type {LocalizedString} */ (`還沒有建立班級主題。`), () => /** @type {LocalizedString} */ (`You haven’t created any topics yet.`), () => /** @type {LocalizedString} */ (`Todavía no has creado ningún tema.`), () => /** @type {LocalizedString} */ (`まだクラス独自の題材がありません。`)));
 export { classroom_no_topics_line1 as "classroom_no_topics_line1" };
 
 /** @typedef {{}} Classroom_No_Topics_Line2Inputs */
@@ -205,7 +205,7 @@ export { classroom_no_topics_line1 as "classroom_no_topics_line1" };
 * | --- |
 * | "Add a topic in the section above." |
 **/
-const classroom_no_topics_line2 = /** @type {__ParaglideOptionalMessage<Classroom_No_Topics_Line2Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_no_topics_line2", () => /** @type {LocalizedString} */ (`可在上方區塊新增議題。`), () => /** @type {LocalizedString} */ (`Add a topic in the section above.`), () => /** @type {LocalizedString} */ (`Añade un tema en la sección superior.`), () => /** @type {LocalizedString} */ (`上のセクションから題材を追加できます。`)));
+const classroom_no_topics_line2 = /** @type {__ParaglideOptionalMessage<Classroom_No_Topics_Line2Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_no_topics_line2", () => /** @type {LocalizedString} */ (`可在上方區塊新增主題。`), () => /** @type {LocalizedString} */ (`Add a topic in the section above.`), () => /** @type {LocalizedString} */ (`Añade un tema en la sección superior.`), () => /** @type {LocalizedString} */ (`上のセクションから題材を追加できます。`)));
 export { classroom_no_topics_line2 as "classroom_no_topics_line2" };
 
 /** @typedef {{}} Classroom_Pick_ClassInputs */

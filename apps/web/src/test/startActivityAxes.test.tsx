@@ -329,7 +329,7 @@ it("shows a failed AI generation reason and retries the same task", async () => 
   await waitFor(() => expect(retryBackgroundTasks).toHaveBeenCalledWith({ kind: "topic_generation", id: "bg_fail" }));
 });
 
-it("confirms a successful add to the topic set and clears the confirmation on the next edit", async () => {
+it("confirms a successful add to topics and clears the confirmation on the next edit", async () => {
   config.mockResolvedValue({ reportAxes: "both" });
   createClassroomTopic.mockResolvedValue(withAxes);
   render(
@@ -345,7 +345,7 @@ it("confirms a successful add to the topic set and clears the confirmation on th
   const add = await screen.findByRole("button", { name: "Add to topics" });
   await waitFor(() => expect(add).toHaveProperty("disabled", false));
   fireEvent.click(add);
-  expect((await screen.findByRole("status")).textContent).toContain("Added to the topic set");
+  expect((await screen.findByRole("status")).textContent).toContain("Added to topics");
   fireEvent.change(screen.getByRole("textbox", { name: "Custom topic title" }), { target: { value: "Orden" } });
   await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
 });
@@ -379,7 +379,7 @@ it("confirms a copied topic and announces a failed copy", async () => {
   );
   const add = await screen.findByRole("button", { name: "Add to topics" });
   fireEvent.click(add);
-  expect((await screen.findByText("Added to the topic set")).getAttribute("role")).toBe("status");
+  expect((await screen.findByText("Added to topics")).getAttribute("role")).toBe("status");
   fireEvent.click(add);
   expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
 });

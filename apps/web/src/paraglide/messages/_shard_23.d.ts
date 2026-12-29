@@ -149,7 +149,7 @@ export const setup_topic_add: __ParaglideOptionalMessage<Setup_Topic_AddInputs>;
 /**
 * | output |
 * | --- |
-* | "Added to the topic set" |
+* | "Added to topics" |
 *
 */
 export const setup_topic_added: __ParaglideOptionalMessage<Setup_Topic_AddedInputs>;
