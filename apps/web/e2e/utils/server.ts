@@ -131,7 +131,10 @@ async function normalizeLanguage(request: APIRequestContext, lang: string): Prom
     const parsed = ProfileSchema.safeParse(await current.json());
     if (parsed.success && parsed.data.lang === lang) return;
   }
-  const normalized = await request.patch("/api/me", { data: { lang } });
+  const normalized = await patchWith429Retry(
+    () => request.patch("/api/me", { data: { lang } }),
+    `PATCH /api/me lang=${lang}`,
+  );
   expect(normalized.status() === 200 || normalized.status() === 404, `PATCH /api/me lang=${lang}`).toBe(true);
 }
 

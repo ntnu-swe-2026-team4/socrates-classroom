@@ -106,6 +106,54 @@ function runDetect(
   return areasOf(runDetectOutputs(repo, options));
 }
 
+function trackedFiles(): string[] {
+  return execFileSync("git", ["-C", repoRoot(), "ls-files"], { encoding: "utf8" })
+    .split("\n")
+    .filter((line) => line.length > 0);
+}
+
+function splitTopLevelAlternatives(source: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source.charAt(index);
+    if (char === "\\") {
+      current += source.slice(index, index + 2);
+      index += 1;
+      continue;
+    }
+    if (char === "(") depth += 1;
+    if (char === ")") depth -= 1;
+    if (char === "|" && depth === 0) {
+      parts.push(current);
+      current = "";
+      continue;
+    }
+    current += char;
+  }
+  parts.push(current);
+  return parts;
+}
+
+function formalAlternatives(): string[] {
+  const match = /formal_re='\^\((.*)\)'/u.exec(readFileSync(scriptPath, "utf8"));
+  if (!match?.[1]) throw new Error("formal_re not found in scripts/ci-detect.sh");
+  return splitTopLevelAlternatives(match[1]);
+}
+
+const formalSourceFiles = [
+  "packages/gateway/src/routing-ledger.ts",
+  "packages/gateway/src/credentials.ts",
+  "packages/gateway/src/gateway/ledger.ts",
+  "packages/gateway/src/gateway/router.ts",
+  "packages/gateway/src/endpoint/adapter.ts",
+  "packages/classroom/src/orpc/activity.ts",
+  "packages/classroom/src/report-store.ts",
+  "packages/classroom/src/report-launch.ts",
+  "packages/classroom/src/report-workflow.ts",
+];
+
 const allOn = { server: "true", web: "true", e2e: "true", formal: "true" };
 const allOff = { server: "false", web: "false", e2e: "false", formal: "false" };
 const webE2eOnly = { server: "false", web: "true", e2e: "true", formal: "false" };
@@ -195,10 +243,23 @@ describe("scripts/ci-detect.sh", () => {
     expect(runDetect(makeRepo(["packages/lib/src/d1.ts"]))).toEqual(runtimeWithoutFormal);
   });
 
-  it("runs formal verification for routing and report source changes", () => {
-    expect(runDetect(makeRepo(["packages/gateway/src/routing-ledger.ts"]))).toEqual(allOn);
-    expect(runDetect(makeRepo(["packages/classroom/src/report-workflow.ts"]))).toEqual(allOn);
-    expect(runDetect(makeRepo(["apps/server/src/workflows/report-runner.ts"]))).toEqual(allOn);
+  it("runs formal verification for every modeled routing and report source file", () => {
+    const files = trackedFiles();
+    for (const path of formalSourceFiles) {
+      expect(files.includes(path)).toBe(true);
+      expect(runDetect(makeRepo([path]))).toEqual(allOn);
+    }
+  });
+
+  it("keeps every formal path pattern anchored to a tracked file", () => {
+    const files = trackedFiles();
+    for (const alternative of formalAlternatives()) {
+      const matcher = new RegExp(`^(?:${alternative})`);
+      expect(
+        files.some((file) => matcher.test(file)),
+        `formal_re alternative matches no tracked file: ${alternative}`,
+      ).toBe(true);
+    }
   });
 
   it("keeps web and e2e but skips server integration for mixed docs and apps/web changes", () => {
@@ -232,14 +293,18 @@ describe("scripts/ci-detect.sh", () => {
     );
   });
 
-  it("fails safe to every runtime job when the diff fails", () => {
+  it("fails safe to every runtime job with the full matrix when the diff fails", () => {
     const repo = makeRepo(["docs/changelog.d/ci-speed-e2e-stability.enhancement.md"]);
-    expect(runDetect(repo, { baseRef: "no-such-ref" })).toEqual(allOn);
+    const outputs = runDetectOutputs(repo, { baseRef: "no-such-ref" });
+    expect(areasOf(outputs)).toEqual(allOn);
+    expect(JSON.parse(requiredOutput(outputs, "e2e_matrix"))).toEqual(fullMatrix);
   });
 
-  it("fails safe to every runtime job when the diff is empty", () => {
+  it("fails safe to every runtime job with the full matrix when the diff is empty", () => {
     const repo = makeRepo(["docs/changelog.d/ci-speed-e2e-stability.enhancement.md"]);
-    expect(runDetect({ ...repo, head: repo.base })).toEqual(allOn);
+    const outputs = runDetectOutputs({ ...repo, head: repo.base });
+    expect(areasOf(outputs)).toEqual(allOn);
+    expect(JSON.parse(requiredOutput(outputs, "e2e_matrix"))).toEqual(fullMatrix);
   });
 
   it("fails safe on a hostile base ref without executing it", () => {
