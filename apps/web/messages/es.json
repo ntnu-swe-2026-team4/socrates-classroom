@@ -583,6 +583,7 @@
   "join_failed": "No se pudo unir. Inténtalo más tarde.",
   "join_invalid": "Código inválido o caducado",
   "join_link_copy": "Copiar enlace de acceso",
+  "join_link_share": "Compartir enlace de acceso",
   "join_multiple_activities": "Esta aula tiene varias actividades en directo. Únete al aula y elige en su página a qué actividad entrar.",
   "join_name_label": "Tu nombre",
   "join_name_placeholder": "Visible para tu docente",
