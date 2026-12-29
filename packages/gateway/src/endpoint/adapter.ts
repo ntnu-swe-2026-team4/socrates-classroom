@@ -87,6 +87,7 @@ interface GroupContext {
   models: MutableModels;
   router: Router;
   ports: LlmEndpointPorts;
+  warnedLookups: Set<string>;
   fallback: Model<Api>;
   faux: FauxProviderHandle | null;
   stallMs: number;
@@ -180,8 +181,33 @@ type PickAvailability =
   | { kind: "fallback"; member: Model<Api> }
   | { kind: "none" };
 
+const LOOKUP_ERROR_NAMES = new Set([
+  "Error",
+  "TypeError",
+  "RangeError",
+  "ReferenceError",
+  "SyntaxError",
+  "AbortError",
+  "TimeoutError",
+]);
+
+async function availableKeyedMembers(context: GroupContext, teacherId: string | null, trafficClass: LlmTrafficClass) {
+  try {
+    return await context.ports.keyedMembersOf(teacherId, trafficClass);
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "";
+    const errorName = LOOKUP_ERROR_NAMES.has(name) ? name : "unknown";
+    const warning = `${trafficClass}:${errorName}`;
+    if (!context.warnedLookups.has(warning)) {
+      context.warnedLookups.add(warning);
+      console.warn("[gateway] keyed member lookup failed, using platform candidates only", { trafficClass, errorName });
+    }
+    return [];
+  }
+}
+
 async function pickOf(context: GroupContext, scope: GroupScope): Promise<PickAvailability> {
-  const members = scope.platformOnly ? [] : await context.ports.keyedMembersOf(scope.teacherId, scope.trafficClass);
+  const members = scope.platformOnly ? [] : await availableKeyedMembers(context, scope.teacherId, scope.trafficClass);
   const canServe = (entry: { provider: string; model: string }): boolean =>
     entry.provider !== GROUP_PROVIDER_ID && context.models.getModel(entry.provider, entry.model) !== undefined;
   const decision = await context.router.pick(scope.trafficClass, canServe, members);
@@ -474,6 +500,7 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
     models: bundle.models,
     router,
     ports,
+    warnedLookups: new Set(),
     fallback: bundle.default,
     faux: bundle.faux,
     stallMs: ports.streamProviderStallMs ?? STREAM_PROVIDER_STALL_MS,
@@ -503,7 +530,7 @@ export function createEndpoint(ports: LlmEndpointPorts): LlmEndpoint {
     groupOf: (teacherId, trafficClass, options) =>
       ensureGroupModel(groupModelIdOf(teacherId, trafficClass, options)) ?? bundle.default,
     capacityOf: async (teacherId, trafficClass) => {
-      const members = await ports.keyedMembersOf(teacherId, trafficClass);
+      const members = await availableKeyedMembers(context, teacherId, trafficClass);
       return router.budget(trafficClass, members);
     },
   };
