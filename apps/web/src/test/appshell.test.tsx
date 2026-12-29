@@ -6,6 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AppShell } from "@/components/AppShell";
+import { HoldToTalkButton } from "@/components/DialogueView";
+import type { VoiceInput } from "@/hooks/useVoiceInput";
 import { SESSION_SIGNAL_KEY } from "@/api/session";
 import { COMPANION_DOCK_ATTR } from "@/components/SocratesCompanion";
 import { openAccountSheet, useAccountSheetRequest } from "@/lib/accountSheet";
@@ -311,6 +313,91 @@ test("click sounds survive stopPropagation and respect data-no-click-sound", () 
     soundCalls.playSound.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "quiet" }));
     expect(soundCalls.playSound).not.toHaveBeenCalled();
+  } finally {
+    client.clear();
+  }
+});
+
+test("clicks on SVG icons inside buttons still play the click sound", () => {
+  const client = mountShell(
+    teacher,
+    "/home",
+    <button type="button" aria-label="icon">
+      <svg aria-hidden="true">
+        <path />
+      </svg>
+    </button>,
+  );
+  try {
+    const button = screen.getByRole("button", { name: "icon" });
+    const svg = button.querySelector("svg");
+    const path = button.querySelector("path");
+    if (!svg || !path) throw new Error("missing svg");
+    fireEvent.click(svg);
+    expect(soundCalls.playSound).toHaveBeenCalledWith("click");
+    soundCalls.playSound.mockClear();
+    fireEvent.click(path);
+    expect(soundCalls.playSound).toHaveBeenCalledWith("click");
+  } finally {
+    client.clear();
+  }
+});
+
+test("data-click-sound selects a named sound and unknown names fall back to click", () => {
+  const client = mountShell(
+    teacher,
+    "/home",
+    <>
+      <button type="button" data-click-sound="select">
+        named
+      </button>
+      <button type="button" data-click-sound="bogus">
+        bogus
+      </button>
+    </>,
+  );
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "named" }));
+    expect(soundCalls.playSound).toHaveBeenCalledWith("select");
+    soundCalls.playSound.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "bogus" }));
+    expect(soundCalls.playSound).toHaveBeenCalledWith("click");
+  } finally {
+    client.clear();
+  }
+});
+
+test("an ancestor data-no-click-sound suppresses the click sound for inner buttons", () => {
+  const client = mountShell(
+    teacher,
+    "/home",
+    <div data-no-click-sound>
+      <button type="button">nested</button>
+    </div>,
+  );
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "nested" }));
+    expect(soundCalls.playSound).not.toHaveBeenCalled();
+  } finally {
+    client.clear();
+  }
+});
+
+test("hold-to-talk clicks inside AppShell do not play the global click sound", () => {
+  const voice: VoiceInput = {
+    state: "idle",
+    error: null,
+    preview: "",
+    prepare: vi.fn(),
+    start: vi.fn(async () => {}),
+    stop: vi.fn(),
+  };
+  const client = mountShell(teacher, "/home", <HoldToTalkButton voice={voice} />);
+  try {
+    const button = screen.getByRole("button", { name: "Hold to talk" });
+    expect(button.hasAttribute("data-no-click-sound")).toBe(true);
+    fireEvent.click(button);
+    expect(soundCalls.playSound).not.toHaveBeenCalledWith("click");
   } finally {
     client.clear();
   }

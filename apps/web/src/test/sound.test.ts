@@ -619,6 +619,15 @@ describe("UX sound engine", () => {
     expect(sound.SOUND_EFFECTS.select).toBe("/sounds/select.mp3");
   });
 
+  it("recognizes only own sound names", async () => {
+    const sound = await loadEngine();
+    expect(sound.isSoundName("select")).toBe(true);
+    expect(sound.isSoundName("click")).toBe(true);
+    expect(sound.isSoundName("toString")).toBe(false);
+    expect(sound.isSoundName("__proto__")).toBe(false);
+    expect(sound.isSoundName("bogus")).toBe(false);
+  });
+
   it("scales one-shot and hold volumes by the ux-sound-volume preference", async () => {
     const sound = await loadEngine();
     localStorage.setItem(sound.UX_SOUND_STORAGE_KEY, "1");

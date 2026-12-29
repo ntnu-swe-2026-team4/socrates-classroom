@@ -658,10 +658,11 @@ export function HoldToTalkButton({
         event.preventDefault();
         beginHold();
       }}
-      onPointerUp={endHold}
+      onPointerUp={() => listening && endHold()}
       onPointerCancel={endHold}
       onPointerLeave={() => listening && endHold()}
       onKeyDown={(event) => {
+        if (event.repeat) return;
         if (event.key === " " || event.key === "Enter") {
           event.preventDefault();
           beginHold();

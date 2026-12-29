@@ -33,7 +33,7 @@ import { HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopo
 import { useDomEvent } from "@/hooks/useSubscription";
 import { SoundToggleButton } from "@/components/SoundToggleButton";
 import { backgroundTaskBadge, type BackgroundTaskBadgeState, useSeenTaskKeys } from "@/lib/backgroundTasksSeen";
-import { isSoundName, playSound, resumeDesiredBgm, stopAllSounds } from "@/lib/sound";
+import { isSoundName, playSound } from "@/lib/sound";
 import { useI18n } from "@/i18n";
 import {
   CURRENT_VERSION,
