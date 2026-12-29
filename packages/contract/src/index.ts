@@ -1402,6 +1402,7 @@ export function schemaApiErrorOf(issues: readonly unknown[]): ApiError | null {
 
 export * from "./reports";
 export * from "./conclusion";
+export * from "./judgment";
 export type { RateLimitPolicy } from "./orpc/contract-base";
 export { noLimit, perCaller, perIp, perUser } from "./orpc/contract-base";
 export * from "./diagram";
