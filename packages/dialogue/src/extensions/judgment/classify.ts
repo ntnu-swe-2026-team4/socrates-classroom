@@ -1,20 +1,15 @@
-import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
+import { VIOLATION_TYPES, ViolationChoiceSchema, type ViolationChoice } from "@socrates/contract";
 import { type ClassifierRun, clefChoicePrompt, clefScoreOf, readChoiceResult } from "@socrates/agent/clef-prompt";
 import { type Topic, topicBlock } from "../../prompts/assemble";
 import VIOLATION_RAW from "../../prompts/violation-classify.md?raw";
 import VIOLATION_TOPIC_RAW from "../../prompts/violation-classify-topic.md?raw";
-
-export interface ViolationJudgment {
-  type: ViolationType;
-  probability: number;
-}
 
 export const VIOLATION_QUESTIONS = {
   general: clefChoicePrompt(VIOLATION_RAW, VIOLATION_TYPES),
   topic: clefChoicePrompt(VIOLATION_TOPIC_RAW, VIOLATION_TYPES),
 };
 
-export type ViolationClassifier = (latest: string, topic?: Topic | null) => Promise<ViolationJudgment | null>;
+export type ViolationClassifier = (latest: string, topic?: Topic | null) => Promise<ViolationChoice | null>;
 
 function violationQuestion(latest: string, topic: Topic | null | undefined) {
   if (!topic) return { state: { latest }, ...VIOLATION_QUESTIONS.general };
@@ -31,9 +26,11 @@ export function createClefViolationClassifier(run: ClassifierRun): ViolationClas
       });
       const answer = readChoiceResult(raw, "violation");
       if (answer === null) return null;
-      const type = VIOLATION_TYPES.find((candidate) => candidate === answer.choice);
-      if (type === undefined) return null;
-      return { type, probability: clefScoreOf(answer.probability) };
+      const result = ViolationChoiceSchema.safeParse({
+        type: answer.choice,
+        probability: clefScoreOf(answer.probability),
+      });
+      return result.success ? result.data : null;
     } catch {
       return null;
     }
