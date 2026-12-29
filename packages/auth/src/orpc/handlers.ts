@@ -36,6 +36,7 @@ import {
   startSession,
   toUser,
   uniqueViolationColumns,
+  type SqlEntry,
   userProfileOf,
   verifyPassword,
   type UserProfileRow,
@@ -245,7 +246,30 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       sets.push("avatar = $avatar");
       params.avatar = input.avatar;
     }
-    await run(ports.db, `UPDATE users SET ${sets.join(", ")} WHERE id = $id`, params);
+    const profileUpdate: SqlEntry = { sql: `UPDATE users SET ${sets.join(", ")} WHERE id = $id`, params };
+    let classrooms: readonly string[] = [];
+    if (input.name === undefined) {
+      await batch(ports.db, [profileUpdate]);
+    } else {
+      let applied = false;
+      for (let attempt = 0; attempt < 8 && !applied; attempt += 1) {
+        const plan = await ports.planDisplayNameSync(ports.db, user.id, input.name);
+        try {
+          await batch(ports.db, [profileUpdate, ...plan.entries]);
+          classrooms = plan.classrooms;
+          applied = true;
+        } catch (error) {
+          const retryable = uniqueViolationColumns(error).some(
+            ([table, column]) =>
+              (table === "members" && column === "name") ||
+              (table === "activity_participants" && column === "display_name"),
+          );
+          if (!retryable) throw error;
+        }
+      }
+      if (!applied) fail(409, "name_taken");
+    }
+    await Promise.all(classrooms.map((classroomId) => ports.publishClassroom(classroomId, "members")));
     return profileOf(await profileRowOf(ports, user.id));
   });
 

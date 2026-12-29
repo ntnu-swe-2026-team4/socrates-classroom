@@ -1,10 +1,21 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
+import { ActivityLiveSchema, MembersPageSchema } from "@socrates/contract";
 import type { Env } from "../src/env";
 import { seedFixture } from "../src/seed";
 import { one, run } from "@socrates/lib/d1";
-import { call, callWith, classroomWithActivity, cookieOf, field, registerStudent, str } from "./helpers";
+import {
+  agentUpgrade,
+  call,
+  callWith,
+  classroomWithActivity,
+  cookieOf,
+  field,
+  must,
+  registerStudent,
+  str,
+} from "./helpers";
 
 const migrations = inject("d1Migrations");
 const json = { "Content-Type": "application/json" };
@@ -118,25 +129,117 @@ describe("account profile (#234): read, rename, lang, avatar color token, R2 ima
     expect((await profile(session)).lang).toBe("es");
   });
 
-  test("renaming leaves members.name and activity display_name snapshots intact (#234 D6)", async () => {
+  test("renaming updates classroom rosters and live participant names (#1035)", async () => {
     const teacher = await devLogin("demo@socrates.tw");
-    const { code, activityId } = await classroomWithActivity(teacher, `profile-snap-${crypto.randomUUID()}`);
+    const { code, activityId, classroomId } = await classroomWithActivity(
+      teacher,
+      `profile-sync-${crypto.randomUUID()}`,
+    );
     const student = await registerStudent(code, "原野");
+    const before = await call(`/api/classrooms/${classroomId}/members`, { headers: { Cookie: student.cookie } });
+    expect(before.status).toBe(200);
+    expect(MembersPageSchema.parse(await before.json()).items).toContainEqual(
+      expect.objectContaining({ id: student.userId, name: "原野" }),
+    );
+
+    const socket = must(
+      (await agentUpgrade(`/api/classrooms/${classroomId}/events`, student.cookie)).webSocket,
+      "classroom ws",
+    );
+    const read = () =>
+      new Promise<unknown>((resolve) =>
+        socket.addEventListener("message", (event) => resolve(JSON.parse(String(event.data))), { once: true }),
+      );
+    const ready = read();
+    socket.accept();
+    expect(await ready).toEqual({ type: "ready" });
+    const changed = read();
     const res = await patchMe(student.cookie, { name: "改名後" });
     expect(res.status).toBe(200);
+    expect(await changed).toEqual({ type: "classroom.changed", resource: "members" });
+    socket.close();
 
-    const member = await one<{ name: string }>(env.DB, "SELECT name FROM members WHERE user_id = $id", {
-      id: student.userId,
-    });
-    expect(member?.name).toBe("原野");
-
+    const member = await one<{ name: string }>(
+      env.DB,
+      "SELECT name FROM members WHERE classroom_id = $cid AND user_id = $uid",
+      { cid: classroomId, uid: student.userId },
+    );
+    expect(member?.name).toBe("改名後");
     const participant = await one<{ display_name: string }>(
       env.DB,
       "SELECT display_name FROM activity_participants WHERE activity_id = $aid AND user_id = $id",
       { aid: activityId, id: student.userId },
     );
-    expect(participant?.display_name).toBe("原野");
+    expect(participant?.display_name).toBe("改名後");
+
+    const after = await call(`/api/classrooms/${classroomId}/members`, { headers: { Cookie: student.cookie } });
+    expect(after.status).toBe(200);
+    expect(MembersPageSchema.parse(await after.json()).items).toContainEqual(
+      expect.objectContaining({ id: student.userId, name: "改名後" }),
+    );
+    const live = await call(`/api/activities/${activityId}/live`, { headers: { Cookie: teacher } });
+    expect(live.status).toBe(200);
+    expect(ActivityLiveSchema.parse(await live.json()).students).toContainEqual(
+      expect.objectContaining({ id: expect.any(String), kind: "member", name: "改名後" }),
+    );
     expect((await profile(student.cookie)).name).toBe("改名後");
+  });
+
+  test("renaming to a name already taken in a classroom suffixes the roster and live roster names (#1035)", async () => {
+    const teacher = await devLogin("demo@socrates.tw");
+    const { code, activityId, classroomId } = await classroomWithActivity(
+      teacher,
+      `profile-clash-${crypto.randomUUID()}`,
+    );
+    const first = await registerStudent(code, "同名甲");
+    const second = await registerStudent(code, "同名乙");
+    const res = await patchMe(second.cookie, { name: "同名甲" });
+    expect(res.status).toBe(200);
+
+    const member = await one<{ name: string }>(
+      env.DB,
+      "SELECT name FROM members WHERE classroom_id = $cid AND user_id = $uid",
+      { cid: classroomId, uid: second.userId },
+    );
+    expect(member?.name).toBe("同名甲 2");
+    const firstMember = await one<{ name: string }>(
+      env.DB,
+      "SELECT name FROM members WHERE classroom_id = $cid AND user_id = $uid",
+      { cid: classroomId, uid: first.userId },
+    );
+    expect(firstMember?.name).toBe("同名甲");
+    const participant = await one<{ display_name: string }>(
+      env.DB,
+      "SELECT display_name FROM activity_participants WHERE activity_id = $aid AND user_id = $id",
+      { aid: activityId, id: second.userId },
+    );
+    expect(participant?.display_name).toBe("同名甲 2");
+    expect((await profile(second.cookie)).name).toBe("同名甲");
+  });
+
+  test("renaming leaves anonymous guest display names untouched (#1035)", async () => {
+    const teacher = await devLogin("demo@socrates.tw");
+    const { code, activityId } = await classroomWithActivity(teacher, `profile-guest-${crypto.randomUUID()}`);
+    const joinInfo = await call(`/api/join/${code}`);
+    expect(joinInfo.status).toBe(200);
+    const joined = await call("/api/join", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ code, name: "匿名訪客", tosAccepted: true }),
+    });
+    expect(joined.status).toBe(200);
+    const guestCookie = cookieOf(joined);
+    const guestId = str(await joined.json(), "participantId");
+    const student = await registerStudent(code, "註冊生");
+    const res = await patchMe(student.cookie, { name: "改名後" });
+    expect(res.status).toBe(200);
+    const guest = await one<{ display_name: string }>(
+      env.DB,
+      "SELECT display_name FROM activity_participants WHERE activity_id = $aid AND id = $pid",
+      { aid: activityId, pid: guestId },
+    );
+    expect(guest?.display_name).toBe("匿名訪客");
+    expect((await call(`/api/activities/${activityId}`, { headers: { Cookie: guestCookie } })).status).toBe(200);
   });
 
   test("unverified accounts stay behind the hard gate (#437)", async () => {

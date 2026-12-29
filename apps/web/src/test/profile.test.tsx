@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { client } from "@/api";
 import { meQueryOptions } from "@/api/me";
+import { classroomMembersOptions, classroomsScopeOptions } from "@/api/queries";
 import { ProfileAvatar, ProfileCard } from "@/components/ProfileCard";
 import { setLocale } from "@/i18n";
 import { DEFAULT_CROP, avatarUrl, focusCrop, panCrop, profileFrom, squareCrop, useProfile } from "@/lib/profile";
@@ -30,14 +31,15 @@ function Badge() {
 }
 
 function mount() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(meQueryOptions.queryKey, user);
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queryClient.setQueryData(meQueryOptions.queryKey, user);
   render(
-    <QueryClientProvider client={client}>
+    <QueryClientProvider client={queryClient}>
       <ProfileCard />
       <Badge />
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 beforeEach(() => {
@@ -93,6 +95,18 @@ test("saving a new name and colour updates every reader of the profile", async (
   await waitFor(() => expect(screen.getByTestId("badge").textContent).toBe("Ms. Lin|ochre|none"));
   await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved"));
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);
+});
+
+test("saving a new name invalidates cached classroom rosters and summaries", async () => {
+  const queryClient = mount();
+  const membersKey = classroomMembersOptions("room-1").queryKey;
+  queryClient.setQueryData(membersKey, { pages: [], pageParams: [] });
+  queryClient.setQueryData(classroomsScopeOptions.queryKey, []);
+  await screen.findByDisplayValue("Teacher");
+  fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Ms. Lin" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(queryClient.getQueryState(membersKey)?.isInvalidated).toBe(true));
+  expect(queryClient.getQueryState(classroomsScopeOptions.queryKey)?.isInvalidated).toBe(true);
 });
 
 test("an empty name cannot be saved", async () => {

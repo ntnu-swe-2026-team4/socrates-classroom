@@ -107,6 +107,39 @@ test("a zoomed avatar follows the full drag and saves the previewed crop (#1038)
   await expect.poll(centreRed).toBeLessThan(30);
 });
 
+test("a renamed member sees the new display name in the classroom roster (#1035)", async ({
+  browser,
+  teacherApi,
+  adminApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("rename-roster"));
+  const email = `${uniqueName("roster")}@socrates.tw`;
+  const created = await adminApi.post("/api/admin/users", {
+    data: { name: `原名 ${uniqueName("old")}`, email, password: STRONG_E2E_PASSWORD },
+  });
+  expect(created.status()).toBe(201);
+  const context = await browser.newContext({ baseURL: BASE_URL, locale: "zh-TW", timezoneId: "Asia/Taipei" });
+  try {
+    const login = await context.request.post("/api/auth/login", { data: { email, password: STRONG_E2E_PASSWORD } });
+    expect(login.status()).toBe(200);
+    const preferences = await context.request.patch("/api/me/preferences", { data: { tourSeen: true } });
+    expect([200, 201]).toContain(preferences.status());
+    const joined = await context.request.post("/api/join", { data: { code: classroom.code, tosAccepted: true } });
+    expect(joined.status()).toBe(200);
+    const page = await context.newPage();
+    await goto(page, "/settings?section=account");
+    const newName = `新名字 ${uniqueName("rename")}`;
+    const profileForm = page.locator("form").filter({ has: page.getByLabel(uiText("profile_name")) });
+    await profileForm.getByLabel(uiText("profile_name")).fill(newName);
+    await profileForm.getByRole("button", { name: uiText("common_save"), exact: true }).click();
+    await expect(page.getByText(uiText("profile_saved"))).toBeVisible({ timeout: 15_000 });
+    await goto(page, `/classrooms/${classroom.classroomId}?tab=members`);
+    await expect(page.getByRole("main").getByText(newName)).toBeVisible({ timeout: 15_000 });
+  } finally {
+    await context.close();
+  }
+});
+
 test("the settings password card shows the 15-128 rule before input on the new-password field (#612)", async ({
   browser,
   request,
