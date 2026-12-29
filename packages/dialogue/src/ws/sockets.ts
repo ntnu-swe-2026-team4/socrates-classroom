@@ -127,6 +127,7 @@ export class ChatSockets {
   readonly #connectionsOf?: () => Iterable<Connection>;
   readonly #connections = new Map<Connection, ConnectionState>();
   #watchGeneration = 0;
+  #destroyed = false;
 
   constructor(harness: PiHarness, registry: RegistryReader, ports: ChatSocketsPorts = {}) {
     this.#harness = harness;
@@ -139,6 +140,10 @@ export class ChatSockets {
     this.#connectionsOf = ports.connectionsOf;
     this.#conclude = ports.conclude;
     this.#conclusionOf = ports.conclusionOf;
+  }
+
+  destroy(): void {
+    this.#destroyed = true;
   }
 
   options(): WebSocketsOptions {
@@ -284,6 +289,10 @@ export class ChatSockets {
   }
 
   async #onConnect(connection: Connection, ctx: ConnectionContext): Promise<void> {
+    if (this.#destroyed) {
+      connection.close(1008, "unauthorized");
+      return;
+    }
     if (!requestedProtocols(ctx.request).has(SOCRATES_WS_PROTOCOL)) {
       connection.close(WS_PROTOCOL_MISMATCH_CLOSE, WS_PROTOCOL_MISMATCH_REASON);
       return;
@@ -313,8 +322,10 @@ export class ChatSockets {
   }
 
   async #watch(socket: Connection, window: ConversationWindow = {}): Promise<void> {
+    if (this.#destroyed) return;
     const record = this.#connections.get(socket);
     if (!record) return;
+    if (this.#destroyed) return;
     const generation = ++this.#watchGeneration;
     record.requestedGeneration = generation;
     const handle = await this.#harness.session(sessionOf(record.binding)).watch(window);
@@ -396,6 +407,7 @@ export class ChatSockets {
   }
 
   async #onMessage(connection: Connection, raw: WebSocketMessage): Promise<void> {
+    if (this.#destroyed) return;
     if (typeof raw !== "string") return;
     const record = this.#connections.get(connection);
     if (this.#authorize && !record) {
@@ -445,9 +457,11 @@ export class ChatSockets {
     record: ConnectionState | undefined,
     request: WsRequestFrame,
   ): Promise<WsOkResponse> {
+    if (this.#destroyed) throw new SubmitForbiddenError();
     if (record?.binding.kind === "btw" && !(await this.#isBtwSession(record.binding.session))) {
       throw new UnknownSessionError();
     }
+    if (this.#destroyed) throw new SubmitForbiddenError();
     switch (request.method) {
       case "submit":
         return {
@@ -505,6 +519,7 @@ export class ChatSockets {
     if (identity === undefined || identityExpired(identity, Date.now())) throw new SubmitForbiddenError();
     const canSubmit = this.#canSubmit;
     if (canSubmit && !(await canSubmit(identity))) throw new SubmitForbiddenError();
+    if (this.#destroyed) throw new SubmitForbiddenError();
     if (this.#detached(socket, record)) throw new SubmitForbiddenError();
     const submitRoute = this.#submitRoute;
     const options: PiSubmitOptions = {
@@ -521,6 +536,7 @@ export class ChatSockets {
   }
 
   async #abort(socket: Connection, _params: WsParams<"abort">) {
+    if (this.#destroyed) throw new SubmitForbiddenError();
     await this.#sessionHandle(socket).abort();
     return { aborted: true };
   }
@@ -530,6 +546,7 @@ export class ChatSockets {
     if (identity === undefined || identityExpired(identity, Date.now())) throw new SubmitForbiddenError();
     const canSubmit = this.#canSubmit;
     if (canSubmit && !(await canSubmit(identity))) throw new SubmitForbiddenError();
+    if (this.#destroyed) throw new SubmitForbiddenError();
     if (this.#detached(socket, record)) throw new SubmitForbiddenError();
     const concludePort = this.#conclude;
     if (!concludePort) throw new SubmitForbiddenError();
@@ -547,12 +564,15 @@ export class ChatSockets {
       if (!openBtw) throw new SubmitForbiddenError();
       const canSubmit = this.#canSubmit;
       if (canSubmit && !(await canSubmit(record.identity))) throw new SubmitForbiddenError();
+      if (this.#destroyed) throw new SubmitForbiddenError();
       if (this.#detached(socket, record)) throw new SubmitForbiddenError();
       session = await openBtw();
     } else {
+      if (this.#destroyed) throw new SubmitForbiddenError();
       if (!(await this.#isBtwSession(params.session))) throw new UnknownSessionError();
       session = params.session;
     }
+    if (this.#destroyed) throw new SubmitForbiddenError();
     if (record) {
       record.binding = bindBtw(session);
       this.#persist(socket, record);
@@ -567,6 +587,7 @@ export class ChatSockets {
   }
 
   async #entries(socket: Connection, params: WsParams<"entries">) {
+    if (this.#destroyed) throw new SubmitForbiddenError();
     const query = params.query;
     return await this.#sessionHandle(socket).entries(
       {
@@ -587,6 +608,7 @@ export class ChatSockets {
   }
 
   async #isBtwSession(session: string): Promise<boolean> {
+    if (this.#destroyed) return false;
     const sessions = await this.#harness.sessions.list();
     return sessions.some((info) => info.id === session && info.parent === ROOT_SESSION);
   }
