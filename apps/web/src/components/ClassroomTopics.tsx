@@ -195,7 +195,7 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
   });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-stack">
       <Segmented
         label={t("classroom_add_topic")}
         value={source}
@@ -209,7 +209,7 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
       />
 
       {source === "custom" ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-stack">
           <Field label={t("setup_topic_title")}>
             <Input
               value={title}
@@ -245,8 +245,8 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
           </Button>
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          <div className="flex gap-2">
+        <div className="flex flex-col gap-stack">
+          <div className="flex gap-inline">
             <Input
               value={direction}
               placeholder={t("setup_topic_direction")}
@@ -270,7 +270,7 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
             </p>
           )}
           {shownTask?.status === "failed" && (
-            <div className="flex flex-wrap items-center gap-2" role="alert">
+            <div className="flex flex-wrap items-center gap-inline" role="alert">
               <p className="text-[13px] text-flag">
                 {shownTask.error ? t(TOPIC_TASK_ERROR_KEYS[shownTask.error.code]) : t("common_error")}
               </p>
@@ -349,18 +349,21 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
   });
 
   return (
-    <details className="group mt-4 rounded-2xl border border-line px-4 py-3">
-      <summary className="cursor-pointer text-[13px] text-ember marker:content-none">
+    <details className="group mt-stack rounded-2xl border border-line px-card py-stack">
+      <summary className="touch-target flex cursor-pointer items-center text-[13px] text-ember marker:content-none">
         {t("classroom_copy_from")}
       </summary>
-      <div className="mt-4 flex flex-col gap-4">
+      <div className="mt-stack flex flex-col gap-stack">
         {(system.data ?? []).length > 0 && (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-inline">
             <p className="px-1 text-xs text-ink-soft">{t("setup_topic_system")}</p>
             <div className="flex flex-col gap-1">
               {(system.data ?? []).map((topic) => (
-                <div key={topic.id} className="flex items-center gap-3 rounded-xl bg-paper-deep px-3 py-2">
-                  <div className="min-w-0 flex-1">
+                <div
+                  key={topic.id}
+                  className="flex flex-wrap items-center gap-inline rounded-xl bg-paper-deep px-3 py-2"
+                >
+                  <div className="min-w-0 flex-[1_1_9rem]">
                     <p className="truncate font-serif text-[14px] text-ink">
                       <Truncate text={topic.title} kind="title" />
                     </p>
@@ -374,7 +377,7 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
             </div>
           </div>
         )}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-inline">
           <p className="px-1 text-xs text-ink-soft">{t("classroom_copy_other_class")}</p>
           {others.length === 0 ? (
             <p className="px-1 text-[13px] text-ink-faint">{t("classroom_no_other_class")}</p>
@@ -394,8 +397,11 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
                 ))}
               </select>
               {otherTopics.data?.map((topic) => (
-                <div key={topic.id} className="flex items-center gap-3 rounded-xl bg-paper-deep px-3 py-2">
-                  <div className="min-w-0 flex-1">
+                <div
+                  key={topic.id}
+                  className="flex flex-wrap items-center gap-inline rounded-xl bg-paper-deep px-3 py-2"
+                >
+                  <div className="min-w-0 flex-[1_1_9rem]">
                     <p className="truncate font-serif text-[14px] text-ink">
                       <Truncate text={topic.title} kind="title" />
                     </p>
@@ -497,7 +503,7 @@ export function StartActivity({
   }
 
   return (
-    <Card className="flex flex-col gap-4 p-5">
+    <Card className="flex flex-col gap-stack">
       {scheduled ? (
         <p className="font-medium text-ink">{pickedTopic?.title ?? t("common_error")}</p>
       ) : (
@@ -512,10 +518,10 @@ export function StartActivity({
         </>
       )}
       {policy === "both" && (
-        <fieldset disabled={start.isPending} className="flex flex-col gap-2 sm:flex-row sm:gap-4">
+        <fieldset disabled={start.isPending} className="flex flex-col gap-inline sm:flex-row sm:gap-stack">
           <legend className="mb-2 text-[13px] font-medium text-ink">{t("setup_axes_mode")}</legend>
           {(["teacher", "ai"] as const).map((mode) => (
-            <label key={mode} className="flex items-center gap-2 text-[13px] text-ink">
+            <label key={mode} className="touch-target flex cursor-pointer items-center gap-inline text-[13px] text-ink">
               <input
                 type="radio"
                 name={reportAxesName}
@@ -546,7 +552,7 @@ export function StartActivity({
           )}
         </div>
       )}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-stack">
         {start.isError ? (
           <p role="alert" className="text-[12.5px] text-flag">
             {t(

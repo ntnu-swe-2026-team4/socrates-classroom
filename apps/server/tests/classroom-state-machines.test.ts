@@ -1225,7 +1225,7 @@ describe("activity-live single status derivation", () => {
       lastActiveAt: 1_400,
       concludedAt: null,
       conclusionProposed: false,
-      mode: null,
+      mode: "probing",
       tone: "confused",
       flags: [
         { id: "5", type: "coding" },
@@ -1308,7 +1308,7 @@ describe("activity-live single status derivation", () => {
         { id: "5", type: "math" },
       ],
       tone: null,
-      mode: null,
+      mode: "probing",
     });
   });
 
@@ -1468,7 +1468,7 @@ describe("activity live snapshot over the read model (#534)", () => {
       conclusionProposed: false,
       flags: [{ id: "2", type: "coding" }],
       tone: "confused",
-      mode: null,
+      mode: "probing",
     });
   });
 });

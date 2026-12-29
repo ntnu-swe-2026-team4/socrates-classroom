@@ -99,6 +99,22 @@ export function ChatLayout({ sidebar, children }: { sidebar?: ReactNode; childre
   );
 }
 
+export function DialoguePanel({ open, label, children }: { open: boolean; label: string; children: ReactNode }) {
+  return (
+    <aside
+      inert={!open}
+      aria-hidden={!open}
+      aria-label={label}
+      className={cn(
+        "flex min-w-0 shrink-0 flex-col overflow-hidden border-line bg-paper wrap-anywhere @3xl/dialogue:motion-safe:transition-[width]",
+        open ? "w-full @3xl/dialogue:w-88 @3xl/dialogue:border-l" : "w-0",
+      )}
+    >
+      <div className="flex h-full w-full flex-col @3xl/dialogue:w-88">{children}</div>
+    </aside>
+  );
+}
+
 export function useSidebarOverlay(): boolean {
   return useContext(SidebarContext)?.overlay ?? false;
 }
@@ -124,7 +140,7 @@ export function SidebarToggle({
       aria-expanded={context.open}
       title={label}
       className={cn(
-        "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink",
+        "touch-target flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink",
         className,
       )}
     >

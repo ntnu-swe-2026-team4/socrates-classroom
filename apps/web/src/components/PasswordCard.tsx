@@ -43,13 +43,13 @@ export function PasswordCard() {
   };
 
   return (
-    <Card className="flex flex-col gap-5 p-5">
+    <Card className="flex flex-col gap-stack">
       <div className="flex flex-col gap-1">
         <h3 className="font-serif text-[17px] font-semibold text-ink">{t("password_title")}</h3>
         <p className="text-[13px] leading-relaxed text-ink-soft">{t("password_desc")}</p>
       </div>
       <form
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-section"
         onSubmit={(event) => {
           event.preventDefault();
           void save();
@@ -82,7 +82,7 @@ export function PasswordCard() {
             }}
           />
         </Field>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-stack">
           <Button type="submit" disabled={!ready || busy} aria-busy={busy}>
             {busy ? t("common_busy") : t("common_save")}
           </Button>

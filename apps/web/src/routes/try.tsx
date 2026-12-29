@@ -39,7 +39,7 @@ function GuestTrialPage() {
   if (session.isError || !session.data) {
     return (
       <ChatLayout>
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+        <div className="flex flex-1 flex-col items-center justify-center gap-stack px-gutter text-center">
           <p role="alert" className="text-[14px] text-ink-soft">
             {t("guest_trial_error")}
           </p>
@@ -58,9 +58,9 @@ function GuestTrialPage() {
     <ChatLayout>
       <div
         role="status"
-        className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-ember-wash px-4 py-2 pl-14 text-[12.5px] text-ink md:pl-4"
+        className="flex shrink-0 flex-wrap items-center justify-between gap-inline border-b border-line bg-ember-wash pr-gutter py-2 pl-14 text-[12.5px] wrap-anywhere text-ink md:pl-gutter"
       >
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-inline">
           <span className="shrink-0 border border-line-strong bg-paper px-2 py-0.5 text-[11px] font-bold tracking-wider text-ink">
             {t("guest_mode_badge")}
           </span>
@@ -68,7 +68,7 @@ function GuestTrialPage() {
         </div>
         <Link
           to="/login"
-          className="inline-flex shrink-0 items-center gap-1.5 border border-line-strong bg-paper px-2.5 py-1 text-[12px] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper"
+          className="touch-target inline-flex max-w-full items-center gap-inline border border-line-strong bg-paper px-2.5 py-1 text-[12px] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper"
         >
           <LogIn className="size-3.5" aria-hidden />
           {t("guest_trial_login")}
@@ -90,10 +90,10 @@ function GuestTrialPage() {
             onClick={() => restart.mutate()}
             aria-label={t("guest_trial_new")}
             title={t("guest_trial_new")}
-            className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line-strong px-2.5 text-xs text-ink-soft transition-colors hover:border-ember-deep hover:text-ink disabled:opacity-50"
+            className="touch-target flex min-h-8 shrink-0 cursor-pointer items-center justify-center gap-inline rounded-full border border-line-strong px-2.5 text-xs text-ink-soft transition-colors hover:border-ember-deep hover:text-ink disabled:opacity-50"
           >
             <RotateCcw className="size-3.5" aria-hidden />
-            <span className="hidden sm:inline">{t("guest_trial_new")}</span>
+            <span className="hidden @xl/chat:inline">{t("guest_trial_new")}</span>
           </button>
         }
       />

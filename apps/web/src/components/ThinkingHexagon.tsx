@@ -44,7 +44,7 @@ export function ThinkingHexagon({ goals }: { goals: readonly ThinkingGoal[] }) {
 
   return (
     <section aria-labelledby={titleId} className={cn(PANEL, "flex flex-col overflow-hidden")}>
-      <header className="p-5">
+      <header className="p-card">
         <h2 id={titleId} className="font-serif text-lg font-semibold text-ink">
           {t("thinking_title")}
         </h2>
@@ -109,12 +109,12 @@ export function ThinkingHexagon({ goals }: { goals: readonly ThinkingGoal[] }) {
                 key={goal.code}
                 data-thinking-goal={goal.code}
                 data-thinking-level={goal.level}
-                className={cn("px-4 py-3", index > 0 && DIVIDER)}
+                className={cn("px-card py-stack", index > 0 && DIVIDER)}
               >
-                <p className="flex items-center gap-2 text-[13.5px] text-ink">
+                <p className="flex flex-wrap items-center gap-inline text-[13.5px] text-ink">
                   <span className="font-medium">{nameOf(goal)}</span>
                   <span className="text-[12px] text-ink-faint">{goal.code}</span>
-                  <span className="ml-auto flex items-center gap-2 text-[12.5px] text-ink-soft">
+                  <span className="ml-auto flex items-center gap-inline text-[12.5px] text-ink-soft">
                     <span aria-hidden className="flex gap-0.5">
                       {LEVELS.slice(1).map((step) => (
                         <span

@@ -29,7 +29,7 @@ export function ChangelogDialog({
   const visibleReleases = showAll ? CHANGELOG_RELEASES : releases;
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-gutter">
       <Backdrop className="anim-fade absolute inset-0 bg-black/45" onClick={onClose} />
       <div
         ref={trapDialogFocus}
@@ -48,7 +48,7 @@ export function ChangelogDialog({
           "anim-rise relative flex max-h-[85dvh] w-full max-w-2xl flex-col border border-line bg-paper",
         )}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+        <div className="flex items-start justify-between gap-stack border-b border-line px-card py-stack">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Sparkles className="size-4 shrink-0 text-ember" aria-hidden />
@@ -67,17 +67,17 @@ export function ChangelogDialog({
             type="button"
             aria-label={t("changelog_close")}
             onClick={onClose}
-            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink"
+            className="touch-target flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto p-card wrap-anywhere">
           {visibleReleases.length === 0 ? (
             <p className="text-[13.5px] text-ink-soft">{t("changelog_empty")}</p>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-section">
               {visibleReleases.map((release) => (
                 <article key={release.version} className="border-b border-line pb-5 last:border-b-0 last:pb-0">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -104,7 +104,7 @@ export function ChangelogDialog({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-inline border-t border-line px-card py-stack">
           <div className="flex flex-wrap items-center gap-3">
             {!showAll && hasMoreHistory && (
               <Button variant="ghost" size="sm" onClick={() => setShowAll(true)}>

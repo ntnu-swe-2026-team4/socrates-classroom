@@ -61,21 +61,21 @@ export function ClassroomPeople({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-section">
       {teacher && code && url && <ClassroomJoinCode code={code} url={url} hasCurrentActivity={hasCurrentActivity} />}
       {teacher && <ClassroomInvites id={id} />}
       <PanelState pending={roster.isPending} error={roster.isError} retry={() => void roster.refetch()} />
       {owner && (
         <div className="overflow-hidden rounded-xl border border-line bg-paper">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-inline border-b border-line bg-card p-card">
             <span className="text-sm font-medium text-ink-soft">{t("room_members_teacher")}</span>
             <span className="min-w-0 break-words text-sm font-semibold text-ink">{owner.name}</span>
           </div>
           {members.length > 0 ? (
             <ul className="divide-y divide-line">
               {members.map((member) => (
-                <li key={member.id} className="flex min-w-0 items-center justify-between gap-3 p-4">
-                  <div className="min-w-0">
+                <li key={member.id} className="flex min-w-0 flex-wrap items-center justify-between gap-stack p-card">
+                  <div className="min-w-0 flex-[1_1_10rem]">
                     <p className="break-words text-sm text-ink">
                       {member.name}
                       {member.id === viewerId && (
@@ -102,7 +102,7 @@ export function ClassroomPeople({
               ))}
             </ul>
           ) : (
-            <p className="p-4 text-sm text-ink-soft">{t("room_members_empty")}</p>
+            <p className="p-card text-sm text-ink-soft">{t("room_members_empty")}</p>
           )}
         </div>
       )}
@@ -164,9 +164,9 @@ function ClassroomJoinCode({
   }
 
   return (
-    <section className="space-y-4 rounded-xl border border-line bg-card p-4 sm:p-5">
+    <section className="space-y-stack rounded-xl border border-line bg-card p-card">
       <div className="space-y-1">
-        <h3 className="flex items-center gap-2 font-serif text-xl text-ink">
+        <h3 className="flex items-center gap-inline font-serif text-xl text-ink">
           <KeyRound className="size-5" aria-hidden />
           {t("classroom_code_title")}
         </h3>
@@ -178,14 +178,14 @@ function ClassroomJoinCode({
           <p className="text-xs text-ink-soft">{t("classroom_code_use_link_hint")}</p>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-paper p-3">
+      <div className="flex flex-wrap items-center gap-stack rounded-xl border border-line bg-paper p-3">
         <div className="shrink-0">
           <QrBlock url={url} size={112} />
         </div>
-        <div className="min-w-0 flex-1 basis-44 space-y-2">
+        <div className="min-w-0 flex-1 basis-44 space-y-inline">
           <p className="font-mono text-2xl font-semibold tracking-[0.25em] text-ink">{code}</p>
           <p className="break-all font-mono text-xs text-ink-soft">{absoluteUrl(url)}</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-inline">
             <Button variant="outline" size="sm" onClick={() => void copy("code", code)}>
               <Copy className="size-3.5" aria-hidden />
               {copied === "code" ? t("setup_copied") : t("classroom_code_copy")}
@@ -266,13 +266,13 @@ function ClassroomInvites({ id }: { id: string }) {
   }
 
   return (
-    <section className="space-y-4 rounded-xl border border-line bg-card p-4 sm:p-5">
-      <h3 className="flex items-center gap-2 font-serif text-xl text-ink">
+    <section className="space-y-stack rounded-xl border border-line bg-card p-card">
+      <h3 className="flex items-center gap-inline font-serif text-xl text-ink">
         <Link2 className="size-5" aria-hidden />
         {t("room_invites")}
       </h3>
       <form
-        className="flex flex-wrap items-end gap-3"
+        className="flex flex-wrap items-end gap-stack"
         aria-busy={create.isPending}
         onSubmit={(event) => {
           event.preventDefault();
@@ -346,11 +346,11 @@ function ClassroomInvites({ id }: { id: string }) {
         </p>
       )}
       {created && (
-        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-paper p-3">
+        <div className="flex flex-wrap items-center gap-stack rounded-xl border border-line bg-paper p-3">
           <div className="shrink-0">
             <QrBlock url={created.url} size={112} />
           </div>
-          <div className="min-w-0 flex-1 basis-44 space-y-2">
+          <div className="min-w-0 flex-1 basis-44 space-y-inline">
             <p className="text-sm font-medium text-ink">{t(inviteScopeLabels[created.scope])}</p>
             <p className="break-all font-mono text-xs text-ink-soft">{absoluteUrl(created.url)}</p>
             <p className="text-xs text-ink-soft">{t("room_invite_once")}</p>
@@ -373,7 +373,7 @@ function ClassroomInvites({ id }: { id: string }) {
           {entries.map((invite) => {
             const active = invite.revokedAt === null && Date.parse(invite.expiresAt) > now;
             return (
-              <li key={invite.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <li key={invite.id} className="flex flex-wrap items-center justify-between gap-inline py-3">
                 <div>
                   <p className="text-sm font-medium text-ink">{t(inviteScopeLabels[invite.scope])}</p>
                   <p className="mt-0.5 text-xs text-ink-soft">

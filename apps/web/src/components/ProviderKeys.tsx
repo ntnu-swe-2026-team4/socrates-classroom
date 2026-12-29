@@ -118,9 +118,9 @@ export function ProviderKeys() {
   const byProvider = useMemo(() => new Map(list.map((entry) => [entry.provider, entry])), [list]);
 
   return (
-    <Card id="provider-keys" className="flex flex-col gap-4 p-5">
+    <Card id="provider-keys" className="flex flex-col gap-stack">
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-stack">
           <h2 className="font-serif text-[17px] text-ink">{t("settings_keys_title")}</h2>
           <button
             type="button"
@@ -140,7 +140,7 @@ export function ProviderKeys() {
         </p>
       ) : null}
 
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-inline">
         {sort.order.map((provider) => {
           const entry = byProvider.get(provider);
           if (!entry) return null;
@@ -354,7 +354,7 @@ function ProviderSheet({
     // biome-ignore lint/a11y/noStaticElementInteractions: pointer-only backdrop by design — the keyboard path is the sheet's Escape handling and cancel button
     <div
       ref={restoreFocus}
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/50 p-4 sm:items-center sm:p-8"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/50 p-gutter sm:items-center"
       onClick={onClose}
     >
       <div
@@ -376,17 +376,17 @@ function ProviderSheet({
         }}
         className={cn(
           POPUP_SURFACE,
-          "flex max-h-full w-full max-w-2xl flex-col overflow-hidden border border-line bg-card",
+          "flex max-h-full w-full min-w-0 max-w-2xl flex-col overflow-hidden wrap-anywhere border border-line bg-card",
         )}
       >
-        <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+        <div className="flex items-center gap-inline border-b border-line px-card py-stack">
           {picked ? (
             <>
               <button
                 type="button"
                 onClick={back}
                 aria-label={t("settings_keys_back")}
-                className="cursor-pointer rounded-md px-1 text-[15px] text-ink-faint hover:text-ink"
+                className="touch-target cursor-pointer rounded-md px-1 text-[15px] text-ink-faint hover:text-ink"
               >
                 ←
               </button>
@@ -422,7 +422,7 @@ function ProviderSheet({
         </div>
 
         {picked ? (
-          <form onSubmit={save} className="flex flex-col gap-2 px-4 py-4">
+          <form onSubmit={save} className="flex min-h-0 flex-col gap-stack overflow-y-auto p-card">
             <label className="flex flex-col gap-1">
               <span className="text-[12px] font-medium text-ink-soft">{t("settings_keys_key")}</span>
               <input
@@ -441,37 +441,37 @@ function ProviderSheet({
                 {error}
               </p>
             ) : null}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-inline">
               <button
                 type="submit"
                 disabled={busy || !key}
-                className="rounded-full bg-ember px-5 py-2 text-[14px] font-semibold text-on-ember transition-opacity disabled:opacity-40"
+                className="touch-target rounded-full bg-ember px-5 py-2 text-[14px] font-semibold text-on-ember transition-opacity disabled:opacity-40"
               >
                 {busy ? t("settings_keys_saving") : t("settings_keys_save")}
               </button>
               <button
                 type="button"
                 onClick={back}
-                className="cursor-pointer rounded-full border border-line-strong px-4 py-2 text-[13px] font-medium text-ink"
+                className="touch-target cursor-pointer rounded-full border border-line-strong px-4 py-2 text-[13px] font-medium text-ink"
               >
                 {t("settings_keys_cancel")}
               </button>
             </div>
           </form>
         ) : (
-          <div className="flex flex-col gap-4 overflow-y-auto px-4 py-3">
+          <div className="flex min-h-0 flex-col gap-stack overflow-y-auto p-card">
             {sections.map((section) => {
               if (section.entries.length === 0) return null;
               const hint = kindHint[section.kind];
               return (
-                <section key={section.kind} className="flex flex-col gap-2">
-                  <div className="flex items-baseline gap-2">
+                <section key={section.kind} className="flex flex-col gap-inline">
+                  <div className="flex items-baseline gap-inline">
                     <b className="text-[12.5px] font-semibold text-ink-soft">
                       {t(`settings_keys_kind_${section.kind}` as const)}
                     </b>
                     {hint ? <span className="text-[12px] text-ink-faint">{t(hint)}</span> : null}
                   </div>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-inline sm:grid-cols-2 lg:grid-cols-3">
                     {section.entries.map((entry) => {
                       const added = owned.has(entry.id);
                       return (
@@ -527,7 +527,7 @@ function ProviderRow({
 
   return (
     <li data-sort-id={entry.provider} className="flex flex-col overflow-hidden rounded-xl border border-line bg-paper">
-      <div className="flex items-center gap-3 px-3 py-2">
+      <div className="flex items-center gap-stack px-3 py-2">
         <button
           type="button"
           {...handleProps}
@@ -543,7 +543,7 @@ function ProviderRow({
           aria-expanded={expanded}
           className="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-0.5 rounded-md text-left"
         >
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-inline">
             <span className="text-[14.5px] font-medium text-ink">{name}</span>
             <span className="rounded-full border border-line bg-paper-deep px-2 py-0.5 text-[11.5px] text-ink-soft">
               {entry.models.length === 1
@@ -693,7 +693,7 @@ function ProviderEditor({
     });
 
   return (
-    <div className="flex flex-col gap-3 border-t border-line bg-card px-3 py-3">
+    <div className="flex flex-col gap-stack border-t border-line bg-card px-3 py-3">
       <ul className="flex flex-col gap-1">
         {sort.order.map((model) => {
           const modelRow = byModel.get(model);
@@ -702,7 +702,7 @@ function ProviderEditor({
             <li
               key={modelRow.model}
               data-sort-id={modelRow.model}
-              className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-paper px-2.5 py-1.5"
+              className="flex flex-wrap items-center gap-inline rounded-lg border border-line bg-paper px-2.5 py-1.5"
             >
               <button
                 type="button"
@@ -758,7 +758,7 @@ function ProviderEditor({
 
       <ModelPicker catalog={catalog} owned={owned} onPick={addModel} />
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-stack">
         <label className="flex min-w-44 flex-1 flex-col gap-1">
           <span className="text-[12px] font-medium text-ink-soft">{t("settings_keys_replace_key")}</span>
           <input
@@ -775,7 +775,7 @@ function ProviderEditor({
           type="button"
           onClick={replaceKey}
           disabled={!keyDraft}
-          className="rounded-full border border-line-strong px-4 py-1.5 text-[13px] font-medium text-ink transition-opacity disabled:opacity-40"
+          className="touch-target rounded-full border border-line-strong px-4 py-1.5 text-[13px] font-medium text-ink transition-opacity disabled:opacity-40"
         >
           {t("settings_keys_save")}
         </button>

@@ -1,3 +1,4 @@
+import { SoundToggleButton } from "@/components/SoundToggleButton";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/components/ui";
 import { LANGS, useI18n, useT } from "@/i18n";
@@ -28,7 +29,7 @@ function LanguageSwitch() {
   const { t, locale } = useI18n();
   const chooseLocale = useChooseLocale();
   return (
-    <fieldset className="m-0 flex h-9 border border-line-strong bg-paper p-0">
+    <fieldset className="m-0 flex min-w-0 flex-wrap border border-line-strong bg-paper p-0">
       <legend className="sr-only">{t("settings_lang")}</legend>
       {LANGS.map((lang) => (
         <button
@@ -40,7 +41,7 @@ function LanguageSwitch() {
           title={lang.label}
           onClick={() => chooseLocale(lang.code)}
           className={cn(
-            "cursor-pointer px-3 text-[12.5px] transition-colors hover:bg-ink/10 [button+&]:border-l [button+&]:border-l-line-strong",
+            "touch-target h-10 cursor-pointer px-3 text-[12.5px] transition-colors hover:bg-ink/10 [button+&]:border-l [button+&]:border-l-line-strong",
             locale === lang.code ? "bg-ink font-bold text-paper" : "bg-paper text-ink",
           )}
         >
@@ -62,7 +63,7 @@ function DocLink({ to, label, current }: { to: "/terms" | "/privacy"; label: str
   return (
     <Link
       to={to}
-      className="text-ink-soft transition-colors hover:text-ember focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
+      className="touch-target inline-flex items-center text-ink-soft transition-colors hover:text-ember focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
     >
       {label}
     </Link>
@@ -75,41 +76,42 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
       <header className="border-b border-line bg-paper-deep">
-        <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-3 md:px-6">
+        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-inline px-gutter py-stack">
           <Link
             to="/"
-            className="flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
+            className="touch-target flex items-center gap-inline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
           >
             <span className="flex size-9 items-center justify-center bg-ink font-serif text-[18px] font-black text-paper">
               {t("app_mark")}
             </span>
-            <span className="text-[14px] font-bold tracking-[0.25em] uppercase">{t("brand_name")}</span>
+            <span className="text-[14px] font-bold tracking-[0.25em] uppercase max-sm:sr-only">{t("brand_name")}</span>
           </Link>
           <span className="flex-1" />
           <LanguageSwitch />
+          <SoundToggleButton className="border-line-strong bg-paper text-ink" />
         </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 md:px-6 md:py-12">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-gutter py-section wrap-anywhere">
         <article>
           <h1 className="font-serif text-[30px] leading-tight font-bold">{t(doc.title)}</h1>
           <p className="mt-2 text-[13px] text-ink-faint">{t("legal_effective", vars)}</p>
           {doc.intro.map((key) => (
-            <p key={key} className="mt-4 text-[14.5px] leading-7 text-ink-soft">
+            <p key={key} className="mt-stack text-[14.5px] leading-7 text-ink-soft">
               {t(key, vars)}
             </p>
           ))}
           {doc.sections.map((section) => (
             <section key={section.title} id={section.anchor} className="scroll-mt-6">
-              <h2 className="mt-9 font-serif text-[19px] font-semibold">{t(section.title)}</h2>
+              <h2 className="mt-section font-serif text-[19px] font-semibold">{t(section.title)}</h2>
               {section.blocks.map((block) =>
                 block.kind === "p" ? (
-                  <p key={block.key} className="mt-3 text-[14.5px] leading-7 text-ink-soft">
+                  <p key={block.key} className="mt-stack text-[14.5px] leading-7 text-ink-soft">
                     {t(block.key, vars)}
                   </p>
                 ) : (
                   <ul
                     key={block.keys[0]}
-                    className="mt-3 list-disc space-y-2 pl-5 text-[14.5px] leading-7 text-ink-soft"
+                    className="mt-stack list-disc space-y-inline pl-5 text-[14.5px] leading-7 text-ink-soft"
                   >
                     {block.keys.map((key) => (
                       <li key={key}>{t(key, vars)}</li>
@@ -122,15 +124,15 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
         </article>
       </main>
       <footer className="border-t border-line bg-paper-deep">
-        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-[13px] md:px-6">
-          <nav aria-label={t("legal_other_docs")} className="flex items-center gap-3">
+        <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-stack px-gutter py-stack text-[13px]">
+          <nav aria-label={t("legal_other_docs")} className="flex flex-wrap items-center gap-inline">
             <DocLink to="/terms" label={t("legal_terms_link")} current={doc.title === "legal_terms_link"} />
             <span aria-hidden>·</span>
             <DocLink to="/privacy" label={t("legal_privacy_link")} current={doc.title === "legal_privacy_link"} />
           </nav>
           <Link
             to="/"
-            className="text-ink-soft transition-colors hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
+            className="touch-target inline-flex items-center text-ink-soft transition-colors hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
           >
             {t("common_back")}
           </Link>

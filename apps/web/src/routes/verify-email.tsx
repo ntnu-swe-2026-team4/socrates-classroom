@@ -71,7 +71,7 @@ function VerifyEmailPage() {
       <h1 className="font-serif text-[28px] leading-tight font-black">{heading}</h1>
       {(state === "idle" || state === "busy") && (
         <form
-          className="mt-3 flex flex-col items-start gap-3"
+          className="mt-stack flex flex-col items-start gap-stack"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
@@ -99,7 +99,7 @@ function VerifyEmailPage() {
         </form>
       )}
       {state === "done" && (
-        <div className="mt-3 flex flex-col items-start gap-4">
+        <div className="mt-stack flex flex-col items-start gap-stack">
           <p role="status" className="text-[13px] leading-relaxed text-comic-soft">
             {doneLabel}
           </p>
@@ -109,7 +109,7 @@ function VerifyEmailPage() {
         </div>
       )}
       {(state === "invalid" || state === "taken" || state === "error") && (
-        <div className="mt-3 flex flex-col items-start gap-4">
+        <div className="mt-stack flex flex-col items-start gap-stack">
           <p role="alert" className="text-[13px] leading-relaxed text-ember">
             {state === "taken" ? t("verify_taken") : state === "invalid" ? t("verify_invalid") : t("common_error")}
           </p>

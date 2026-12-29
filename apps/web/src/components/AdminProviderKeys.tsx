@@ -53,11 +53,11 @@ function errorText(t: Translate, error: unknown): string {
 export function AdminProviderKeys() {
   const t = useT();
   return (
-    <div className="space-y-8">
+    <div className="space-y-section">
       <AdminKeysSection />
       <TeacherKeysSurvey />
       <PlatformChain />
-      <p className="flex items-center gap-2 text-[12.5px] text-ink-faint">
+      <p className="flex items-center gap-inline text-[12.5px] text-ink-faint">
         <ShieldCheck className="size-4 shrink-0" aria-hidden />
         {t("admin_providers_zdr_note")}
       </p>
@@ -107,8 +107,8 @@ function AdminKeysSection() {
   return (
     <section>
       <SectionTitle>{t("admin_providers_pool_title")}</SectionTitle>
-      <Card className="flex flex-col gap-4 p-5">
-        <div className="flex items-center gap-3">
+      <Card className="flex flex-col gap-stack">
+        <div className="flex items-center gap-stack">
           <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-ink-soft">{t("admin_providers_pool_desc")}</p>
           <Button
             size="sm"
@@ -136,7 +136,7 @@ function AdminKeysSection() {
             {t("common_error")}
           </p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-inline">
             {sort.order.map((id) => {
               const entry = byId.get(id);
               if (!entry) return null;
@@ -236,7 +236,7 @@ function AdminKeyRow({
       data-sort-id={entry.id}
       className="flex flex-col overflow-hidden rounded-xl border border-line bg-paper"
     >
-      <div className="flex items-center gap-3 px-3 py-2">
+      <div className="flex items-center gap-stack px-3 py-2">
         <button
           type="button"
           {...handleProps}
@@ -252,7 +252,7 @@ function AdminKeyRow({
           aria-expanded={expanded}
           className="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-0.5 rounded-md text-left"
         >
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-inline">
             <span className="text-[14.5px] font-medium text-ink">{entry.provider}</span>
             <span className="rounded-full border border-line bg-paper-deep px-2 py-0.5 text-[11.5px] text-ink-soft">
               {entry.models.length === 1
@@ -381,9 +381,9 @@ function AdminKeyEditor({
     });
 
   return (
-    <div className="flex flex-col gap-3 border-t border-line bg-card px-3 py-3">
+    <div className="flex flex-col gap-stack border-t border-line bg-card px-3 py-3">
       {entry.zdr.status !== "approved" || entry.zdr.stale ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-inline">
           <Button variant="outline" size="sm" onClick={() => onZdr(entry)}>
             {t("admin_providers_zdr_approve")}
           </Button>
@@ -399,7 +399,7 @@ function AdminKeyEditor({
             <li
               key={modelRow.model}
               data-sort-id={modelRow.model}
-              className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-paper px-2.5 py-1.5"
+              className="flex flex-wrap items-center gap-inline rounded-lg border border-line bg-paper px-2.5 py-1.5"
             >
               <button
                 type="button"
@@ -455,7 +455,7 @@ function AdminKeyEditor({
 
       <ModelPicker catalog={catalog} owned={owned} onPick={addModel} />
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-stack">
         <label className="flex min-w-44 flex-1 flex-col gap-1">
           <span className="text-[12px] font-medium text-ink-soft">{t("settings_keys_replace_key")}</span>
           <input
@@ -472,7 +472,7 @@ function AdminKeyEditor({
           type="button"
           onClick={replaceKey}
           disabled={!keyDraft}
-          className="rounded-full border border-line-strong px-4 py-1.5 text-[13px] font-medium text-ink transition-opacity disabled:opacity-40"
+          className="touch-target rounded-full border border-line-strong px-4 py-1.5 text-[13px] font-medium text-ink transition-opacity disabled:opacity-40"
         >
           {t("settings_keys_save")}
         </button>
@@ -640,7 +640,7 @@ function AdminKeySheet({
     // biome-ignore lint/a11y/noStaticElementInteractions: pointer-only backdrop by design — the keyboard path is the sheet's Escape handling and cancel button
     <div
       ref={restoreFocus}
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/50 p-4 sm:items-center sm:p-8"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/50 p-gutter sm:items-center"
       onClick={onClose}
     >
       <div
@@ -660,16 +660,16 @@ function AdminKeySheet({
           else if (query) setQuery("");
           else onClose();
         }}
-        className="flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-lg"
+        className="flex max-h-full w-full min-w-0 max-w-2xl flex-col overflow-hidden wrap-anywhere rounded-2xl border border-line bg-card shadow-lg"
       >
-        <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+        <div className="flex items-center gap-inline border-b border-line px-card py-stack">
           {picked ? (
             <>
               <button
                 type="button"
                 onClick={back}
                 aria-label={t("settings_keys_back")}
-                className="cursor-pointer rounded-md px-1 text-[15px] text-ink-faint hover:text-ink"
+                className="touch-target cursor-pointer rounded-md px-1 text-[15px] text-ink-faint hover:text-ink"
               >
                 ←
               </button>
@@ -705,7 +705,7 @@ function AdminKeySheet({
         </div>
 
         {picked ? (
-          <form onSubmit={save} className="flex flex-col gap-2 px-4 py-4">
+          <form onSubmit={save} className="flex min-h-0 flex-col gap-stack overflow-y-auto p-card">
             <label className="flex flex-col gap-1">
               <span className="text-[12px] font-medium text-ink-soft">{t("admin_providers_key")}</span>
               <input
@@ -742,33 +742,33 @@ function AdminKeySheet({
                 {errorText(t, createKey.error)}
               </p>
             ) : null}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-inline">
               <button
                 type="submit"
                 disabled={createKey.isPending || !key}
-                className="rounded-full bg-ember px-5 py-2 text-[14px] font-semibold text-on-ember transition-opacity disabled:opacity-40"
+                className="touch-target rounded-full bg-ember px-5 py-2 text-[14px] font-semibold text-on-ember transition-opacity disabled:opacity-40"
               >
                 {createKey.isPending ? t("settings_keys_saving") : t("admin_providers_add")}
               </button>
               <button
                 type="button"
                 onClick={back}
-                className="cursor-pointer rounded-full border border-line-strong px-4 py-2 text-[13px] font-medium text-ink"
+                className="touch-target cursor-pointer rounded-full border border-line-strong px-4 py-2 text-[13px] font-medium text-ink"
               >
                 {t("settings_keys_cancel")}
               </button>
             </div>
           </form>
         ) : (
-          <div className="flex flex-col gap-4 overflow-y-auto px-4 py-3">
+          <div className="flex min-h-0 flex-col gap-stack overflow-y-auto p-card">
             {sections.map((section) => {
               if (section.entries.length === 0) return null;
               return (
-                <section key={section.kind} className="flex flex-col gap-2">
+                <section key={section.kind} className="flex flex-col gap-inline">
                   <b className="text-[12.5px] font-semibold text-ink-soft">
                     {t(`settings_keys_kind_${section.kind}` as const)}
                   </b>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-inline sm:grid-cols-2 lg:grid-cols-3">
                     {section.entries.map((entry) => {
                       const added = owned.has(entry.id);
                       return (
@@ -828,7 +828,7 @@ function TeacherKeysSurvey() {
   return (
     <section>
       <SectionTitle>{t("admin_providers_teacher_title")}</SectionTitle>
-      <Card className="flex flex-col gap-4 p-5">
+      <Card className="flex flex-col gap-stack">
         <p className="text-[13px] leading-relaxed text-ink-soft">{t("admin_providers_teacher_desc")}</p>
         {survey.isPending ? (
           <div className="flex justify-center py-6">
@@ -839,19 +839,16 @@ function TeacherKeysSurvey() {
             {t("common_error")}
           </p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-inline">
             {rows.map((row) => (
               <li
                 key={`${row.userId}/${row.provider}`}
                 data-teacher={row.userId}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-paper px-3 py-2"
+                className="flex flex-wrap items-center gap-x-stack gap-y-inline rounded-xl border border-line bg-paper px-stack py-inline"
               >
                 <ProviderIcon id={row.provider} className="h-6 w-6 shrink-0" />
-                <button
-                  type="button"
-                  className="flex min-w-0 flex-1 cursor-default flex-col items-start gap-0.5 text-left"
-                >
-                  <span className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-[1_1_10rem] flex-col items-start gap-0.5 wrap-anywhere">
+                  <span className="flex flex-wrap items-center gap-inline">
                     <span className="text-[14.5px] font-medium text-ink">{row.userName}</span>
                     {row.disabled ? <Badge tone="flag">{t("admin_providers_teacher_disabled")}</Badge> : null}
                   </span>
@@ -859,7 +856,7 @@ function TeacherKeysSurvey() {
                     <span>{row.provider} · </span>
                     <span>····{row.last4}</span>
                   </span>
-                </button>
+                </div>
                 <span className="text-[11.5px] text-ink-faint">
                   {t("admin_providers_month_usage", { cost: row.monthCostUsd.toFixed(2), tokens: row.monthTokens })}
                 </span>
@@ -940,7 +937,7 @@ function PlatformChain() {
   return (
     <section>
       <SectionTitle>{t("admin_providers_chain_title")}</SectionTitle>
-      <Card className="flex flex-col gap-4 p-5">
+      <Card className="flex flex-col gap-stack">
         <p className="text-[13px] leading-relaxed text-ink-soft">{t("admin_providers_chain_desc")}</p>
         {chain.isPending ? (
           <div className="flex justify-center py-6">
@@ -951,21 +948,18 @@ function PlatformChain() {
             {t("common_error")}
           </p>
         ) : (
-          <ol className="flex flex-col gap-2">
+          <ol className="flex flex-col gap-inline">
             {chain.data.members.map((modelRow, index) => (
               <li
                 key={`${modelRow.provider}/${modelRow.model}/${modelRow.priority}`}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-paper px-3 py-2"
+                className="flex flex-wrap items-center gap-x-stack gap-y-inline rounded-xl border border-line bg-paper px-stack py-inline"
               >
                 <span className="text-[11.5px] text-ink-faint tabular-nums">{index + 1}</span>
                 <ProviderIcon id={modelRow.provider} className="h-6 w-6 shrink-0" />
-                <button
-                  type="button"
-                  className="flex min-w-0 flex-1 cursor-default flex-col items-start gap-0.5 text-left"
-                >
+                <div className="flex min-w-0 flex-[1_1_10rem] flex-col items-start gap-0.5 wrap-anywhere">
                   <span className="text-[14.5px] font-medium text-ink">{modelRow.provider}</span>
                   <span className="font-mono text-[12px] text-ink-faint">{modelRow.model}</span>
-                </button>
+                </div>
                 <span className="text-[11.5px] text-ink-faint">
                   {t("admin_providers_chain_member", {
                     concurrency: modelRow.maxConcurrency,

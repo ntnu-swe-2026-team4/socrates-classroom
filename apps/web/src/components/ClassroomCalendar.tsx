@@ -128,31 +128,33 @@ export function ClassroomCalendar({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={t(weekly ? "calendar_prev_week" : "calendar_prev")}
-          onClick={() => shift(-1)}
-        >
-          <ChevronLeft className="size-4" aria-hidden />
-        </Button>
-        <h3 aria-live="polite" className="min-w-0 flex-1 text-center font-serif text-lg text-ink">
-          {periodLabel}
-        </h3>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={t(weekly ? "calendar_next_week" : "calendar_next")}
-          onClick={() => shift(1)}
-        >
-          <ChevronRight className="size-4" aria-hidden />
-        </Button>
+    <div className="space-y-section">
+      <div className="flex flex-wrap items-center gap-inline">
+        <div className="flex min-w-0 flex-[1_1_16rem] items-center gap-inline">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={t(weekly ? "calendar_prev_week" : "calendar_prev")}
+            onClick={() => shift(-1)}
+          >
+            <ChevronLeft className="size-4" aria-hidden />
+          </Button>
+          <h3 aria-live="polite" className="min-w-0 flex-1 text-center font-serif text-lg text-ink">
+            {periodLabel}
+          </h3>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={t(weekly ? "calendar_next_week" : "calendar_next")}
+            onClick={() => shift(1)}
+          >
+            <ChevronRight className="size-4" aria-hidden />
+          </Button>
+        </div>
         <Button variant="outline" size="sm" onClick={() => setSelected(dayKey(today))}>
           {t("calendar_today")}
         </Button>
-        <div className="flex gap-1">
+        <div className="flex max-w-full flex-wrap gap-inline">
           <Button
             variant={weekly ? "outline" : "primary"}
             size="sm"
@@ -242,10 +244,10 @@ export function ClassroomCalendar({
             {selectedEvents.length === 0 ? (
               <EmptyPanel>{t("calendar_day_empty")}</EmptyPanel>
             ) : (
-              <ul className="space-y-2">
+              <ul className="space-y-stack">
                 {selectedEvents.map((event) => (
                   <li key={event.id}>
-                    <Card className="flex flex-wrap items-start gap-3 p-4">
+                    <Card className="flex flex-wrap items-start gap-stack">
                       <time dateTime={event.startsAt} className="shrink-0 pt-0.5 text-xs text-ink-soft tabular-nums">
                         {new Date(event.startsAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
                       </time>
@@ -291,7 +293,7 @@ export function ClassroomCalendar({
                       )}
                     </Card>
                     {teacher && event.id === starting && event.topicId && !event.activity && (
-                      <div className="mt-2 space-y-2">
+                      <div className="mt-2 space-y-inline">
                         <StartActivity
                           key={event.id}
                           classroomId={id}
@@ -326,7 +328,7 @@ export function ClassroomCalendar({
         <Field label={t("calendar_event_title")}>
           <Input value={title} maxLength={120} required onChange={(event) => setTitle(event.target.value)} />
         </Field>
-        <div className="grid grid-cols-2 gap-3 *:min-w-0">
+        <div className="grid grid-cols-2 gap-stack *:min-w-0">
           <Field label={t("calendar_event_date")}>
             <Input
               type="date"

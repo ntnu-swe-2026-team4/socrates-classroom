@@ -1,6 +1,7 @@
 import {
   type ActivityLive,
   CHAT_PROJECTOR_VERSION,
+  DEFAULT_INITIAL_MODE,
   LiveFlagSchema,
   type LiveFlag,
   LiveToneSchema,
@@ -171,7 +172,7 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
     conclusionProposed,
     flags: [...flags.values()],
     tone: mappedTone === undefined ? null : LiveToneSchema.parse(mappedTone),
-    mode: latestMode?.mode ?? null,
+    mode: latestMode?.mode ?? (rounds > 0 ? DEFAULT_INITIAL_MODE : null),
   };
 }
 
