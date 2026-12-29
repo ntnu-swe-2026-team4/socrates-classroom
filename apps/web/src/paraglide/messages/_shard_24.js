@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Stance_Cluster_AutoInputs */
+
+/**
+* | output |
+* | --- |
+* | "Auto" |
+**/
+const stance_cluster_auto = /** @type {__ParaglideOptionalMessage<Stance_Cluster_AutoInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_cluster_auto", () => /** @type {LocalizedString} */ (`自動`), () => /** @type {LocalizedString} */ (`Auto`), () => /** @type {LocalizedString} */ (`Auto`), () => /** @type {LocalizedString} */ (`自動`)));
+export { stance_cluster_auto as "stance_cluster_auto" };
+
 /** @typedef {{ axis: NonNullable<unknown>, at: NonNullable<unknown> }} Stance_Cluster_AxisInputs */
 
 /**
@@ -517,13 +527,3 @@ export { terms_use_title as "terms_use_title" };
 **/
 const theme_toggle = /** @type {__ParaglideOptionalMessage<Theme_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("theme_toggle", () => /** @type {LocalizedString} */ (`切換深色／淺色`), () => /** @type {LocalizedString} */ (`Toggle dark / light`), () => /** @type {LocalizedString} */ (`Cambiar oscuro / claro`), () => /** @type {LocalizedString} */ (`ダーク／ライトを切り替え`)));
 export { theme_toggle as "theme_toggle" };
-
-/** @typedef {{}} Thinking_A1_CriterionInputs */
-
-/**
-* | output |
-* | --- |
-* | "States the strongest reason for the other side and what would change their own mind." |
-**/
-const thinking_a1_criterion = /** @type {__ParaglideOptionalMessage<Thinking_A1_CriterionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_a1_criterion", () => /** @type {LocalizedString} */ (`能說出對立立場最強的理由，以及什麼條件會讓自己改變立場。`), () => /** @type {LocalizedString} */ (`States the strongest reason for the other side and what would change their own mind.`), () => /** @type {LocalizedString} */ (`Expone la razón más fuerte del otro lado y qué le haría cambiar de opinión.`), () => /** @type {LocalizedString} */ (`対立する立場の最も強い理由と、どんな条件なら自分の立場が変わるかを述べている。`)));
-export { thinking_a1_criterion as "thinking_a1_criterion" };

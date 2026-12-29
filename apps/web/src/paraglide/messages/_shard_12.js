@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Join_Link_CopyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Copy join link" |
+**/
+const join_link_copy = /** @type {__ParaglideOptionalMessage<Join_Link_CopyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_link_copy", () => /** @type {LocalizedString} */ (`複製加入連結`), () => /** @type {LocalizedString} */ (`Copy join link`), () => /** @type {LocalizedString} */ (`Copiar enlace de acceso`), () => /** @type {LocalizedString} */ (`参加リンクをコピー`)));
+export { join_link_copy as "join_link_copy" };
+
 /** @typedef {{}} Join_Multiple_ActivitiesInputs */
 
 /**
@@ -517,13 +527,3 @@ export { live_finish_body as "live_finish_body" };
 **/
 const live_finish_title = /** @type {__ParaglideOptionalMessage<Live_Finish_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_finish_title", () => /** @type {LocalizedString} */ (`結束這場活動？`), () => /** @type {LocalizedString} */ (`End this activity?`), () => /** @type {LocalizedString} */ (`¿Finalizar esta actividad?`), () => /** @type {LocalizedString} */ (`このアクティビティを終了しますか？`)));
 export { live_finish_title as "live_finish_title" };
-
-/** @typedef {{}} Live_Flag_CodingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Coding homework" |
-**/
-const live_flag_coding = /** @type {__ParaglideOptionalMessage<Live_Flag_CodingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_flag_coding", () => /** @type {LocalizedString} */ (`程式作業`), () => /** @type {LocalizedString} */ (`Coding homework`), () => /** @type {LocalizedString} */ (`Tarea de programación`), () => /** @type {LocalizedString} */ (`コーディング課題`)));
-export { live_flag_coding as "live_flag_coding" };

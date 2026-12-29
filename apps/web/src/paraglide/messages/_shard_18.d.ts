@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Each student's own report" |
+*
+*/
+export const report_engagement_share_student: __ParaglideOptionalMessage<Report_Engagement_Share_StudentInputs>;
+/**
+* | output |
+* | --- |
 * | "Substance" |
 *
 */
@@ -328,14 +335,8 @@ export const room_announce_empty: __ParaglideOptionalMessage<Room_Announce_Empty
 *
 */
 export const room_announce_placeholder: __ParaglideOptionalMessage<Room_Announce_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "Post" |
-*
-*/
-export const room_announce_publish: __ParaglideOptionalMessage<Room_Announce_PublishInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Report_Engagement_Share_StudentInputs = {};
 export type Report_Engagement_SubstanceInputs = {};
 export type Report_Engagement_UnseenInputs = {};
 export type Report_Engagement_UptakeInputs = {};
@@ -383,4 +384,3 @@ export type Room_Activity_TestInputs = {};
 export type Room_Announce_Delete_TitleInputs = {};
 export type Room_Announce_EmptyInputs = {};
 export type Room_Announce_PlaceholderInputs = {};
-export type Room_Announce_PublishInputs = {};

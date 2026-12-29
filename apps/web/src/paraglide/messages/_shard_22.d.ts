@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Account" |
+*
+*/
+export const settings_nav_account: __ParaglideOptionalMessage<Settings_Nav_AccountInputs>;
+/**
+* | output |
+* | --- |
 * | "Dialogue" |
 *
 */
@@ -328,14 +335,8 @@ export const settings_voice_elder: __ParaglideOptionalMessage<Settings_Voice_Eld
 *
 */
 export const settings_voice_hint: __ParaglideOptionalMessage<Settings_Voice_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Original" |
-*
-*/
-export const settings_voice_natural: __ParaglideOptionalMessage<Settings_Voice_NaturalInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Nav_AccountInputs = {};
 export type Settings_Nav_DialogueInputs = {};
 export type Settings_Nav_GeneralInputs = {};
 export type Settings_Nav_KeysInputs = {};
@@ -383,4 +384,3 @@ export type Settings_Viewpoint_DescInputs = {};
 export type Settings_VoiceInputs = {};
 export type Settings_Voice_ElderInputs = {};
 export type Settings_Voice_HintInputs = {};
-export type Settings_Voice_NaturalInputs = {};

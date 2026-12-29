@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Post" |
+*
+*/
+export const room_announce_publish: __ParaglideOptionalMessage<Room_Announce_PublishInputs>;
+/**
+* | output |
+* | --- |
 * | "Delete this reply?" |
 *
 */
@@ -328,14 +335,8 @@ export const room_my_reports_empty: __ParaglideOptionalMessage<Room_My_Reports_E
 *
 */
 export const room_remove_named: __ParaglideMessage<Room_Remove_NamedInputs>;
-/**
-* | output |
-* | --- |
-* | "Deleted account" |
-*
-*/
-export const room_removed_author: __ParaglideOptionalMessage<Room_Removed_AuthorInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Announce_PublishInputs = {};
 export type Room_Board_Delete_Reply_TitleInputs = {};
 export type Room_Board_Delete_Thread_BodyInputs = {};
 export type Room_Board_Delete_Thread_TitleInputs = {};
@@ -383,4 +384,3 @@ export type Room_Members_YouInputs = {};
 export type Room_My_ReportsInputs = {};
 export type Room_My_Reports_EmptyInputs = {};
 export type Room_Remove_NamedInputs = { name: NonNullable<unknown> };
-export type Room_Removed_AuthorInputs = {};

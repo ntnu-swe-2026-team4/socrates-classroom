@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "An account can have several sign-in methods, but at least one must remain. You confirm your identity again before linking or removing one." |
+*
+*/
+export const identity_desc: __ParaglideOptionalMessage<Identity_DescInputs>;
+/**
+* | output |
+* | --- |
 * | "Email and password" |
 *
 */
@@ -328,14 +335,8 @@ export const join_failed: __ParaglideOptionalMessage<Join_FailedInputs>;
 *
 */
 export const join_invalid: __ParaglideOptionalMessage<Join_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "Copy join link" |
-*
-*/
-export const join_link_copy: __ParaglideOptionalMessage<Join_Link_CopyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Identity_DescInputs = {};
 export type Identity_EmailInputs = {};
 export type Identity_Email_LabelInputs = {};
 export type Identity_Err_GenericInputs = {};
@@ -383,4 +384,3 @@ export type Join_Err_Name_TakenInputs = {};
 export type Join_Err_Name_Taken_AccountInputs = {};
 export type Join_FailedInputs = {};
 export type Join_InvalidInputs = {};
-export type Join_Link_CopyInputs = {};

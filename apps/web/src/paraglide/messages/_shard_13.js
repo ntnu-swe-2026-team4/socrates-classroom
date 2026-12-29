@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Live_Flag_CodingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Coding homework" |
+**/
+const live_flag_coding = /** @type {__ParaglideOptionalMessage<Live_Flag_CodingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_flag_coding", () => /** @type {LocalizedString} */ (`程式作業`), () => /** @type {LocalizedString} */ (`Coding homework`), () => /** @type {LocalizedString} */ (`Tarea de programación`), () => /** @type {LocalizedString} */ (`コーディング課題`)));
+export { live_flag_coding as "live_flag_coding" };
+
 /** @typedef {{ n: NonNullable<unknown> }} Live_Flag_CountInputs */
 
 /**
@@ -517,13 +527,3 @@ export { live_slot_open_named as "live_slot_open_named" };
 **/
 const live_slot_rounds = /** @type {__ParaglideMessage<Live_Slot_RoundsInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_slot_rounds", i => /** @type {LocalizedString} */ (`${i?.n} 輪`), i => /** @type {LocalizedString} */ (`${i?.n} rounds`), i => /** @type {LocalizedString} */ (`${i?.n} rondas`), i => /** @type {LocalizedString} */ (`${i?.n} ラウンド`)));
 export { live_slot_rounds as "live_slot_rounds" };
-
-/** @typedef {{ max: NonNullable<unknown> }} Live_Slots_CapInputs */
-
-/**
-* | output |
-* | --- |
-* | "Limit of {max} reached" |
-**/
-const live_slots_cap = /** @type {__ParaglideMessage<Live_Slots_CapInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_slots_cap", i => /** @type {LocalizedString} */ (`已達上限 ${i?.max} 條`), i => /** @type {LocalizedString} */ (`Limit of ${i?.max} reached`), i => /** @type {LocalizedString} */ (`Se alcanzó el máximo de ${i?.max}`), i => /** @type {LocalizedString} */ (`上限 ${i?.max} 件に達しました`)));
-export { live_slots_cap as "live_slots_cap" };

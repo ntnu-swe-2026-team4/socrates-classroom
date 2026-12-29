@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Dlg_SocratesInputs */
+
+/**
+* | output |
+* | --- |
+* | "Socrates" |
+**/
+const dlg_socrates = /** @type {__ParaglideOptionalMessage<Dlg_SocratesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_socrates", () => /** @type {LocalizedString} */ (`蘇格拉底`), () => /** @type {LocalizedString} */ (`Socrates`), () => /** @type {LocalizedString} */ (`Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテス`)));
+export { dlg_socrates as "dlg_socrates" };
+
 /** @typedef {{}} Dlg_SpeakingInputs */
 
 /**
@@ -373,9 +383,9 @@ export { guest_trial_new as "guest_trial_new" };
 /**
 * | output |
 * | --- |
-* | "Hello, I'm Socrates. No sign-up needed — pick a question below or share whatever is on your mind." |
+* | "Hello, I'm Socrates. No sign-up needed — start with the question below, or share whatever is on your mind." |
 **/
-const guest_trial_statement = /** @type {__ParaglideOptionalMessage<Guest_Trial_StatementInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guest_trial_statement", () => /** @type {LocalizedString} */ (`你好，我是蘇格拉底。不用註冊，現在就能開始——點下面任何一個問題，或直接說出你最近在想的事。`), () => /** @type {LocalizedString} */ (`Hello, I'm Socrates. No sign-up needed — pick a question below or share whatever is on your mind.`), () => /** @type {LocalizedString} */ (`Hola, soy Sócrates. Sin registro: elige una pregunta abajo o comparte lo que tengas en mente.`), () => /** @type {LocalizedString} */ (`こんにちは、ソクラテスです。登録は不要——下の問いを選ぶか、今考えていることをそのまま話してください。`)));
+const guest_trial_statement = /** @type {__ParaglideOptionalMessage<Guest_Trial_StatementInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("guest_trial_statement", () => /** @type {LocalizedString} */ (`你好，我是蘇格拉底。不用註冊，現在就能開始——先看看下面的問題，或直接說出你最近在想的事。`), () => /** @type {LocalizedString} */ (`Hello, I'm Socrates. No sign-up needed — start with the question below, or share whatever is on your mind.`), () => /** @type {LocalizedString} */ (`Hola, soy Sócrates. Sin registro: empieza con la pregunta de abajo o comparte lo que tengas en mente.`), () => /** @type {LocalizedString} */ (`こんにちは、ソクラテスです。登録は不要——下の問いから始めるか、今考えていることをそのまま話してください。`)));
 export { guest_trial_statement as "guest_trial_statement" };
 
 /** @typedef {{}} Guest_Trial_TitleInputs */
@@ -517,13 +527,3 @@ export { health_failures as "health_failures" };
 **/
 const health_in_flight = /** @type {__ParaglideMessage<Health_In_FlightInputs>} */ (/* @__PURE__ */ __paraglideMessage("health_in_flight", i => /** @type {LocalizedString} */ (`進行中 ${i?.n}`), i => /** @type {LocalizedString} */ (`${i?.n} in flight`), i => /** @type {LocalizedString} */ (`${i?.n} en curso`), i => /** @type {LocalizedString} */ (`処理中 ${i?.n}`)));
 export { health_in_flight as "health_in_flight" };
-
-/** @typedef {{}} Health_Ledger_DegradedInputs */
-
-/**
-* | output |
-* | --- |
-* | "AI routing status is temporarily incomplete; the data below may be missing entries." |
-**/
-const health_ledger_degraded = /** @type {__ParaglideOptionalMessage<Health_Ledger_DegradedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_ledger_degraded", () => /** @type {LocalizedString} */ (`AI 路由狀態暫時無法完整讀取，以下資料可能缺漏。`), () => /** @type {LocalizedString} */ (`AI routing status is temporarily incomplete; the data below may be missing entries.`), () => /** @type {LocalizedString} */ (`El estado del enrutamiento de IA está temporalmente incompleto; los datos pueden faltar.`), () => /** @type {LocalizedString} */ (`AI ルーティングの状態を一時的に完全には取得できません。以下のデータに欠落がある可能性があります。`)));
-export { health_ledger_degraded as "health_ledger_degraded" };

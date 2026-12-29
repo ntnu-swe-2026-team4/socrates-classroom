@@ -191,6 +191,13 @@ export const dev_unavailable: __ParaglideOptionalMessage<Dev_UnavailableInputs>;
 /**
 * | output |
 * | --- |
+* | "Another question" |
+*
+*/
+export const dlg_another_question: __ParaglideOptionalMessage<Dlg_Another_QuestionInputs>;
+/**
+* | output |
+* | --- |
 * | "End discussion" |
 *
 */
@@ -328,13 +335,6 @@ export const dlg_replay: __ParaglideOptionalMessage<Dlg_ReplayInputs>;
 *
 */
 export const dlg_retry: __ParaglideOptionalMessage<Dlg_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "Socrates" |
-*
-*/
-export const dlg_socrates: __ParaglideOptionalMessage<Dlg_SocratesInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Datadeletion_Retained_TitleInputs = {};
 export type Datadeletion_TitleInputs = {};
@@ -363,6 +363,7 @@ export type Dev_SwitchInputs = {};
 export type Dev_SwitchingInputs = {};
 export type Dev_TitleInputs = {};
 export type Dev_UnavailableInputs = {};
+export type Dlg_Another_QuestionInputs = {};
 export type Dlg_ConcludeInputs = {};
 export type Dlg_Conclude_HintInputs = {};
 export type Dlg_ConcludedInputs = {};
@@ -383,4 +384,3 @@ export type Dlg_OfflineInputs = {};
 export type Dlg_ReconnectInputs = {};
 export type Dlg_ReplayInputs = {};
 export type Dlg_RetryInputs = {};
-export type Dlg_SocratesInputs = {};

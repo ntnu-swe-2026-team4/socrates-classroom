@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Deleted account" |
+*
+*/
+export const room_removed_author: __ParaglideOptionalMessage<Room_Removed_AuthorInputs>;
+/**
+* | output |
+* | --- |
 * | "Try again" |
 *
 */
@@ -328,14 +335,8 @@ export const settings_keys_kind_vendor: __ParaglideOptionalMessage<Settings_Keys
 *
 */
 export const settings_keys_kind_vendor_hint: __ParaglideOptionalMessage<Settings_Keys_Kind_Vendor_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter a whole number from 1 to 100, or leave it empty" |
-*
-*/
-export const settings_keys_limit_invalid: __ParaglideOptionalMessage<Settings_Keys_Limit_InvalidInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Removed_AuthorInputs = {};
 export type Room_RetryInputs = {};
 export type Room_SendInputs = {};
 export type Room_Submit_HintInputs = {};
@@ -383,4 +384,3 @@ export type Settings_Keys_Kind_RelayInputs = {};
 export type Settings_Keys_Kind_Relay_HintInputs = {};
 export type Settings_Keys_Kind_VendorInputs = {};
 export type Settings_Keys_Kind_Vendor_HintInputs = {};
-export type Settings_Keys_Limit_InvalidInputs = {};

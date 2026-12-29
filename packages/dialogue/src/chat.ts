@@ -12,7 +12,7 @@ import type { Lang } from "@socrates/contract";
 import type { Topic } from "./prompts/assemble";
 import { parseChatThreadName } from "./thread-name";
 import { TOPIC_RETRY_MS, emptyTopicCache, topicCached, type TopicCache } from "./topic-cache";
-import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";
+import { ChatSockets, type ReverifyOutcome, type SocketIdentity, type SubmitContext } from "./ws/sockets";
 import { parseSocketLang } from "./ws/connection-state";
 import {
   createDialogueCore,
@@ -27,6 +27,13 @@ import {
 } from "./dialogue-core";
 
 export { readTranscript, type TranscriptReadout };
+
+const OPENING_PROMPT_KEY = "openingPromptIndex";
+
+interface OpeningPrompt {
+  readonly index: number;
+  readonly prompt: string;
+}
 
 class ActivityFinishedError extends Error {
   constructor() {
@@ -44,6 +51,7 @@ export class Chat extends DurableObject<DialogueEnv> {
   #teacherId: string | null | undefined;
   #topicCache: TopicCache = emptyTopicCache();
   readonly #sessionModels = new Map<string, { provider: string; id: string }>();
+  readonly #pendingOpeningPrompts = new Map<string, OpeningPrompt>();
 
   readonly core = createDialogueCore(this.env, {
     credentialScope: () => this.credentialScope(),
@@ -71,7 +79,7 @@ export class Chat extends DurableObject<DialogueEnv> {
       if (identity) await this.rememberStudentLang(request, identity);
       return identity;
     },
-    submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),
+    submitRoute: (handle, input, options, context) => this.routeSubmit(handle, input, options, context),
     canSubmit: (identity) => this.canSubmit(identity),
     openBtw: () => {
       this.conclusion.assertOpen();
@@ -157,6 +165,16 @@ export class Chat extends DurableObject<DialogueEnv> {
   }
 
   private async topic(): Promise<Topic | null> {
+    const topic = await this.baseTopic();
+    if (!topic) return topic;
+    const pending = this.#pendingOpeningPrompts.values().next().value;
+    if (pending !== undefined) return { ...topic, openingPrompt: pending.prompt };
+    const index = await this.ctx.storage.get<number>(OPENING_PROMPT_KEY);
+    const openingPrompt = index === undefined ? undefined : topic.prompts?.[index];
+    return openingPrompt === undefined ? topic : { ...topic, openingPrompt };
+  }
+
+  private async baseTopic(): Promise<Topic | null> {
     const cached = topicCached(this.#topicCache, Date.now());
     if (!cached.stale) return cached.topic;
     const name = parseChatThreadName(this.ctx.id.name);
@@ -175,6 +193,28 @@ export class Chat extends DurableObject<DialogueEnv> {
     }
   }
 
+  private async openingPromptCandidate(handle: PiSession, context?: SubmitContext): Promise<OpeningPrompt | undefined> {
+    if (handle.id !== ROOT_SESSION) return undefined;
+    const index = context?.openingPromptIndex;
+    if (index === undefined || !Number.isInteger(index) || index < 0) return undefined;
+    if ((await this.ctx.storage.get<number>(OPENING_PROMPT_KEY)) !== undefined) return undefined;
+    const name = parseChatThreadName(this.ctx.id.name);
+    if (!name) return undefined;
+    const entries = await handle.messages();
+    if (entries.some((entry) => entry.kind === "pi.user" || entry.kind === "pi.assistant")) return undefined;
+    let topic: Topic | null;
+    try {
+      topic = await this.#activityTopicText(this.env.DB, name.activityId, await this.studentLang());
+    } catch (error) {
+      console.warn("[chat] opening prompt topic load failed", error instanceof Error ? error.name : typeof error);
+      return undefined;
+    }
+    const prompts = topic?.prompts ?? [];
+    if (index >= prompts.length) return undefined;
+    const prompt = prompts[index];
+    return prompt === undefined ? undefined : { index, prompt };
+  }
+
   private async studentLang(): Promise<Lang> {
     return (await this.ctx.storage.get<Lang>(STUDENT_LANG_KEY)) ?? "zh";
   }
@@ -185,7 +225,12 @@ export class Chat extends DurableObject<DialogueEnv> {
     if (lang !== undefined) await this.ctx.storage.put(STUDENT_LANG_KEY, lang);
   }
 
-  private async routeSubmit(handle: PiSession, input: UserInput, options: PiSubmitOptions): Promise<PiReceipt> {
+  private async routeSubmit(
+    handle: PiSession,
+    input: UserInput,
+    options: PiSubmitOptions,
+    context?: SubmitContext,
+  ): Promise<PiReceipt> {
     this.conclusion.assertOpen();
     const name = parseChatThreadName(this.ctx.id.name);
     const activity = name
@@ -196,12 +241,23 @@ export class Chat extends DurableObject<DialogueEnv> {
         )
       : null;
     if (activity?.finished_at) throw new ActivityFinishedError();
-
-    return submitOnGroup(this.core, this.#sessionModels, handle, input, options, async (h, inp, opt) => {
-      const submit = () => this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p));
-      if (h.id !== ROOT_SESSION) return submit();
-      return this.projection.trackAdmission(submit);
-    });
+    const candidate = await this.openingPromptCandidate(handle, context);
+    const pending = candidate !== undefined && !this.#pendingOpeningPrompts.has(handle.id) ? candidate : undefined;
+    if (pending !== undefined) this.#pendingOpeningPrompts.set(handle.id, pending);
+    try {
+      return await submitOnGroup(this.core, this.#sessionModels, handle, input, options, async (h, inp, opt) => {
+        const submit = () => this.tracker.submitWithDeadline(h, inp, opt, (p) => this.ctx.waitUntil(p));
+        const receipt = h.id !== ROOT_SESSION ? await submit() : await this.projection.trackAdmission(submit);
+        if (pending !== undefined && receipt.accepted) {
+          await this.ctx.storage.put(OPENING_PROMPT_KEY, pending.index);
+        }
+        return receipt;
+      });
+    } finally {
+      if (pending !== undefined && this.#pendingOpeningPrompts.get(handle.id) === pending) {
+        this.#pendingOpeningPrompts.delete(handle.id);
+      }
+    }
   }
 
   private principalOf(request: Request): SocketIdentity | null {

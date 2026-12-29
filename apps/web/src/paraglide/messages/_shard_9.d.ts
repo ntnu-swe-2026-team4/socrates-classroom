@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Socrates" |
+*
+*/
+export const dlg_socrates: __ParaglideOptionalMessage<Dlg_SocratesInputs>;
+/**
+* | output |
+* | --- |
 * | "Speaking…" |
 *
 */
@@ -226,7 +233,7 @@ export const guest_trial_new: __ParaglideOptionalMessage<Guest_Trial_NewInputs>;
 /**
 * | output |
 * | --- |
-* | "Hello, I'm Socrates. No sign-up needed — pick a question below or share whatever is on your mind." |
+* | "Hello, I'm Socrates. No sign-up needed — start with the question below, or share whatever is on your mind." |
 *
 */
 export const guest_trial_statement: __ParaglideOptionalMessage<Guest_Trial_StatementInputs>;
@@ -328,14 +335,8 @@ export const health_failures: __ParaglideMessage<Health_FailuresInputs>;
 *
 */
 export const health_in_flight: __ParaglideMessage<Health_In_FlightInputs>;
-/**
-* | output |
-* | --- |
-* | "AI routing status is temporarily incomplete; the data below may be missing entries." |
-*
-*/
-export const health_ledger_degraded: __ParaglideOptionalMessage<Health_Ledger_DegradedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Dlg_SocratesInputs = {};
 export type Dlg_SpeakingInputs = {};
 export type Dlg_StreamingInputs = {};
 export type Dlg_Tap_To_InterruptInputs = {};
@@ -383,4 +384,3 @@ export type Health_Failure_QuotaInputs = {};
 export type Health_Failure_Rate_LimitInputs = {};
 export type Health_FailuresInputs = { n: NonNullable<unknown> };
 export type Health_In_FlightInputs = { n: NonNullable<unknown> };
-export type Health_Ledger_DegradedInputs = {};

@@ -2,6 +2,14 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Next scene" |
+*
+*/
+declare const $$4e0b$$4e00$$5e55$: __ParaglideOptionalMessage<Message$$4e0b$$4e00$$5e55$Inputs>;
+export { $$4e0b$$4e00$$5e55$ as "下一幕" };
+/**
+* | output |
+* | --- |
 * | "He never gives the answer outright." |
 *
 */
@@ -29,8 +37,8 @@ export { $$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$ as "喚醒一段對話" };
 * | "Paused" |
 *
 */
-declare const ___: __ParaglideOptionalMessage<___Inputs>;
-export { ___ as "已暫停" };
+declare const $$5df2$$66ab$$505c$: __ParaglideOptionalMessage<Message$$5df2$$66ab$$505c$Inputs>;
+export { $$5df2$$66ab$$505c$ as "已暫停" };
 /**
 * | output |
 * | --- |
@@ -176,10 +184,11 @@ export { $$9032$$5165$$6559$$5ba4$ as "進入教室" };
 declare const ____label_____: __ParaglideMessage<____Label_____Inputs>;
 export { ____label_____ as "重播「{label}」的插畫" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Message$$4e0b$$4e00$$5e55$Inputs = {};
 export type Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs = {};
 export type ______________________________Inputs = {};
 export type Message$$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$Inputs = {};
-export type ___Inputs = {};
+export type Message$$5df2$$66ab$$505c$Inputs = {};
 export type _______Inputs = {};
 export type Message$$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$Inputs = {};
 export type Message$$63d2$$756b$$8f09$$5165$$4e2d$$2026$Inputs = {};

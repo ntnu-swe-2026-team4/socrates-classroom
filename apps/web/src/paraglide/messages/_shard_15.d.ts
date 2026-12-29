@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This sign-in method is not configured." |
+*
+*/
+export const login_err_oauth_unavailable: __ParaglideOptionalMessage<Login_Err_Oauth_UnavailableInputs>;
+/**
+* | output |
+* | --- |
 * | "The email on this third-party account is not verified. Verify it, then sign in again." |
 *
 */
@@ -328,14 +335,8 @@ export const notify_close: __ParaglideOptionalMessage<Notify_CloseInputs>;
 *
 */
 export const notify_empty: __ParaglideOptionalMessage<Notify_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Message (optional)" |
-*
-*/
-export const notify_field_body: __ParaglideOptionalMessage<Notify_Field_BodyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Login_Err_Oauth_UnavailableInputs = {};
 export type Login_Err_Oauth_UnverifiedInputs = {};
 export type Login_Err_Rate_LimitedInputs = {};
 export type Login_Err_ValidationInputs = {};
@@ -383,4 +384,3 @@ export type Notify_Bell_UnreadInputs = { n: NonNullable<unknown> };
 export type Notify_BoardInputs = {};
 export type Notify_CloseInputs = {};
 export type Notify_EmptyInputs = {};
-export type Notify_Field_BodyInputs = {};

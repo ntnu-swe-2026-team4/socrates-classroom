@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "States the strongest reason for the other side and what would change their own mind." |
+*
+*/
+export const thinking_a1_criterion: __ParaglideOptionalMessage<Thinking_A1_CriterionInputs>;
+/**
+* | output |
+* | --- |
 * | "Opposing view" |
 *
 */
@@ -328,14 +335,8 @@ export const tour_next: __ParaglideOptionalMessage<Tour_NextInputs>;
 *
 */
 export const tour_notifications_body: __ParaglideOptionalMessage<Tour_Notifications_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Notifications" |
-*
-*/
-export const tour_notifications_title: __ParaglideOptionalMessage<Tour_Notifications_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Thinking_A1_CriterionInputs = {};
 export type Thinking_A1_NameInputs = {};
 export type Thinking_A2_CriterionInputs = {};
 export type Thinking_A2_NameInputs = {};
@@ -383,4 +384,3 @@ export type Tour_DoneInputs = {};
 export type Tour_Home_BodyInputs = {};
 export type Tour_NextInputs = {};
 export type Tour_Notifications_BodyInputs = {};
-export type Tour_Notifications_TitleInputs = {};

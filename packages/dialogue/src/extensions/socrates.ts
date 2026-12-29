@@ -1,7 +1,13 @@
 import type { Message } from "@earendil-works/pi-ai";
 import type { Extension, GenerationHooks, HookRegistration, PromptSection } from "@earendil-works/pi-durable";
 import type { Lang } from "@socrates/contract";
-import { REPLY_LANGUAGE_LINES, topicBlock, withReplyLanguage, type Topic } from "../prompts/assemble";
+import {
+  openingQuestionBlock,
+  REPLY_LANGUAGE_LINES,
+  topicBlock,
+  withReplyLanguage,
+  type Topic,
+} from "../prompts/assemble";
 import ZH from "../prompts/socrates.md?raw";
 import EN from "../prompts/socrates.en.md?raw";
 import ES from "../prompts/socrates.es.md?raw";
@@ -21,7 +27,10 @@ export function topicSection(topicOf: TopicSource): PromptSection {
     key: "topic",
     render: async () => {
       const topic = await topicOf();
-      return topic ? topicBlock(topic.title, topic.statement) : undefined;
+      if (!topic) return undefined;
+      const blocks = [topicBlock(topic.title, topic.statement)];
+      if (topic.openingPrompt) blocks.push(openingQuestionBlock(topic.openingPrompt));
+      return blocks.join("\n\n");
     },
     tag: false,
   };

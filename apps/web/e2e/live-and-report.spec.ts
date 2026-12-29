@@ -9,7 +9,7 @@ import {
   startActivity,
   waitForReportReady,
 } from "./utils/api";
-import { sendAndAwaitReply } from "./utils/dialogue";
+import { sendAndAwaitReply, trackSubmits } from "./utils/dialogue";
 import { clockPattern, DEFAULT_LOCALE, uiText, uiTextPattern } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
 import { goto, reload } from "./utils/navigate";
@@ -286,7 +286,9 @@ test("dialogue keeps the topic statement visible after the first turn (#771)", a
   teacherApi,
 }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("statement"));
-  const prompts = ["你覺得正義是什麼？", "誰來決定處罰？"];
+  const firstPrompt = "你覺得正義是什麼？";
+  const secondPrompt = "誰來決定處罰？";
+  const prompts = [firstPrompt, secondPrompt];
   const topic = await createTopic(teacherApi, classroom.classroomId, {
     title: "命題回看",
     statement: "懲罰的正義取決於什麼？",
@@ -305,14 +307,18 @@ test("dialogue keeps the topic statement visible after the first turn (#771)", a
 
   const statement = student.page.getByText("懲罰的正義取決於什麼？");
   await expect(statement).toBeVisible();
+  const opening = student.page.locator("[data-opening-question]");
+  await expect(opening).toContainText(firstPrompt);
+  await expect(student.page.getByText(secondPrompt)).toHaveCount(0);
   for (const prompt of prompts) {
-    await expect(student.page.getByRole("button", { name: prompt })).toBeVisible();
+    await expect(student.page.getByRole("button", { name: prompt })).toHaveCount(0);
   }
 
   await sendAndAwaitReply(student.page, "我認為懲罰必須與過錯對等。");
   await expect(statement).toBeVisible();
+  await expect(opening).toHaveCount(0);
   for (const prompt of prompts) {
-    await expect(student.page.getByRole("button", { name: prompt })).toBeHidden();
+    await expect(student.page.getByText(prompt)).toHaveCount(0);
   }
 
   await closeSessions([student]);
@@ -369,10 +375,11 @@ test("classroom dialogue opens with student-facing guidance and quoted topic mat
 }) => {
   const classroom = await createClassroom(teacherApi, uniqueName("intro"));
   const statement = "一輛失控電車即將撞上五個人；你會拉桿嗎？";
+  const openingPrompt = "你的直覺是拉還是不拉？";
   const topic = await createTopic(teacherApi, classroom.classroomId, {
     title: "開場引導題",
     statement,
-    prompts: ["你的直覺是拉還是不拉？"],
+    prompts: [openingPrompt],
   });
   const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
 
@@ -391,13 +398,58 @@ test("classroom dialogue opens with student-facing guidance and quoted topic mat
   await expect(quote).toHaveCount(1);
   await expect(quote).toHaveText(statement);
   await expect(student.page.getByText(uiText("dlg_intro_statement_label"), { exact: true })).toBeVisible();
-  await expect(student.page.getByRole("button", { name: topic.prompts[0] })).toBeVisible();
+  await expect(student.page.locator("[data-opening-question]")).toContainText(openingPrompt);
+  await expect(student.page.getByRole("button", { name: openingPrompt })).toHaveCount(0);
+  await expect(student.page.getByRole("button", { name: uiText("dlg_another_question") })).toHaveCount(0);
 
   await sendAndAwaitReply(student.page, "我會拉桿，因為五條命多於一條命。");
   await expect(quote).toHaveCount(1);
   await expect(quote).toBeVisible();
   await expect(quote).toHaveText(statement);
   await expect(student.page.getByText(uiText("dlg_intro_statement_label"), { exact: true })).toBeVisible();
+
+  await closeSessions([student]);
+});
+
+test("dialogue opens with a static opening question, cycles it without sending, and sends the first reply (#805)", async ({
+  browser,
+  request,
+  teacherApi,
+  browserName,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("opening"));
+  const firstPrompt = "你覺得正義是什麼？";
+  const secondPrompt = "誰來決定處罰？";
+  const prompts = [firstPrompt, secondPrompt];
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "開場提問切換",
+    statement: "懲罰的正義取決於什麼？",
+    prompts,
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+
+  const student = await openStudentJoinedSession(browser, request, started, "/home");
+  const submits = trackSubmits(student.page, browserName);
+  await goto(student.page, `/dialogue?activityId=${started.activityId}`);
+  const composer = student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
+  await expect(composer).toBeEnabled({ timeout: 30_000 });
+
+  const opening = student.page.locator("[data-opening-question]");
+  await expect(opening).toContainText(firstPrompt);
+  await expect(student.page.getByText(secondPrompt)).toHaveCount(0);
+  await expect(student.page.getByText(uiText("bubble_me"), { exact: true })).toHaveCount(0);
+  expect(submits.inputs()).toEqual([]);
+
+  await student.page.getByRole("button", { name: uiText("dlg_another_question") }).click();
+  await expect(opening).toContainText(secondPrompt);
+  await expect(student.page.getByText(firstPrompt)).toHaveCount(0);
+  await expect(student.page.getByText(uiText("bubble_me"), { exact: true })).toHaveCount(0);
+  expect(submits.inputs()).toEqual([]);
+
+  await sendAndAwaitReply(student.page, "我認為懲罰必須與過錯對等。");
+  expect(submits.inputs()).toEqual(["我認為懲罰必須與過錯對等。"]);
+  await expect(student.page.getByText(uiText("bubble_me"), { exact: true })).toHaveCount(1);
+  await expect(opening).toHaveCount(0);
 
   await closeSessions([student]);
 });

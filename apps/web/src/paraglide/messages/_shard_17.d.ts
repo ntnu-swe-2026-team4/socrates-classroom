@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "We do not sell your personal data and never use it for marketing or advertising; the platform dialogue chain uses zero-data-retention (ZDR) AI providers and ..." |
+*
+*/
+export const privacy_purpose_training: __ParaglideOptionalMessage<Privacy_Purpose_TrainingInputs>;
+/**
+* | output |
+* | --- |
 * | "Signing up and signing in require a name and email; without them you cannot create or use an account. Joining as a guest only needs a classroom display name...." |
 *
 */
@@ -328,14 +335,8 @@ export const report_engagement_share_class: __ParaglideOptionalMessage<Report_En
 *
 */
 export const report_engagement_share_failed: __ParaglideOptionalMessage<Report_Engagement_Share_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Each student's own report" |
-*
-*/
-export const report_engagement_share_student: __ParaglideOptionalMessage<Report_Engagement_Share_StudentInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Privacy_Purpose_TrainingInputs = {};
 export type Privacy_Refusal_BodyInputs = {};
 export type Privacy_Refusal_TitleInputs = {};
 export type Privacy_Region_BodyInputs = {};
@@ -383,4 +384,3 @@ export type Report_Engagement_PseudonymInputs = {};
 export type Report_Engagement_ShareInputs = {};
 export type Report_Engagement_Share_ClassInputs = {};
 export type Report_Engagement_Share_FailedInputs = {};
-export type Report_Engagement_Share_StudentInputs = {};
