@@ -588,6 +588,7 @@
   "join_failed": "Failed to join. Please try again later.",
   "join_invalid": "Invalid or expired join code",
   "join_link_copy": "Copy join link",
+  "join_link_share": "Share join link",
   "join_multiple_activities": "This classroom has several live activities. Join the classroom, then pick which activity to enter from the classroom page.",
   "join_name_label": "Your name",
   "join_name_placeholder": "Shown to your teacher",
