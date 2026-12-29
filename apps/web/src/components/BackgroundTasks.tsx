@@ -135,7 +135,7 @@ function TaskSection({
           aria-expanded={open}
           aria-controls={listId}
           onClick={() => setOpen(!open)}
-          className="flex w-full flex-wrap items-center gap-inline py-1 text-left font-serif text-[17px] text-ink"
+          className="touch-target flex w-full cursor-pointer flex-wrap items-center gap-inline rounded-lg py-1 text-left font-serif text-[17px] text-ink outline-none hover:text-ember focus-visible:ring-2 focus-visible:ring-ember/50"
         >
           <ChevronDown aria-hidden size={16} className={open ? undefined : "-rotate-90"} />
           {title}

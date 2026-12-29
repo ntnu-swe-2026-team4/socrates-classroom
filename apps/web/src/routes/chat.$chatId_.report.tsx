@@ -36,7 +36,11 @@ function SoloReportPage() {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-stack p-card max-md:pt-14">
-        <Link to="/chat/$chatId" params={{ chatId }} className="self-start text-[13px] text-ember hover:underline">
+        <Link
+          to="/chat/$chatId"
+          params={{ chatId }}
+          className="touch-target inline-flex items-center self-start text-[13px] text-ember hover:underline"
+        >
           {t("solo_report_back")}
         </Link>
         <header>

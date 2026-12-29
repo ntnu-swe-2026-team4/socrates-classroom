@@ -24,7 +24,7 @@ export function SoloReportView({
   return (
     <ReportExcerpts value={new Map(excerpts.map((item) => [item.turn, item]))}>
       <ReportSpeakerLabel value="solo_report_you">
-        <div className="flex flex-col gap-stack">
+        <div className="flex min-w-0 flex-col gap-stack wrap-anywhere">
           <Card className="p-card">
             <h2 className="text-[12.5px] font-medium text-moss">{t("solo_report_question")}</h2>
             <p className="mt-1 font-serif text-xl font-semibold text-ink">{content.question}</p>
