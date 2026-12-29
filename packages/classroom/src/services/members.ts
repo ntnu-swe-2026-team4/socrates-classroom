@@ -31,7 +31,7 @@ import {
   type TopicTranslationContext,
   type TopicTranslationRequest,
 } from "./topic-translation-jobs";
-import { topicPoolSql, topicVisibleTo } from "./topic-visibility";
+import { topicPoolSql, topicScope, topicVisibleTo } from "./topic-visibility";
 
 export interface ActivityRow {
   id: string;
@@ -366,6 +366,16 @@ export function topicCopyInsert(
     inheritTopicTranslations(input.id, source.id, input.axes === undefined),
     ...enqueueTopicTranslations(input.id),
   ];
+}
+
+export async function deletePersonalTopic(db: Db, topicId: string, userId: string): Promise<void> {
+  const row = await one<TopicRow>(db, "SELECT * FROM topics WHERE id = $id", { id: topicId });
+  if (!row || row.deleted_at !== null) fail(404, "not_found");
+  if (topicScope(row) !== "personal" || row.owner_id !== userId) fail(403, "forbidden");
+  await run(db, "UPDATE topics SET deleted_at = $at WHERE id = $id AND deleted_at IS NULL", {
+    id: topicId,
+    at: nowIso(),
+  });
 }
 
 export async function deleteClassroomTopic(db: Db, classroomId: string, topicId: string): Promise<void> {
