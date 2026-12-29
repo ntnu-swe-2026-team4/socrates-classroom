@@ -11,11 +11,9 @@ const CARD_GAP = 14;
 const EDGE = 12;
 
 const COPY = {
-  home: { title: "nav_home", body: "tour_home_body" },
+  classrooms: { title: "nav_classrooms_enrolled", body: "tour_classrooms_body" },
+  reports: { title: "room_my_reports", body: "tour_reports_body" },
   chat: { title: "nav_chat", body: "tour_chat_body" },
-  classrooms: { title: "nav_classrooms", body: "tour_classrooms_body" },
-  notifications: { title: "tour_notifications_title", body: "tour_notifications_body" },
-  theme: { title: "tour_theme_title", body: "tour_theme_body" },
   account: { title: "tour_account_title", body: "tour_account_body" },
 } as const;
 
@@ -57,7 +55,7 @@ export function OnboardingTour({ userId, onStep }: { userId: string; onStep: (st
   const [index, setIndex] = useState(0);
   const spotRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const step = TOUR_STEPS[index] ?? "home";
+  const step = TOUR_STEPS[index] ?? "classrooms";
   const last = index === TOUR_STEPS.length - 1;
 
   useDomEvent(window, "resize", () => place(step, spotRef.current, cardRef.current));

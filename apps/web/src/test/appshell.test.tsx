@@ -124,7 +124,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("opening the rail bell shows notices and clears the unread count through the server", async () => {
+test("opening notifications from the popup shows notices and clears the unread count through the server", async () => {
   const user = userEvent.setup();
   const notice = { id: "n1", title: "Maintenance", body: "On Friday", createdAt: "2026-11-20T00:00:00Z" };
   let unread = 1;
@@ -134,6 +134,7 @@ test("opening the rail bell shows notices and clears the unread count through th
       const path = fetchUrl(input);
       const resolved = await fetchInit(input, init);
       if (path === "/api/background-tasks") return Response.json([]);
+      if (path === "/api/me/profile") return Response.json(profileIn("en"));
       if (path === "/api/notifications") return Response.json({ items: [notice], unread });
       if (path === "/api/notifications/seen" && resolved.method === "POST") {
         unread = 0;
@@ -142,8 +143,10 @@ test("opening the rail bell shows notices and clears the unread count through th
       throw new Error(`Unexpected request: ${path}`);
     }),
   );
-  const client = mountShell(teacher, "/home");
+  const client = mountShell(teacher, "/classrooms");
   try {
+    await waitFor(() => expect(document.querySelector("[data-notice-dot]")).not.toBeNull());
+    await user.click(screen.getByRole("button", { name: /Teacher/, expanded: false }));
     await user.click(await screen.findByRole("button", { name: "Notifications, 1 unread" }));
     const panel = await screen.findByRole("dialog", { name: "System notices" });
     expect(within(panel).getByText("Maintenance")).toBeTruthy();
@@ -151,18 +154,23 @@ test("opening the rail bell shows notices and clears the unread count through th
     await waitFor(() => expect(unread).toBe(0));
     fireEvent.keyDown(panel, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "System notices" })).toBeNull();
-    expect(await screen.findByRole("button", { name: "Notifications" })).toBeTruthy();
+    await waitFor(() => expect(document.querySelector("[data-notice-dot]")).toBeNull());
   } finally {
     client.clear();
   }
 });
 
-test("choosing a classrooms view in the rail persists the viewpoint", async () => {
+test("switching role in the rail persists the classrooms viewpoint and navigates to that role's default page", async () => {
   const user = userEvent.setup();
   const client = mountShell(teacher, "/classrooms");
   try {
-    await user.click(await screen.findByRole("link", { name: "Manage" }));
+    const roleGroup = screen.getByRole("group", { name: "Switch navigation role" });
+    await user.click(within(roleGroup).getByRole("button", { name: "Manage" }));
     expect(localStorage.getItem(viewpointKey("u1"))).toBe("teaching");
+    expect(calls.navigate).toHaveBeenLastCalledWith({ to: "/classrooms", search: { view: "teaching" } });
+    await user.click(within(roleGroup).getByRole("button", { name: "Learn" }));
+    expect(localStorage.getItem(viewpointKey("u1"))).toBe("enrolled");
+    expect(calls.navigate).toHaveBeenLastCalledWith({ to: "/classrooms", search: { view: "enrolled" } });
   } finally {
     client.clear();
   }
@@ -180,9 +188,10 @@ test("a public feed with a null unread count opens without sending a read reques
     }),
   );
   vi.stubGlobal("fetch", fetch);
-  const client = mountShell(teacher, "/home");
+  const client = mountShell(teacher, "/classrooms");
   try {
-    await user.click(screen.getByRole("button", { name: "Notifications" }));
+    await user.click(screen.getByRole("button", { name: "Teacher", expanded: false }));
+    await user.click(await screen.findByRole("button", { name: "Notifications" }));
     const panel = await screen.findByRole("dialog", { name: "System notices" });
     expect(await within(panel).findByText("No notices yet.")).toBeTruthy();
     const noticeCalls = fetch.mock.calls.filter((args) => fetchUrl(args[0]) === "/api/notifications");
@@ -249,19 +258,98 @@ test("a re-check that only changes admin rights updates the cache without reload
   }
 });
 
-test("the rail lists home and classrooms, and admins get the manage-site link", () => {
-  const client = mountShell({ id: "u1", name: "Admin", isAdmin: true, emailVerified: true });
+test("the rail derives the role from the route, lists section links, and keeps topics with the teacher menu", () => {
+  calls.pathname = "/classrooms";
+  const admin: User = { id: "u1", name: "Admin", isAdmin: true, emailVerified: true };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(meQueryOptions.queryKey, admin);
+  const shell = (page: string) => (
+    <QueryClientProvider client={client}>
+      <AppShell>
+        <p>{page}</p>
+      </AppShell>
+    </QueryClientProvider>
+  );
+  const view = render(shell("classrooms"));
   try {
-    expect(screen.getByRole("link", { name: "Home" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Classrooms" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Manage site" })).toBeTruthy();
+    const roleGroup = screen.getByRole("group", { name: "Switch navigation role" });
+    expect(within(roleGroup).getByRole("button", { name: "Learn" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("link", { name: "My courses" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "My reports" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Ask" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Overview" })).toBeNull();
+
+    calls.pathname = "/t/live/activity-1";
+    view.rerender(shell("live"));
+    expect(within(roleGroup).getByRole("button", { name: "Manage" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("link", { name: "Manage" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Topic library" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "My reports" })).toBeNull();
+
+    calls.pathname = "/topics";
+    view.rerender(shell("topics"));
+    expect(within(roleGroup).getByRole("button", { name: "Manage" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("link", { name: "Topic library" })).toBeTruthy();
+
+    calls.pathname = "/admin";
+    view.rerender(shell("admin"));
+    expect(within(roleGroup).getByRole("button", { name: "System" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("link", { name: "Overview" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Users" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "System topics" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "My courses" })).toBeNull();
+  } finally {
+    client.clear();
+  }
+});
+
+test("directly opening /admin as an admin selects the System role without a prior route change", () => {
+  const client = mountShell({ id: "u1", name: "Admin", isAdmin: true, emailVerified: true }, "/admin");
+  try {
+    const roleGroup = screen.getByRole("group", { name: "Switch navigation role" });
+    expect(within(roleGroup).getByRole("button", { name: "System" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("link", { name: "Overview" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "My courses" })).toBeNull();
+  } finally {
+    client.clear();
+  }
+});
+
+test("the rail role toggle navigates to each role's default panel", () => {
+  calls.navigate.mockClear();
+  const client = mountShell({ id: "u1", name: "Admin", isAdmin: true, emailVerified: true }, "/classrooms");
+  try {
+    const roleGroup = screen.getByRole("group", { name: "Switch navigation role" });
+    expect(within(roleGroup).getByRole("button", { name: "Learn" }).getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(within(roleGroup).getByRole("button", { name: "Manage" }));
+    expect(calls.navigate).toHaveBeenLastCalledWith({ to: "/classrooms", search: { view: "teaching" } });
+
+    fireEvent.click(within(roleGroup).getByRole("button", { name: "System" }));
+    expect(calls.navigate).toHaveBeenLastCalledWith({ to: "/admin", search: {} });
+
+    fireEvent.click(within(roleGroup).getByRole("button", { name: "Learn" }));
+    expect(calls.navigate).toHaveBeenLastCalledWith({ to: "/classrooms", search: { view: "enrolled" } });
+  } finally {
+    client.clear();
+  }
+});
+
+test("non-admins do not see the system role option", () => {
+  const client = mountShell(teacher, "/classrooms");
+  try {
+    const roleGroup = screen.getByRole("group", { name: "Switch navigation role" });
+    expect(within(roleGroup).queryByRole("button", { name: "System" })).toBeNull();
+    expect(within(roleGroup).getByRole("button", { name: "Learn" })).toBeTruthy();
+    expect(within(roleGroup).getByRole("button", { name: "Manage" })).toBeTruthy();
   } finally {
     client.clear();
   }
 });
 
 test("the rail links to the external user guide in a new tab", () => {
-  const client = mountShell(teacher, "/home");
+  const client = mountShell(teacher, "/classrooms");
   try {
     const guide = screen.getByRole("link", { name: "User guide" });
     expect(guide.getAttribute("href")).toBe("https://ntnu-swe-2026-team4.github.io/enji-info-site/");
@@ -273,34 +361,15 @@ test("the rail links to the external user guide in a new tab", () => {
   }
 });
 
-test("the classrooms button expands and collapses its two destinations in place", () => {
-  const client = mountShell(teacher, "/home");
+test("rail clicks play the shared click sound", () => {
+  const client = mountShell(teacher, "/classrooms");
   try {
-    const toggle = screen.getByRole("button", { name: "Classrooms" });
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByRole("link", { name: "My courses" })).toBeNull();
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("link", { name: "My courses" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Manage" })).toBeTruthy();
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
-  } finally {
-    client.clear();
-  }
-});
-
-test("rail clicks play the shared click sound and the classrooms button plays select", () => {
-  const client = mountShell(teacher, "/home");
-  try {
-    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+    fireEvent.click(screen.getByRole("link", { name: "My courses" }));
     expect(soundCalls.playSound).toHaveBeenCalledWith("click");
 
     soundCalls.playSound.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "Classrooms" }));
-    expect(soundCalls.playSound).toHaveBeenCalledWith("select");
-    expect(soundCalls.playSound).not.toHaveBeenCalledWith("click");
+    fireEvent.click(screen.getByRole("button", { name: "Manage" }));
+    expect(soundCalls.playSound).toHaveBeenCalledWith("click");
   } finally {
     client.clear();
   }
@@ -416,46 +485,34 @@ test("hold-to-talk clicks inside AppShell do not play the global click sound", (
   }
 });
 
-test("navigating into a classroom page expands the classrooms menu", () => {
-  calls.pathname = "/home";
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(meQueryOptions.queryKey, teacher);
-  const shell = (page: string) => (
-    <QueryClientProvider client={client}>
-      <AppShell>
-        <p>{page}</p>
-      </AppShell>
-    </QueryClientProvider>
-  );
-  const view = render(shell("home"));
+test("the account button opens the popup with full-row settings link, notifications, release notes, sound, theme, and sign out", async () => {
+  const client = mountShell(teacher, "/classrooms");
   try {
-    expect(screen.getByRole("button", { name: "Classrooms" }).getAttribute("aria-expanded")).toBe("false");
-    calls.pathname = "/classrooms";
-    view.rerender(shell("classrooms"));
-    expect(screen.getByRole("button", { name: "Classrooms" }).getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("link", { name: "My courses" })).toBeTruthy();
-  } finally {
-    client.clear();
-  }
-});
-
-test("non-admins do not see the manage-site link", () => {
-  const client = mountShell();
-  try {
-    expect(screen.queryByRole("link", { name: "Manage site" })).toBeNull();
-  } finally {
-    client.clear();
-  }
-});
-
-test("the account button opens the compact sheet with settings and sign out, no language switcher", async () => {
-  const client = mountShell();
-  try {
-    fireEvent.click(screen.getByRole("button", { name: "Teacher" }));
-    expect(await screen.findByRole("dialog")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Settings" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Teacher", expanded: false }));
+    const dialog = await screen.findByRole("dialog");
+    const settingsLink = within(dialog).getByRole("link", { name: /Teacher.*Settings/ });
+    expect(settingsLink.getAttribute("href")).toBe("/settings");
+    expect(within(dialog).getByRole("button", { name: "Notifications" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: /Release notes/ })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Unmute interface sounds" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Toggle dark / light" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Sign out" })).toBeTruthy();
     expect(screen.queryByRole("radiogroup")).toBeNull();
+  } finally {
+    client.clear();
+  }
+});
+
+test("a guest opens the more options popup for sound and theme only", async () => {
+  calls.me.mockResolvedValue(null);
+  const client = mountShell(null, "/report/activity-1");
+  try {
+    fireEvent.click(await screen.findByRole("button", { name: "More options" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: "Unmute interface sounds" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Toggle dark / light" })).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: "Notifications" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Sign out" })).toBeNull();
   } finally {
     client.clear();
   }
@@ -512,7 +569,7 @@ test("the mobile menu button opens the drawer with the rail inside a dialog", as
   try {
     fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "Home" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "My courses" }).length).toBeGreaterThan(0);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   } finally {
@@ -631,9 +688,9 @@ test("a page that offers a companion dock gets the Socrates model drawn into it"
 });
 
 test("a page without a companion dock shows no Socrates model", async () => {
-  const client = mountShell(teacher, "/home");
+  const client = mountShell(teacher, "/classrooms");
   try {
-    await screen.findByRole("button", { name: "Notifications" });
+    await screen.findByRole("link", { name: "My courses" });
     expect(screen.queryByRole("img", { name: "Socrates" })).toBeNull();
   } finally {
     client.clear();
@@ -777,11 +834,11 @@ test("#664: a tour already finished on another browser is not shown again on thi
       return Response.json({ items: [], unread: 0 });
     }),
   );
-  mountShell({ id: "elsewhere", name: "Returning", isAdmin: false, emailVerified: true }, "/home");
+  mountShell({ id: "elsewhere", name: "Returning", isAdmin: false, emailVerified: true }, "/classrooms");
   await waitFor(() => expect(localStorage.getItem("tour-seen:elsewhere")).toBe("1"));
   expect(requested).toContain("/api/me/preferences");
   expect(document.documentElement.dataset.theme).toBe("dark");
-  expect(screen.queryByRole("dialog", { name: "Home" })).toBeNull();
+  expect(screen.queryByRole("dialog", { name: "My courses" })).toBeNull();
 });
 
 test("#678: when the account has no tour record yet, the tour follows this browser", async () => {
@@ -797,8 +854,8 @@ test("#678: when the account has no tour record yet, the tour follows this brows
       return Response.json({ items: [], unread: 0 });
     }),
   );
-  mountShell({ id: "unsynced", name: "Newcomer", isAdmin: false, emailVerified: true }, "/home");
-  expect(await screen.findByRole("dialog", { name: "Home" })).toBeTruthy();
+  mountShell({ id: "unsynced", name: "Newcomer", isAdmin: false, emailVerified: true }, "/classrooms");
+  expect(await screen.findByRole("dialog", { name: "My courses" })).toBeTruthy();
   expect(requested).toContain("/api/me/preferences");
 });
 
@@ -813,27 +870,25 @@ test("#664: replaying the tour from settings works even when the account has alr
       return Response.json({ items: [], unread: 0 });
     }),
   );
-  mountShell({ id: "replayer", name: "Replayer", isAdmin: false, emailVerified: true }, "/home");
+  mountShell({ id: "replayer", name: "Replayer", isAdmin: false, emailVerified: true }, "/classrooms");
   await waitFor(() => expect(localStorage.getItem("tour-seen:replayer")).toBe("1"));
-  expect(screen.queryByRole("dialog", { name: "Home" })).toBeNull();
+  expect(screen.queryByRole("dialog", { name: "My courses" })).toBeNull();
   act(() => {
     startTour();
   });
-  expect(await screen.findByRole("dialog", { name: "Home" })).toBeTruthy();
+  expect(await screen.findByRole("dialog", { name: "My courses" })).toBeTruthy();
 });
 
 test("#487: a first-time account gets the rail tour, with the rail brought on screen for it", async () => {
   const user = userEvent.setup();
-  mountShell({ id: "fresh", name: "Newcomer", isAdmin: false, emailVerified: true }, "/home");
-  expect(await screen.findByRole("dialog", { name: "Home" })).toBeTruthy();
+  mountShell({ id: "fresh", name: "Newcomer", isAdmin: false, emailVerified: true }, "/classrooms");
+  expect(await screen.findByRole("dialog", { name: "My courses" })).toBeTruthy();
   const rail = document.querySelector("[data-tour-rail]");
   expect(rail?.className).toContain("max-md:fixed");
   expect(rail?.querySelector('[data-tour="account"]')).not.toBeNull();
 
   await user.click(screen.getByRole("button", { name: "Next" }));
-  await user.click(screen.getByRole("button", { name: "Next" }));
-  expect(screen.getByRole("dialog", { name: "Classrooms" })).toBeTruthy();
-  expect(rail?.querySelector('[data-rail="classrooms"]')?.getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByRole("dialog", { name: "My reports" })).toBeTruthy();
 
   await user.click(screen.getByRole("button", { name: "Skip" }));
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -850,9 +905,9 @@ test("#677: after sign-in the interface switches to the account's language, once
       return Response.json(url.endsWith("/api/me/profile") ? profileIn("es") : { items: [], unread: 0 });
     }),
   );
-  mountShell(teacher, "/home");
-  expect(await screen.findByRole("link", { name: "Inicio" })).toBeTruthy();
+  mountShell(teacher, "/classrooms");
+  expect(await screen.findByRole("link", { name: "Mis cursos" })).toBeTruthy();
 
   act(() => setLocale("en"));
-  expect(await screen.findByRole("link", { name: "Home" })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: "My courses" })).toBeTruthy();
 });

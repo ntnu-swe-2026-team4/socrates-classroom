@@ -155,9 +155,9 @@ test("locale choice is stored on the account and adopted on a fresh sign-in (#71
   await page.getByLabel(uiText("login_email")).fill("student-e@socrates.tw");
   await page.getByLabel(uiText("login_password")).fill(await fixturePassword(request));
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/classrooms\?view=/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { name: uiTextIn("en", "nav_home") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: uiTextIn("en", "classrooms_enrolled"), level: 1 })).toBeVisible();
   await fresh.close();
 });
 
@@ -167,7 +167,7 @@ test("a Japanese fixture saves ja on the account and restores it after a fresh s
   page,
 }) => {
   const email = "student-d@socrates.tw";
-  const student = await openSessionAsEmail(browser, request, email, "/home", { locale: "ja" });
+  const student = await openSessionAsEmail(browser, request, email, "/classrooms", { locale: "ja" });
   try {
     const profile = await student.context.request.get("/api/me/profile");
     expect(profile.status()).toBe(200);
@@ -182,9 +182,9 @@ test("a Japanese fixture saves ja on the account and restores it after a fresh s
   await page.getByLabel(uiText("login_email")).fill(email);
   await page.getByLabel(uiText("login_password")).fill(await fixturePassword(request));
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/classrooms\?view=/);
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-  await expect(page.getByRole("heading", { name: uiTextIn("ja", "nav_home") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: uiTextIn("ja", "classrooms_enrolled"), level: 1 })).toBeVisible();
 });
 
 test("classrooms viewpoint preference is applied on the next visit (#649)", async ({ browser, request }) => {
@@ -282,7 +282,7 @@ test("BYOK model picker pre-lists the whole provider catalog before search input
     webkit: "student-e@socrates.tw",
   };
   const email = engineAccounts[browser.browserType().name()] ?? "chen@socrates.tw";
-  const teacher = await openSessionAsEmail(browser, request, email, "/home");
+  const teacher = await openSessionAsEmail(browser, request, email, "/classrooms");
   const api = teacher.context.request;
   await api.delete("/api/settings/keys/openrouter");
   const page = teacher.page;
@@ -341,9 +341,9 @@ test("BYOK model picker pre-lists the whole provider catalog before search input
 test("settings tour can be replayed from the general section (#489)", async ({ browser, request }) => {
   const teacher = await openSessionAs(browser, request, "teacher", "/settings?section=general");
   await teacher.page.getByRole("button", { name: uiText("settings_tour_replay") }).click();
-  await expect(teacher.page.getByText(uiText("tour_home_body"))).toBeVisible({ timeout: 15_000 });
+  await expect(teacher.page.getByText(uiText("tour_classrooms_body"))).toBeVisible({ timeout: 15_000 });
   await teacher.page.getByRole("button", { name: uiText("tour_skip") }).click();
-  await expect(teacher.page.getByText(uiText("tour_home_body"))).toBeHidden();
+  await expect(teacher.page.getByText(uiText("tour_classrooms_body"))).toBeHidden();
   await closeSession(teacher);
 });
 
@@ -401,7 +401,9 @@ test("admin console renders overview, users, audit, topics, and providers; stude
   adminApi,
 }) => {
   const admin = await openSessionAs(browser, request, "admin", "/admin");
-  await expect(admin.page.getByRole("heading", { name: uiText("admin_title") })).toBeVisible();
+  await expect(
+    admin.page.getByRole("heading", { name: `${uiText("admin_eyebrow")} ${uiText("admin_tab_overview")}` }),
+  ).toBeVisible();
   await expect(admin.page.getByText(uiText("admin_stat_users"))).toBeVisible();
   await expect(admin.page.getByRole("main").getByText(uiText("admin_stat_classrooms"), { exact: true })).toBeVisible();
 
@@ -461,7 +463,9 @@ test("admin provider console shows the teacher key quota water level (#360)", as
 
 test("admin bulk-creates accounts from CSV and reports per-row conflicts (#800)", async ({ browser, request }) => {
   const admin = await openSessionAs(browser, request, "admin", "/admin?tab=users");
-  await expect(admin.page.getByRole("heading", { name: uiText("admin_title") })).toBeVisible();
+  await expect(
+    admin.page.getByRole("heading", { name: `${uiText("admin_eyebrow")} ${uiText("admin_tab_users")}` }),
+  ).toBeVisible();
 
   const stamp = uniqueName("bulk");
   const firstEmail = `${stamp}-a@socrates.tw`;
@@ -504,7 +508,7 @@ test("admin bulk-creates accounts from CSV and reports per-row conflicts (#800)"
   await page.getByLabel(uiText("login_email")).fill(secondEmail);
   await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/classrooms\?view=enrolled/);
   await student.close();
 });
 

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { pushPreference } from "@/lib/preferences";
 
-export const TOUR_STEPS = ["home", "chat", "classrooms", "notifications", "theme", "account"] as const;
+export const TOUR_STEPS = ["classrooms", "reports", "chat", "account"] as const;
 export type TourStep = (typeof TOUR_STEPS)[number];
 
 const listeners = new Set<() => void>();

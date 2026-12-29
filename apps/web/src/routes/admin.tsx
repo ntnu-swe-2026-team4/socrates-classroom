@@ -1,6 +1,6 @@
 import { useDeferredValue, useState } from "react";
 import { adminOverviewOptions, adminUsersOptions, adminUsersScopeOptions } from "@/api/queries";
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdminOverview, AdminUser } from "@socrates/contract";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@socrates/contract";
@@ -46,31 +46,20 @@ export const Route = createFileRoute("/admin")({
 function AdminConsolePage() {
   const t = useT();
   const { tab = "overview" } = Route.useSearch();
+  const activeSection = ADMIN_SECTIONS.find((section) => section.tab === tab) ?? ADMIN_SECTIONS[0];
   return (
     <PageShell>
-      <PageHeader eyebrow={t("admin_eyebrow")} title={t("admin_title")} />
-      <nav aria-label={t("admin_tabs")} className="flex flex-wrap gap-inline">
-        {ADMIN_SECTIONS.map((section) => {
-          const Icon = section.icon;
-          return (
-            <Link
-              key={section.tab}
-              to="/admin"
-              search={section.tab === "overview" ? {} : { tab: section.tab }}
-              activeOptions={{ exact: true, includeSearch: true }}
-              className={cn(
-                "touch-target flex items-center gap-inline rounded-lg border px-3.5 py-2 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ember/60",
-                tab === section.tab
-                  ? "border-ember-deep bg-ember-wash font-semibold text-ink"
-                  : "border-line-strong bg-card text-ink-soft hover:border-ember-deep hover:text-ink",
-              )}
-            >
-              <Icon className="size-4 shrink-0" aria-hidden />
-              {t(section.label)}
-            </Link>
-          );
-        })}
-      </nav>
+      <PageHeader
+        title={
+          <span className="inline-flex flex-wrap items-center gap-inline">
+            <span>{t("admin_eyebrow")}</span>{" "}
+            <span aria-hidden className="text-ink-faint">
+              &gt;
+            </span>{" "}
+            <span>{t(activeSection.label)}</span>
+          </span>
+        }
+      />
       {tab === "overview" && <Overview />}
       {tab === "users" && <Users />}
       {tab === "topics" && <AdminSystemTopics />}

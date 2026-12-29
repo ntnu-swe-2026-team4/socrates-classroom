@@ -495,7 +495,7 @@ test("opens a classroom invitation without joining and preserves the invitation 
 });
 
 test("#791: personal report titles follow the classroom language", async () => {
-  mount("/classrooms", (url, init) => {
+  mount("/reports", (url, init) => {
     if (url.pathname === "/api/me/reports") {
       return Response.json(
         page([
@@ -512,7 +512,6 @@ test("#791: personal report titles follow the classroom language", async () => {
       );
     }
   });
-  fireEvent.click(await screen.findByRole("button", { name: "My reports" }));
   const report = await screen.findByRole("link", { name: /Previous report/ });
   expect(report.getAttribute("href")).toBe("/report/activity");
   act(() => setLocale("es"));
