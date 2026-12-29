@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "pnpm typecheck && vite build",
+    "pretypecheck": "pnpm i18n:compile",
     "typecheck": "tsc --noEmit",
     "i18n:compile": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --silent",
+    "pretest": "pnpm i18n:compile",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:strict": "playwright test --config playwright.strict.config.ts",

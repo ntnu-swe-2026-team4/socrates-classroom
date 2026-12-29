@@ -8,7 +8,7 @@ export default {
   outputStructure: "message-modules",
   messageModuleSize: 48,
   emitTsDeclarations: true,
-  emitGitIgnore: false,
+  emitGitIgnore: true,
   emitReadme: false,
   emitPrettierIgnore: false,
   includeEslintDisableComment: false,
