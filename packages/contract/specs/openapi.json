@@ -2816,6 +2816,63 @@
                             },
                             "type": "array"
                           },
+                          "emergentAxes": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "high": {
+                                  "type": "string"
+                                },
+                                "low": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "positions": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "at": {
+                                        "maximum": 100,
+                                        "minimum": 0,
+                                        "type": "integer"
+                                      },
+                                      "end": {
+                                        "enum": ["low", "middle", "high"],
+                                        "type": "string"
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      },
+                                      "turns": {
+                                        "items": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                      },
+                                      "view": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["id", "turns", "view", "end", "at"],
+                                    "type": "object"
+                                  },
+                                  "minItems": 1,
+                                  "type": "array"
+                                },
+                                "why": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["name", "low", "high", "positions", "why"],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "overview": {
                             "items": {
                               "type": "string"
@@ -2866,7 +2923,7 @@
                             "type": "array"
                           }
                         },
-                        "required": ["students", "unstated", "axes", "overview"],
+                        "required": ["students", "unstated", "axes", "emergentAxes", "overview"],
                         "type": "object"
                       },
                       "engagementVisibility": {

@@ -70,6 +70,14 @@ const classPositionArb = fc.record({
   at: fc.integer({ min: 0, max: 100 }),
 });
 
+const classAxisArb = fc.record({
+  name: textArb,
+  low: textArb,
+  high: textArb,
+  positions: fc.array(classPositionArb, { minLength: 1, maxLength: 4 }),
+  why: fc.string({ maxLength: 60 }),
+});
+
 const classReportArb: fc.Arbitrary<z.infer<typeof ClassReportSchema>> = fc.record({
   students: fc.array(
     fc.record({
@@ -79,16 +87,8 @@ const classReportArb: fc.Arbitrary<z.infer<typeof ClassReportSchema>> = fc.recor
     { maxLength: 4 },
   ),
   unstated: fc.array(fc.string({ maxLength: 40 }), { maxLength: 4 }),
-  axes: fc.array(
-    fc.record({
-      name: textArb,
-      low: textArb,
-      high: textArb,
-      positions: fc.array(classPositionArb, { minLength: 1, maxLength: 4 }),
-      why: fc.string({ maxLength: 60 }),
-    }),
-    { maxLength: 3 },
-  ),
+  axes: fc.array(classAxisArb, { maxLength: 3 }),
+  emergentAxes: fc.array(classAxisArb, { maxLength: 3 }),
   overview: fc.array(textArb, { minLength: 1, maxLength: 4 }),
 });
 
@@ -160,7 +160,7 @@ describe("stored codec round-trip properties", () => {
     await fc.assert(
       fc.property(teacherReportArb, (report) => {
         const stored = z.encode(StoredTeacherReportCodec, report);
-        expect(stored).toEqual({ v: 1, data: report });
+        expect(stored).toEqual({ v: 2, data: report });
         expect(decode(StoredTeacherReportCodec, JSON.parse(JSON.stringify(stored)))).toEqual(report);
       }),
       { numRuns: RUNS },
@@ -189,15 +189,21 @@ describe("stored codec round-trip properties", () => {
     );
   });
 
-  it("all codecs reject unknown envelope versions (v > 1) for arbitrary data", async () => {
+  it("all codecs reject unknown envelope versions above their current version for arbitrary data", async () => {
     await fc.assert(
       fc.property(
-        fc.integer({ min: 2, max: 100_000 }),
+        fc.integer({ min: 0, max: 20 }),
         fc
           .array(fc.tuple(recordKeyArb, fc.jsonValue()), { maxLength: 3 })
           .map((entries) => Object.fromEntries(entries)),
-        (version, data) => {
-          for (const codec of ALL_CODECS) {
+        (offset, data) => {
+          const codecsWithVersions = [
+            [StoredTeacherReportCodec, 2],
+            [StoredStudentReportsCodec, 1],
+            [StoredAdminJsonCodec, 1],
+          ] as const;
+          for (const [codec, current] of codecsWithVersions) {
+            const version = current + 1 + offset;
             if (!rejects(codec, { v: version, data })) {
               throw new Error(`codec accepted unknown version ${version}`);
             }
@@ -240,6 +246,37 @@ describe("stored codec round-trip properties", () => {
         },
       ),
       { numRuns: 100 },
+    );
+  });
+
+  it("StoredTeacherReportCodec upcasts legacy v1 class reports by preserving axes and filling emergentAxes", async () => {
+    const v1Report = fc.record({
+      topicTitle: textArb,
+      classReport: fc.option(classReportArb, { nil: null }),
+    });
+    await fc.assert(
+      fc.property(v1Report, (report) => {
+        const v1Payload = report.classReport
+          ? {
+              topicTitle: report.topicTitle,
+              classReport: {
+                students: report.classReport.students,
+                unstated: report.classReport.unstated,
+                axes: report.classReport.axes,
+                overview: report.classReport.overview,
+              },
+            }
+          : report;
+        const decoded = decode(StoredTeacherReportCodec, { v: 1, data: v1Payload });
+        expect(decoded.topicTitle).toBe(report.topicTitle);
+        if (report.classReport) {
+          expect(decoded.classReport?.axes).toEqual(report.classReport.axes);
+          expect(decoded.classReport?.emergentAxes).toEqual([]);
+        } else {
+          expect(decoded.classReport).toBeNull();
+        }
+      }),
+      { numRuns: RUNS },
     );
   });
 

@@ -252,7 +252,7 @@ describe("report store conditional writes", () => {
 
     const ready = await classroomWithActivity(teacherCookie, "報告狀態班 K");
     await beginReportRun(env.DB, ready.activityId, nowIso());
-    const classReport = { students: [], unstated: [], axes: [], overview: ["o"] };
+    const classReport = { students: [], unstated: [], axes: [], emergentAxes: [], overview: ["o"] };
     expect(await completeReport(env.DB, ready.activityId, 1, { kind: "ready", classReport }, data, nowIso())).toBe(
       true,
     );
@@ -280,7 +280,7 @@ describe("report store conditional writes", () => {
 
   it("completeReport writes envelope-wrapped JSON and only over pending", async () => {
     const created = await classroomWithActivity(teacherCookie, "報告狀態班 D");
-    const classReport = { students: [], unstated: [], axes: [], overview: ["o"] };
+    const classReport = { students: [], unstated: [], axes: [], emergentAxes: [], overview: ["o"] };
     const students = {
       p1: {
         participantName: "小明",
@@ -317,7 +317,7 @@ describe("report store conditional writes", () => {
     ).toBe(true);
     const readyRow = await reportRow(created.activityId);
     expect(readyRow).toMatchObject({ status: "ready" });
-    expect(JSON.parse(readyRow?.teacher_report ?? "{}")).toEqual({ v: 1, data: { topicTitle: "t", classReport } });
+    expect(JSON.parse(readyRow?.teacher_report ?? "{}")).toEqual({ v: 2, data: { topicTitle: "t", classReport } });
     expect(JSON.parse(readyRow?.student_reports ?? "{}")).toEqual({ v: 1, data: students });
 
     expect(
@@ -341,7 +341,7 @@ describe("report store conditional writes", () => {
     expect(partialRow).toMatchObject({ status: "partial" });
     expect(JSON.parse(partialRow?.student_reports ?? "{}")).toEqual({ v: 1, data: students });
     expect(JSON.parse(partialRow?.teacher_report ?? "{}")).toEqual({
-      v: 1,
+      v: 2,
       data: { topicTitle: "t", classReport: null },
     });
   });
@@ -352,7 +352,7 @@ describe("report store conditional writes", () => {
 
     const stale = {
       kind: "ready" as const,
-      classReport: { students: [], unstated: [], axes: [], overview: ["o"] },
+      classReport: { students: [], unstated: [], axes: [], emergentAxes: [], overview: ["o"] },
     };
     expect(
       await completeReport(
@@ -753,7 +753,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
       );
       await modifier.mockStepResult(
         { name: "class-report" },
-        { students: [], unstated: [], axes: [], overview: ["completed report"] },
+        { students: [], unstated: [], axes: [], emergentAxes: [], overview: ["completed report"] },
       );
       await modifier.mockStepError({ name: "persist" }, new Error("temporary_write_failure"), 1);
       await modifier.disableRetryDelays();
@@ -766,8 +766,8 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
     const saved = await reportRow(created.activityId);
     expect(saved).toMatchObject({ status: "ready", run_episode: 1, started_at: null });
     expect(JSON.parse(saved?.teacher_report ?? "{}")).toMatchObject({
-      v: 1,
-      data: { classReport: { overview: ["completed report"] } },
+      v: 2,
+      data: { classReport: { overview: ["completed report"], emergentAxes: [] } },
     });
     expect(JSON.parse(saved?.student_reports ?? "{}")).toMatchObject({
       v: 1,
@@ -969,7 +969,7 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
       );
       await modifier.mockStepResult(
         { name: "class-report" },
-        { students: [], unstated: [], axes: [], overview: ["completed report"] },
+        { students: [], unstated: [], axes: [], emergentAxes: [], overview: ["completed report"] },
       );
       await modifier.disableRetryDelays();
     });
@@ -1046,12 +1046,20 @@ describe("report run lifecycle: D1-owned episode + ReportWorkflow", () => {
     const parsed: unknown = JSON.parse(row?.teacher_report ?? "null");
     const teacherReport = z
       .object({
-        data: z.object({ classReport: z.object({ axes: z.array(z.object({ name: z.string() })) }).nullable() }),
+        data: z.object({
+          classReport: z
+            .object({
+              axes: z.array(z.object({ name: z.string() })),
+              emergentAxes: z.array(z.object({ name: z.string() })),
+            })
+            .nullable(),
+        }),
       })
       .nullable()
       .catch(null)
       .parse(parsed);
     expect(teacherReport?.data.classReport?.axes.map((axis) => axis.name)).toEqual(["New teacher axis"]);
+    expect(teacherReport?.data.classReport?.emergentAxes.map((axis) => axis.name)).toEqual(["浮現1"]);
   }, 120_000);
 });
 

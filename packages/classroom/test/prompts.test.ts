@@ -67,7 +67,29 @@ describe("prompts (#161): what the report models receive is pinned", () => {
     expect(z.toJSONSchema(PlannedClassReportSubmissionSchema)).toMatchSnapshot();
   });
 
-  it("class report input with an axes plan: the count and the teacher's axes follow the topic", () => {
+  it("class report tools expose emergent value axes without legacy addedAxes", () => {
+    expect(Object.keys(z.toJSONSchema(ClassReportSubmissionSchema).properties ?? {})).toEqual([
+      "students",
+      "unstated",
+      "emergentAxes",
+      "overview",
+    ]);
+    expect(Object.keys(z.toJSONSchema(PlannedClassReportSubmissionSchema).properties ?? {})).toEqual([
+      "students",
+      "unstated",
+      "teacherAxes",
+      "emergentAxes",
+      "overview",
+    ]);
+    expect(CLASS_REPORT_RAW).toContain("emergentAxes");
+    expect(CLASS_REPORT_RAW).toContain("emergent value axes");
+    expect(CLASS_REPORT_AXES_RAW).toContain("pre-configured value axes as its baseline");
+    expect(CLASS_REPORT_AXES_RAW).toContain("Emergent value axes");
+    expect(CLASS_REPORT_AXES_RAW).toContain("emergentAxes");
+    expect(CLASS_REPORT_AXES_RAW).not.toContain("addedAxes");
+  });
+
+  it("class report input with an axes plan: teacher preset axes and emergent discovery hint follow the topic", () => {
     const conversations = [{ id: "學生1", transcript: "學生1（1）：契約要守" }];
     expect(
       classReportInput(activity, ["學生1"], conversations, {

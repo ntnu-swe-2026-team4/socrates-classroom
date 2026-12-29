@@ -65,7 +65,7 @@ describe("HTTP contract union properties", () => {
         report: {
           role: "teacher",
           topicTitle: "t",
-          classReport: { students: [], unstated: [], axes: [], overview: ["o"] },
+          classReport: { students: [], unstated: [], axes: [], emergentAxes: [], overview: ["o"] },
           engagementVisibility: { classReport: false, student: false },
           students: [],
         },

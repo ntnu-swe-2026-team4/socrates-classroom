@@ -428,7 +428,9 @@ describe("report pipeline (transcript from Chat DO → ReportWorkflow → §7 sh
 
   it("finish → alarm generates → ready; teacher sees the whole class, student sees their own, shape matches §7", async () => {
     const teacherReport = await waitForReport(activityId, teacherCookie);
-    expect(must(teacherReport.classReport, "class report").axes.length).toBeGreaterThan(0);
+    const classReport = must(teacherReport.classReport, "class report");
+    expect(classReport.axes).toEqual([]);
+    expect(classReport.emergentAxes.length).toBeGreaterThan(0);
     expect(teacherReport.students).toHaveLength(2);
     expect(teacherReport.students.map((s) => s.participantName).sort(byCodeUnit)).toEqual(
       ["小明", "阿華"].sort(byCodeUnit),
@@ -585,11 +587,11 @@ describe("class report positions: the model gives the side and how firmly; the s
     expect(pointOnAxis("middle", 5)).toEqual({ end: "middle", at: 50 });
   });
 
-  it("toClassReport: the axis' left and right ends become low and high; positions carry end and at, not side", () => {
+  it("toClassReport: open reports store emergent axes and keep the preset axes array empty", () => {
     const report = toClassReport({
       students: [],
       unstated: [],
-      axes: [
+      emergentAxes: [
         {
           name: "n",
           left: "l",
@@ -600,7 +602,8 @@ describe("class report positions: the model gives the side and how firmly; the s
       ],
       overview: ["o"],
     });
-    expect(report.axes[0]).toEqual({
+    expect(report.axes).toEqual([]);
+    expect(report.emergentAxes[0]).toEqual({
       name: "n",
       low: "l",
       high: "r",
@@ -980,7 +983,7 @@ describe("class report with an axes plan passed in (#159)", () => {
       strength,
     });
     const everyone = [at("學生1", "right", 2), at("學生2", "middle", 1)];
-    const added = (name: string, positions = everyone) => ({
+    const emergent = (name: string, positions = everyone) => ({
       name,
       left: "可比較",
       right: "不可比較",
@@ -988,14 +991,14 @@ describe("class report with an axes plan passed in (#159)", () => {
       why: "w",
     });
     const base = { students: [], unstated: [], overview: ["o"] };
-    const planned = (teacher = everyone, addedAxes = [added("生命")]) => ({
+    const planned = (teacher = everyone, emergentAxes = [emergent("生命")]) => ({
       ...base,
       teacherAxes: [{ positions: teacher, why: "w" }],
-      addedAxes,
+      emergentAxes,
     });
     const report = toPlannedClassReport(plan, roster, planned());
-    expect(report.axes.map(({ name, low, high }) => [name, low, high])).toEqual([
-      ["契約", "守約", "人情"],
+    expect(report.axes.map(({ name, low, high }) => [name, low, high])).toEqual([["契約", "守約", "人情"]]);
+    expect(report.emergentAxes.map(({ name, low, high }) => [name, low, high])).toEqual([
       ["生命", "可比較", "不可比較"],
     ]);
     expect(must(report.axes[0], "first axis").positions.map(({ id, end, at: point }) => [id, end, point])).toEqual([
@@ -1007,14 +1010,17 @@ describe("class report with an axes plan passed in (#159)", () => {
     fails(planned([at("學生1", "left", 1)]), "report_axis_roster_mismatch");
     fails(planned([...everyone, at("學生1", "left", 1)]), "report_axis_roster_mismatch");
     fails(planned([...everyone, at("學生9", "left", 1)]), "report_axis_roster_mismatch");
-    fails(planned(everyone, [added("生命", [at("學生1", "left", 1)])]), "report_axis_roster_mismatch");
+    fails(planned(everyone, [emergent("生命", [at("學生1", "left", 1)])]), "report_axis_roster_mismatch");
     fails(planned([{ ...at("學生1", "left", 1), id: "學生1\n學生2" }]), "report_axis_roster_mismatch");
-    fails({ ...base, teacherAxes: [], addedAxes: [] }, "report_teacher_axes_mismatch");
+    fails({ ...base, teacherAxes: [], emergentAxes: [] }, "report_teacher_axes_mismatch");
     fails(
       { ...planned(), teacherAxes: [...planned().teacherAxes, { positions: everyone, why: "w" }] },
       "report_teacher_axes_mismatch",
     );
-    fails(planned(everyone, [added("a"), added("b"), added("c")]), "report_axes_over_count");
+    fails(
+      planned(everyone, [emergent("a"), emergent("b"), emergent("c"), emergent("d")]),
+      "report_emergent_axes_over_limit",
+    );
     expect(PlannedClassReportSubmissionSchema.safeParse(planned([], [])).success).toBe(false);
   });
 
@@ -1023,7 +1029,7 @@ describe("class report with an axes plan passed in (#159)", () => {
       "students",
       "unstated",
       "teacherAxes",
-      "addedAxes",
+      "emergentAxes",
       "overview",
     ]);
   });
@@ -1040,7 +1046,7 @@ describe("class report with an axes plan passed in (#159)", () => {
     }
   });
 
-  it("an axes plan passed in: the report has the teacher's axes first, then the added ones up to the count", async () => {
+  it("an axes plan passed in: preset axes stay the baseline and emergent axes are stored separately", async () => {
     const created = await classroomWithActivity(teacherCookie, "老師軸班");
     const account = await registerStudent(created.code, "小軸");
     const participantId = await participantIdOf(created.activityId, account.cookie);
@@ -1057,13 +1063,16 @@ describe("class report with an axes plan passed in (#159)", () => {
       await waitForReport(created.activityId, teacherCookie),
     );
     const classReport = must(body.classReport, "axes class report");
-    expect(classReport.axes).toHaveLength(2);
+    expect(classReport.axes).toHaveLength(1);
     expect(must(classReport.axes[0], "first axis")).toMatchObject({
       name: "契約與承諾",
       low: "契約至上",
       high: "人情優先",
     });
     for (const axis of classReport.axes) expect(axis.positions).toHaveLength(1);
+    expect(classReport.emergentAxes).toHaveLength(1);
+    expect(must(classReport.emergentAxes[0], "emergent axis")).toMatchObject({ name: "浮現1" });
+    for (const axis of classReport.emergentAxes) expect(axis.positions).toHaveLength(1);
   }, 90_000);
 });
 

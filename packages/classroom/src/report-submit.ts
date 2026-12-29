@@ -3,7 +3,9 @@ import { z } from "zod";
 import {
   ClassReportSchema,
   ClassReportSubmissionSchema,
+  EMERGENT_AXES_MAX,
   EngagementSchema,
+  ReportAxisSubmissionSchema,
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
 } from "@socrates/contract";
@@ -23,18 +25,16 @@ export const ReportAxesPlanSchema = z
 
 export type ReportAxesPlan = z.infer<typeof ReportAxesPlanSchema>;
 
-const submittedAxis = ClassReportSubmissionSchema.shape.axes.element;
-
 export const PlannedClassReportSubmissionSchema = z.object({
   students: ClassReportSchema.shape.students,
   unstated: ClassReportSchema.shape.unstated,
   teacherAxes: z.array(
     z.object({
-      positions: z.array(submittedAxis.shape.positions.element).min(1),
+      positions: z.array(ReportAxisSubmissionSchema.shape.positions.element).min(1),
       why: z.string(),
     }),
   ),
-  addedAxes: z.array(submittedAxis),
+  emergentAxes: z.array(ReportAxisSubmissionSchema).max(EMERGENT_AXES_MAX),
   overview: ClassReportSchema.shape.overview,
 });
 
@@ -57,13 +57,13 @@ export const submitStudentAnalysis: Tool = submitTool(
 
 export const submitClassReport: Tool = submitTool(
   SUBMIT_CLASS_REPORT,
-  "Submit the class report as your final action. The report's shape is this tool's schema: per-student summaries, unstated ids, the position axes with each student's stance, and the overview. Calling it ends the turn; do not also write the report as text.",
+  "Submit the class report as your final action. The report's shape is this tool's schema: per-student summaries, unstated ids, the emergent value axes discovered from the dialogue with each student's stance, and the overview. Calling it ends the turn; do not also write the report as text.",
   z.toJSONSchema(ClassReportSubmissionSchema),
 );
 
 export const submitClassAxesReport: Tool = submitTool(
   SUBMIT_CLASS_AXES_REPORT,
-  "Submit the class report as your final action. The report's shape is this tool's schema: per-student summaries, unstated ids, the positions on each of the teacher's axes in order, the axes you add with each student's stance, and the overview. Calling it ends the turn; do not also write the report as text.",
+  "Submit the class report as your final action. The report's shape is this tool's schema: per-student summaries, unstated ids, the positions on each of the teacher's preset axes in order, the emergent value axes discovered from the dialogue with each student's stance, and the overview. Calling it ends the turn; do not also write the report as text.",
   z.toJSONSchema(PlannedClassReportSubmissionSchema),
 );
 

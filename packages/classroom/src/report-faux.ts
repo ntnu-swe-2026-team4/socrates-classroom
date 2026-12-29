@@ -96,29 +96,33 @@ export function fauxReportScript(context: TranscriptContext): AssistantMessage {
       .filter(Boolean);
     const first = roster[0] ?? "學生A";
     const second = roster[1] ?? first;
-    const axesHeader = /^## Axes: (\d+) in total; the teacher set (\d+|none)$/m.exec(
+    const axesHeader = /^## Axes: teacher preset axes: (\d+|none); discover up to (\d+) emergent value axes$/m.exec(
       prompt.split("## Roster:")[0] ?? "",
     );
     if (axesHeader) {
       const everyone = roster.map((id) => ({ id, turns: [1], view: "v", side: "middle", strength: 1 }));
-      const count = Number(axesHeader[1]);
-      const teacher = axesHeader[2] === "none" ? 0 : Number(axesHeader[2]);
+      const positions = everyone.length
+        ? everyone
+        : [{ id: first, turns: [1], view: "v", side: "middle", strength: 1 }];
+      const teacher = axesHeader[1] === "none" ? 0 : Number(axesHeader[1]);
       return fauxAssistantMessage(
         [
           fauxToolCall(SUBMIT_CLASS_AXES_REPORT, {
             students: [{ id: first, summary: [{ step: "守約→會拉", turns: [1] }] }],
             unstated: [],
             teacherAxes: Array.from({ length: teacher }, () => ({
-              positions: everyone,
+              positions,
               why: "x",
             })),
-            addedAxes: Array.from({ length: count - teacher }, (_, index) => ({
-              name: `補${index + 1}`,
-              left: "甲",
-              right: "乙",
-              positions: everyone,
-              why: "x",
-            })),
+            emergentAxes: [
+              {
+                name: "浮現1",
+                left: "甲",
+                right: "乙",
+                positions,
+                why: "x",
+              },
+            ],
             overview: ["x"],
           }),
         ],
@@ -130,7 +134,7 @@ export function fauxReportScript(context: TranscriptContext): AssistantMessage {
         fauxToolCall(SUBMIT_CLASS_REPORT, {
           students: [{ id: first, summary: [{ step: "提出直覺判斷並被追問理由", turns: [1] }] }],
           unstated: [],
-          axes: [
+          emergentAxes: [
             {
               name: "契約與承諾",
               left: "契約至上",

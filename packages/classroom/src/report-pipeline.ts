@@ -1,9 +1,11 @@
 import type {
   ClassReport,
+  ClassReportAxis,
   ClassReportSubmission,
   Engagement,
   Indicator,
   Lang,
+  ReportAxisSubmission,
   ReportPosition,
   StoredStudentReports,
   StudentAnalysis,
@@ -12,6 +14,7 @@ import type {
 } from "@socrates/contract";
 import {
   ClassReportSubmissionSchema,
+  EMERGENT_AXES_MAX,
   EngagementSchema,
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
@@ -489,7 +492,7 @@ export async function plannedClassReportOf(
 }
 
 export function emptyClassReportOf(lang: Lang): ClassReport {
-  return { students: [], unstated: [], axes: [], overview: [EMPTY_CLASS_OVERVIEW[lang]] };
+  return { students: [], unstated: [], axes: [], emergentAxes: [], overview: [EMPTY_CLASS_OVERVIEW[lang]] };
 }
 
 export function renderedTranscriptsOf(
@@ -540,47 +543,68 @@ export function pointOnAxis(
   return side === "left" ? { end: "low", at: 50 - strength * 10 } : { end: "high", at: 50 + strength * 10 };
 }
 
+function submittedAxisToClassAxis(axis: ReportAxisSubmission): ClassReportAxis {
+  return {
+    name: axis.name,
+    low: axis.left,
+    high: axis.right,
+    positions: axis.positions.map(({ id, turns, view, side, strength }) => ({
+      id,
+      turns,
+      view,
+      ...pointOnAxis(side, strength),
+    })),
+    why: axis.why,
+  };
+}
+
+function assertUniqueAxisNames(axes: readonly ClassReportAxis[]): void {
+  const seen = new Set<string>();
+  for (const axis of axes) {
+    if (seen.has(axis.name)) throw new Error("report_axis_names_not_unique");
+    seen.add(axis.name);
+  }
+}
+
 export function toPlannedClassReport(
   plan: ReportAxesPlan,
   roster: string[],
   submission: PlannedClassReportSubmission,
 ): ClassReport {
   if (submission.teacherAxes.length !== plan.teacher.length) throw new Error("report_teacher_axes_mismatch");
-  if (plan.teacher.length + submission.addedAxes.length > plan.count) throw new Error("report_axes_over_count");
-  const { teacherAxes, addedAxes, ...rest } = submission;
-  const axes = [
-    ...teacherAxes.map(({ positions, why }, index) => {
-      const planned = plan.teacher[index];
-      if (planned === undefined) throw new Error("report_teacher_axes_mismatch");
-      return { ...planned, positions, why };
-    }),
-    ...addedAxes,
-  ];
+  if (submission.emergentAxes.length > EMERGENT_AXES_MAX) throw new Error("report_emergent_axes_over_limit");
+  const axes = submission.teacherAxes.map(({ positions, why }, index) => {
+    const planned = plan.teacher[index];
+    if (planned === undefined) throw new Error("report_teacher_axes_mismatch");
+    return submittedAxisToClassAxis({ ...planned, positions, why });
+  });
+  const emergentAxes = submission.emergentAxes.map(submittedAxisToClassAxis);
+  assertUniqueAxisNames([...axes, ...emergentAxes]);
   const everyone = [...roster].sort(byCodeUnit);
-  for (const axis of axes) {
+  for (const axis of [...axes, ...emergentAxes]) {
     const listed = axis.positions.map(({ id }) => id).sort();
     if (listed.length !== everyone.length || listed.some((id, index) => id !== everyone[index])) {
       throw new Error("report_axis_roster_mismatch");
     }
   }
-  return toClassReport({ ...rest, axes });
+  return {
+    students: submission.students,
+    unstated: submission.unstated,
+    axes,
+    emergentAxes,
+    overview: submission.overview,
+  };
 }
 
 export function toClassReport(submission: ClassReportSubmission): ClassReport {
+  const emergentAxes = submission.emergentAxes.map(submittedAxisToClassAxis);
+  assertUniqueAxisNames(emergentAxes);
   return {
-    ...submission,
-    axes: submission.axes.map(({ name, left, right, positions, why }) => ({
-      name,
-      low: left,
-      high: right,
-      positions: positions.map(({ id, turns, view, side, strength }) => ({
-        id,
-        turns,
-        view,
-        ...pointOnAxis(side, strength),
-      })),
-      why,
-    })),
+    students: submission.students,
+    unstated: submission.unstated,
+    axes: [],
+    emergentAxes,
+    overview: submission.overview,
   };
 }
 
@@ -600,7 +624,7 @@ export function indicatorsCiteSpokenLines(indicators: Record<string, Indicator>,
 export function positionsOf(classReport: ClassReport | null, pseudonym: string): ReportPosition[] {
   if (!classReport) return [];
   const positions: ReportPosition[] = [];
-  for (const axis of classReport.axes) {
+  for (const axis of [...classReport.axes, ...classReport.emergentAxes]) {
     for (const position of axis.positions) {
       if (position.id === pseudonym) {
         positions.push({ axis: axis.name, view: position.view, end: position.end, at: position.at });

@@ -1,4 +1,4 @@
-import { LANG_NAMES, type Lang } from "@socrates/contract";
+import { EMERGENT_AXES_MAX, LANG_NAMES, type Lang } from "@socrates/contract";
 import type { ReportAxesPlan } from "../report-submit";
 
 function topicBlock(title: string, statement: string): string {
@@ -23,7 +23,10 @@ export function axesBlock(plan: ReportAxesPlan): string {
     ({ name, left, right }, index) =>
       `${index + 1}. ${JSON.stringify(name)}: left end ${JSON.stringify(left)}, right end ${JSON.stringify(right)}`,
   );
-  return section(`Axes: ${plan.count} in total; the teacher set ${set}`, lines.join("\n")).trimEnd();
+  return section(
+    `Axes: teacher preset axes: ${set}; discover up to ${EMERGENT_AXES_MAX} emergent value axes`,
+    lines.join("\n"),
+  ).trimEnd();
 }
 
 export function classReportInput(

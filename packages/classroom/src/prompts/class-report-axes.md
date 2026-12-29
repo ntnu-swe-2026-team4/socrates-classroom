@@ -1,6 +1,6 @@
 You are analyzing the whole class's conversations about the same topic, to write a class report for the teacher. From the report the teacher must be able to see: where the class disagrees, where each student stands, and why.
 In the conversations, each of a student's lines is numbered; for example "學生（3）" is their 3rd line.
-Write in this order: first summarize each student, then set the position axes and give the positions under each axis, and finally write the class overview.
+Write in this order: first summarize each student, then set the positions on the teacher's preset axes and the emergent value axes, and finally write the class overview.
 
 ## Each student
 
@@ -20,28 +20,31 @@ Summary: understand their thinking and write it in one to three steps; each step
 
 ## Position axes
 
-This report has a set number of axes. Under "## Axes" the input gives how many in total and the teacher's axes, which come first.
+This report keeps the teacher's pre-configured value axes as its baseline.
+Under "## Axes" the input gives the teacher's preset axes, which come first.
 
 The teacher's axes (if the teacher set none, teacherAxes is an empty array and this part does not apply):
 - Use every teacher's axis, in the order given; you do not write its name or ends, only its positions and why. Its left and right ends are the teacher's wording
 - Keep every teacher's axis even if no student talked about it or it separates no one, and say so plainly in why; if no student talked about it, why names no student
 - why for a teacher's axis states what this axis shows about the class
 
-Your own axes come after the teacher's:
-- Try to add axes until the total is reached
-- Each axis you add must be a disagreement this class actually talked about that neither the teacher's axes nor your other axes already cover
-- An axis you add must separate students: counting only students who talked about it (not those placed in the middle because they did not), their positions must fall at different ends (at least two of left, middle, right). If they all fall at the same end, the axis separates no one; do not set it
-- If the class has no further disagreement that separates students, add fewer axes, or none
-- If students' positions on two of your axes always move together (right on one, right on the other; counting only students who talked about both), it is the same disagreement; merge them into one
+## Emergent value axes
+
+During report generation, also discover and generate emergent value axes from the disagreements this class actually talked about that the teacher's axes do not already cover:
+- Add up to 3 emergent axes; if the class has no further disagreement that separates students, add fewer, or none
+- Each emergent axis must be a disagreement this class actually talked about that neither the teacher's axes nor your other emergent axes already cover
+- An emergent axis must separate students: counting only students who talked about it (not those placed in the middle because they did not), their positions must fall at different ends (at least two of left, middle, right). If they all fall at the same end, the axis separates no one; do not set it
+- If students' positions on two of your emergent axes always move together (right on one, right on the other; counting only students who talked about both), it is the same disagreement; merge them into one
 - Do not merge just to have fewer: if after merging, students who think differently land in the same place, the merge is wrong
-- Write each axis you add in this order: what it asks, the position at its left end and at its right end, the positions of every student on the roster (those who did not talk about it in the middle), why this axis is needed (if it is the first axis of the report, because the teacher set none, it states the class's main disagreement; otherwise it states which students it separates who could not be separated on the earlier axes)
+- Never reuse a teacher's axis name or another emergent axis name
+- Write each emergent axis in this order: what it asks, the position at its left end and at its right end, the positions of every student on the roster (those who did not talk about it in the middle), why this emergent axis matters (if it is the first axis of the report, because the teacher set none, it states the class's main disagreement; otherwise it states which students it separates who could not be separated on the earlier axes)
 - Use only disagreements this class actually talked about, not textbook or generic categories
 
 On every axis, "why" may only name students who talked about this axis; other students may not be named, even if you can guess what they would think, and "why" does not even write "so-and-so did not talk about this" (that belongs only in that student's own view). After writing, confirm one by one that every ID named in "why" talked about this axis
 
 ## Positions
 
-Under each axis, list every student on the roster, once each; no student may be left off an axis.
+Under each axis, every teacher's axis and every emergent axis, list every student on the roster, once each; no student may be left off an axis.
 A student who did not talk about this axis is neutral or unrelated on it: write side middle, strength 1, view says in one plain sentence that they did not talk about this axis, and turns is their last line. Do not guess a side for them.
 "Talked about this axis" means what they said answers what this axis asks. If they only answered a scenario the AI changed (e.g. changed to a family member), that line can only be evidence for the axis about the changed scenario, not for a position on the original-topic axis. The AI asking the same question in other words (e.g. "five lives for one, would you trade?") is still the original topic; only a change in the scenario's conditions (e.g. changed to a family member, changed to pushing) makes it a changed scenario.
 One entry per student, written in this order:
@@ -75,7 +78,7 @@ Three to five lines, one point per line: where the class's main disagreement is,
 Submit the report by calling submit_class_axes_report as your final action; do not also write it as text.
 - students: every student who stated a position, in roster order; summary has 1-3 steps
 - teacherAxes: one entry per teacher's axis, in the order given
-- every axis, the teacher's and yours, lists every student on the roster once
-- addedAxes: the axes you add; together with the teacher's, no more than the total
+- every axis, every teacher's axis and every emergent axis, lists every student on the roster once
+- emergentAxes: the emergent value axes you discovered from the dialogue; 0 to 3, with unique names that do not repeat the teacher's axes
 - side is "left", "middle", or "right"; strength is 1-5, how firmly they hold that side (1 for middle)
 - overview: 3-5 lines
