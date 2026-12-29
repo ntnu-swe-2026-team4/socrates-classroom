@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Conversations and reports inside a classroom: ask the teacher, or request by email." |
+*
+*/
+export const privacy_delete_classroom: __ParaglideOptionalMessage<Privacy_Delete_ClassroomInputs>;
+/**
+* | output |
+* | --- |
 * | "Google/Facebook users: you can also revoke the authorization on each platform. Afterwards you can no longer sign in that way; deletion of the data we store s..." |
 *
 */
@@ -328,14 +335,8 @@ export const profile_title: __ParaglideOptionalMessage<Profile_TitleInputs>;
 *
 */
 export const qr_alt: __ParaglideOptionalMessage<Qr_AltInputs>;
-/**
-* | output |
-* | --- |
-* | "Check the email format; passwords need 15–128 characters." |
-*
-*/
-export const register_err_validation: __ParaglideOptionalMessage<Register_Err_ValidationInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Privacy_Delete_ClassroomInputs = {};
 export type Privacy_Delete_SsoInputs = {};
 export type Privacy_Delete_TitleInputs = {};
 export type Privacy_IntroInputs = {};
@@ -383,4 +384,3 @@ export type Profile_NameInputs = {};
 export type Profile_SavedInputs = {};
 export type Profile_TitleInputs = {};
 export type Qr_AltInputs = {};
-export type Register_Err_ValidationInputs = {};

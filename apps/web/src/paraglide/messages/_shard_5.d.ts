@@ -254,6 +254,13 @@ export const classroom_current: __ParaglideOptionalMessage<Classroom_CurrentInpu
 /**
 * | output |
 * | --- |
+* | "Current activities" |
+*
+*/
+export const classroom_current_activities: __ParaglideOptionalMessage<Classroom_Current_ActivitiesInputs>;
+/**
+* | output |
+* | --- |
 * | "Delete classroom" |
 *
 */
@@ -328,13 +335,6 @@ export const classroom_members_label: __ParaglideOptionalMessage<Classroom_Membe
 *
 */
 export const classroom_missing: __ParaglideOptionalMessage<Classroom_MissingInputs>;
-/**
-* | output |
-* | --- |
-* | "Test mode (only you can see this activity)" |
-*
-*/
-export const classroom_mode_test: __ParaglideOptionalMessage<Classroom_Mode_TestInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Chat_Group_OlderInputs = {};
 export type Chat_Group_TodayInputs = {};
@@ -372,6 +372,7 @@ export type Classroom_Copy_FromInputs = {};
 export type Classroom_Copy_Other_ClassInputs = {};
 export type Classroom_Created_LabelInputs = {};
 export type Classroom_CurrentInputs = {};
+export type Classroom_Current_ActivitiesInputs = {};
 export type Classroom_DeleteInputs = {};
 export type Classroom_Delete_BodyInputs = { name: NonNullable<unknown> };
 export type Classroom_Delete_TitleInputs = {};
@@ -383,4 +384,3 @@ export type Classroom_Invite_Needs_TopicInputs = {};
 export type Classroom_MembersInputs = { n: NonNullable<unknown> };
 export type Classroom_Members_LabelInputs = {};
 export type Classroom_MissingInputs = {};
-export type Classroom_Mode_TestInputs = {};

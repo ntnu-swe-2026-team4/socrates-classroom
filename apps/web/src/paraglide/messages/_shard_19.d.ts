@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Invitation type" |
+*
+*/
+export const room_invite_scope: __ParaglideOptionalMessage<Room_Invite_ScopeInputs>;
+/**
+* | output |
+* | --- |
+* | "Invite to activities" |
+*
+*/
+export const room_invite_to_activities: __ParaglideOptionalMessage<Room_Invite_To_ActivitiesInputs>;
+/**
+* | output |
+* | --- |
+* | "Invitation links" |
+*
+*/
+export const room_invites: __ParaglideOptionalMessage<Room_InvitesInputs>;
+/**
+* | output |
+* | --- |
+* | "No invitation links yet." |
+*
+*/
+export const room_invites_empty: __ParaglideOptionalMessage<Room_Invites_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Leave classroom" |
+*
+*/
+export const room_leave: __ParaglideOptionalMessage<Room_LeaveInputs>;
+/**
+* | output |
+* | --- |
+* | "You'll need an invite code to rejoin. Your posts stay." |
+*
+*/
+export const room_leave_body: __ParaglideOptionalMessage<Room_Leave_BodyInputs>;
+/**
+* | output |
+* | --- |
 * | "Leave this classroom?" |
 *
 */
@@ -23,10 +65,24 @@ export const room_loading: __ParaglideOptionalMessage<Room_LoadingInputs>;
 /**
 * | output |
 * | --- |
+* | "Invite" |
+*
+*/
+export const room_manage_invite: __ParaglideOptionalMessage<Room_Manage_InviteInputs>;
+/**
+* | output |
+* | --- |
 * | "No students have joined yet." |
 *
 */
 export const room_members_empty: __ParaglideOptionalMessage<Room_Members_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Invite" |
+*
+*/
+export const room_members_invite: __ParaglideOptionalMessage<Room_Members_InviteInputs>;
 /**
 * | output |
 * | --- |
@@ -121,6 +177,13 @@ export const room_send: __ParaglideOptionalMessage<Room_SendInputs>;
 /**
 * | output |
 * | --- |
+* | "Start an activity..." |
+*
+*/
+export const room_start_activity_link: __ParaglideOptionalMessage<Room_Start_Activity_LinkInputs>;
+/**
+* | output |
+* | --- |
 * | "Ctrl + Enter to send" |
 *
 */
@@ -156,6 +219,20 @@ export const room_tab_calendar: __ParaglideOptionalMessage<Room_Tab_CalendarInpu
 /**
 * | output |
 * | --- |
+* | "General" |
+*
+*/
+export const room_tab_general: __ParaglideOptionalMessage<Room_Tab_GeneralInputs>;
+/**
+* | output |
+* | --- |
+* | "Manage" |
+*
+*/
+export const room_tab_manage: __ParaglideOptionalMessage<Room_Tab_ManageInputs>;
+/**
+* | output |
+* | --- |
 * | "Members" |
 *
 */
@@ -181,6 +258,13 @@ export const room_tabs: __ParaglideOptionalMessage<Room_TabsInputs>;
 *
 */
 export const room_teacher_badge: __ParaglideOptionalMessage<Room_Teacher_BadgeInputs>;
+/**
+* | output |
+* | --- |
+* | "Topic management" |
+*
+*/
+export const room_topic_management: __ParaglideOptionalMessage<Room_Topic_ManagementInputs>;
 /**
 * | output |
 * | --- |
@@ -251,95 +335,19 @@ export const settings_keys_added_open: __ParaglideMessage<Settings_Keys_Added_Op
 *
 */
 export const settings_keys_back: __ParaglideOptionalMessage<Settings_Keys_BackInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel" |
-*
-*/
-export const settings_keys_cancel: __ParaglideOptionalMessage<Settings_Keys_CancelInputs>;
-/**
-* | output |
-* | --- |
-* | "Close" |
-*
-*/
-export const settings_keys_close: __ParaglideOptionalMessage<Settings_Keys_CloseInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} at once" |
-*
-*/
-export const settings_keys_concurrency: __ParaglideMessage<Settings_Keys_ConcurrencyInputs>;
-/**
-* | output |
-* | --- |
-* | "Follow default" |
-*
-*/
-export const settings_keys_concurrency_default: __ParaglideOptionalMessage<Settings_Keys_Concurrency_DefaultInputs>;
-/**
-* | output |
-* | --- |
-* | "Save concurrency limit" |
-*
-*/
-export const settings_keys_concurrency_save: __ParaglideOptionalMessage<Settings_Keys_Concurrency_SaveInputs>;
-/**
-* | output |
-* | --- |
-* | "This deletes the key and every model entry on it — their order and concurrency settings go with them, and the key must be pasted again." |
-*
-*/
-export const settings_keys_confirm_delete_provider_message: __ParaglideOptionalMessage<Settings_Keys_Confirm_Delete_Provider_MessageInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove {name}?" |
-*
-*/
-export const settings_keys_confirm_delete_provider_title: __ParaglideMessage<Settings_Keys_Confirm_Delete_Provider_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove" |
-*
-*/
-export const settings_keys_confirm_remove: __ParaglideOptionalMessage<Settings_Keys_Confirm_RemoveInputs>;
-/**
-* | output |
-* | --- |
-* | "This model entry is removed from your chain; you can add it back later." |
-*
-*/
-export const settings_keys_confirm_remove_model_message: __ParaglideOptionalMessage<Settings_Keys_Confirm_Remove_Model_MessageInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove model {model}?" |
-*
-*/
-export const settings_keys_confirm_remove_model_title: __ParaglideMessage<Settings_Keys_Confirm_Remove_Model_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete provider" |
-*
-*/
-export const settings_keys_delete: __ParaglideOptionalMessage<Settings_Keys_DeleteInputs>;
-/**
-* | output |
-* | --- |
-* | "“{name}” will be removed from the priority order." |
-*
-*/
-export const settings_keys_delete_body: __ParaglideMessage<Settings_Keys_Delete_BodyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Invite_ScopeInputs = {};
+export type Room_Invite_To_ActivitiesInputs = {};
+export type Room_InvitesInputs = {};
+export type Room_Invites_EmptyInputs = {};
+export type Room_LeaveInputs = {};
+export type Room_Leave_BodyInputs = {};
 export type Room_Leave_TitleInputs = {};
 export type Room_Load_MoreInputs = {};
 export type Room_LoadingInputs = {};
+export type Room_Manage_InviteInputs = {};
 export type Room_Members_EmptyInputs = {};
+export type Room_Members_InviteInputs = {};
 export type Room_Members_JoinedInputs = { date: NonNullable<unknown> };
 export type Room_Members_RemoveInputs = {};
 export type Room_Members_Remove_BodyInputs = {};
@@ -353,15 +361,19 @@ export type Room_Remove_NamedInputs = { name: NonNullable<unknown> };
 export type Room_Removed_AuthorInputs = {};
 export type Room_RetryInputs = {};
 export type Room_SendInputs = {};
+export type Room_Start_Activity_LinkInputs = {};
 export type Room_Submit_HintInputs = {};
 export type Room_Tab_ActivityInputs = {};
 export type Room_Tab_AnnouncementsInputs = {};
 export type Room_Tab_BoardInputs = {};
 export type Room_Tab_CalendarInputs = {};
+export type Room_Tab_GeneralInputs = {};
+export type Room_Tab_ManageInputs = {};
 export type Room_Tab_MembersInputs = {};
 export type Room_Tab_TopicsInputs = {};
 export type Room_TabsInputs = {};
 export type Room_Teacher_BadgeInputs = {};
+export type Room_Topic_ManagementInputs = {};
 export type Settings_Changelog_DescInputs = {};
 export type Settings_Changelog_OpenInputs = {};
 export type Settings_Changelog_TitleInputs = {};
@@ -372,15 +384,3 @@ export type Settings_Keys_Add_TitleInputs = {};
 export type Settings_Keys_AddedInputs = {};
 export type Settings_Keys_Added_OpenInputs = { name: NonNullable<unknown> };
 export type Settings_Keys_BackInputs = {};
-export type Settings_Keys_CancelInputs = {};
-export type Settings_Keys_CloseInputs = {};
-export type Settings_Keys_ConcurrencyInputs = { n: NonNullable<unknown> };
-export type Settings_Keys_Concurrency_DefaultInputs = {};
-export type Settings_Keys_Concurrency_SaveInputs = {};
-export type Settings_Keys_Confirm_Delete_Provider_MessageInputs = {};
-export type Settings_Keys_Confirm_Delete_Provider_TitleInputs = { name: NonNullable<unknown> };
-export type Settings_Keys_Confirm_RemoveInputs = {};
-export type Settings_Keys_Confirm_Remove_Model_MessageInputs = {};
-export type Settings_Keys_Confirm_Remove_Model_TitleInputs = { model: NonNullable<unknown> };
-export type Settings_Keys_DeleteInputs = {};
-export type Settings_Keys_Delete_BodyInputs = { name: NonNullable<unknown> };

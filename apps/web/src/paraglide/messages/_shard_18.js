@@ -48,6 +48,26 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{ turns: NonNullable<unknown> }} Report_Turn_RefInputs */
+
+/**
+* | output |
+* | --- |
+* | "Line {turns}" |
+**/
+const report_turn_ref = /** @type {__ParaglideMessage<Report_Turn_RefInputs>} */ (/* @__PURE__ */ __paraglideMessage("report_turn_ref", i => /** @type {LocalizedString} */ (`第 ${i?.turns} 行`), i => /** @type {LocalizedString} */ (`Line ${i?.turns}`), i => /** @type {LocalizedString} */ (`Línea ${i?.turns}`), i => /** @type {LocalizedString} */ (`${i?.turns} 行目`)));
+export { report_turn_ref as "report_turn_ref" };
+
+/** @typedef {{}} Report_UnstatedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Not yet stated" |
+**/
+const report_unstated = /** @type {__ParaglideOptionalMessage<Report_UnstatedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_unstated", () => /** @type {LocalizedString} */ (`未表態`), () => /** @type {LocalizedString} */ (`Not yet stated`), () => /** @type {LocalizedString} */ (`Sin postura`), () => /** @type {LocalizedString} */ (`未表明`)));
+export { report_unstated as "report_unstated" };
+
 /** @typedef {{}} Report_ViolationsInputs */
 
 /**
@@ -198,6 +218,16 @@ export { room_announce_placeholder as "room_announce_placeholder" };
 const room_announce_publish = /** @type {__ParaglideOptionalMessage<Room_Announce_PublishInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_announce_publish", () => /** @type {LocalizedString} */ (`發布`), () => /** @type {LocalizedString} */ (`Post`), () => /** @type {LocalizedString} */ (`Publicar`), () => /** @type {LocalizedString} */ (`投稿`)));
 export { room_announce_publish as "room_announce_publish" };
 
+/** @typedef {{}} Room_Back_To_ManageInputs */
+
+/**
+* | output |
+* | --- |
+* | "Back to manage" |
+**/
+const room_back_to_manage = /** @type {__ParaglideOptionalMessage<Room_Back_To_ManageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_back_to_manage", () => /** @type {LocalizedString} */ (`回到管理`), () => /** @type {LocalizedString} */ (`Back to manage`), () => /** @type {LocalizedString} */ (`Volver a gestionar`), () => /** @type {LocalizedString} */ (`管理に戻る`)));
+export { room_back_to_manage as "room_back_to_manage" };
+
 /** @typedef {{}} Room_Board_Delete_Reply_TitleInputs */
 
 /**
@@ -298,6 +328,16 @@ export { room_board_reply as "room_board_reply" };
 const room_board_reply_placeholder = /** @type {__ParaglideOptionalMessage<Room_Board_Reply_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_board_reply_placeholder", () => /** @type {LocalizedString} */ (`寫下你的回覆…`), () => /** @type {LocalizedString} */ (`Write a reply…`), () => /** @type {LocalizedString} */ (`Escribe una respuesta…`), () => /** @type {LocalizedString} */ (`返信を書く…`)));
 export { room_board_reply_placeholder as "room_board_reply_placeholder" };
 
+/** @typedef {{}} Room_Classroom_InviteInputs */
+
+/**
+* | output |
+* | --- |
+* | "Classroom invite" |
+**/
+const room_classroom_invite = /** @type {__ParaglideOptionalMessage<Room_Classroom_InviteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_classroom_invite", () => /** @type {LocalizedString} */ (`教室邀請`), () => /** @type {LocalizedString} */ (`Classroom invite`), () => /** @type {LocalizedString} */ (`Invitación a la clase`), () => /** @type {LocalizedString} */ (`クラスルーム招待`)));
+export { room_classroom_invite as "room_classroom_invite" };
+
 /** @typedef {{}} Room_Copy_FailedInputs */
 
 /**
@@ -307,6 +347,16 @@ export { room_board_reply_placeholder as "room_board_reply_placeholder" };
 **/
 const room_copy_failed = /** @type {__ParaglideOptionalMessage<Room_Copy_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_copy_failed", () => /** @type {LocalizedString} */ (`無法複製，可以選取上方的連結。`), () => /** @type {LocalizedString} */ (`Couldn’t copy the link. Select it above to copy it manually.`), () => /** @type {LocalizedString} */ (`No se pudo copiar el enlace. Selecciónalo arriba para copiarlo.`), () => /** @type {LocalizedString} */ (`コピーできませんでした。上のリンクを選択して手動でコピーしてください。`)));
 export { room_copy_failed as "room_copy_failed" };
+
+/** @typedef {{}} Room_Create_TopicInputs */
+
+/**
+* | output |
+* | --- |
+* | "Create topic" |
+**/
+const room_create_topic = /** @type {__ParaglideOptionalMessage<Room_Create_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_create_topic", () => /** @type {LocalizedString} */ (`建立主題`), () => /** @type {LocalizedString} */ (`Create topic`), () => /** @type {LocalizedString} */ (`Crear tema`), () => /** @type {LocalizedString} */ (`題材を作成`)));
+export { room_create_topic as "room_create_topic" };
 
 /** @typedef {{}} Room_DeleteInputs */
 
@@ -477,53 +527,3 @@ export { room_invite_revoke_title as "room_invite_revoke_title" };
 **/
 const room_invite_revoked = /** @type {__ParaglideOptionalMessage<Room_Invite_RevokedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_revoked", () => /** @type {LocalizedString} */ (`已撤銷`), () => /** @type {LocalizedString} */ (`Revoked`), () => /** @type {LocalizedString} */ (`Revocada`), () => /** @type {LocalizedString} */ (`取り消し済み`)));
 export { room_invite_revoked as "room_invite_revoked" };
-
-/** @typedef {{}} Room_Invite_ScopeInputs */
-
-/**
-* | output |
-* | --- |
-* | "Invitation type" |
-**/
-const room_invite_scope = /** @type {__ParaglideOptionalMessage<Room_Invite_ScopeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_scope", () => /** @type {LocalizedString} */ (`邀請類型`), () => /** @type {LocalizedString} */ (`Invitation type`), () => /** @type {LocalizedString} */ (`Tipo de invitación`), () => /** @type {LocalizedString} */ (`招待の種類`)));
-export { room_invite_scope as "room_invite_scope" };
-
-/** @typedef {{}} Room_InvitesInputs */
-
-/**
-* | output |
-* | --- |
-* | "Invitation links" |
-**/
-const room_invites = /** @type {__ParaglideOptionalMessage<Room_InvitesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invites", () => /** @type {LocalizedString} */ (`邀請連結`), () => /** @type {LocalizedString} */ (`Invitation links`), () => /** @type {LocalizedString} */ (`Enlaces de invitación`), () => /** @type {LocalizedString} */ (`招待リンク`)));
-export { room_invites as "room_invites" };
-
-/** @typedef {{}} Room_Invites_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No invitation links yet." |
-**/
-const room_invites_empty = /** @type {__ParaglideOptionalMessage<Room_Invites_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invites_empty", () => /** @type {LocalizedString} */ (`還沒有邀請連結。`), () => /** @type {LocalizedString} */ (`No invitation links yet.`), () => /** @type {LocalizedString} */ (`Aún no hay enlaces de invitación.`), () => /** @type {LocalizedString} */ (`招待リンクはまだありません。`)));
-export { room_invites_empty as "room_invites_empty" };
-
-/** @typedef {{}} Room_LeaveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Leave classroom" |
-**/
-const room_leave = /** @type {__ParaglideOptionalMessage<Room_LeaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_leave", () => /** @type {LocalizedString} */ (`退出教室`), () => /** @type {LocalizedString} */ (`Leave classroom`), () => /** @type {LocalizedString} */ (`Salir del aula`), () => /** @type {LocalizedString} */ (`教室から退出`)));
-export { room_leave as "room_leave" };
-
-/** @typedef {{}} Room_Leave_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "You'll need an invite code to rejoin. Your posts stay." |
-**/
-const room_leave_body = /** @type {__ParaglideOptionalMessage<Room_Leave_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_leave_body", () => /** @type {LocalizedString} */ (`退出後需要邀請碼才能再次加入，你發表過的討論會保留。`), () => /** @type {LocalizedString} */ (`You'll need an invite code to rejoin. Your posts stay.`), () => /** @type {LocalizedString} */ (`Necesitarás un código de invitación para volver a unirte. Tus publicaciones se conservan.`), () => /** @type {LocalizedString} */ (`再参加には招待コードが必要です。あなたの投稿は残ります。`)));
-export { room_leave_body as "room_leave_body" };

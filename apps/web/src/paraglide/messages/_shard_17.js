@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Register_Err_ValidationInputs */
+
+/**
+* | output |
+* | --- |
+* | "Check the email format; passwords need 15–128 characters." |
+**/
+const register_err_validation = /** @type {__ParaglideOptionalMessage<Register_Err_ValidationInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("register_err_validation", () => /** @type {LocalizedString} */ (`請確認 Email 格式，密碼需 15–128 個字元。`), () => /** @type {LocalizedString} */ (`Check the email format; passwords need 15–128 characters.`), () => /** @type {LocalizedString} */ (`Revisa el correo; la contraseña necesita 15–128 caracteres.`), () => /** @type {LocalizedString} */ (`Email の形式を確認してください。パスワードは 15〜128 文字必要です。`)));
+export { register_err_validation as "register_err_validation" };
+
 /** @typedef {{}} Register_NameInputs */
 
 /**
@@ -478,6 +488,16 @@ export { report_regenerate as "report_regenerate" };
 const report_retry = /** @type {__ParaglideOptionalMessage<Report_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
 export { report_retry as "report_retry" };
 
+/** @typedef {{ topic: NonNullable<unknown> }} Report_Student_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Student report: {topic}" |
+**/
+const report_student_title = /** @type {__ParaglideMessage<Report_Student_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("report_student_title", i => /** @type {LocalizedString} */ (`學生報告：${i?.topic}`), i => /** @type {LocalizedString} */ (`Student report: ${i?.topic}`), i => /** @type {LocalizedString} */ (`Informe del estudiante: ${i?.topic}`), i => /** @type {LocalizedString} */ (`学習者レポート：${i?.topic}`)));
+export { report_student_title as "report_student_title" };
+
 /** @typedef {{}} Report_SummaryInputs */
 
 /**
@@ -507,23 +527,3 @@ export { report_tension as "report_tension" };
 **/
 const report_title = /** @type {__ParaglideOptionalMessage<Report_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_title", () => /** @type {LocalizedString} */ (`班級報告`), () => /** @type {LocalizedString} */ (`Class report`), () => /** @type {LocalizedString} */ (`Informe de la clase`), () => /** @type {LocalizedString} */ (`クラスレポート`)));
 export { report_title as "report_title" };
-
-/** @typedef {{ turns: NonNullable<unknown> }} Report_Turn_RefInputs */
-
-/**
-* | output |
-* | --- |
-* | "Line {turns}" |
-**/
-const report_turn_ref = /** @type {__ParaglideMessage<Report_Turn_RefInputs>} */ (/* @__PURE__ */ __paraglideMessage("report_turn_ref", i => /** @type {LocalizedString} */ (`第 ${i?.turns} 行`), i => /** @type {LocalizedString} */ (`Line ${i?.turns}`), i => /** @type {LocalizedString} */ (`Línea ${i?.turns}`), i => /** @type {LocalizedString} */ (`${i?.turns} 行目`)));
-export { report_turn_ref as "report_turn_ref" };
-
-/** @typedef {{}} Report_UnstatedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Not yet stated" |
-**/
-const report_unstated = /** @type {__ParaglideOptionalMessage<Report_UnstatedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_unstated", () => /** @type {LocalizedString} */ (`未表態`), () => /** @type {LocalizedString} */ (`Not yet stated`), () => /** @type {LocalizedString} */ (`Sin postura`), () => /** @type {LocalizedString} */ (`未表明`)));
-export { report_unstated as "report_unstated" };

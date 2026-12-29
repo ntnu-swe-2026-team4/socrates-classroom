@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{ name: NonNullable<unknown> }} Identity_Notice_LinkedInputs */
+
+/**
+* | output |
+* | --- |
+* | "{name} is linked." |
+**/
+const identity_notice_linked = /** @type {__ParaglideMessage<Identity_Notice_LinkedInputs>} */ (/* @__PURE__ */ __paraglideMessage("identity_notice_linked", i => /** @type {LocalizedString} */ (`已綁定 ${i?.name}。`), i => /** @type {LocalizedString} */ (`${i?.name} is linked.`), i => /** @type {LocalizedString} */ (`${i?.name} está vinculado.`), i => /** @type {LocalizedString} */ (`${i?.name} を紐付けました。`)));
+export { identity_notice_linked as "identity_notice_linked" };
+
 /** @typedef {{}} Identity_Notice_ReauthInputs */
 
 /**
@@ -517,13 +527,3 @@ export { join_teacher_hint as "join_teacher_hint" };
 **/
 const join_teacher_title = /** @type {__ParaglideOptionalMessage<Join_Teacher_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_teacher_title", () => /** @type {LocalizedString} */ (`這是你自己的教室`), () => /** @type {LocalizedString} */ (`This is your own classroom`), () => /** @type {LocalizedString} */ (`Esta es tu propia clase`), () => /** @type {LocalizedString} */ (`これはあなた自身の教室です`)));
 export { join_teacher_title as "join_teacher_title" };
-
-/** @typedef {{}} Join_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "You're about to begin" |
-**/
-const join_title = /** @type {__ParaglideOptionalMessage<Join_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_title", () => /** @type {LocalizedString} */ (`即將開始`), () => /** @type {LocalizedString} */ (`You're about to begin`), () => /** @type {LocalizedString} */ (`Estás a punto de empezar`), () => /** @type {LocalizedString} */ (`まもなく開始です`)));
-export { join_title as "join_title" };

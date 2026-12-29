@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Check the email format; passwords need 15–128 characters." |
+*
+*/
+export const register_err_validation: __ParaglideOptionalMessage<Register_Err_ValidationInputs>;
+/**
+* | output |
+* | --- |
 * | "Display name" |
 *
 */
@@ -303,6 +310,13 @@ export const report_retry: __ParaglideOptionalMessage<Report_RetryInputs>;
 /**
 * | output |
 * | --- |
+* | "Student report: {topic}" |
+*
+*/
+export const report_student_title: __ParaglideMessage<Report_Student_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Argument summary" |
 *
 */
@@ -321,21 +335,8 @@ export const report_tension: __ParaglideOptionalMessage<Report_TensionInputs>;
 *
 */
 export const report_title: __ParaglideOptionalMessage<Report_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Line {turns}" |
-*
-*/
-export const report_turn_ref: __ParaglideMessage<Report_Turn_RefInputs>;
-/**
-* | output |
-* | --- |
-* | "Not yet stated" |
-*
-*/
-export const report_unstated: __ParaglideOptionalMessage<Report_UnstatedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Register_Err_ValidationInputs = {};
 export type Register_NameInputs = {};
 export type Register_SubmitInputs = {};
 export type Register_TitleInputs = {};
@@ -379,8 +380,7 @@ export type Report_ProgressInputs = { n: NonNullable<unknown> };
 export type Report_ReasonInputs = {};
 export type Report_RegenerateInputs = {};
 export type Report_RetryInputs = {};
+export type Report_Student_TitleInputs = { topic: NonNullable<unknown> };
 export type Report_SummaryInputs = {};
 export type Report_TensionInputs = {};
 export type Report_TitleInputs = {};
-export type Report_Turn_RefInputs = { turns: NonNullable<unknown> };
-export type Report_UnstatedInputs = {};

@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Plenty of headroom." |
+*
+*/
+export const health_storage_ok: __ParaglideOptionalMessage<Health_Storage_OkInputs>;
+/**
+* | output |
+* | --- |
 * | "Database storage (D1)" |
 *
 */
@@ -328,14 +335,8 @@ export const identity_loading: __ParaglideOptionalMessage<Identity_LoadingInputs
 *
 */
 export const identity_not_linked: __ParaglideOptionalMessage<Identity_Not_LinkedInputs>;
-/**
-* | output |
-* | --- |
-* | "{name} is linked." |
-*
-*/
-export const identity_notice_linked: __ParaglideMessage<Identity_Notice_LinkedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Health_Storage_OkInputs = {};
 export type Health_Storage_TitleInputs = {};
 export type Health_Storage_UnknownInputs = {};
 export type Health_Storage_UsageInputs = { used: NonNullable<unknown>, limit: NonNullable<unknown>, percent: NonNullable<unknown> };
@@ -383,4 +384,3 @@ export type Identity_Last_Method_HintInputs = {};
 export type Identity_Linked_AtInputs = { date: NonNullable<unknown> };
 export type Identity_LoadingInputs = {};
 export type Identity_Not_LinkedInputs = {};
-export type Identity_Notice_LinkedInputs = { name: NonNullable<unknown> };

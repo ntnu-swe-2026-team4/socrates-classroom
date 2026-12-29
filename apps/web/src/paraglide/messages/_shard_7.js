@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Comic_Next_LineInputs */
+
+/**
+* | output |
+* | --- |
+* | "Click for the next line" |
+**/
+const comic_next_line = /** @type {__ParaglideOptionalMessage<Comic_Next_LineInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("comic_next_line", () => /** @type {LocalizedString} */ (`點一下看下一句`), () => /** @type {LocalizedString} */ (`Click for the next line`), () => /** @type {LocalizedString} */ (`Haz clic para ver la siguiente`), () => /** @type {LocalizedString} */ (`クリックで次のセリフ`)));
+export { comic_next_line as "comic_next_line" };
+
 /** @typedef {{}} Comic_Q1Inputs */
 
 /**
@@ -521,13 +531,3 @@ export { delete_err_activity_running as "delete_err_activity_running" };
 **/
 const delete_err_generic = /** @type {__ParaglideOptionalMessage<Delete_Err_GenericInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_err_generic", () => /** @type {LocalizedString} */ (`無法刪除帳號，請再試一次。`), () => /** @type {LocalizedString} */ (`Could not delete the account. Please try again.`), () => /** @type {LocalizedString} */ (`No se pudo eliminar la cuenta. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`アカウントを削除できませんでした。もう一度お試しください。`)));
 export { delete_err_generic as "delete_err_generic" };
-
-/** @typedef {{}} Delete_Err_ReauthInputs */
-
-/**
-* | output |
-* | --- |
-* | "Confirm your identity again before deleting the account." |
-**/
-const delete_err_reauth = /** @type {__ParaglideOptionalMessage<Delete_Err_ReauthInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_err_reauth", () => /** @type {LocalizedString} */ (`請先完成身分再驗證，再刪除帳號。`), () => /** @type {LocalizedString} */ (`Confirm your identity again before deleting the account.`), () => /** @type {LocalizedString} */ (`Confirma tu identidad de nuevo antes de eliminar la cuenta.`), () => /** @type {LocalizedString} */ (`アカウントを削除する前に本人再認証を完了してください。`)));
-export { delete_err_reauth as "delete_err_reauth" };

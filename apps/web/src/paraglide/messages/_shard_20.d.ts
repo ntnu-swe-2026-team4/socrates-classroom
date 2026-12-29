@@ -2,6 +2,90 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Cancel" |
+*
+*/
+export const settings_keys_cancel: __ParaglideOptionalMessage<Settings_Keys_CancelInputs>;
+/**
+* | output |
+* | --- |
+* | "Close" |
+*
+*/
+export const settings_keys_close: __ParaglideOptionalMessage<Settings_Keys_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} at once" |
+*
+*/
+export const settings_keys_concurrency: __ParaglideMessage<Settings_Keys_ConcurrencyInputs>;
+/**
+* | output |
+* | --- |
+* | "Follow default" |
+*
+*/
+export const settings_keys_concurrency_default: __ParaglideOptionalMessage<Settings_Keys_Concurrency_DefaultInputs>;
+/**
+* | output |
+* | --- |
+* | "Save concurrency limit" |
+*
+*/
+export const settings_keys_concurrency_save: __ParaglideOptionalMessage<Settings_Keys_Concurrency_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "This deletes the key and every model entry on it — their order and concurrency settings go with them, and the key must be pasted again." |
+*
+*/
+export const settings_keys_confirm_delete_provider_message: __ParaglideOptionalMessage<Settings_Keys_Confirm_Delete_Provider_MessageInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove {name}?" |
+*
+*/
+export const settings_keys_confirm_delete_provider_title: __ParaglideMessage<Settings_Keys_Confirm_Delete_Provider_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove" |
+*
+*/
+export const settings_keys_confirm_remove: __ParaglideOptionalMessage<Settings_Keys_Confirm_RemoveInputs>;
+/**
+* | output |
+* | --- |
+* | "This model entry is removed from your chain; you can add it back later." |
+*
+*/
+export const settings_keys_confirm_remove_model_message: __ParaglideOptionalMessage<Settings_Keys_Confirm_Remove_Model_MessageInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove model {model}?" |
+*
+*/
+export const settings_keys_confirm_remove_model_title: __ParaglideMessage<Settings_Keys_Confirm_Remove_Model_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete provider" |
+*
+*/
+export const settings_keys_delete: __ParaglideOptionalMessage<Settings_Keys_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "“{name}” will be removed from the priority order." |
+*
+*/
+export const settings_keys_delete_body: __ParaglideMessage<Settings_Keys_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
 * | "Delete this entry?" |
 *
 */
@@ -251,91 +335,19 @@ export const settings_keys_remove_model: __ParaglideOptionalMessage<Settings_Key
 *
 */
 export const settings_keys_replace: __ParaglideOptionalMessage<Settings_Keys_ReplaceInputs>;
-/**
-* | output |
-* | --- |
-* | "Replace key" |
-*
-*/
-export const settings_keys_replace_key: __ParaglideOptionalMessage<Settings_Keys_Replace_KeyInputs>;
-/**
-* | output |
-* | --- |
-* | "You are responsible for the data practices (retention, training use) of the providers you choose; the platform guarantees zero data retention only on its own..." |
-*
-*/
-export const settings_keys_responsibility: __ParaglideOptionalMessage<Settings_Keys_ResponsibilityInputs>;
-/**
-* | output |
-* | --- |
-* | "Reuse •••• {last4} ({model})" |
-*
-*/
-export const settings_keys_reuse: __ParaglideMessage<Settings_Keys_ReuseInputs>;
-/**
-* | output |
-* | --- |
-* | "RPM {n}" |
-*
-*/
-export const settings_keys_rpm: __ParaglideMessage<Settings_Keys_RpmInputs>;
-/**
-* | output |
-* | --- |
-* | "Requests per minute cap (RPM)" |
-*
-*/
-export const settings_keys_rpm_edit: __ParaglideOptionalMessage<Settings_Keys_Rpm_EditInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter a whole number from 1 to 10000, or leave it empty" |
-*
-*/
-export const settings_keys_rpm_invalid: __ParaglideOptionalMessage<Settings_Keys_Rpm_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "No RPM cap" |
-*
-*/
-export const settings_keys_rpm_none: __ParaglideOptionalMessage<Settings_Keys_Rpm_NoneInputs>;
-/**
-* | output |
-* | --- |
-* | "Save the RPM cap" |
-*
-*/
-export const settings_keys_rpm_save: __ParaglideOptionalMessage<Settings_Keys_Rpm_SaveInputs>;
-/**
-* | output |
-* | --- |
-* | "Save key" |
-*
-*/
-export const settings_keys_save: __ParaglideOptionalMessage<Settings_Keys_SaveInputs>;
-/**
-* | output |
-* | --- |
-* | "Saving…" |
-*
-*/
-export const settings_keys_saving: __ParaglideOptionalMessage<Settings_Keys_SavingInputs>;
-/**
-* | output |
-* | --- |
-* | "Search models…" |
-*
-*/
-export const settings_keys_search_model: __ParaglideOptionalMessage<Settings_Keys_Search_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "Model cap {n} USD/mo" |
-*
-*/
-export const settings_keys_spend_cap: __ParaglideMessage<Settings_Keys_Spend_CapInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_CancelInputs = {};
+export type Settings_Keys_CloseInputs = {};
+export type Settings_Keys_ConcurrencyInputs = { n: NonNullable<unknown> };
+export type Settings_Keys_Concurrency_DefaultInputs = {};
+export type Settings_Keys_Concurrency_SaveInputs = {};
+export type Settings_Keys_Confirm_Delete_Provider_MessageInputs = {};
+export type Settings_Keys_Confirm_Delete_Provider_TitleInputs = { name: NonNullable<unknown> };
+export type Settings_Keys_Confirm_RemoveInputs = {};
+export type Settings_Keys_Confirm_Remove_Model_MessageInputs = {};
+export type Settings_Keys_Confirm_Remove_Model_TitleInputs = { model: NonNullable<unknown> };
+export type Settings_Keys_DeleteInputs = {};
+export type Settings_Keys_Delete_BodyInputs = { name: NonNullable<unknown> };
 export type Settings_Keys_Delete_TitleInputs = {};
 export type Settings_Keys_DescInputs = {};
 export type Settings_Keys_DragInputs = {};
@@ -372,15 +384,3 @@ export type Settings_Keys_Quota_SaveInputs = {};
 export type Settings_Keys_Quota_WindowInputs = {};
 export type Settings_Keys_Remove_ModelInputs = {};
 export type Settings_Keys_ReplaceInputs = {};
-export type Settings_Keys_Replace_KeyInputs = {};
-export type Settings_Keys_ResponsibilityInputs = {};
-export type Settings_Keys_ReuseInputs = { last4: NonNullable<unknown>, model: NonNullable<unknown> };
-export type Settings_Keys_RpmInputs = { n: NonNullable<unknown> };
-export type Settings_Keys_Rpm_EditInputs = {};
-export type Settings_Keys_Rpm_InvalidInputs = {};
-export type Settings_Keys_Rpm_NoneInputs = {};
-export type Settings_Keys_Rpm_SaveInputs = {};
-export type Settings_Keys_SaveInputs = {};
-export type Settings_Keys_SavingInputs = {};
-export type Settings_Keys_Search_ModelInputs = {};
-export type Settings_Keys_Spend_CapInputs = { n: NonNullable<unknown> };

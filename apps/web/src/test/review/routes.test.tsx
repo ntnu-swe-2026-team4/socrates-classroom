@@ -387,6 +387,7 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
             },
           ],
           "/api/classrooms/class-9/activities": { items: [], nextCursor: null },
+          "/api/classrooms/class-9/invites": { items: [], nextCursor: null },
           "/api/classrooms/class-9/topics": topicAdded ? [persisted] : [],
         };
         if (init.method === "POST" && path === "/api/classrooms/class-9/activities") {
@@ -424,14 +425,10 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
     fireEvent.click(await screen.findByRole("button", { name: /Generated topic/ }));
     fireEvent.click(screen.getByRole("button", { name: "Add to topics" }));
     await waitFor(() => expect(calls.some((call) => call.path === "/api/classrooms/class-9/topics")).toBe(true));
-    fireEvent.click(screen.getByRole("link", { name: "Activities" }));
 
-    const startSection = (await screen.findByRole("button", { name: "Start activity" })).closest("section");
-    expect(startSection).not.toBeNull();
-    if (!(startSection instanceof HTMLElement)) throw new Error("start activity section not found");
-    const activitySection = within(startSection);
-    fireEvent.click(await activitySection.findByRole("button", { name: /Generated topic/ }));
-    fireEvent.click(activitySection.getByRole("button", { name: "Start activity" }));
+    const launchBtn = await screen.findByRole("button", { name: "Launch..." });
+    fireEvent.click(launchBtn);
+    fireEvent.click(screen.getByRole("button", { name: "Let’s go" }));
     await waitFor(() => expect(calls.length).toBe(2));
 
     expect(calls.map((call) => call.path)).toEqual([
@@ -1585,7 +1582,7 @@ test("#314: starting a new live activity on the classroom page resets the activi
       { status: 201, headers: { "Content-Type": "application/json" } },
     );
   });
-  const dispose = await mountRoute("/classrooms/class-1?tab=members");
+  const dispose = await mountRoute("/classrooms/class-1?tab=activity-invites");
   try {
     const scope = await screen.findByLabelText("Invitation type");
     fireEvent.change(scope, { target: { value: "activity_guest" } });
@@ -1594,17 +1591,17 @@ test("#314: starting a new live activity on the classroom page resets the activi
     fireEvent.click(create);
     expect(await screen.findByText(/\/join\/i\/tok-a/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("link", { name: "Activities" }));
-    expect(await screen.findByRole("heading", { name: "Topic A" })).toBeTruthy();
-    const startSection = screen.getByRole("heading", { name: "Start a new topic" }).closest("section");
-    if (!(startSection instanceof HTMLElement)) throw new Error("start activity section not found");
-    fireEvent.click(await within(startSection).findByRole("button", { name: /Topic B/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
+    fireEvent.click(screen.getByRole("link", { name: "Back to manage" }));
+    const topicBItem = (await screen.findByText("Topic B")).closest("li");
+    if (!(topicBItem instanceof HTMLElement)) throw new Error("Topic B item not found");
+    fireEvent.click(within(topicBItem).getByRole("button", { name: "Launch..." }));
+    fireEvent.click(within(topicBItem).getByRole("button", { name: "Let’s go" }));
     expect(await screen.findByRole("heading", { name: "Live dashboard" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("link", { name: "Back to classroom" }));
     expect(await screen.findByRole("heading", { name: "Topic B" })).toBeTruthy();
 
-    fireEvent.click(await screen.findByRole("link", { name: "Members" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Manage" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Invite to activities" }));
     fireEvent.change(await screen.findByLabelText("Invitation type"), { target: { value: "activity_guest" } });
     const nextCreate = screen.getByRole("button", { name: "Create an invite link" });
     await waitFor(() => expect(nextCreate).toHaveProperty("disabled", false));
@@ -1629,7 +1626,7 @@ test("#314: an in-flight invite creation for the previous activity does not popu
       pending.resolve = resolve;
     });
   });
-  const dispose = await mountRoute("/classrooms/class-1?tab=members");
+  const dispose = await mountRoute("/classrooms/class-1?tab=activity-invites");
   try {
     fireEvent.change(await screen.findByLabelText("Invitation type"), { target: { value: "activity_guest" } });
     const create = screen.getByRole("button", { name: "Create an invite link" });
@@ -1637,17 +1634,17 @@ test("#314: an in-flight invite creation for the previous activity does not popu
     fireEvent.click(create);
     await waitFor(() => expect(pending.resolve).not.toBeNull());
 
-    fireEvent.click(screen.getByRole("link", { name: "Activities" }));
-    expect(await screen.findByRole("heading", { name: "Topic A" })).toBeTruthy();
-    const startSection = screen.getByRole("heading", { name: "Start a new topic" }).closest("section");
-    if (!(startSection instanceof HTMLElement)) throw new Error("start activity section not found");
-    fireEvent.click(await within(startSection).findByRole("button", { name: /Topic B/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Start activity" }));
+    fireEvent.click(screen.getByRole("link", { name: "Back to manage" }));
+    const topicBItem = (await screen.findByText("Topic B")).closest("li");
+    if (!(topicBItem instanceof HTMLElement)) throw new Error("Topic B item not found");
+    fireEvent.click(within(topicBItem).getByRole("button", { name: "Launch..." }));
+    fireEvent.click(within(topicBItem).getByRole("button", { name: "Let’s go" }));
     expect(await screen.findByRole("heading", { name: "Live dashboard" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("link", { name: "Back to classroom" }));
     expect(await screen.findByRole("heading", { name: "Topic B" })).toBeTruthy();
 
-    fireEvent.click(await screen.findByRole("link", { name: "Members" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Manage" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Invite to activities" }));
     fireEvent.change(await screen.findByLabelText("Invitation type"), { target: { value: "activity_guest" } });
     const nextCreate = screen.getByRole("button", { name: "Create an invite link" });
     await waitFor(() => expect(nextCreate).toHaveProperty("disabled", false));
@@ -2087,7 +2084,9 @@ test("#623: an ended activity is labelled, links to the report and stops refetch
   const dispose = await mountRoute("/t/live/activity-1", client);
   try {
     expect(await screen.findByText("Activity ended")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "View report" }).getAttribute("href")).toBe("/report/activity-1");
+    expect(screen.getByRole("link", { name: "View report" }).getAttribute("href")).toBe(
+      "/report/activity-1?classroomId=class-1",
+    );
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
     act(() => {
       focusManager.setFocused(false);
@@ -2405,9 +2404,9 @@ test("#316: a loaded report does not fetch activity or classroom lists for the f
   );
   const dispose = await mountRoute("/report/activity-1");
   try {
-    expect(await screen.findByRole("heading", { name: "Class report" })).toBeTruthy();
-    expect(screen.getByText(topic.title)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: `Student report: ${topic.title}` })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Download student report PDF" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Review dialogue" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Download group report PDF" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Download all student reports PDF" })).toBeNull();
   } finally {
@@ -2590,7 +2589,11 @@ test.each([
   );
   const dispose = await mountRoute("/report/activity-1");
   try {
-    expect(await screen.findByRole("heading", { name: "Class report" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: `Student report: ${topic.title}` })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Review dialogue" }).getAttribute("href")).toBe(
+      "/dialogue?activityId=activity-1",
+    );
+    expect(screen.getByRole("link", { name: "Back to classroom" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Engagement" }) !== null).toBe(shown);
     expect(screen.queryByRole("checkbox")).toBeNull();
   } finally {

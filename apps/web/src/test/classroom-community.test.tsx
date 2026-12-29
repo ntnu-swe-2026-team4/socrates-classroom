@@ -2,15 +2,10 @@ import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { contractFetch, fetchMockOf, must } from "./helpers";
+import { contractFetch, fetchMockOf } from "./helpers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setLocale } from "@/i18n";
-import {
-  activityOptions,
-  backgroundTasksScopeOptions,
-  classroomActivitiesOptions,
-  classroomsScopeOptions,
-} from "@/api/queries";
+import { activityOptions, classroomActivitiesOptions } from "@/api/queries";
 import { parseJoinTarget } from "@/lib/joinCode";
 import { routeTree } from "@/routeTree.gen";
 
@@ -272,6 +267,7 @@ test("#791: pending current and historical topics refresh in place and stop poll
     }
   });
   expect(await screen.findByText("應該禁用手機嗎？")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Activity history" }));
   expect(await screen.findByText("家庭作業")).toBeTruthy();
   expect(screen.getAllByText(/Translation in progress/)).toHaveLength(2);
   ready = true;
@@ -332,7 +328,8 @@ test("deep-links to announcements and hides publishing controls for students", a
   });
   expect(await screen.findByText("Read the case before class")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Post" })).toBeNull();
-  fireEvent.click(screen.getByRole("link", { name: "Discussion" }));
+  fireEvent.click(screen.getByRole("link", { name: "Back to classroom" }));
+  fireEvent.click(await screen.findByRole("link", { name: "Discussion" }));
   await waitFor(() => expect(router.state.location.searchStr).toBe("?tab=board"));
 });
 
@@ -556,11 +553,11 @@ test("a student uses the same calendar event to join and later find the report",
   expect(report.getAttribute("href")).toBe("/report/activity");
 });
 
-test("#459: teacher sees the 6-character invite code in the classroom header and members tab with empty-activity warning", async () => {
+test("#459: teacher navigates from members invite button to manage invite code with empty-activity warning", async () => {
   const teacherRoom = { ...room, role: "teacher", code: "abc234", url: "/join/abc234" };
   const writeText = vi.fn(async () => {});
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-  const { router } = mount("/classrooms/room", (url) => {
+  const { router } = mount("/classrooms/room?tab=members", (url) => {
     if (url.pathname === "/api/classrooms") return Response.json([teacherRoom]);
     if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
     if (url.pathname === "/api/topics") return Response.json([]);
@@ -569,14 +566,14 @@ test("#459: teacher sees the 6-character invite code in the classroom header and
       return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
   });
-  expect(await screen.findByText("abc234")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
-  await waitFor(() => expect(writeText).toHaveBeenCalledWith("abc234"));
-  fireEvent.click(screen.getByRole("link", { name: "QR & links" }));
-  await waitFor(() => expect(router.state.location.searchStr).toBe("?tab=members"));
-  expect(await screen.findByRole("heading", { name: "Classroom invite code" })).toBeTruthy();
+  fireEvent.click(await screen.findByRole("link", { name: "Invite" }));
+  await waitFor(() => expect(router.state.location.searchStr).toBe("?tab=manage&section=invite"));
+  expect(await screen.findByRole("heading", { name: "Classroom invite" })).toBeTruthy();
+  expect(screen.getByText("abc234")).toBeTruthy();
   expect(screen.getByText(`${window.location.origin}/join/abc234`)).toBeTruthy();
   expect(screen.getByText("No topic has started yet, so students can’t join with the code.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith("abc234"));
 });
 
 test("#459: active live classroom hides the empty-activity warning and students never see the invite code", async () => {
@@ -597,13 +594,14 @@ test("#459: active live classroom hides the empty-activity warning and students 
       },
     ],
   };
-  mount("/classrooms/room?tab=members", (url) => {
+  mount("/classrooms/room?tab=manage", (url) => {
     if (url.pathname === "/api/classrooms") return Response.json([activeTeacherRoom]);
-    if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+    if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
+    if (url.pathname === "/api/topics") return Response.json([]);
+    if (url.pathname.endsWith("/topics")) return Response.json([]);
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
   });
-  expect(await screen.findByRole("heading", { name: "Classroom invite code" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Classroom invite" })).toBeTruthy();
   expect(screen.queryByText("No topic has started yet, so students can’t join with the code.")).toBeNull();
 
   cleanup();
@@ -613,7 +611,7 @@ test("#459: active live classroom hides the empty-activity warning and students 
       return Response.json({ teacher: { id: "t", name: "Socrates" }, ...page([]) });
   });
   expect(await screen.findByText("Socrates")).toBeTruthy();
-  expect(screen.queryByRole("heading", { name: "Classroom invite code" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Invite" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Copy code" })).toBeNull();
 });
 
@@ -627,20 +625,20 @@ test("#459: classroom management cards show the classroom invite code for teache
   expect(screen.getByText("Invite code")).toBeTruthy();
 });
 
-test("#459: header and members invite code copy buttons surface an alert when clipboard fails", async () => {
+test("#459: manage invite code copy buttons surface an alert when clipboard fails", async () => {
   const teacherRoom = { ...room, role: "teacher", code: "abc234", url: "/join/abc234" };
   const writeText = vi.fn(async () => {
     throw new Error("denied");
   });
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-  mount("/classrooms/room?tab=members", (url) => {
+  mount("/classrooms/room?tab=manage", (url) => {
     if (url.pathname === "/api/classrooms") return Response.json([teacherRoom]);
-    if (url.pathname.endsWith("/members"))
-      return Response.json({ teacher: { id: student.id, name: "Socrates" }, ...page([]) });
+    if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
+    if (url.pathname === "/api/topics") return Response.json([]);
+    if (url.pathname.endsWith("/topics")) return Response.json([]);
     if (url.pathname.endsWith("/invites")) return Response.json(page([]));
   });
-  const copyButtons = await screen.findAllByRole("button", { name: "Copy code" });
-  fireEvent.click(must(copyButtons[0], "header copy code button"));
+  fireEvent.click(await screen.findByRole("button", { name: "Copy code" }));
   expect(await screen.findByText("Couldn’t copy the code. Select it on screen to copy it manually.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
   expect(await screen.findByText("Couldn’t copy the link. Select it above to copy it manually.")).toBeTruthy();
@@ -701,7 +699,7 @@ test("#459: invite code form routes pasted invitation URLs and spaced codes to t
   expect(parseJoinTarget("https://example.com/join/i/")).toBeNull();
 });
 
-test("#679: after an activity ends a student can reopen their dialogue from the classroom, a teacher cannot", async () => {
+test("#679: activity history starts collapsed and opens finished items to their report with classroom context", async () => {
   const past = {
     id: "act-past",
     mode: "live",
@@ -710,21 +708,20 @@ test("#679: after an activity ends a student can reopen their dialogue from the 
     topicTitle: "Justice",
     translationStatus: "ready",
   };
-  const respond = (asRole: "student" | "teacher") => (url: URL) => {
-    if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: asRole, currentActivities: [] }]);
-    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([past]));
-  };
-
-  mount("/classrooms/room", respond("student"));
-  expect((await screen.findByRole("link", { name: "Review dialogue" })).getAttribute("href")).toBe(
-    "/dialogue?activityId=act-past",
-  );
-
-  cleanup();
-  mount("/classrooms/room", respond("teacher"));
-  expect(await screen.findByText("Justice")).toBeTruthy();
-  expect(screen.queryByRole("link", { name: "Review dialogue" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Review dialogue" })).toBeNull();
+  for (const asRole of ["student", "teacher"] as const) {
+    mount("/classrooms/room", (url) => {
+      if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: asRole, currentActivities: [] }]);
+      if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([past]));
+    });
+    const toggle = await screen.findByRole("button", { name: "Activity history" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Justice")).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const link = await screen.findByRole("link", { name: /Justice/ });
+    expect(link.getAttribute("href")).toBe("/report/act-past?classroomId=room");
+    cleanup();
+  }
 });
 
 test("#928: activity history hides the active current activity instead of duplicating it", async () => {
@@ -759,14 +756,17 @@ test("#928: activity history hides the active current activity instead of duplic
     }
     if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([now, past]));
   });
-  const historySection = (await screen.findByRole("heading", { name: "Activity history" })).closest("section");
+  expect(await screen.findByRole("link", { name: /Current live topic/ })).toBeTruthy();
+  const historyToggle = screen.getByRole("button", { name: "Activity history" });
+  const historySection = historyToggle.closest("section");
   if (!(historySection instanceof HTMLElement)) throw new Error("activity history section missing");
+  fireEvent.click(historyToggle);
   expect(await within(historySection).findByText("Past topic")).toBeTruthy();
   expect(within(historySection).queryByText("Current live topic")).toBeNull();
   expect(screen.getAllByText("Current live topic")).toHaveLength(1);
 });
 
-test("#928: a finished current activity appears in activity history with report and review links", async () => {
+test("#928: a finished activity in history links directly to its report", async () => {
   const ended = {
     id: "act-now",
     mode: "live",
@@ -782,213 +782,17 @@ test("#928: a finished current activity appears in activity history with report 
       }
       if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([ended]));
     });
-    const historySection = (await screen.findByRole("heading", { name: "Activity history" })).closest("section");
+    const historyToggle = await screen.findByRole("button", { name: "Activity history" });
+    const historySection = historyToggle.closest("section");
     if (!(historySection instanceof HTMLElement)) throw new Error("activity history section missing");
-    expect(await within(historySection).findByText("Ended topic")).toBeTruthy();
-    const report = within(historySection).getByRole("link", { name: "View report" });
-    expect(report.getAttribute("href")).toBe("/report/act-now");
-    if (role === "student") {
-      const review = within(historySection).getByRole("link", { name: "Review dialogue" });
-      expect(review.getAttribute("href")).toBe("/dialogue?activityId=act-now");
-    } else {
-      expect(within(historySection).queryByRole("link", { name: "Review dialogue" })).toBeNull();
-    }
+    fireEvent.click(historyToggle);
+    const report = await within(historySection).findByRole("link", { name: /Ended topic/ });
+    expect(report.getAttribute("href")).toBe("/report/act-now?classroomId=room");
     cleanup();
   }
 });
 
-test("#929: classroom home finishes an active activity behind a danger confirmation dialog", async () => {
-  const currentActivity = {
-    activityId: "act-now",
-    topicId: "t-now",
-    topicTitle: "Live topic",
-    topicStatement: "Live statement",
-    translationStatus: "ready",
-    mode: "live",
-    createdAt: timestamp,
-  };
-  const finishCalls: string[] = [];
-  let releaseFinish: (() => void) | undefined;
-  const finishGate = new Promise<void>((resolve) => {
-    releaseFinish = resolve;
-  });
-  const { router } = mount("/classrooms/room", async (url, init) => {
-    if (url.pathname === "/api/classrooms") {
-      return Response.json([{ ...room, role: "teacher", currentActivities: [currentActivity] }]);
-    }
-    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([]));
-    if (url.pathname === "/api/activities/act-now/finish" && init?.method === "POST") {
-      finishCalls.push(url.pathname);
-      await finishGate;
-      return Response.json({ status: "started" }, { status: 202 });
-    }
-    if (url.pathname === "/api/activities/act-now/report") return Response.json({ status: "pending" });
-  });
-  const finishButton = await screen.findByRole("button", { name: "Finish & view report" });
-  expect(finishButton.className).toContain("bg-flag");
-  fireEvent.click(finishButton);
-  const dialog = await screen.findByRole("alertdialog");
-  expect(within(dialog).getByText("End this activity?")).toBeTruthy();
-  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-  expect(finishCalls).toHaveLength(0);
-
-  fireEvent.click(finishButton);
-  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Finish & view report" }));
-  await waitFor(() => expect(finishCalls).toHaveLength(1));
-  expect(screen.getByRole("button", { name: "Finish & view report" }).hasAttribute("disabled")).toBe(true);
-  releaseFinish?.();
-  await waitFor(() => expect(router.state.location.pathname).toBe("/report/act-now"));
-});
-
-test("#929: a failed finish keeps the teacher on the classroom with a localized alert", async () => {
-  const currentActivity = {
-    activityId: "act-now",
-    topicId: "t-now",
-    topicTitle: "Live topic",
-    topicStatement: "Live statement",
-    translationStatus: "ready",
-    mode: "live",
-    createdAt: timestamp,
-  };
-  const { router } = mount("/classrooms/room", (url, init) => {
-    if (url.pathname === "/api/classrooms") {
-      return Response.json([{ ...room, role: "teacher", currentActivities: [currentActivity] }]);
-    }
-    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([]));
-    if (url.pathname === "/api/activities/act-now/finish" && init?.method === "POST") {
-      return Response.json({ code: "internal_error", message: "finish failed" }, { status: 500 });
-    }
-  });
-  fireEvent.click(await screen.findByRole("button", { name: "Finish & view report" }));
-  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Finish & view report" }));
-  const alert = await screen.findByRole("alert");
-  expect(alert.textContent).toBe("Something went wrong");
-  expect(router.state.location.pathname).toBe("/classrooms/room");
-});
-
-test("#929: a finished activity stays in history with the non-danger view report link", async () => {
-  const ended = {
-    id: "act-now",
-    mode: "live",
-    topicTitle: "Ended topic",
-    createdAt: timestamp,
-    finishedAt: timestamp,
-    translationStatus: "ready",
-  };
-  const { router } = mount("/classrooms/room", (url) => {
-    if (url.pathname === "/api/classrooms") {
-      return Response.json([{ ...room, role: "teacher", currentActivities: [] }]);
-    }
-    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([ended]));
-    if (url.pathname === "/api/activities/act-now/report") return Response.json({ status: "pending" });
-  });
-  const viewReport = await screen.findByRole("link", { name: "View report" });
-  expect(viewReport.className).not.toContain("bg-flag");
-  expect(screen.queryByRole("button", { name: "Finish & view report" })).toBeNull();
-  fireEvent.click(viewReport);
-  await waitFor(() => expect(router.state.location.pathname).toBe("/report/act-now"));
-});
-
-test("#929: finishing from classroom home invalidates the cached classroom summary", async () => {
-  let finished = false;
-  let classroomReads = 0;
-  const currentActivity = {
-    activityId: "act-now",
-    topicId: "t-now",
-    topicTitle: "Live topic",
-    topicStatement: "Live statement",
-    translationStatus: "ready",
-    mode: "live",
-    createdAt: timestamp,
-  };
-  const { router, queryClient } = mount("/classrooms/room", (url, init) => {
-    if (url.pathname === "/api/classrooms") {
-      classroomReads += 1;
-      return Response.json([{ ...room, role: "teacher", currentActivities: finished ? [] : [currentActivity] }]);
-    }
-    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([]));
-    if (url.pathname === "/api/activities/act-now/finish" && init?.method === "POST") {
-      finished = true;
-      return Response.json({ status: "started" }, { status: 202 });
-    }
-    if (url.pathname === "/api/activities/act-now/report") return Response.json({ status: "pending" });
-  });
-  const invalidate = vi.spyOn(queryClient, "invalidateQueries");
-  fireEvent.click(await screen.findByRole("button", { name: "Finish & view report" }));
-  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Finish & view report" }));
-  await waitFor(() => expect(router.state.location.pathname).toBe("/report/act-now"));
-  await waitFor(() => expect(classroomReads).toBeGreaterThan(1));
-  await waitFor(() => {
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: classroomsScopeOptions.queryKey });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: backgroundTasksScopeOptions.queryKey });
-  });
-  await act(async () => {
-    await router.navigate({ to: "/classrooms/$classroomId", params: { classroomId: "room" } });
-  });
-  expect(await screen.findByText("No topic in progress.")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Finish & view report" })).toBeNull();
-});
-
-test("#933: activity and topic management live in separate classroom tabs with role gating", async () => {
-  const topic = {
-    id: "topic-a",
-    classroomId: "room",
-    title: "Topic A",
-    statement: "Statement A",
-    prompts: [],
-    axes: [],
-    sourceLang: "zh",
-    translationStatus: "ready",
-  };
-  const currentActivity = {
-    activityId: "activity-a",
-    topicId: "topic-a",
-    topicTitle: "Topic A",
-    topicStatement: "Statement A",
-    translationStatus: "ready",
-    mode: "live",
-    createdAt: timestamp,
-  };
-  const makeMount = (role: "teacher" | "student", path: string) =>
-    mount(path, (url) => {
-      if (url.pathname === "/api/classrooms") {
-        return Response.json([{ ...room, role, currentActivities: [currentActivity] }]);
-      }
-      if (url.pathname === "/api/classrooms/room/topics") return Response.json([topic]);
-      if (url.pathname === "/api/topics") return Response.json([]);
-      if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
-    });
-
-  makeMount("teacher", "/classrooms/room");
-  const nav = await screen.findByRole("navigation", { name: "Classroom sections" });
-  expect(within(nav).getByRole("link", { name: "Activities" }).getAttribute("aria-current")).toBe("page");
-  expect(await screen.findByRole("heading", { name: "Current topic" })).toBeTruthy();
-  expect(await screen.findByRole("heading", { name: "Activity history" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "Start a new topic" })).toBeTruthy();
-  expect(screen.queryByLabelText("Custom topic title")).toBeNull();
-
-  fireEvent.click(within(nav).getByRole("link", { name: "Topics" }));
-  expect(await screen.findByRole("heading", { name: "Discussion topics" })).toBeTruthy();
-  expect(await screen.findByLabelText("Custom topic title")).toBeTruthy();
-  expect(await screen.findByRole("button", { name: 'Edit topic "Topic A"' })).toBeTruthy();
-  expect(screen.getByText("Copy an existing topic")).toBeTruthy();
-  expect(screen.queryByRole("heading", { name: "Current topic" })).toBeNull();
-  cleanup();
-
-  makeMount("student", "/classrooms/room?tab=topics");
-  expect(await screen.findByRole("heading", { name: "Discussion topics" })).toBeTruthy();
-  expect(await screen.findByText("Topic A")).toBeTruthy();
-  expect(screen.queryByLabelText("Custom topic title")).toBeNull();
-  expect(screen.queryByRole("button", { name: 'Edit topic "Topic A"' })).toBeNull();
-  expect(screen.queryByText("Copy an existing topic")).toBeNull();
-  cleanup();
-
-  makeMount("teacher", "/classrooms/room?tab=topics");
-  expect(await screen.findByRole("heading", { name: "Discussion topics" })).toBeTruthy();
-});
-
-test("#931: classroom home shows every active activity and finishes only the chosen one", async () => {
+test("#931: current activity cards are whole-block clickable for teachers and students", async () => {
   const activeActivities = [
     {
       activityId: "activity-a",
@@ -1009,38 +813,121 @@ test("#931: classroom home shows every active activity and finishes only the cho
       createdAt: timestamp,
     },
   ];
-  const finished: string[] = [];
-  const historyItems = [
-    { id: "activity-a", mode: "live", createdAt: timestamp, finishedAt: null, topicTitle: "Active A" },
-    { id: "activity-b", mode: "live", createdAt: timestamp, finishedAt: null, topicTitle: "Active B" },
-    { id: "activity-old", mode: "live", createdAt: timestamp, finishedAt: timestamp, topicTitle: "Old topic" },
-  ];
-  const { router } = mount("/classrooms/room", (url, init) => {
+  mount("/classrooms/room", (url) => {
     if (url.pathname === "/api/classrooms") {
       return Response.json([{ ...room, role: "teacher", currentActivities: activeActivities }]);
     }
-    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page(historyItems));
-    if (url.pathname === "/api/activities/activity-b/finish" && init?.method === "POST") {
-      finished.push("activity-b");
-      return Response.json({ status: "started" }, { status: 202 });
-    }
-    if (url.pathname === "/api/activities/activity-b/report") return Response.json({ status: "pending" });
+    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([]));
   });
-  expect(await screen.findByRole("heading", { name: "Active A" })).toBeTruthy();
-  expect(await screen.findByRole("heading", { name: "Active B" })).toBeTruthy();
-  const historySection = (await screen.findByRole("heading", { name: "Activity history" })).closest("section");
-  if (!(historySection instanceof HTMLElement)) throw new Error("activity history section missing");
-  expect(await within(historySection).findByText("Old topic")).toBeTruthy();
-  expect(within(historySection).queryByText("Active A")).toBeNull();
-  expect(within(historySection).queryByText("Active B")).toBeNull();
+  expect((await screen.findByRole("link", { name: /Active A/ })).getAttribute("href")).toBe("/t/live/activity-a");
+  expect(screen.getByRole("link", { name: /Active B/ }).getAttribute("href")).toBe("/t/live/activity-b");
+  expect(screen.getByRole("link", { name: "Start an activity..." }).getAttribute("href")).toBe(
+    "/classrooms/room?tab=manage&section=topics",
+  );
+  cleanup();
 
-  const finishButtons = screen.getAllByRole("button", { name: "Finish & view report" });
-  expect(finishButtons).toHaveLength(2);
-  const secondFinish = finishButtons[1];
-  if (!secondFinish) throw new Error("second finish button missing");
-  fireEvent.click(secondFinish);
-  const dialog = await screen.findByRole("alertdialog");
-  fireEvent.click(within(dialog).getByRole("button", { name: "Finish & view report" }));
-  await waitFor(() => expect(finished).toEqual(["activity-b"]));
-  await waitFor(() => expect(router.state.location.pathname).toBe("/report/activity-b"));
+  mount("/classrooms/room", (url) => {
+    if (url.pathname === "/api/classrooms") {
+      return Response.json([{ ...room, role: "student", currentActivities: activeActivities }]);
+    }
+    if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([]));
+  });
+  expect((await screen.findByRole("link", { name: /Active A/ })).getAttribute("href")).toBe(
+    "/dialogue?activityId=activity-a",
+  );
+  expect(screen.getByRole("link", { name: /Active B/ }).getAttribute("href")).toBe("/dialogue?activityId=activity-b");
+  expect(screen.queryByRole("link", { name: "Start an activity..." })).toBeNull();
+});
+
+test("#933: classroom tabs show General/Members for students and add Manage for teachers with topic launch options", async () => {
+  const sysTopic = {
+    id: "sys-1",
+    classroomId: null,
+    title: "System Topic",
+    statement: "System statement",
+    prompts: [],
+    axes: [],
+    sourceLang: "en",
+    translationStatus: "ready",
+  };
+  const topic = {
+    id: "topic-a",
+    classroomId: "room",
+    title: "Topic A",
+    statement: "Statement A",
+    prompts: [],
+    axes: [],
+    sourceLang: "zh",
+    translationStatus: "ready",
+  };
+  const currentActivity = {
+    activityId: "activity-a",
+    topicId: "topic-a",
+    topicTitle: "Topic A",
+    topicStatement: "Statement A",
+    translationStatus: "ready",
+    mode: "live",
+    createdAt: timestamp,
+  };
+  const copied: string[] = [];
+  const started: unknown[] = [];
+  const makeMount = (role: "teacher" | "student", path: string) =>
+    mount(path, (url, init) => {
+      if (url.pathname === "/api/classrooms") {
+        return Response.json([{ ...room, role, currentActivities: [currentActivity] }]);
+      }
+      if (url.pathname === "/api/classrooms/room/topics") return Response.json([topic]);
+      if (url.pathname === "/api/classrooms/room/invites") return Response.json(page([]));
+      if (url.pathname === "/api/topics") return Response.json([sysTopic]);
+      if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
+      if (url.pathname === "/api/topics/sys-1/copy" && init?.method === "POST") {
+        copied.push("sys-1");
+        return Response.json({ ...sysTopic, id: "copied-1", classroomId: "room" }, { status: 201 });
+      }
+      if (url.pathname === "/api/classrooms/room/activities" && init?.method === "POST") {
+        started.push(JSON.parse(String(init.body)));
+        return Response.json(
+          { classroomId: "room", code: "abc234", url: "/join/abc234", activityId: "act-new", mode: "test" },
+          { status: 201 },
+        );
+      }
+    });
+
+  makeMount("teacher", "/classrooms/room");
+  const nav = await screen.findByRole("navigation", { name: "Classroom sections" });
+  expect(within(nav).getByRole("link", { name: "General" }).getAttribute("aria-current")).toBe("page");
+  expect(within(nav).getByRole("link", { name: "Members" })).toBeTruthy();
+  expect(within(nav).getByRole("link", { name: "Manage" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Announcements" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Discussion" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Calendar" })).toBeTruthy();
+  expect(screen.queryByLabelText("Custom topic title")).toBeNull();
+
+  fireEvent.click(within(nav).getByRole("link", { name: "Manage" }));
+  expect(await screen.findByRole("heading", { name: "Topic management" })).toBeTruthy();
+  expect(await screen.findByLabelText("Custom topic title")).toBeTruthy();
+  expect(await screen.findByRole("button", { name: 'Duplicate topic "System Topic"' })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: 'Edit topic "System Topic"' })).toBeNull();
+  expect(screen.getByRole("button", { name: 'Edit topic "Topic A"' })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: 'Duplicate topic "System Topic"' }));
+  await waitFor(() => expect(copied).toEqual(["sys-1"]));
+
+  const topicAItem = screen.getByText("Topic A").closest("li");
+  if (!(topicAItem instanceof HTMLElement)) throw new Error("Topic A item missing");
+  fireEvent.click(within(topicAItem).getByRole("button", { name: "Launch..." }));
+  expect(within(topicAItem).getByText("Launch options")).toBeTruthy();
+  fireEvent.click(within(topicAItem).getByLabelText("Test mode (only you can see this activity)"));
+  fireEvent.click(within(topicAItem).getByRole("button", { name: "Let’s go" }));
+  await waitFor(() => expect(started).toEqual([{ topicId: "topic-a", mode: "test", reportAxes: "ai" }]));
+  cleanup();
+
+  makeMount("student", "/classrooms/room?tab=manage");
+  const studentNav = await screen.findByRole("navigation", { name: "Classroom sections" });
+  expect(within(studentNav).getByRole("link", { name: "General" })).toBeTruthy();
+  expect(within(studentNav).getByRole("link", { name: "Members" })).toBeTruthy();
+  expect(within(studentNav).queryByRole("link", { name: "Manage" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Topic management" })).toBeNull();
+  expect(screen.queryByLabelText("Custom topic title")).toBeNull();
+  cleanup();
 });

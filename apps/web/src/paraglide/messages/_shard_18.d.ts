@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Line {turns}" |
+*
+*/
+export const report_turn_ref: __ParaglideMessage<Report_Turn_RefInputs>;
+/**
+* | output |
+* | --- |
+* | "Not yet stated" |
+*
+*/
+export const report_unstated: __ParaglideOptionalMessage<Report_UnstatedInputs>;
+/**
+* | output |
+* | --- |
 * | "Violations" |
 *
 */
@@ -107,6 +121,13 @@ export const room_announce_publish: __ParaglideOptionalMessage<Room_Announce_Pub
 /**
 * | output |
 * | --- |
+* | "Back to manage" |
+*
+*/
+export const room_back_to_manage: __ParaglideOptionalMessage<Room_Back_To_ManageInputs>;
+/**
+* | output |
+* | --- |
 * | "Delete this reply?" |
 *
 */
@@ -177,10 +198,24 @@ export const room_board_reply_placeholder: __ParaglideOptionalMessage<Room_Board
 /**
 * | output |
 * | --- |
+* | "Classroom invite" |
+*
+*/
+export const room_classroom_invite: __ParaglideOptionalMessage<Room_Classroom_InviteInputs>;
+/**
+* | output |
+* | --- |
 * | "Couldn’t copy the link. Select it above to copy it manually." |
 *
 */
 export const room_copy_failed: __ParaglideOptionalMessage<Room_Copy_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Create topic" |
+*
+*/
+export const room_create_topic: __ParaglideOptionalMessage<Room_Create_TopicInputs>;
 /**
 * | output |
 * | --- |
@@ -300,42 +335,9 @@ export const room_invite_revoke_title: __ParaglideOptionalMessage<Room_Invite_Re
 *
 */
 export const room_invite_revoked: __ParaglideOptionalMessage<Room_Invite_RevokedInputs>;
-/**
-* | output |
-* | --- |
-* | "Invitation type" |
-*
-*/
-export const room_invite_scope: __ParaglideOptionalMessage<Room_Invite_ScopeInputs>;
-/**
-* | output |
-* | --- |
-* | "Invitation links" |
-*
-*/
-export const room_invites: __ParaglideOptionalMessage<Room_InvitesInputs>;
-/**
-* | output |
-* | --- |
-* | "No invitation links yet." |
-*
-*/
-export const room_invites_empty: __ParaglideOptionalMessage<Room_Invites_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Leave classroom" |
-*
-*/
-export const room_leave: __ParaglideOptionalMessage<Room_LeaveInputs>;
-/**
-* | output |
-* | --- |
-* | "You'll need an invite code to rejoin. Your posts stay." |
-*
-*/
-export const room_leave_body: __ParaglideOptionalMessage<Room_Leave_BodyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Report_Turn_RefInputs = { turns: NonNullable<unknown> };
+export type Report_UnstatedInputs = {};
 export type Report_ViolationsInputs = {};
 export type Reset_DoneInputs = {};
 export type Reset_InvalidInputs = {};
@@ -351,6 +353,7 @@ export type Room_Announce_Delete_TitleInputs = {};
 export type Room_Announce_EmptyInputs = {};
 export type Room_Announce_PlaceholderInputs = {};
 export type Room_Announce_PublishInputs = {};
+export type Room_Back_To_ManageInputs = {};
 export type Room_Board_Delete_Reply_TitleInputs = {};
 export type Room_Board_Delete_Thread_BodyInputs = {};
 export type Room_Board_Delete_Thread_TitleInputs = {};
@@ -361,7 +364,9 @@ export type Room_Board_PostInputs = {};
 export type Room_Board_RepliesInputs = { n: NonNullable<unknown> };
 export type Room_Board_ReplyInputs = {};
 export type Room_Board_Reply_PlaceholderInputs = {};
+export type Room_Classroom_InviteInputs = {};
 export type Room_Copy_FailedInputs = {};
+export type Room_Create_TopicInputs = {};
 export type Room_DeleteInputs = {};
 export type Room_Delete_BodyInputs = {};
 export type Room_Invite_Accept_ClassroomInputs = {};
@@ -379,8 +384,3 @@ export type Room_Invite_Requires_AccountInputs = {};
 export type Room_Invite_RevokeInputs = {};
 export type Room_Invite_Revoke_TitleInputs = {};
 export type Room_Invite_RevokedInputs = {};
-export type Room_Invite_ScopeInputs = {};
-export type Room_InvitesInputs = {};
-export type Room_Invites_EmptyInputs = {};
-export type Room_LeaveInputs = {};
-export type Room_Leave_BodyInputs = {};

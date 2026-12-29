@@ -117,7 +117,9 @@ test("shows running report progress and links to the report", async () => {
   expect(screen.getByText(/Generating/)).toBeTruthy();
   const bar = screen.getByRole("progressbar");
   expect(bar.getAttribute("aria-valuenow")).toBe("42");
-  expect(screen.getByRole("link", { name: "View report" }).getAttribute("href")).toBe("/report/activity-1");
+  expect(screen.getByRole("link", { name: "View report" }).getAttribute("href")).toBe(
+    "/report/activity-1?classroomId=class-1",
+  );
 });
 
 test("shows completed topic drafts and keeps completed items on the page", async () => {
@@ -127,7 +129,7 @@ test("shows completed topic drafts and keeps completed items on the page", async
   ]);
   mount();
   const link = await screen.findByRole("link", { name: "View generated drafts" });
-  expect(link.getAttribute("href")).toBe("/classrooms/class-1?tab=topics");
+  expect(link.getAttribute("href")).toBe("/classrooms/class-1?tab=manage&section=topics");
   expect(screen.getByText("Trolley problem")).toBeTruthy();
 });
 

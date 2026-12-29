@@ -80,7 +80,11 @@ function LivePage() {
     } catch {
       return;
     }
-    await navigate({ to: "/report/$id", params: { id } });
+    await navigate({
+      to: "/report/$id",
+      params: { id },
+      search: activity.data ? { classroomId: activity.data.classroomId } : {},
+    });
   }
 
   const topic = activity.data?.topic;
@@ -101,7 +105,12 @@ function LivePage() {
               </Link>
             )}
             {finished ? (
-              <Link to="/report/$id" params={{ id }} className={buttonStyles({ variant: "outline", size: "sm" })}>
+              <Link
+                to="/report/$id"
+                params={{ id }}
+                search={activity.data ? { classroomId: activity.data.classroomId } : {}}
+                className={buttonStyles({ variant: "outline", size: "sm" })}
+              >
                 {t("live_view_report")}
               </Link>
             ) : (

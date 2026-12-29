@@ -6,8 +6,9 @@ import {
   reportOptions,
   reportScopeOptions,
 } from "@/api/queries";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
 import type {
   Engagement,
   EngagementVisibility,
@@ -29,6 +30,10 @@ import { indicatorsToGoals } from "@/lib/thinking";
 import { downloadReportPdf, reportChartSvg } from "@/lib/reportPdf";
 
 export const Route = createFileRoute("/report/$id")({
+  validateSearch: (search: Record<string, unknown>): { classroomId?: string } => ({
+    classroomId:
+      typeof search.classroomId === "string" && search.classroomId.length > 0 ? search.classroomId : undefined,
+  }),
   beforeLoad: async ({ context, location }) => {
     const me = await meOf(context.queryClient);
     if (!me) throw redirect({ to: "/login", search: { next: location.href }, replace: true });
@@ -39,6 +44,7 @@ export const Route = createFileRoute("/report/$id")({
 function ReportPage() {
   const { t, locale } = useI18n();
   const { id } = Route.useParams();
+  const { classroomId: searchClassroomId } = Route.useSearch();
   const [view, setView] = useState<"group" | "individual">("group");
   const [studentIdx, setStudentIdx] = useState(0);
   const [exporting, setExporting] = useState(false);
@@ -49,6 +55,25 @@ function ReportPage() {
   const failed = report.data?.status === "failed";
   const activity = useQuery({ ...activityOptions(id, apiLangOf(locale)), enabled: failed });
   const rooms = useQuery({ ...classroomsOptions(apiLangOf(locale)), enabled: failed });
+  const classroomId = searchClassroomId ?? activity.data?.classroomId;
+  const backLink = classroomId ? (
+    <Link
+      to="/classrooms/$classroomId"
+      params={{ classroomId }}
+      className="mb-4 inline-flex items-center gap-1.5 rounded-sm text-sm text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ember"
+    >
+      <ArrowLeft className="size-4" aria-hidden />
+      {t("classroom_back_to_room")}
+    </Link>
+  ) : (
+    <Link
+      to="/classrooms"
+      className="mb-4 inline-flex items-center gap-1.5 rounded-sm text-sm text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ember"
+    >
+      <ArrowLeft className="size-4" aria-hidden />
+      {t("classroom_back_to_room")}
+    </Link>
+  );
   const queryClient = useQueryClient();
   const retry = useMutation({
     mutationFn: async () => (await client.activity.retry({ id })).body,
@@ -95,27 +120,30 @@ function ReportPage() {
       rooms.data?.some((room) => room.id === activity.data.classroomId && room.role === "teacher") === true;
     const failureCode = report.data?.status === "failed" ? report.data.error.code : null;
     return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
-        {isTeacher ? (
-          <>
-            <p>{failureCode === "generation_timeout" ? t("report_failed_timeout") : t("report_failed_other")}</p>
-            <button
-              type="button"
-              disabled={retry.isPending}
-              onClick={() => retry.mutate()}
-              className="cursor-pointer rounded-full border border-line-strong bg-paper-deep px-4 py-1.5 text-[13px] text-ink transition-colors hover:text-ember disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {t("report_regenerate")}
-            </button>
-            {retry.isError && (
-              <p role="alert" className="text-[13px] text-flag">
-                {apiErrorMessage(t, retry.error)}
-              </p>
-            )}
-          </>
-        ) : (
-          <p>{t("report_failed_student")}</p>
-        )}
+      <div className="mx-auto w-full max-w-4xl px-5 py-8">
+        {backLink}
+        <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
+          {isTeacher ? (
+            <>
+              <p>{failureCode === "generation_timeout" ? t("report_failed_timeout") : t("report_failed_other")}</p>
+              <button
+                type="button"
+                disabled={retry.isPending}
+                onClick={() => retry.mutate()}
+                className="cursor-pointer rounded-full border border-line-strong bg-paper-deep px-4 py-1.5 text-[13px] text-ink transition-colors hover:text-ember disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {t("report_regenerate")}
+              </button>
+              {retry.isError && (
+                <p role="alert" className="text-[13px] text-flag">
+                  {apiErrorMessage(t, retry.error)}
+                </p>
+              )}
+            </>
+          ) : (
+            <p>{t("report_failed_student")}</p>
+          )}
+        </div>
       </div>
     );
   }
@@ -124,6 +152,7 @@ function ReportPage() {
     const progress = report.data?.status === "generating" ? report.data.progress : 0;
     return (
       <div className="mx-auto w-full max-w-4xl px-5 py-8">
+        {backLink}
         <div className="flex flex-wrap items-center justify-between gap-3 pl-12 md:pl-0">
           <h1 className="font-serif text-2xl font-semibold text-ink">{t("bg_task_report")}</h1>
         </div>
@@ -159,10 +188,13 @@ function ReportPage() {
 
   return (
     <div ref={reportRef} className="mx-auto w-full max-w-4xl px-5 py-8">
+      {backLink}
       <div className="flex flex-wrap items-center justify-between gap-3 pl-12 md:pl-0">
         <div>
-          <h1 className="font-serif text-2xl font-semibold text-ink">{t("report_title")}</h1>
-          <p className="mt-1 text-[13px] text-ink-faint">{data.topicTitle}</p>
+          <h1 className="font-serif text-2xl font-semibold text-ink">
+            {isTeacherView ? t("report_title") : t("report_student_title", { topic: data.topicTitle })}
+          </h1>
+          {isTeacherView && <p className="mt-1 text-[13px] text-ink-faint">{data.topicTitle}</p>}
           <TopicTranslationNotice status={data.translationStatus} />
         </div>
         {isTeacherView && (
@@ -217,6 +249,15 @@ function ReportPage() {
           >
             {t("report_pdf_person")}
           </button>
+        )}
+        {!isTeacherView && (
+          <Link
+            to="/dialogue"
+            search={{ activityId: id }}
+            className="inline-flex items-center rounded-full border border-line-strong px-4 py-2 text-sm text-ink transition-colors hover:border-ember-deep focus-visible:outline-2 focus-visible:outline-ember"
+          >
+            {t("classroom_review_dialogue")}
+          </Link>
         )}
         {isTeacherView && data.students.length > 0 && (
           <button

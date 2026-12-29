@@ -408,6 +408,16 @@ export { classroom_created_label as "classroom_created_label" };
 const classroom_current = /** @type {__ParaglideOptionalMessage<Classroom_CurrentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_current", () => /** @type {LocalizedString} */ (`目前的主題`), () => /** @type {LocalizedString} */ (`Current topic`), () => /** @type {LocalizedString} */ (`Tema actual`), () => /** @type {LocalizedString} */ (`現在の題材`)));
 export { classroom_current as "classroom_current" };
 
+/** @typedef {{}} Classroom_Current_ActivitiesInputs */
+
+/**
+* | output |
+* | --- |
+* | "Current activities" |
+**/
+const classroom_current_activities = /** @type {__ParaglideOptionalMessage<Classroom_Current_ActivitiesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_current_activities", () => /** @type {LocalizedString} */ (`進行中的活動`), () => /** @type {LocalizedString} */ (`Current activities`), () => /** @type {LocalizedString} */ (`Actividades actuales`), () => /** @type {LocalizedString} */ (`進行中のアクティビティ`)));
+export { classroom_current_activities as "classroom_current_activities" };
+
 /** @typedef {{}} Classroom_DeleteInputs */
 
 /**
@@ -517,13 +527,3 @@ export { classroom_members_label as "classroom_members_label" };
 **/
 const classroom_missing = /** @type {__ParaglideOptionalMessage<Classroom_MissingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_missing", () => /** @type {LocalizedString} */ (`找不到這個教室，或你不是成員。`), () => /** @type {LocalizedString} */ (`This classroom doesn't exist or you're not a member.`), () => /** @type {LocalizedString} */ (`Esta aula no existe o no eres miembro.`), () => /** @type {LocalizedString} */ (`この教室は存在しないか、あなたはメンバーではありません。`)));
 export { classroom_missing as "classroom_missing" };
-
-/** @typedef {{}} Classroom_Mode_TestInputs */
-
-/**
-* | output |
-* | --- |
-* | "Test mode (only you can see this activity)" |
-**/
-const classroom_mode_test = /** @type {__ParaglideOptionalMessage<Classroom_Mode_TestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_mode_test", () => /** @type {LocalizedString} */ (`測試模式（只有你看得到這個活動）`), () => /** @type {LocalizedString} */ (`Test mode (only you can see this activity)`), () => /** @type {LocalizedString} */ (`Modo de prueba (solo tú ves esta actividad)`), () => /** @type {LocalizedString} */ (`テストモード（このアクティビティはあなたにしか見えません）`)));
-export { classroom_mode_test as "classroom_mode_test" };

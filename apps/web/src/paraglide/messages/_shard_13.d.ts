@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "How is status decided?" |
+*
+*/
+export const live_legend_toggle: __ParaglideOptionalMessage<Live_Legend_ToggleInputs>;
+/**
+* | output |
+* | --- |
 * | "This student's data is still being prepared and will update shortly." |
 *
 */
@@ -328,14 +335,8 @@ export const live_tone_confused: __ParaglideOptionalMessage<Live_Tone_ConfusedIn
 *
 */
 export const live_tone_dismissive: __ParaglideOptionalMessage<Live_Tone_DismissiveInputs>;
-/**
-* | output |
-* | --- |
-* | "Engaged" |
-*
-*/
-export const live_tone_engaged: __ParaglideOptionalMessage<Live_Tone_EngagedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Legend_ToggleInputs = {};
 export type Live_Legend_UnknownInputs = {};
 export type Live_Live_BadgeInputs = {};
 export type Live_Load_FailedInputs = {};
@@ -383,4 +384,3 @@ export type Live_Test_BodyInputs = {};
 export type Live_TitleInputs = {};
 export type Live_Tone_ConfusedInputs = {};
 export type Live_Tone_DismissiveInputs = {};
-export type Live_Tone_EngagedInputs = {};

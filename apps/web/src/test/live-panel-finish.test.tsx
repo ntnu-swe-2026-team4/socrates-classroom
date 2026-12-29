@@ -162,6 +162,6 @@ test("#929: a failed live panel finish surfaces a localized alert", async () => 
 test("#929: a finished live panel keeps the normal view report link", async () => {
   await mountLive(finishedActivity, finishedBoard, () => undefined);
   const link = await screen.findByRole("link", { name: "View report" });
-  expect(link.getAttribute("href")).toBe("/report/activity-1");
+  expect(link.getAttribute("href")).toBe("/report/activity-1?classroomId=class-1");
   expect(screen.queryByRole("button", { name: "Finish & view report" })).toBeNull();
 });

@@ -2,6 +2,90 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Replace key" |
+*
+*/
+export const settings_keys_replace_key: __ParaglideOptionalMessage<Settings_Keys_Replace_KeyInputs>;
+/**
+* | output |
+* | --- |
+* | "You are responsible for the data practices (retention, training use) of the providers you choose; the platform guarantees zero data retention only on its own..." |
+*
+*/
+export const settings_keys_responsibility: __ParaglideOptionalMessage<Settings_Keys_ResponsibilityInputs>;
+/**
+* | output |
+* | --- |
+* | "Reuse •••• {last4} ({model})" |
+*
+*/
+export const settings_keys_reuse: __ParaglideMessage<Settings_Keys_ReuseInputs>;
+/**
+* | output |
+* | --- |
+* | "RPM {n}" |
+*
+*/
+export const settings_keys_rpm: __ParaglideMessage<Settings_Keys_RpmInputs>;
+/**
+* | output |
+* | --- |
+* | "Requests per minute cap (RPM)" |
+*
+*/
+export const settings_keys_rpm_edit: __ParaglideOptionalMessage<Settings_Keys_Rpm_EditInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter a whole number from 1 to 10000, or leave it empty" |
+*
+*/
+export const settings_keys_rpm_invalid: __ParaglideOptionalMessage<Settings_Keys_Rpm_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "No RPM cap" |
+*
+*/
+export const settings_keys_rpm_none: __ParaglideOptionalMessage<Settings_Keys_Rpm_NoneInputs>;
+/**
+* | output |
+* | --- |
+* | "Save the RPM cap" |
+*
+*/
+export const settings_keys_rpm_save: __ParaglideOptionalMessage<Settings_Keys_Rpm_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "Save key" |
+*
+*/
+export const settings_keys_save: __ParaglideOptionalMessage<Settings_Keys_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "Saving…" |
+*
+*/
+export const settings_keys_saving: __ParaglideOptionalMessage<Settings_Keys_SavingInputs>;
+/**
+* | output |
+* | --- |
+* | "Search models…" |
+*
+*/
+export const settings_keys_search_model: __ParaglideOptionalMessage<Settings_Keys_Search_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "Model cap {n} USD/mo" |
+*
+*/
+export const settings_keys_spend_cap: __ParaglideMessage<Settings_Keys_Spend_CapInputs>;
+/**
+* | output |
+* | --- |
 * | "Monthly model spend cap (USD)" |
 *
 */
@@ -251,91 +335,19 @@ export const settings_routing_desc: __ParaglideOptionalMessage<Settings_Routing_
 *
 */
 export const settings_routing_empty: __ParaglideOptionalMessage<Settings_Routing_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Group name" |
-*
-*/
-export const settings_routing_group_name: __ParaglideOptionalMessage<Settings_Routing_Group_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "e.g. Primary chain" |
-*
-*/
-export const settings_routing_group_name_placeholder: __ParaglideOptionalMessage<Settings_Routing_Group_Name_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "Model" |
-*
-*/
-export const settings_routing_member_model: __ParaglideOptionalMessage<Settings_Routing_Member_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider" |
-*
-*/
-export const settings_routing_member_provider: __ParaglideOptionalMessage<Settings_Routing_Member_ProviderInputs>;
-/**
-* | output |
-* | --- |
-* | "No members yet." |
-*
-*/
-export const settings_routing_no_members: __ParaglideOptionalMessage<Settings_Routing_No_MembersInputs>;
-/**
-* | output |
-* | --- |
-* | "Add a key and its models on the API keys page first, then add the slots to a group." |
-*
-*/
-export const settings_routing_no_models: __ParaglideOptionalMessage<Settings_Routing_No_ModelsInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove member" |
-*
-*/
-export const settings_routing_remove_member: __ParaglideOptionalMessage<Settings_Routing_Remove_MemberInputs>;
-/**
-* | output |
-* | --- |
-* | "Rename group" |
-*
-*/
-export const settings_routing_rename: __ParaglideOptionalMessage<Settings_Routing_RenameInputs>;
-/**
-* | output |
-* | --- |
-* | "Save" |
-*
-*/
-export const settings_routing_save: __ParaglideOptionalMessage<Settings_Routing_SaveInputs>;
-/**
-* | output |
-* | --- |
-* | "order: try in sequence" |
-*
-*/
-export const settings_routing_strategy_order: __ParaglideOptionalMessage<Settings_Routing_Strategy_OrderInputs>;
-/**
-* | output |
-* | --- |
-* | "Routing groups" |
-*
-*/
-export const settings_routing_title: __ParaglideOptionalMessage<Settings_Routing_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Interface sounds" |
-*
-*/
-export const settings_sound: __ParaglideOptionalMessage<Settings_SoundInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Replace_KeyInputs = {};
+export type Settings_Keys_ResponsibilityInputs = {};
+export type Settings_Keys_ReuseInputs = { last4: NonNullable<unknown>, model: NonNullable<unknown> };
+export type Settings_Keys_RpmInputs = { n: NonNullable<unknown> };
+export type Settings_Keys_Rpm_EditInputs = {};
+export type Settings_Keys_Rpm_InvalidInputs = {};
+export type Settings_Keys_Rpm_NoneInputs = {};
+export type Settings_Keys_Rpm_SaveInputs = {};
+export type Settings_Keys_SaveInputs = {};
+export type Settings_Keys_SavingInputs = {};
+export type Settings_Keys_Search_ModelInputs = {};
+export type Settings_Keys_Spend_CapInputs = { n: NonNullable<unknown> };
 export type Settings_Keys_Spend_Cap_EditInputs = {};
 export type Settings_Keys_Spend_Cap_InvalidInputs = {};
 export type Settings_Keys_Spend_Cap_NoneInputs = {};
@@ -372,15 +384,3 @@ export type Settings_Routing_Confirm_Delete_TitleInputs = { name: NonNullable<un
 export type Settings_Routing_DeleteInputs = {};
 export type Settings_Routing_DescInputs = {};
 export type Settings_Routing_EmptyInputs = {};
-export type Settings_Routing_Group_NameInputs = {};
-export type Settings_Routing_Group_Name_PlaceholderInputs = {};
-export type Settings_Routing_Member_ModelInputs = {};
-export type Settings_Routing_Member_ProviderInputs = {};
-export type Settings_Routing_No_MembersInputs = {};
-export type Settings_Routing_No_ModelsInputs = {};
-export type Settings_Routing_Remove_MemberInputs = {};
-export type Settings_Routing_RenameInputs = {};
-export type Settings_Routing_SaveInputs = {};
-export type Settings_Routing_Strategy_OrderInputs = {};
-export type Settings_Routing_TitleInputs = {};
-export type Settings_SoundInputs = {};

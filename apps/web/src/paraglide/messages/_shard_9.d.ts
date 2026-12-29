@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Audio playback failed." |
+*
+*/
+export const dlg_tts_failed: __ParaglideOptionalMessage<Dlg_Tts_FailedInputs>;
+/**
+* | output |
+* | --- |
 * | "Something else is being read aloud, so this reply wasn’t spoken." |
 *
 */
@@ -328,14 +335,8 @@ export const health_state_ready: __ParaglideOptionalMessage<Health_State_ReadyIn
 *
 */
 export const health_storage_critical: __ParaglideOptionalMessage<Health_Storage_CriticalInputs>;
-/**
-* | output |
-* | --- |
-* | "Plenty of headroom." |
-*
-*/
-export const health_storage_ok: __ParaglideOptionalMessage<Health_Storage_OkInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Dlg_Tts_FailedInputs = {};
 export type Dlg_Tts_SkippedInputs = {};
 export type Dlg_Voice_ModeInputs = {};
 export type Eyebrow_TeacherInputs = {};
@@ -383,4 +384,3 @@ export type Health_RetryInputs = {};
 export type Health_State_CooldownInputs = {};
 export type Health_State_ReadyInputs = {};
 export type Health_Storage_CriticalInputs = {};
-export type Health_Storage_OkInputs = {};

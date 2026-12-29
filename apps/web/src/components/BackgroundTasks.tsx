@@ -81,6 +81,7 @@ export function BackgroundTasksPage({ userId }: { userId: string }) {
                       <Link
                         to="/report/$id"
                         params={{ id: task.activityId }}
+                        search={{ classroomId: task.classroomId }}
                         className={buttonStyles({ variant: "outline", size: "sm" })}
                       >
                         {t("classroom_view_report")}
@@ -89,7 +90,7 @@ export function BackgroundTasksPage({ userId }: { userId: string }) {
                       <Link
                         to="/classrooms/$classroomId"
                         params={{ classroomId: task.classroomId }}
-                        search={{ tab: "topics" }}
+                        search={{ tab: "manage", section: "topics" }}
                         className={buttonStyles({ variant: "outline", size: "sm" })}
                       >
                         {t(task.status === "ready" ? "bg_task_view_drafts" : "bg_task_open_topics")}

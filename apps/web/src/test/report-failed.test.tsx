@@ -263,12 +263,12 @@ test("students reopening a failed report see the teacher's new result and keep i
     },
   };
   await mountReport(url, client);
-  expect(await screen.findByText(topic.title)).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: `Student report: ${topic.title}` })).toBeTruthy();
   expect(reads).toBe(2);
   cleanup();
 
   await mountReport(url, client);
-  expect(await screen.findByText(topic.title)).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: `Student report: ${topic.title}` })).toBeTruthy();
   expect(reads).toBe(2);
   client.clear();
 });
