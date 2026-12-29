@@ -1,7 +1,7 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
-import { cn, Truncate, useHoverPopover } from "@/components/ui";
+import { BrandMark, cn, Truncate, useHoverPopover } from "@/components/ui";
 import { LegalLinks } from "@/components/Legal";
 import { UserGuideLink } from "@/components/UserGuideLink";
 import { useDomEvent, useMediaQuery } from "@/hooks/useSubscription";
@@ -1830,9 +1830,7 @@ function ComicLanding() {
     <div ref={attach} className="h-dvh overflow-x-hidden overflow-y-auto bg-comic-paper text-comic-ink">
       <header className="fixed inset-x-0 top-0 z-30 flex h-16 items-center px-gutter">
         <div className={cn(PLATE, "shrink-0")}>
-          <span className="flex w-9 items-center justify-center bg-comic-ink font-serif text-[19px] leading-none text-comic-paper">
-            {t("app_mark")}
-          </span>
+          <BrandMark className="h-auto w-9 self-stretch border-r-2 border-comic-ink" />
           <span className="flex items-center px-3 text-[12px] font-bold tracking-[0.34em] uppercase max-sm:hidden">
             {t("brand_name")}
           </span>

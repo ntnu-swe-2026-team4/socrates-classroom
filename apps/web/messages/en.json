@@ -184,7 +184,6 @@
   "api_err_validation": "The submitted data is invalid.",
   "api_err_verify_token_invalid": "This email verification link is invalid or has expired.",
   "api_err_weak_password": "This password is too easy to guess. Choose another one.",
-  "app_mark": "詰",
   "app_sub": "Socratic Dialogue Classroom",
   "bg_task_error_corrupted_report": "The report data is corrupted — please retry.",
   "bg_task_error_generation_failed": "Generation failed — please retry.",

@@ -1,6 +1,6 @@
 import { SoundToggleButton } from "@/components/SoundToggleButton";
 import { Link } from "@tanstack/react-router";
-import { cn } from "@/components/ui";
+import { BrandMark, cn } from "@/components/ui";
 import { LANGS, useI18n, useT } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { EFFECTIVE_DATE, OPERATOR_EMAIL, type LegalDoc } from "@/lib/legal";
@@ -81,9 +81,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
             to="/"
             className="touch-target flex items-center gap-inline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
           >
-            <span className="flex size-9 items-center justify-center bg-ink font-serif text-[18px] font-black text-paper">
-              {t("app_mark")}
-            </span>
+            <BrandMark className="size-9 border border-line-strong" />
             <span className="text-[14px] font-bold tracking-[0.25em] uppercase max-sm:sr-only">{t("brand_name")}</span>
           </Link>
           <span className="flex-1" />

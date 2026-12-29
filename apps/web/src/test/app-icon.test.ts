@@ -96,9 +96,9 @@ describe("icon artwork", () => {
     expect(svg).toMatch(/<path d=/);
   });
 
-  it("keeps the brand palette: ink ground, white glyph", () => {
-    expect(svg).toContain('fill="#0b0b0b"');
-    expect(svg).toContain('fill="#ffffff"');
+  it("keeps the brand palette: cream ground, navy line work", () => {
+    expect(svg).toContain('fill="#f3f3e7"');
+    expect(svg).toContain('stroke="#181f2a"');
   });
 
   it("ships a real multi-size favicon.ico", () => {
@@ -106,10 +106,12 @@ describe("icon artwork", () => {
   });
 
   function glyphSpanRatio(svgText: string): number {
-    const d = svgText.match(/<path d="([^"]+)"/)?.[1];
-    expect(d, "icon must draw the brand glyph as a path").toBeDefined();
-    const coords = (d ?? "").match(/[\d.]+/g)?.map(Number) ?? [];
-    return (Math.max(...coords) - Math.min(...coords)) / 512;
+    const face = [...svgText.matchAll(/<path d="([^"]+)"/g)][1]?.[1];
+    expect(face, "icon must draw the brand face as a path").toBeDefined();
+    const scale = Number(svgText.match(/scale\(([\d.]+)\)/)?.[1]);
+    expect(scale).toBeGreaterThan(0);
+    const coords = (face ?? "").match(/[\d.]+/g)?.map(Number) ?? [];
+    return ((Math.max(...coords) - Math.min(...coords)) * scale) / 512;
   }
 
   it("keeps maskable artwork inside the launcher safe zone", () => {

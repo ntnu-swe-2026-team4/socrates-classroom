@@ -184,7 +184,6 @@
   "api_err_validation": "送出的資料不正確。",
   "api_err_verify_token_invalid": "驗證信箱的連結無效或已過期。",
   "api_err_weak_password": "這個密碼太容易猜測，請換一組新的。",
-  "app_mark": "詰",
   "app_sub": "蘇格拉底式對話教室",
   "bg_task_error_corrupted_report": "報告資料毀損，請重試。",
   "bg_task_error_generation_failed": "生成失敗，請重試。",
