@@ -174,6 +174,29 @@ describe("oRPC client contract (browser-side actual code)", () => {
     expect(path).toBe("/api/stt");
   });
 
+  test("topic library: scope filter, batch copy, and delete map to the contract routes", async () => {
+    handler.mockImplementation((path, init) => {
+      const method = init.method ?? "GET";
+      if (path === "/api/topics?scope=personal" && method === "GET") return json([]);
+      if (path === "/api/topics/copy" && method === "POST") {
+        return json({ topics: [], created: 0 });
+      }
+      if (path === "/api/topics/t_1" && method === "DELETE") return new Response(null, { status: 204 });
+      throw new Error(`Unexpected request: ${method} ${path}`);
+    });
+    await client.topics.list({ scope: "personal" });
+    expect(lastCallN(0)[0]).toBe("/api/topics?scope=personal");
+
+    await client.topics.copyMany({ classroomId: "c_1", topicIds: ["t_1"] });
+    expect(lastCallN(1)[0]).toBe("/api/topics/copy");
+    expect(lastCallN(1)[1].method).toBe("POST");
+    expect(JSON.parse(String(lastCallN(1)[1].body))).toEqual({ classroomId: "c_1", topicIds: ["t_1"] });
+
+    await client.topics.remove({ id: "t_1" });
+    expect(lastCallN(2)[0]).toBe("/api/topics/t_1");
+    expect(lastCallN(2)[1].method).toBe("DELETE");
+  });
+
   test("classroom topics: create classroom, list/add/copy topics, start activity", async () => {
     handler.mockImplementation((path, init) => {
       if (path === "/api/classrooms" && init.method === "POST")
