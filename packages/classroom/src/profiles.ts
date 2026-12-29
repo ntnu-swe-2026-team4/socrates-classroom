@@ -7,6 +7,8 @@ import { sharedEndpoint } from "@socrates/gateway/endpoint";
 import type { LlmTrafficClass } from "@socrates/gateway/endpoint/contract";
 import type { ClassroomEnv } from "./env";
 import {
+  submitSoloIndicators,
+  submitSoloReport,
   submitClassAxesReport,
   submitClassReport,
   submitStudentAnalysis,
@@ -18,6 +20,8 @@ import CLASS_REPORT_AXES_RAW from "./prompts/class-report-axes.md?raw";
 import STUDENT_ENGAGEMENT_RAW from "./prompts/student-engagement.md?raw";
 import STUDENT_INDICATORS_RAW from "./prompts/student-indicators.md?raw";
 import STUDENT_REPORT_RAW from "./prompts/student-report.md?raw";
+import SOLO_INDICATORS_RAW from "./prompts/solo-indicators.md?raw";
+import SOLO_REPORT_RAW from "./prompts/solo-report.md?raw";
 import TOPIC_GEN_RAW from "./prompts/topic-gen.md?raw";
 import TOPIC_TRANSLATE_RAW from "./prompts/topic-translate.md?raw";
 
@@ -26,7 +30,13 @@ export type TopicTranslateProfileName = "topic-translate";
 export type HarnessProfileName = TopicGenProfileName | TopicTranslateProfileName;
 
 export type ReportProfileName =
-  "student-report" | "student-indicators" | "student-engagement" | "class-report" | "class-report-axes";
+  | "student-report"
+  | "student-indicators"
+  | "student-engagement"
+  | "class-report"
+  | "class-report-axes"
+  | "solo-report"
+  | "solo-indicators";
 
 export interface ReportProfile {
   readonly name: ReportProfileName;
@@ -77,6 +87,13 @@ export const CLASSROOM_PROFILES = {
   ),
   "class-report": reportProfile("class-report", CLASS_REPORT_RAW.trim(), submitClassReport, "low"),
   "class-report-axes": reportProfile("class-report-axes", CLASS_REPORT_AXES_RAW.trim(), submitClassAxesReport, "high"),
+  "solo-report": reportProfile("solo-report", SOLO_REPORT_RAW.trim(), submitSoloReport, "high"),
+  "solo-indicators": reportProfile(
+    "solo-indicators",
+    `${STUDENT_INDICATORS_RAW.trim()}\n\n${SOLO_INDICATORS_RAW.trim()}`,
+    submitSoloIndicators,
+    "high",
+  ),
 } as const satisfies Record<HarnessProfileName | ReportProfileName, AgentProfile<"websearch"> | ReportProfile>;
 
 export const REPORT_PROFILES: Record<ReportProfileName, ReportProfile> = {
@@ -85,6 +102,8 @@ export const REPORT_PROFILES: Record<ReportProfileName, ReportProfile> = {
   "student-engagement": CLASSROOM_PROFILES["student-engagement"],
   "class-report": CLASSROOM_PROFILES["class-report"],
   "class-report-axes": CLASSROOM_PROFILES["class-report-axes"],
+  "solo-report": CLASSROOM_PROFILES["solo-report"],
+  "solo-indicators": CLASSROOM_PROFILES["solo-indicators"],
 };
 
 export function classroomProfileRegistry(

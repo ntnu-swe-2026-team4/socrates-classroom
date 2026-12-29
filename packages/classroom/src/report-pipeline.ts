@@ -68,7 +68,7 @@ export interface ReportPipelineDeps {
   execution?: ReportExecution;
 }
 
-type ReportModelDeps = Pick<ReportPipelineDeps, "endpoint" | "deadlineAt" | "execution">;
+export type ReportModelDeps = Pick<ReportPipelineDeps, "endpoint" | "deadlineAt" | "execution">;
 
 export function collapseViolations(violations: readonly ViolationSlice[]): ViolationSlice[] {
   const seen = new Set<string>();
@@ -80,7 +80,7 @@ export function collapseViolations(violations: readonly ViolationSlice[]): Viola
   });
 }
 
-function renderTranscript(
+export function renderTranscript(
   participantId: string,
   transcript: RawTranscript | undefined,
   pseudonyms: Map<string, string>,
@@ -257,7 +257,7 @@ function payloadOf(value: unknown, key?: string): unknown {
   return field;
 }
 
-async function structuredAttempt<T>(
+export async function structuredAttempt<T>(
   deps: ReportModelDeps,
   profileName: ReportProfileName,
   input: string,

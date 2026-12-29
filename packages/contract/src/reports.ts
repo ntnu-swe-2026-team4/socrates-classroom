@@ -180,3 +180,44 @@ export const TopicGenSchema = z.object({
 });
 
 export type TopicGen = z.infer<typeof TopicGenSchema>;
+
+export const SoloJourneySchema = z.union([
+  z.object({ sufficient: z.literal(false) }),
+  z.object({
+    sufficient: z.literal(true),
+    question: z.string().min(1),
+    settledTurn: z.number().int().min(1),
+    framing: z.object({ text: z.string().min(1), turns }).nullable(),
+    journey: z.array(
+      z.object({ turn: z.number().int().min(1), stance: z.string().min(1), prompt: z.string().min(1).nullable() }),
+    ),
+    reasons: z.array(z.object({ text: z.string().min(1), turns })),
+    openQuestions: z.array(z.string().min(1)).max(2),
+  }),
+]);
+
+export type SoloJourney = z.infer<typeof SoloJourneySchema>;
+
+export const SoloReportContentSchema = z.union([
+  SoloJourneySchema.options[0],
+  SoloJourneySchema.options[1].extend({
+    indicators: ThinkingIndicatorsSchema,
+  }),
+]);
+
+export type SoloReportContent = z.infer<typeof SoloReportContentSchema>;
+
+export const SoloReportStateSchema = z.union([
+  z.object({ status: z.enum(["none", "pending", "generating"]) }),
+  z.object({
+    status: z.literal("ready"),
+    content: SoloReportContentSchema,
+    lines: z.array(z.object({ turn: z.number().int().min(1), text: z.string() })),
+  }),
+  z.object({
+    status: z.literal("failed"),
+    error: z.object({ code: z.enum(["generation_failed", "generation_timeout", "corrupted_report"]) }),
+  }),
+]);
+
+export type SoloReportState = z.infer<typeof SoloReportStateSchema>;

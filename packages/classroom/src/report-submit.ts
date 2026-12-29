@@ -6,6 +6,7 @@ import {
   EMERGENT_AXES_MAX,
   EngagementSchema,
   ReportAxisSubmissionSchema,
+  SoloJourneySchema,
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
 } from "@socrates/contract";
@@ -15,6 +16,8 @@ export const SUBMIT_CLASS_REPORT = "submit_class_report";
 export const SUBMIT_CLASS_AXES_REPORT = "submit_class_axes_report";
 export const SUBMIT_STUDENT_INDICATORS = "submit_student_indicators";
 export const SUBMIT_STUDENT_ENGAGEMENT = "submit_student_engagement";
+export const SUBMIT_SOLO_REPORT = "submit_solo_report";
+export const SUBMIT_SOLO_INDICATORS = "submit_solo_indicators";
 
 export const ReportAxesPlanSchema = z
   .object({
@@ -77,4 +80,16 @@ export const submitStudentEngagement: Tool = submitTool(
   SUBMIT_STUDENT_ENGAGEMENT,
   "Submit one student's engagement as your final action. The shape is this tool's schema: for each of substance, uptake, focus, a level from 0 to 3, the student's line numbers as turns, and one sentence of evidence. Calling it ends the turn; do not also write the engagement as text.",
   z.toJSONSchema(EngagementSchema),
+);
+
+export const submitSoloReport: Tool = submitTool(
+  SUBMIT_SOLO_REPORT,
+  "Submit the review of one person's thinking as your final action. The shape is this tool's schema: sufficient false alone, or sufficient true with question, settledTurn, framing, journey, reasons and openQuestions. Calling it ends the turn; do not also write the review as text.",
+  z.toJSONSchema(z.object({ report: SoloJourneySchema })),
+);
+
+export const submitSoloIndicators: Tool = submitTool(
+  SUBMIT_SOLO_INDICATORS,
+  "Submit the six thinking indicators as your final action. The shape is this tool's schema: for each of c1, c2, s1, s2, a1, a2, a level from 0 to 3, line numbers as turns, and one sentence of evidence. Calling it ends the turn; do not also write the indicators as text.",
+  z.toJSONSchema(ThinkingIndicatorsSchema),
 );

@@ -14987,6 +14987,762 @@
         "x-socrates-auth": "user"
       }
     },
+    "/api/solo/threads/{id}/report": {
+      "get": {
+        "operationId": "soloReport.get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": ["none", "pending", "generating"],
+                          "type": "string"
+                        }
+                      },
+                      "required": ["status"],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "content": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "sufficient": {
+                                  "const": false,
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": ["sufficient"],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "framing": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "text": {
+                                          "minLength": 1,
+                                          "type": "string"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "minItems": 1,
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["text", "turns"],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "indicators": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "a1": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "a2": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "c1": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "c2": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "s1": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "s2": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    }
+                                  },
+                                  "required": ["c1", "c2", "s1", "s2", "a1", "a2"],
+                                  "type": "object"
+                                },
+                                "journey": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "prompt": {
+                                        "anyOf": [
+                                          {
+                                            "minLength": 1,
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "stance": {
+                                        "minLength": 1,
+                                        "type": "string"
+                                      },
+                                      "turn": {
+                                        "maximum": 9007199254740991,
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": ["turn", "stance", "prompt"],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "openQuestions": {
+                                  "items": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "maxItems": 2,
+                                  "type": "array"
+                                },
+                                "question": {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                "reasons": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "minLength": 1,
+                                        "type": "string"
+                                      },
+                                      "turns": {
+                                        "items": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": ["text", "turns"],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "settledTurn": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                "sufficient": {
+                                  "const": true,
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "sufficient",
+                                "question",
+                                "settledTurn",
+                                "framing",
+                                "journey",
+                                "reasons",
+                                "openQuestions",
+                                "indicators"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        "lines": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              },
+                              "turn": {
+                                "maximum": 9007199254740991,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": ["turn", "text"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "status": {
+                          "const": "ready",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["status", "content", "lines"],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["generation_failed", "generation_timeout", "corrupted_report"],
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code"],
+                          "type": "object"
+                        },
+                        "status": {
+                          "const": "failed",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["status", "error"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Report state"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "State of the personal report for one of the caller's solo threads",
+        "tags": ["report"],
+        "x-socrates-auth": "user"
+      },
+      "post": {
+        "operationId": "soloReport.create",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "status": {
+                          "enum": ["none", "pending", "generating"],
+                          "type": "string"
+                        }
+                      },
+                      "required": ["status"],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "content": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "sufficient": {
+                                  "const": false,
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": ["sufficient"],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "framing": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "text": {
+                                          "minLength": 1,
+                                          "type": "string"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "minItems": 1,
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["text", "turns"],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "indicators": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "a1": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "a2": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "c1": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "c2": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "s1": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    },
+                                    "s2": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "evidence": {
+                                          "type": "string"
+                                        },
+                                        "level": {
+                                          "enum": [0, 1, 2, 3],
+                                          "type": "number"
+                                        },
+                                        "turns": {
+                                          "items": {
+                                            "maximum": 9007199254740991,
+                                            "minimum": 1,
+                                            "type": "integer"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": ["level", "turns", "evidence"],
+                                      "type": "object"
+                                    }
+                                  },
+                                  "required": ["c1", "c2", "s1", "s2", "a1", "a2"],
+                                  "type": "object"
+                                },
+                                "journey": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "prompt": {
+                                        "anyOf": [
+                                          {
+                                            "minLength": 1,
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "stance": {
+                                        "minLength": 1,
+                                        "type": "string"
+                                      },
+                                      "turn": {
+                                        "maximum": 9007199254740991,
+                                        "minimum": 1,
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": ["turn", "stance", "prompt"],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "openQuestions": {
+                                  "items": {
+                                    "minLength": 1,
+                                    "type": "string"
+                                  },
+                                  "maxItems": 2,
+                                  "type": "array"
+                                },
+                                "question": {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                "reasons": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "minLength": 1,
+                                        "type": "string"
+                                      },
+                                      "turns": {
+                                        "items": {
+                                          "maximum": 9007199254740991,
+                                          "minimum": 1,
+                                          "type": "integer"
+                                        },
+                                        "minItems": 1,
+                                        "type": "array"
+                                      }
+                                    },
+                                    "required": ["text", "turns"],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "settledTurn": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                "sufficient": {
+                                  "const": true,
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "sufficient",
+                                "question",
+                                "settledTurn",
+                                "framing",
+                                "journey",
+                                "reasons",
+                                "openQuestions",
+                                "indicators"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        "lines": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              },
+                              "turn": {
+                                "maximum": 9007199254740991,
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": ["turn", "text"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "status": {
+                          "const": "ready",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["status", "content", "lines"],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "error": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "code": {
+                              "enum": ["generation_failed", "generation_timeout", "corrupted_report"],
+                              "type": "string"
+                            }
+                          },
+                          "required": ["code"],
+                          "type": "object"
+                        },
+                        "status": {
+                          "const": "failed",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["status", "error"],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Report state"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Generate the personal report of an ended solo thread, or retry a failed one",
+        "tags": ["report"],
+        "x-socrates-auth": "user"
+      }
+    },
     "/api/stt": {
       "post": {
         "operationId": "voice.stt",

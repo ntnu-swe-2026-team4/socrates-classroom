@@ -17,7 +17,12 @@
     ]
   },
   "workflows": [
-    { "name": "socrates-server-test-report", "binding": "REPORT_WORKFLOW", "class_name": "ReportWorkflow" }
+    { "name": "socrates-server-test-report", "binding": "REPORT_WORKFLOW", "class_name": "ReportWorkflow" },
+    {
+      "name": "socrates-server-test-solo-report",
+      "binding": "SOLO_REPORT_WORKFLOW",
+      "class_name": "SoloReportWorkflow"
+    }
   ],
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Chat", "SoloChat", "ClassroomEvents"] },
