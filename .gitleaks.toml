@@ -12,5 +12,6 @@ regexes = [
   '''^monthly-e2e-pass-1$''',
   '''^e2e-fixture-byok-enc-key$''',
   '''^1234567890abcdef1234567890abcdef$''',
+  '''^0123456789abcdef0123456789abcdef$''',
   '''^Zx7q-Mw4v-Nt8k-Pp2b$''',
 ]
