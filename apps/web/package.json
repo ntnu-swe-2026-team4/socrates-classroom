@@ -20,7 +20,7 @@
     "@earendil-works/pi-ai": "catalog:",
     "@earendil-works/pi-durable": "catalog:",
     "@fontsource-variable/noto-sans-tc": "^5.2.5",
-    "@fontsource-variable/noto-serif-tc": "^5.2.5",
+    "@fontsource-variable/noto-serif-tc": "^6.0.0",
     "@orpc/client": "^1.17.3",
     "@orpc/contract": "^1.17.3",
     "@orpc/openapi-client": "^1.17.3",

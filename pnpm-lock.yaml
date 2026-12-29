@@ -348,8 +348,8 @@ importers:
         specifier: ^5.2.5
         version: 5.3.1
       '@fontsource-variable/noto-serif-tc':
-        specifier: ^5.2.5
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@inlang/paraglide-js':
         specifier: 3.5.1
         version: 3.5.1(typescript@7.0.2)(vite@8.4.6(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -1517,8 +1517,8 @@ packages:
   '@fontsource-variable/noto-sans-tc@5.3.1':
     resolution: {integrity: sha512-gueh+AySNkihE+HvizXLHltxt5/xVFSvw6ISnKTlpb/lG5QQm6u/KwuempTJ/jDYMST3xwiERYTTyseoJ/Kxew==}
 
-  '@fontsource-variable/noto-serif-tc@5.3.1':
-    resolution: {integrity: sha512-IW3Pydbc5NWA5JNPyk2SST3x85STRtakYXs4HQKU2cv3xB4Y192z1OV2z09XOS9TcZckbPPzagpQ1lgeBjSFNw==}
+  '@fontsource-variable/noto-serif-tc@6.0.0':
+    resolution: {integrity: sha512-xxlLqVpqbuQUI+N7svXXB7yUgveDae9Qx5W4g6t+llnUURwl3AeKaIKfSh+0B3TDrn6Uc3J0AY8VdIYAeNNh2Q==}
 
   '@google/genai@3.6.1':
     resolution: {integrity: sha512-DQIkZkl+VoZc+RUSaJ41vRuywjQDpP0t/oUf5/ddQhNW6JsPjVULW2EgHmuJ1mrr6ACtrmUdPlqtNXF1yfKySg==}
@@ -5567,7 +5567,7 @@ snapshots:
 
   '@fontsource-variable/noto-sans-tc@5.3.1': {}
 
-  '@fontsource-variable/noto-serif-tc@5.3.1': {}
+  '@fontsource-variable/noto-serif-tc@6.0.0': {}
 
   '@google/genai@3.6.1(supports-color@10.2.2)':
     dependencies:
