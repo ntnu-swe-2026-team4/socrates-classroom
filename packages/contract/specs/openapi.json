@@ -10182,6 +10182,44 @@
         "x-socrates-auth": "user"
       }
     },
+    "/api/classrooms/{id}/archive": {
+      "post": {
+        "operationId": "classrooms.archive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Archive a classroom without deleting its history",
+        "tags": ["classroom"],
+        "x-socrates-auth": "user"
+      }
+    },
     "/api/classrooms/{id}/calendar-events": {
       "get": {
         "operationId": "calendar.list",

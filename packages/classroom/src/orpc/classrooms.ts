@@ -147,7 +147,7 @@ const ACTIVE_ACTIVITY_SQL = `SELECT a.id AS activity_id, a.classroom_id, a.mode,
   JOIN topics t ON t.id = a.topic_id
   ${ACTIVITY_TOPIC_JOINS}
   WHERE a.finished_at IS NULL AND EXISTS (
-    SELECT 1 FROM classrooms c WHERE c.id = a.classroom_id
+    SELECT 1 FROM classrooms c WHERE c.id = a.classroom_id AND c.archived_at IS NULL
       AND (c.teacher_id = $uid OR EXISTS (
         SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = $uid
       ))
@@ -193,8 +193,8 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     const translations = topicTranslationsFor(translationContextOf(context));
     const rows = await all<SummaryRow>(
       ports.db,
-      `${SUMMARY_SQL} WHERE c.teacher_id = $uid
-         OR EXISTS (SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = $uid)
+      `${SUMMARY_SQL} WHERE c.archived_at IS NULL AND (c.teacher_id = $uid
+         OR EXISTS (SELECT 1 FROM members m WHERE m.classroom_id = c.id AND m.user_id = $uid))
        ORDER BY c.created_at DESC`,
       { uid: user.id },
     );
@@ -239,6 +239,24 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     fail(500, "internal_error");
   });
 
+  const archive = implementer.classrooms.archive.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const user = requireUserOf(context);
+    const { classroom, isTeacher } = await classroomAccess(ports.db, input.id, user);
+    if (!isTeacher) fail(403, "forbidden");
+    const active = await one<{ id: string }>(
+      ports.db,
+      "SELECT id FROM activities WHERE classroom_id = $id AND finished_at IS NULL LIMIT 1",
+      { id: classroom.id },
+    );
+    if (active) fail(409, "conflict");
+    await run(ports.db, "UPDATE classrooms SET archived_at = $at WHERE id = $id AND archived_at IS NULL", {
+      id: classroom.id,
+      at: nowIso(),
+    });
+    return undefined;
+  });
+
   const topics = implementer.classrooms.topics.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
@@ -253,6 +271,7 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     const { id, ...rest } = input;
     const { classroom, isTeacher } = await classroomAccess(ports.db, id, user);
     if (!isTeacher) fail(403, "forbidden");
+    if (classroom.archived_at) fail(409, "conflict");
     const { row, created } = await createOrGetTopic(ports.db, {
       id: newId("t_"),
       ownerId: user.id,
@@ -285,6 +304,7 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     const { id, ...rest } = input;
     const { classroom, isTeacher } = await classroomAccess(ports.db, id, user);
     if (!isTeacher) fail(403, "forbidden");
+    if (classroom.archived_at) fail(409, "conflict");
     const started = (status: 200 | 201, activityId: string) => {
       const body = {
         classroomId: classroom.id,
@@ -330,5 +350,5 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     return started(201, activityId);
   });
 
-  return { list, create, topics, createTopic, deleteTopic, startActivity };
+  return { list, create, archive, topics, createTopic, deleteTopic, startActivity };
 }

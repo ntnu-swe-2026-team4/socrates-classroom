@@ -48,6 +48,86 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{ date: NonNullable<unknown> }} Room_Invite_ExpiresInputs */
+
+/**
+* | output |
+* | --- |
+* | "Expires {date}" |
+**/
+const room_invite_expires = /** @type {__ParaglideMessage<Room_Invite_ExpiresInputs>} */ (/* @__PURE__ */ __paraglideMessage("room_invite_expires", i => /** @type {LocalizedString} */ (`${i?.date} 到期`), i => /** @type {LocalizedString} */ (`Expires ${i?.date}`), i => /** @type {LocalizedString} */ (`Caduca el ${i?.date}`), i => /** @type {LocalizedString} */ (`${i?.date} に期限切れ`)));
+export { room_invite_expires as "room_invite_expires" };
+
+/** @typedef {{}} Room_Invite_GuestInputs */
+
+/**
+* | output |
+* | --- |
+* | "Join the activity as a guest" |
+**/
+const room_invite_guest = /** @type {__ParaglideOptionalMessage<Room_Invite_GuestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_guest", () => /** @type {LocalizedString} */ (`以訪客身分參加活動`), () => /** @type {LocalizedString} */ (`Join the activity as a guest`), () => /** @type {LocalizedString} */ (`Participar como invitado`), () => /** @type {LocalizedString} */ (`ゲストとしてアクティビティに参加`)));
+export { room_invite_guest as "room_invite_guest" };
+
+/** @typedef {{}} Room_Invite_No_ActivityInputs */
+
+/**
+* | output |
+* | --- |
+* | "Start a live activity to create an invitation for it." |
+**/
+const room_invite_no_activity = /** @type {__ParaglideOptionalMessage<Room_Invite_No_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_no_activity", () => /** @type {LocalizedString} */ (`開始一場正式活動後即可發出活動邀請。`), () => /** @type {LocalizedString} */ (`Start a live activity to create an invitation for it.`), () => /** @type {LocalizedString} */ (`Inicia una actividad para crear una invitación.`), () => /** @type {LocalizedString} */ (`本番アクティビティを開始すると、そのアクティビティへの招待を作成できます。`)));
+export { room_invite_no_activity as "room_invite_no_activity" };
+
+/** @typedef {{}} Room_Invite_OnceInputs */
+
+/**
+* | output |
+* | --- |
+* | "Copy or share this link before leaving this screen." |
+**/
+const room_invite_once = /** @type {__ParaglideOptionalMessage<Room_Invite_OnceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_once", () => /** @type {LocalizedString} */ (`離開這個畫面前，請先複製或分享連結。`), () => /** @type {LocalizedString} */ (`Copy or share this link before leaving this screen.`), () => /** @type {LocalizedString} */ (`Copia o comparte el enlace antes de salir de esta pantalla.`), () => /** @type {LocalizedString} */ (`この画面を離れる前に、リンクをコピーまたは共有してください。`)));
+export { room_invite_once as "room_invite_once" };
+
+/** @typedef {{}} Room_Invite_Pick_ActivityInputs */
+
+/**
+* | output |
+* | --- |
+* | "Choose an active activity" |
+**/
+const room_invite_pick_activity = /** @type {__ParaglideOptionalMessage<Room_Invite_Pick_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_pick_activity", () => /** @type {LocalizedString} */ (`選擇進行中的活動`), () => /** @type {LocalizedString} */ (`Choose an active activity`), () => /** @type {LocalizedString} */ (`Selecciona una actividad en curso`), () => /** @type {LocalizedString} */ (`実行中のアクティビティを選択`)));
+export { room_invite_pick_activity as "room_invite_pick_activity" };
+
+/** @typedef {{}} Room_Invite_Requires_AccountInputs */
+
+/**
+* | output |
+* | --- |
+* | "Sign in or create an account to accept this invitation." |
+**/
+const room_invite_requires_account = /** @type {__ParaglideOptionalMessage<Room_Invite_Requires_AccountInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_requires_account", () => /** @type {LocalizedString} */ (`登入或建立帳號後，就能接受這份邀請。`), () => /** @type {LocalizedString} */ (`Sign in or create an account to accept this invitation.`), () => /** @type {LocalizedString} */ (`Inicia sesión o crea una cuenta para aceptar la invitación.`), () => /** @type {LocalizedString} */ (`この招待を受け入れるにはサインインまたはアカウント作成が必要です。`)));
+export { room_invite_requires_account as "room_invite_requires_account" };
+
+/** @typedef {{}} Room_Invite_RevokeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Revoke invitation" |
+**/
+const room_invite_revoke = /** @type {__ParaglideOptionalMessage<Room_Invite_RevokeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_revoke", () => /** @type {LocalizedString} */ (`撤銷邀請`), () => /** @type {LocalizedString} */ (`Revoke invitation`), () => /** @type {LocalizedString} */ (`Revocar invitación`), () => /** @type {LocalizedString} */ (`招待を取り消す`)));
+export { room_invite_revoke as "room_invite_revoke" };
+
+/** @typedef {{}} Room_Invite_Revoke_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Revoke this invitation?" |
+**/
+const room_invite_revoke_title = /** @type {__ParaglideOptionalMessage<Room_Invite_Revoke_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_revoke_title", () => /** @type {LocalizedString} */ (`確定要撤銷這份邀請嗎？`), () => /** @type {LocalizedString} */ (`Revoke this invitation?`), () => /** @type {LocalizedString} */ (`¿Revocar esta invitación?`), () => /** @type {LocalizedString} */ (`この招待を取り消しますか？`)));
+export { room_invite_revoke_title as "room_invite_revoke_title" };
+
 /** @typedef {{}} Room_Invite_RevokedInputs */
 
 /**
@@ -447,83 +527,3 @@ export { room_topic_management as "room_topic_management" };
 **/
 const settings_changelog_desc = /** @type {__ParaglideOptionalMessage<Settings_Changelog_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_changelog_desc", () => /** @type {LocalizedString} */ (`檢視目前版本與歷次發佈的新功能、改進與修復。`), () => /** @type {LocalizedString} */ (`Review the current version and what changed across releases.`), () => /** @type {LocalizedString} */ (`Consulta la versión actual y los cambios de cada lanzamiento.`), () => /** @type {LocalizedString} */ (`現在のバージョンと各リリースの変更内容を確認できます。`)));
 export { settings_changelog_desc as "settings_changelog_desc" };
-
-/** @typedef {{}} Settings_Changelog_OpenInputs */
-
-/**
-* | output |
-* | --- |
-* | "View release notes" |
-**/
-const settings_changelog_open = /** @type {__ParaglideOptionalMessage<Settings_Changelog_OpenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_changelog_open", () => /** @type {LocalizedString} */ (`檢視更新紀錄`), () => /** @type {LocalizedString} */ (`View release notes`), () => /** @type {LocalizedString} */ (`Ver notas de la versión`), () => /** @type {LocalizedString} */ (`リリースノートを見る`)));
-export { settings_changelog_open as "settings_changelog_open" };
-
-/** @typedef {{}} Settings_Changelog_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Release notes" |
-**/
-const settings_changelog_title = /** @type {__ParaglideOptionalMessage<Settings_Changelog_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_changelog_title", () => /** @type {LocalizedString} */ (`更新紀錄`), () => /** @type {LocalizedString} */ (`Release notes`), () => /** @type {LocalizedString} */ (`Notas de la versión`), () => /** @type {LocalizedString} */ (`リリースノート`)));
-export { settings_changelog_title as "settings_changelog_title" };
-
-/** @typedef {{}} Settings_Keys_AddInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add a key or model" |
-**/
-const settings_keys_add = /** @type {__ParaglideOptionalMessage<Settings_Keys_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add", () => /** @type {LocalizedString} */ (`新增金鑰或模型`), () => /** @type {LocalizedString} */ (`Add a key or model`), () => /** @type {LocalizedString} */ (`Añadir clave o modelo`), () => /** @type {LocalizedString} */ (`キーまたはモデルを追加`)));
-export { settings_keys_add as "settings_keys_add" };
-
-/** @typedef {{}} Settings_Keys_Add_ModelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add model entry" |
-**/
-const settings_keys_add_model = /** @type {__ParaglideOptionalMessage<Settings_Keys_Add_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add_model", () => /** @type {LocalizedString} */ (`新增模型腳位`), () => /** @type {LocalizedString} */ (`Add model entry`), () => /** @type {LocalizedString} */ (`Añadir modelo`), () => /** @type {LocalizedString} */ (`モデルエントリーを追加`)));
-export { settings_keys_add_model as "settings_keys_add_model" };
-
-/** @typedef {{}} Settings_Keys_Add_ProviderInputs */
-
-/**
-* | output |
-* | --- |
-* | "+ Add a provider" |
-**/
-const settings_keys_add_provider = /** @type {__ParaglideOptionalMessage<Settings_Keys_Add_ProviderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add_provider", () => /** @type {LocalizedString} */ (`＋ 新增 provider`), () => /** @type {LocalizedString} */ (`+ Add a provider`), () => /** @type {LocalizedString} */ (`+ Añadir proveedor`), () => /** @type {LocalizedString} */ (`+ プロバイダーを追加`)));
-export { settings_keys_add_provider as "settings_keys_add_provider" };
-
-/** @typedef {{}} Settings_Keys_Add_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Add a provider" |
-**/
-const settings_keys_add_title = /** @type {__ParaglideOptionalMessage<Settings_Keys_Add_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add_title", () => /** @type {LocalizedString} */ (`新增 provider`), () => /** @type {LocalizedString} */ (`Add a provider`), () => /** @type {LocalizedString} */ (`Añadir proveedor`), () => /** @type {LocalizedString} */ (`プロバイダーを追加`)));
-export { settings_keys_add_title as "settings_keys_add_title" };
-
-/** @typedef {{}} Settings_Keys_AddedInputs */
-
-/**
-* | output |
-* | --- |
-* | "key saved" |
-**/
-const settings_keys_added = /** @type {__ParaglideOptionalMessage<Settings_Keys_AddedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_added", () => /** @type {LocalizedString} */ (`已儲存金鑰`), () => /** @type {LocalizedString} */ (`key saved`), () => /** @type {LocalizedString} */ (`clave guardada`), () => /** @type {LocalizedString} */ (`キーを保存しました`)));
-export { settings_keys_added as "settings_keys_added" };
-
-/** @typedef {{ name: NonNullable<unknown> }} Settings_Keys_Added_OpenInputs */
-
-/**
-* | output |
-* | --- |
-* | "{name} is already added — open it" |
-**/
-const settings_keys_added_open = /** @type {__ParaglideMessage<Settings_Keys_Added_OpenInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_added_open", i => /** @type {LocalizedString} */ (`${i?.name} 已加過——點一下開啟`), i => /** @type {LocalizedString} */ (`${i?.name} is already added — open it`), i => /** @type {LocalizedString} */ (`${i?.name} ya está añadido — ábrelo`), i => /** @type {LocalizedString} */ (`${i?.name} は追加済みです——開く`)));
-export { settings_keys_added_open as "settings_keys_added_open" };

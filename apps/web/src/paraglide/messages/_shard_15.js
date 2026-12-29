@@ -48,6 +48,86 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Login_Switch_To_RegisterInputs */
+
+/**
+* | output |
+* | --- |
+* | "I don't have an account" |
+**/
+const login_switch_to_register = /** @type {__ParaglideOptionalMessage<Login_Switch_To_RegisterInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_switch_to_register", () => /** @type {LocalizedString} */ (`我沒有帳號`), () => /** @type {LocalizedString} */ (`I don't have an account`), () => /** @type {LocalizedString} */ (`No tengo cuenta`), () => /** @type {LocalizedString} */ (`アカウントを持っていません`)));
+export { login_switch_to_register as "login_switch_to_register" };
+
+/** @typedef {{}} Login_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Sign in" |
+**/
+const login_title = /** @type {__ParaglideOptionalMessage<Login_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_title", () => /** @type {LocalizedString} */ (`登入`), () => /** @type {LocalizedString} */ (`Sign in`), () => /** @type {LocalizedString} */ (`Iniciar sesión`), () => /** @type {LocalizedString} */ (`サインイン`)));
+export { login_title as "login_title" };
+
+/** @typedef {{}} Logout_Guest_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Your guest pass belongs to this activity only — once you sign out you can't get back into it." |
+**/
+const logout_guest_body = /** @type {__ParaglideOptionalMessage<Logout_Guest_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("logout_guest_body", () => /** @type {LocalizedString} */ (`訪客身分只屬於這場活動，登出後就無法再回到這個身分。`), () => /** @type {LocalizedString} */ (`Your guest pass belongs to this activity only — once you sign out you can't get back into it.`), () => /** @type {LocalizedString} */ (`Tu acceso de invitado es solo para esta actividad; si cierras sesión no podrás recuperarlo.`), () => /** @type {LocalizedString} */ (`ゲスト権限はこのアクティビティだけに属します——サインアウトすると二度と戻れません。`)));
+export { logout_guest_body as "logout_guest_body" };
+
+/** @typedef {{}} Logout_Guest_ConfirmInputs */
+
+/**
+* | output |
+* | --- |
+* | "Sign out anyway" |
+**/
+const logout_guest_confirm = /** @type {__ParaglideOptionalMessage<Logout_Guest_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("logout_guest_confirm", () => /** @type {LocalizedString} */ (`仍要登出`), () => /** @type {LocalizedString} */ (`Sign out anyway`), () => /** @type {LocalizedString} */ (`Salir de todos modos`), () => /** @type {LocalizedString} */ (`それでもサインアウト`)));
+export { logout_guest_confirm as "logout_guest_confirm" };
+
+/** @typedef {{}} Logout_Guest_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Sign out of this guest account?" |
+**/
+const logout_guest_title = /** @type {__ParaglideOptionalMessage<Logout_Guest_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("logout_guest_title", () => /** @type {LocalizedString} */ (`確定要登出訪客身分嗎？`), () => /** @type {LocalizedString} */ (`Sign out of this guest account?`), () => /** @type {LocalizedString} */ (`¿Cerrar la sesión de invitado?`), () => /** @type {LocalizedString} */ (`このゲストアカウントからサインアウトしますか？`)));
+export { logout_guest_title as "logout_guest_title" };
+
+/** @typedef {{}} Menu_OpenInputs */
+
+/**
+* | output |
+* | --- |
+* | "Toggle sidebar" |
+**/
+const menu_open = /** @type {__ParaglideOptionalMessage<Menu_OpenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("menu_open", () => /** @type {LocalizedString} */ (`開合側欄`), () => /** @type {LocalizedString} */ (`Toggle sidebar`), () => /** @type {LocalizedString} */ (`Alternar barra lateral`), () => /** @type {LocalizedString} */ (`サイドバーの開閉`)));
+export { menu_open as "menu_open" };
+
+/** @typedef {{}} Nav_ActivityInputs */
+
+/**
+* | output |
+* | --- |
+* | "Activity" |
+**/
+const nav_activity = /** @type {__ParaglideOptionalMessage<Nav_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_activity", () => /** @type {LocalizedString} */ (`活動`), () => /** @type {LocalizedString} */ (`Activity`), () => /** @type {LocalizedString} */ (`Actividad`), () => /** @type {LocalizedString} */ (`アクティビティ`)));
+export { nav_activity as "nav_activity" };
+
+/** @typedef {{}} Nav_Back_To_SiteInputs */
+
+/**
+* | output |
+* | --- |
+* | "View site" |
+**/
+const nav_back_to_site = /** @type {__ParaglideOptionalMessage<Nav_Back_To_SiteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("nav_back_to_site", () => /** @type {LocalizedString} */ (`檢視網站`), () => /** @type {LocalizedString} */ (`View site`), () => /** @type {LocalizedString} */ (`Ver sitio`), () => /** @type {LocalizedString} */ (`サイトを見る`)));
+export { nav_back_to_site as "nav_back_to_site" };
+
 /** @typedef {{}} Nav_ChatInputs */
 
 /**
@@ -447,83 +527,3 @@ export { privacy_collect_account as "privacy_collect_account" };
 **/
 const privacy_collect_cookies = /** @type {__ParaglideOptionalMessage<Privacy_Collect_CookiesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_collect_cookies", () => /** @type {LocalizedString} */ (`Cookie 與本機儲存：登入 session cookie（約 30 天）、訪客參與 cookie（活動結束後約 24 小時失效）、OAuth state cookie（約 10 分鐘），以及瀏覽器 localStorage 的偏好（語言、深淺色、查詢紀錄等）。`), () => /** @type {LocalizedString} */ (`Cookies and local storage: session cookie (about 30 days), guest participation cookie (expires about 24 hours after the activity), OAuth state cookie (about 10 minutes), and browser localStorage preferences (language, theme, term lookup history, etc.).`), () => /** @type {LocalizedString} */ (`Cookies y almacenamiento local: cookie de sesión (unos 30 días), cookie de participación de invitado (caduca unas 24 horas tras la actividad), cookie de estado OAuth (unos 10 minutos) y preferencias en el localStorage del navegador (idioma, tema, historial de consultas, etc.).`), () => /** @type {LocalizedString} */ (`Cookie とローカルストレージ：ログインセッション cookie（約 30 日）、ゲスト参加 cookie（アクティビティ終了後約 24 時間で無効）、OAuth state cookie（約 10 分）、およびブラウザ localStorage の設定（言語、テーマ、検索履歴など）。`)));
 export { privacy_collect_cookies as "privacy_collect_cookies" };
-
-/** @typedef {{}} Privacy_Collect_DialogueInputs */
-
-/**
-* | output |
-* | --- |
-* | "Conversation records: what you say to the AI Socrates (including voice-transcribed text), the classroom and topic it belongs to, and the reports generated fr..." |
-**/
-const privacy_collect_dialogue = /** @type {__ParaglideOptionalMessage<Privacy_Collect_DialogueInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_collect_dialogue", () => /** @type {LocalizedString} */ (`對話紀錄：你與 AI 蘇格拉底的對話內容（含語音轉寫文字）、所屬教室與議題，以及據此產生的報告（論點總結、思辨表現、認真度、立場落點與假名對照）。`), () => /** @type {LocalizedString} */ (`Conversation records: what you say to the AI Socrates (including voice-transcribed text), the classroom and topic it belongs to, and the reports generated from it (argument summaries, critical-thinking indicators, engagement, stance positions and pseudonym mapping).`), () => /** @type {LocalizedString} */ (`Registros de conversación: lo que dices al Sócrates de IA (incluido el texto transcrito de la voz), el aula y el tema a los que pertenece, y los informes generados a partir de ello (resumen de argumentos, indicadores de pensamiento, dedicación, posturas y correspondencia de seudónimos).`), () => /** @type {LocalizedString} */ (`会話記録：AI ソクラテスとの会話内容（音声の文字起こしを含む）、所属する教室とトピック、およびそれらから生成されるレポート（論点の要約、思辨パフォーマンス、真剣度、立場の位置、仮名の対応表）。`)));
-export { privacy_collect_dialogue as "privacy_collect_dialogue" };
-
-/** @typedef {{}} Privacy_Collect_IntroInputs */
-
-/**
-* | output |
-* | --- |
-* | "Depending on how you use the service, we may process the following categories of personal data:" |
-**/
-const privacy_collect_intro = /** @type {__ParaglideOptionalMessage<Privacy_Collect_IntroInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_collect_intro", () => /** @type {LocalizedString} */ (`依你使用本服務的方式，我們可能處理以下類別的個人資料：`), () => /** @type {LocalizedString} */ (`Depending on how you use the service, we may process the following categories of personal data:`), () => /** @type {LocalizedString} */ (`Según cómo uses el servicio, podemos tratar las siguientes categorías de datos personales:`), () => /** @type {LocalizedString} */ (`本サービスの利用方法に応じて、以下のカテゴリーの個人データを処理することがあります：`)));
-export { privacy_collect_intro as "privacy_collect_intro" };
-
-/** @typedef {{}} Privacy_Collect_IpInputs */
-
-/**
-* | output |
-* | --- |
-* | "IP address: used only as short-lived rate-limit counters for traffic control and abuse prevention." |
-**/
-const privacy_collect_ip = /** @type {__ParaglideOptionalMessage<Privacy_Collect_IpInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_collect_ip", () => /** @type {LocalizedString} */ (`IP 位址：僅以短期限流計數用於流量限額與濫用防護。`), () => /** @type {LocalizedString} */ (`IP address: used only as short-lived rate-limit counters for traffic control and abuse prevention.`), () => /** @type {LocalizedString} */ (`Dirección IP: se usa solo como contadores de limitación de tráfico de corta duración, para el control de tráfico y la prevención de abusos.`), () => /** @type {LocalizedString} */ (`IP アドレス：短期限のレート制限カウンターとしてのみ、トラフィック制限と不正利用防止に使用します。`)));
-export { privacy_collect_ip as "privacy_collect_ip" };
-
-/** @typedef {{}} Privacy_Collect_SsoInputs */
-
-/**
-* | output |
-* | --- |
-* | "Third-party sign-in (Google/Facebook): the user id, name and email returned by that platform; the access token used for sign-in is discarded immediately and ..." |
-**/
-const privacy_collect_sso = /** @type {__ParaglideOptionalMessage<Privacy_Collect_SsoInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_collect_sso", () => /** @type {LocalizedString} */ (`第三方登入（Google／Facebook）：該平台回傳的使用者編號、名稱與 email；登入用的 access token 用完即棄，不會儲存。`), () => /** @type {LocalizedString} */ (`Third-party sign-in (Google/Facebook): the user id, name and email returned by that platform; the access token used for sign-in is discarded immediately and never stored.`), () => /** @type {LocalizedString} */ (`Inicio de sesión externo (Google/Facebook): el identificador de usuario, el nombre y el correo que devuelve esa plataforma; el access token usado para iniciar sesión se descarta al instante y nunca se guarda.`), () => /** @type {LocalizedString} */ (`第三者ログイン（Google／Facebook）：そのプラットフォームから返されるユーザー番号、名前、email。ログイン用の access token は使用後すぐに破棄され、保存されません。`)));
-export { privacy_collect_sso as "privacy_collect_sso" };
-
-/** @typedef {{}} Privacy_Collect_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "What data we collect" |
-**/
-const privacy_collect_title = /** @type {__ParaglideOptionalMessage<Privacy_Collect_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_collect_title", () => /** @type {LocalizedString} */ (`我們蒐集哪些資料`), () => /** @type {LocalizedString} */ (`What data we collect`), () => /** @type {LocalizedString} */ (`Qué datos recopilamos`), () => /** @type {LocalizedString} */ (`収集するデータ`)));
-export { privacy_collect_title as "privacy_collect_title" };
-
-/** @typedef {{}} Privacy_Collect_UsageInputs */
-
-/**
-* | output |
-* | --- |
-* | "Usage records: time, provider, model, tokens and cost of model requests (no conversation content), plus violation and off-topic flags." |
-**/
-const privacy_collect_usage = /** @type {__ParaglideOptionalMessage<Privacy_Collect_UsageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_collect_usage", () => /** @type {LocalizedString} */ (`使用紀錄：模型請求的時間、供應商、模型、token 與費用（不含對話內容），以及違規與偏題標記。`), () => /** @type {LocalizedString} */ (`Usage records: time, provider, model, tokens and cost of model requests (no conversation content), plus violation and off-topic flags.`), () => /** @type {LocalizedString} */ (`Registros de uso: hora, proveedor, modelo, tokens y coste de las solicitudes al modelo (sin contenido de la conversación), además de las marcas de incumplimiento y desvío de tema.`), () => /** @type {LocalizedString} */ (`利用記録：モデルリクエストの時刻、プロバイダー、モデル、トークン、費用（会話内容は含まない）、および違反・脱線のフラグ。`)));
-export { privacy_collect_usage as "privacy_collect_usage" };
-
-/** @typedef {{}} Privacy_Collect_VoiceInputs */
-
-/**
-* | output |
-* | --- |
-* | "Voice: a push-to-talk recording is sent for speech recognition in real time and is not kept after transcription; read-aloud sends the reply text out for spee..." |
-**/
-const privacy_collect_voice = /** @type {__ParaglideOptionalMessage<Privacy_Collect_VoiceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_collect_voice", () => /** @type {LocalizedString} */ (`語音：按住說話的錄音會即時送出語音辨識，轉寫後不保留錄音；朗讀功能會把回覆文字送出合成語音。`), () => /** @type {LocalizedString} */ (`Voice: a push-to-talk recording is sent for speech recognition in real time and is not kept after transcription; read-aloud sends the reply text out for speech synthesis.`), () => /** @type {LocalizedString} */ (`Voz: la grabación de hablar pulsando un botón se envía en tiempo real para el reconocimiento de voz y no se conserva tras la transcripción; la lectura en voz alta envía el texto de la respuesta para sintetizar el audio.`), () => /** @type {LocalizedString} */ (`音声：押して話す録音はリアルタイムで音声認識に送信され、文字起こし後に録音は保持されません。読み上げ機能は返信テキストを音声合成に送信します。`)));
-export { privacy_collect_voice as "privacy_collect_voice" };
-
-/** @typedef {{ email: NonNullable<unknown> }} Privacy_Delete_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "To delete your account and related personal data: sign in and open the Delete account card in the Account section of Settings, complete re-authentication and..." |
-**/
-const privacy_delete_body = /** @type {__ParaglideMessage<Privacy_Delete_BodyInputs>} */ (/* @__PURE__ */ __paraglideMessage("privacy_delete_body", i => /** @type {LocalizedString} */ (`刪除帳號與相關個人資料：登入後前往「設定」→「帳號」區塊的「刪除帳號」卡片，完成身分再驗證並確認後立即刪除（詳細步驟見 /data-deletion）。若無法登入，請來信 ${i?.email}，我們會於確認身分後在合理期間內刪除。`), i => /** @type {LocalizedString} */ (`To delete your account and related personal data: sign in and open the Delete account card in the Account section of Settings, complete re-authentication and confirm — deletion takes effect immediately (see /data-deletion for step-by-step instructions). If you cannot sign in, email ${i?.email}; we will verify your identity and delete within a reasonable period.`), i => /** @type {LocalizedString} */ (`Para eliminar tu cuenta y los datos personales asociados: inicia sesión y abre la tarjeta Eliminar cuenta en la sección Cuenta de Ajustes, completa la reverificación de identidad y confirma — la eliminación surte efecto de inmediato (consulta /data-deletion para los pasos detallados). Si no puedes iniciar sesión, escribe a ${i?.email}; verificaremos tu identidad y eliminaremos en un plazo razonable.`), i => /** @type {LocalizedString} */ (`アカウントと関連する個人データの削除：ログイン後、「設定」→「アカウント」セクションの「アカウント削除」カードを開き、本人再認証を完了して確認すると即座に削除されます（詳しい手順は /data-deletion を参照）。ログインできない場合は ${i?.email} までご連絡ください。本人確認のうえ、合理的な期間内に削除します。`)));
-export { privacy_delete_body as "privacy_delete_body" };

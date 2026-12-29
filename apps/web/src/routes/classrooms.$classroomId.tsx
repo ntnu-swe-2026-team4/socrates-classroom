@@ -1,8 +1,9 @@
 import { useCallback, useId, useState, type ReactNode } from "react";
 import type { ClassroomSummary } from "@socrates/contract";
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import {
+  Archive,
   ArrowLeft,
   CalendarDays,
   ChevronDown,
@@ -12,15 +13,17 @@ import {
   MessageSquare,
   Plus,
 } from "lucide-react";
+import { client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import { subscribeToClassroom } from "@/api/classroom-events";
 import { meOf } from "@/api/me";
-import { classroomActivitiesOptions, classroomsOptions } from "@/api/queries";
+import { classroomActivitiesOptions, classroomsOptions, classroomsScopeOptions } from "@/api/queries";
 import { ClassroomCalendar } from "@/components/ClassroomCalendar";
 import { ClassroomFeed, EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { ClassroomActivityInvites, ClassroomManageInvite, ClassroomPeople } from "@/components/ClassroomPeople";
 import { AddTopic, CopyTopic, TopicManagementList } from "@/components/ClassroomTopics";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
-import { Card, buttonStyles, cn } from "@/components/ui";
+import { Button, Card, ConfirmDialog, buttonStyles, cn } from "@/components/ui";
 import { apiLangOf, type MessageKey, useFormatDate, useI18n, useT } from "@/i18n";
 import { takeClassroomInvite } from "@/lib/classroomInvite";
 
@@ -335,6 +338,8 @@ function ClassroomView({
                 <TopicManagementList key={locale} classroomId={room.id} />
               </Card>
             </section>
+
+            <ArchiveClassroom classroomId={room.id} />
           </div>
         )}
       </div>
@@ -514,6 +519,60 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
           )}
         </div>
       </CollapsibleSection>
+    </section>
+  );
+}
+
+function ArchiveClassroom({ classroomId }: { classroomId: string }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const archive = useMutation({
+    mutationFn: () => client.classrooms.archive({ id: classroomId }),
+    onSuccess: async () => {
+      setConfirmOpen(false);
+      await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
+      await navigate({ to: "/classrooms" });
+    },
+  });
+
+  return (
+    <section className="space-y-3 border-t border-line pt-6">
+      <Card className="flex flex-wrap items-center justify-between gap-4 border-flag/30 p-5">
+        <div className="min-w-0 flex-1 space-y-1">
+          <h2 className="font-serif text-lg font-medium text-ink">{t("classroom_archive_action")}</h2>
+          <p className="text-sm text-ink-soft">{t("classroom_archive_hint")}</p>
+        </div>
+        <Button
+          variant="danger"
+          size="sm"
+          disabled={archive.isPending}
+          onClick={() => {
+            archive.reset();
+            setConfirmOpen(true);
+          }}
+        >
+          <Archive className="size-3.5" aria-hidden />
+          {t("classroom_archive_action")}
+        </Button>
+      </Card>
+      <ConfirmDialog
+        open={confirmOpen}
+        title={t("classroom_archive_title")}
+        body={archive.isError ? apiErrorMessage(t, archive.error) : t("classroom_archive_message")}
+        confirmLabel={t("classroom_archive_confirm")}
+        cancelLabel={t("common_cancel")}
+        danger
+        busy={archive.isPending}
+        onConfirm={() => archive.mutate()}
+        onCancel={() => {
+          if (!archive.isPending) {
+            setConfirmOpen(false);
+            archive.reset();
+          }
+        }}
+      />
     </section>
   );
 }

@@ -939,3 +939,70 @@ test("#933: classroom tabs show General/Members for students and add Manage for 
   expect(screen.queryByLabelText("Custom topic title")).toBeNull();
   cleanup();
 });
+
+test("#558: teacher deletes a custom topic from Topic Management and archives the classroom from Manage", async () => {
+  const sysTopic = {
+    id: "sys-1",
+    classroomId: null,
+    title: "System Topic",
+    statement: "System statement",
+    prompts: [],
+    axes: [],
+    sourceLang: "en",
+    translationStatus: "ready",
+  };
+  const customTopic = {
+    id: "topic-del",
+    classroomId: "room",
+    title: "Removable Topic",
+    statement: "Can be deleted",
+    prompts: [],
+    axes: [],
+    sourceLang: "en",
+    translationStatus: "ready",
+  };
+  let deleted = false;
+  let archived = false;
+  const { router } = mount("/classrooms/room?tab=manage", (url, init) => {
+    if (url.pathname === "/api/classrooms") {
+      return Response.json(archived ? [] : [{ ...room, role: "teacher", currentActivities: [] }]);
+    }
+    if (url.pathname === "/api/classrooms/room/topics") {
+      return Response.json(deleted ? [] : [customTopic]);
+    }
+    if (url.pathname === "/api/classrooms/room/topics/topic-del" && init?.method === "DELETE") {
+      deleted = true;
+      return new Response(null, { status: 204 });
+    }
+    if (url.pathname === "/api/classrooms/room/archive" && init?.method === "POST") {
+      archived = true;
+      return new Response(null, { status: 204 });
+    }
+    if (url.pathname === "/api/classrooms/room/invites") return Response.json(page([]));
+    if (url.pathname === "/api/topics") return Response.json([sysTopic]);
+    if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
+  });
+
+  const deleteBtn = await screen.findByRole("button", { name: "Delete" });
+  expect(deleteBtn.hasAttribute("disabled")).toBe(true);
+
+  fireEvent.click(await screen.findByRole("button", { name: /System Topic/ }));
+  expect(deleteBtn.hasAttribute("disabled")).toBe(true);
+
+  fireEvent.click(screen.getByRole("button", { name: /Removable Topic/ }));
+  expect(deleteBtn.hasAttribute("disabled")).toBe(false);
+
+  fireEvent.click(deleteBtn);
+  const deleteDialog = await screen.findByRole("alertdialog");
+  expect(within(deleteDialog).getByText("Delete “Removable Topic”?")).toBeTruthy();
+  fireEvent.click(within(deleteDialog).getByRole("button", { name: "Delete topic" }));
+  await waitFor(() => expect(deleted).toBe(true));
+  expect(await screen.findByText("You haven’t created any topics yet.")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Archive classroom" }));
+  const archiveDialog = await screen.findByRole("alertdialog");
+  expect(within(archiveDialog).getByText("Are you sure you want to archive this classroom?")).toBeTruthy();
+  fireEvent.click(within(archiveDialog).getByRole("button", { name: "Archive classroom" }));
+  await waitFor(() => expect(archived).toBe(true));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/classrooms"));
+});

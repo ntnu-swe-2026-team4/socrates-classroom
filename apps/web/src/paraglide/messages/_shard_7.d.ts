@@ -2,6 +2,62 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "And pointed to no answer at all." |
+*
+*/
+export const comic_7: __ParaglideOptionalMessage<Comic_7Inputs>;
+/**
+* | output |
+* | --- |
+* | "With one question after another, he walks you up to your own answer." |
+*
+*/
+export const comic_8: __ParaglideOptionalMessage<Comic_8Inputs>;
+/**
+* | output |
+* | --- |
+* | "“When you say ‘justice’, what do you mean?”" |
+*
+*/
+export const comic_8_quote: __ParaglideOptionalMessage<Comic_8_QuoteInputs>;
+/**
+* | output |
+* | --- |
+* | "Twenty-four centuries later" |
+*
+*/
+export const comic_band: __ParaglideOptionalMessage<Comic_BandInputs>;
+/**
+* | output |
+* | --- |
+* | "A group of engineers set out across the desert, toward the statue half-buried in the sand." |
+*
+*/
+export const comic_desert: __ParaglideOptionalMessage<Comic_DesertInputs>;
+/**
+* | output |
+* | --- |
+* | "Click to change the eye colour" |
+*
+*/
+export const comic_eyes_label: __ParaglideOptionalMessage<Comic_Eyes_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Hold to ask" |
+*
+*/
+export const comic_hold: __ParaglideOptionalMessage<Comic_HoldInputs>;
+/**
+* | output |
+* | --- |
+* | "Hold to ask him" |
+*
+*/
+export const comic_hold_label: __ParaglideOptionalMessage<Comic_Hold_LabelInputs>;
+/**
+* | output |
+* | --- |
 * | "Click for the next line" |
 *
 */
@@ -279,63 +335,15 @@ export const datadeletion_removed_title: __ParaglideOptionalMessage<Datadeletion
 *
 */
 export const datadeletion_retained_body: __ParaglideOptionalMessage<Datadeletion_Retained_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "What is retained" |
-*
-*/
-export const datadeletion_retained_title: __ParaglideOptionalMessage<Datadeletion_Retained_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Data deletion instructions" |
-*
-*/
-export const datadeletion_title: __ParaglideOptionalMessage<Datadeletion_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "All conversations, solo threads, BYOK keys, and classrooms you own will be deleted and cannot be recovered. Identity re-verification is required first (box a..." |
-*
-*/
-export const delete_confirm_body: __ParaglideOptionalMessage<Delete_Confirm_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete permanently" |
-*
-*/
-export const delete_confirm_submit: __ParaglideOptionalMessage<Delete_Confirm_SubmitInputs>;
-/**
-* | output |
-* | --- |
-* | "Permanently delete this account?" |
-*
-*/
-export const delete_confirm_title: __ParaglideOptionalMessage<Delete_Confirm_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Deleting signs you out everywhere immediately and cannot be undone: the account, all conversation records, solo threads, BYOK keys, and the avatar are remove..." |
-*
-*/
-export const delete_desc: __ParaglideOptionalMessage<Delete_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "A classroom you own still has a running activity. Finish it before deleting your account." |
-*
-*/
-export const delete_err_activity_running: __ParaglideOptionalMessage<Delete_Err_Activity_RunningInputs>;
-/**
-* | output |
-* | --- |
-* | "Could not delete the account. Please try again." |
-*
-*/
-export const delete_err_generic: __ParaglideOptionalMessage<Delete_Err_GenericInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Comic_7Inputs = {};
+export type Comic_8Inputs = {};
+export type Comic_8_QuoteInputs = {};
+export type Comic_BandInputs = {};
+export type Comic_DesertInputs = {};
+export type Comic_Eyes_LabelInputs = {};
+export type Comic_HoldInputs = {};
+export type Comic_Hold_LabelInputs = {};
 export type Comic_Next_LineInputs = {};
 export type Comic_Q1Inputs = {};
 export type Comic_Q1bInputs = {};
@@ -376,11 +384,3 @@ export type Datadeletion_IntroInputs = {};
 export type Datadeletion_Removed_BodyInputs = {};
 export type Datadeletion_Removed_TitleInputs = {};
 export type Datadeletion_Retained_BodyInputs = {};
-export type Datadeletion_Retained_TitleInputs = {};
-export type Datadeletion_TitleInputs = {};
-export type Delete_Confirm_BodyInputs = {};
-export type Delete_Confirm_SubmitInputs = {};
-export type Delete_Confirm_TitleInputs = {};
-export type Delete_DescInputs = {};
-export type Delete_Err_Activity_RunningInputs = {};
-export type Delete_Err_GenericInputs = {};

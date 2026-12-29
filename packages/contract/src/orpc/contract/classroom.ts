@@ -188,6 +188,16 @@ export const classroomContract = {
       })
       .input(ClassroomCreateInputSchema)
       .output(ClassroomCreatedSchema),
+    archive: userOc(noLimit("own classroom write"))
+      .route({
+        method: "POST",
+        path: "/classrooms/{id}/archive",
+        successStatus: 204,
+        summary: "Archive a classroom without deleting its history",
+        tags: ["classroom"],
+      })
+      .input(z.object({ id: z.string() }))
+      .output(z.void()),
     topics: userOc(noLimit("read-only"))
       .route({
         method: "GET",

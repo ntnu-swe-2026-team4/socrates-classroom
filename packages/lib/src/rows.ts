@@ -18,6 +18,7 @@ export interface ClassroomRow {
   name: string;
   teacher_id: string;
   join_code: string;
+  archived_at?: string | null;
 }
 
 export function classroomById(db: Db, id: string): Promise<ClassroomRow | null> {

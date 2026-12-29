@@ -39,6 +39,7 @@ interface InviteRow {
 
 interface ResolvedInvite extends InviteRow {
   classroom_name: string;
+  archived_at: string | null;
   topic_id: string | null;
   finished_at: string | null;
 }
@@ -70,6 +71,7 @@ const eligible = `WITH eligible AS (
   LEFT JOIN activities a ON a.id = i.activity_id
   WHERE i.id = $invite AND i.revoked_at IS NULL AND i.expires_at > $at
     AND (i.activity_id IS NULL OR (a.mode = 'live' AND a.finished_at IS NULL))
+    AND c.archived_at IS NULL
 )`;
 const participantKindCase = `CASE WHEN ${memberOfClassroomSql("e.classroom_id", "$uid")} THEN 'member' ELSE 'guest' END`;
 const participantMatches =
@@ -91,12 +93,12 @@ async function resolve(db: Db, token: string) {
   if (!/^[a-f0-9]{32}$/.test(token)) fail(404, "invite_invalid");
   const invite = await one<ResolvedInvite>(
     db,
-    `SELECT i.*, c.name AS classroom_name, a.topic_id, a.finished_at
+    `SELECT i.*, c.name AS classroom_name, c.archived_at, a.topic_id, a.finished_at
      FROM classroom_invites i JOIN classrooms c ON c.id = i.classroom_id
      LEFT JOIN activities a ON a.id = i.activity_id WHERE i.token_hash = $hash`,
     { hash: await sha256Hex(token) },
   );
-  if (!invite) fail(404, "invite_invalid");
+  if (!invite || invite.archived_at) fail(404, "invite_invalid");
   if (invite.revoked_at) fail(410, "invite_revoked");
   if (invite.expires_at <= nowIso()) fail(410, "invite_expired");
   return invite;

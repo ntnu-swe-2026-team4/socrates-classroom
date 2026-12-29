@@ -24,10 +24,11 @@ import type {
 } from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
+import { Trash2 } from "lucide-react";
 import { PanelState } from "./ClassroomCommunity";
 import { TopicEditorDialog } from "./TopicEditor";
 import { axesValid, draftsOf } from "./AxesEditor";
-import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn, Truncate } from "@/components/ui";
+import { Button, Card, Checkbox, ConfirmDialog, Field, Input, Segmented, Spinner, cn, Truncate } from "@/components/ui";
 import { apiLangOf, LANGS, localeOfLang, type MessageKey, useI18n, useT } from "@/i18n";
 import { TopicTranslationNotice } from "./TopicTranslationNotice";
 
@@ -596,6 +597,7 @@ export function TopicManagementList({ classroomId }: { classroomId: string }) {
   const [lang, setLang] = useState<Lang>(apiLangOf(locale));
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Topic | null>(null);
+  const [deleting, setDeleting] = useState<Topic | null>(null);
   const [launchOpen, setLaunchOpen] = useState(false);
   const [testMode, setTestMode] = useState(false);
   const [chosen, setChosen] = useState<ReportAxes>("teacher");
@@ -621,6 +623,18 @@ export function TopicManagementList({ classroomId }: { classroomId: string }) {
     mutationFn: (topicId: string) => client.topics.copy({ id: topicId, classroomId }),
     onSuccess: async () => {
       setStatusMessage("setup_topic_added");
+      await invalidateTopics(queryClient, classroomId);
+    },
+  });
+
+  const removeTopic = useMutation({
+    mutationFn: (topicId: string) => client.classrooms.deleteTopic({ id: classroomId, topicId }),
+    onSuccess: async (_, topicId) => {
+      setDeleting(null);
+      if (pickedId === topicId) {
+        setPickedId(null);
+        setLaunchOpen(false);
+      }
       await invalidateTopics(queryClient, classroomId);
     },
   });
@@ -683,6 +697,20 @@ export function TopicManagementList({ classroomId }: { classroomId: string }) {
               }}
             >
               {t("topic_edit_action")}
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={!canEdit || removeTopic.isPending}
+              onClick={() => {
+                if (!canEdit || !pickedTopic) return;
+                setStatusMessage(null);
+                removeTopic.reset();
+                setDeleting(pickedTopic);
+              }}
+            >
+              <Trash2 className="size-3.5" aria-hidden />
+              {t("topic_delete_action")}
             </Button>
             <Button
               variant="outline"
@@ -789,65 +817,142 @@ export function TopicManagementList({ classroomId }: { classroomId: string }) {
         }}
       />
 
-      {classroomTopics.isSuccess && systemTopics.isSuccess && allTopics.length === 0 && (
-        <p className="text-[13px] text-ink-faint">{t("classroom_no_topics")}</p>
+      {classroomTopics.isSuccess && systemTopics.isSuccess && (
+        <div className="space-y-5">
+          {shared.length > 0 && (
+            <div className="space-y-2">
+              <h4 className="text-xs font-medium text-ink-soft">{t("setup_topic_system")}</h4>
+              <ul className="flex flex-col gap-2">
+                {shared.map((topic) => {
+                  const isSelected = pickedId === topic.id;
+                  return (
+                    <li key={topic.id}>
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        disabled={start.isPending}
+                        onClick={() => {
+                          start.reset();
+                          setStatusMessage(null);
+                          setPickedId(topic.id);
+                        }}
+                        className={cn(
+                          "flex w-full cursor-pointer flex-col items-start rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ember disabled:cursor-default disabled:opacity-60",
+                          isSelected
+                            ? "border-ember-deep bg-ember-wash"
+                            : "border-line bg-paper-deep hover:border-line-strong",
+                        )}
+                      >
+                        <div
+                          className="w-full min-w-0 break-words"
+                          lang={localeOfLang(topic.translationStatus === "ready" ? lang : (topic.sourceLang ?? lang))}
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <b className="font-serif text-[15px] font-medium text-ink">{topic.title}</b>
+                            <span className="rounded-full border border-line-strong bg-paper px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+                              {t("setup_topic_system")}
+                            </span>
+                          </div>
+                          <span
+                            className={cn(
+                              "mt-1 block text-[13px] leading-relaxed",
+                              isSelected ? "text-ink" : "text-ink-soft",
+                            )}
+                          >
+                            {topic.statement}
+                          </span>
+                        </div>
+                        {topic.translationStatus === "ready" ? (
+                          <span className="mt-1.5 block text-xs text-moss">
+                            {t(topic.sourceLang === lang ? "topic_translation_original" : "topic_translation_ready")}
+                          </span>
+                        ) : (
+                          <TopicTranslationNotice status={topic.translationStatus} />
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <h4 className="text-xs font-medium text-ink-soft">{t("classroom_my_topics")}</h4>
+            {own.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-line-strong px-4 py-6 text-center text-[13px] leading-relaxed text-ink-faint">
+                <span className="block sm:inline">{t("classroom_no_topics_line1")}</span>
+                <span className="block sm:ml-1 sm:inline">{t("classroom_no_topics_line2")}</span>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {own.map((topic) => {
+                  const isSelected = pickedId === topic.id;
+                  return (
+                    <li key={topic.id}>
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        disabled={start.isPending}
+                        onClick={() => {
+                          start.reset();
+                          setStatusMessage(null);
+                          setPickedId(topic.id);
+                        }}
+                        className={cn(
+                          "flex w-full cursor-pointer flex-col items-start rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ember disabled:cursor-default disabled:opacity-60",
+                          isSelected ? "border-ember-deep bg-ember-wash" : "border-line bg-paper hover:bg-paper-deep",
+                        )}
+                      >
+                        <div
+                          className="w-full min-w-0 break-words"
+                          lang={localeOfLang(topic.translationStatus === "ready" ? lang : (topic.sourceLang ?? lang))}
+                        >
+                          <b className="font-serif text-[15px] font-medium text-ink">{topic.title}</b>
+                          <span
+                            className={cn(
+                              "mt-1 block text-[13px] leading-relaxed",
+                              isSelected ? "text-ink" : "text-ink-soft",
+                            )}
+                          >
+                            {topic.statement}
+                          </span>
+                        </div>
+                        {topic.translationStatus === "ready" ? (
+                          <span className="mt-1.5 block text-xs text-moss">
+                            {t(topic.sourceLang === lang ? "topic_translation_original" : "topic_translation_ready")}
+                          </span>
+                        ) : (
+                          <TopicTranslationNotice status={topic.translationStatus} />
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
       )}
 
-      <ul className="flex flex-col gap-2">
-        {allTopics.map((topic) => {
-          const isSystem = topic.classroomId === null;
-          const isSelected = pickedId === topic.id;
-
-          return (
-            <li key={topic.id}>
-              <button
-                type="button"
-                aria-pressed={isSelected}
-                disabled={start.isPending}
-                onClick={() => {
-                  start.reset();
-                  setStatusMessage(null);
-                  setPickedId(topic.id);
-                }}
-                className={cn(
-                  "flex w-full cursor-pointer flex-col items-start rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ember disabled:cursor-default disabled:opacity-60",
-                  isSelected
-                    ? "border-ember-deep bg-ember-wash"
-                    : isSystem
-                      ? "border-line bg-paper-deep hover:border-line-strong"
-                      : "border-line bg-paper hover:bg-paper-deep",
-                )}
-              >
-                <div
-                  className="w-full min-w-0 break-words"
-                  lang={localeOfLang(topic.translationStatus === "ready" ? lang : (topic.sourceLang ?? lang))}
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <b className="font-serif text-[15px] font-medium text-ink">{topic.title}</b>
-                    {isSystem && (
-                      <span className="rounded-full border border-line-strong bg-paper px-2 py-0.5 text-[11px] font-medium text-ink-soft">
-                        {t("setup_topic_system")}
-                      </span>
-                    )}
-                  </div>
-                  <span
-                    className={cn("mt-1 block text-[13px] leading-relaxed", isSelected ? "text-ink" : "text-ink-soft")}
-                  >
-                    {topic.statement}
-                  </span>
-                </div>
-                {topic.translationStatus === "ready" ? (
-                  <span className="mt-1.5 block text-xs text-moss">
-                    {t(topic.sourceLang === lang ? "topic_translation_original" : "topic_translation_ready")}
-                  </span>
-                ) : (
-                  <TopicTranslationNotice status={topic.translationStatus} />
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <ConfirmDialog
+        open={deleting !== null}
+        title={deleting ? t("topic_delete_title", { title: deleting.title }) : ""}
+        body={removeTopic.isError ? apiErrorMessage(t, removeTopic.error) : t("topic_delete_message")}
+        confirmLabel={t("topic_delete_confirm")}
+        cancelLabel={t("common_cancel")}
+        danger
+        busy={removeTopic.isPending}
+        onConfirm={() => {
+          if (deleting) removeTopic.mutate(deleting.id);
+        }}
+        onCancel={() => {
+          if (!removeTopic.isPending) {
+            setDeleting(null);
+            removeTopic.reset();
+          }
+        }}
+      />
 
       {editing && (
         <TopicEditorDialog

@@ -2,6 +2,90 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "All" |
+*
+*/
+export const usage_source_all: __ParaglideOptionalMessage<Usage_Source_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "Source pool" |
+*
+*/
+export const usage_source_label: __ParaglideOptionalMessage<Usage_Source_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform keys" |
+*
+*/
+export const usage_source_platform: __ParaglideOptionalMessage<Usage_Source_PlatformInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher keys" |
+*
+*/
+export const usage_source_teacher: __ParaglideOptionalMessage<Usage_Source_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "Platform keys {platform} ({platformPct}%) · Teacher keys {teacher} ({teacherPct}%)" |
+*
+*/
+export const usage_split: __ParaglideMessage<Usage_SplitInputs>;
+/**
+* | output |
+* | --- |
+* | "Email sent" |
+*
+*/
+export const usage_threshold_emailed: __ParaglideOptionalMessage<Usage_Threshold_EmailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Reached, email pending" |
+*
+*/
+export const usage_threshold_pending: __ParaglideOptionalMessage<Usage_Threshold_PendingInputs>;
+/**
+* | output |
+* | --- |
+* | "Not reached" |
+*
+*/
+export const usage_threshold_waiting: __ParaglideOptionalMessage<Usage_Threshold_WaitingInputs>;
+/**
+* | output |
+* | --- |
+* | "Usage" |
+*
+*/
+export const usage_title: __ParaglideOptionalMessage<Usage_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "{tokens} tokens · {requests} turns" |
+*
+*/
+export const usage_tokens: __ParaglideMessage<Usage_TokensInputs>;
+/**
+* | output |
+* | --- |
+* | "This link belongs to the account:" |
+*
+*/
+export const verify_account_caption: __ParaglideOptionalMessage<Verify_Account_CaptionInputs>;
+/**
+* | output |
+* | --- |
+* | "If you did not register this account, do not verify it." |
+*
+*/
+export const verify_account_warning: __ParaglideOptionalMessage<Verify_Account_WarningInputs>;
+/**
+* | output |
+* | --- |
 * | "Verifying this link…" |
 *
 */
@@ -210,8 +294,8 @@ export { $$4e0b$$4e00$$5e55$ as "下一幕" };
 * | "He never gives the answer outright." |
 *
 */
-declare const $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$: __ParaglideOptionalMessage<Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs>;
-export { $$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$ as "他從不直接給答案。" };
+declare const _________: __ParaglideOptionalMessage<_________Inputs>;
+export { _________ as "他從不直接給答案。" };
 /**
 * | output |
 * | --- |
@@ -250,8 +334,8 @@ export { _______ as "找到自己的答案" };
 * | "Illustration unavailable right now" |
 *
 */
-declare const $$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$: __ParaglideOptionalMessage<Message$$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$Inputs>;
-export { $$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$ as "插畫暫時無法顯示" };
+declare const ________: __ParaglideOptionalMessage<________Inputs>;
+export { ________ as "插畫暫時無法顯示" };
 /**
 * | output |
 * | --- |
@@ -260,103 +344,19 @@ export { $$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$ as "插畫暫時無�
 */
 declare const $$63d2$$756b$$8f09$$5165$$4e2d$$2026$: __ParaglideOptionalMessage<Message$$63d2$$756b$$8f09$$5165$$4e2d$$2026$Inputs>;
 export { $$63d2$$756b$$8f09$$5165$$4e2d$$2026$ as "插畫載入中…" };
-/**
-* | output |
-* | --- |
-* | "Story playback controls" |
-*
-*/
-declare const $$6545$$4e8b$$64ad$$653e$$63a7$$5236$: __ParaglideOptionalMessage<Message$$6545$$4e8b$$64ad$$653e$$63a7$$5236$Inputs>;
-export { $$6545$$4e8b$$64ad$$653e$$63a7$$5236$ as "故事播放控制" };
-/**
-* | output |
-* | --- |
-* | "Pause" |
-*
-*/
-declare const $$66ab$$505c$: __ParaglideOptionalMessage<Message$$66ab$$505c$Inputs>;
-export { $$66ab$$505c$ as "暫停" };
-/**
-* | output |
-* | --- |
-* | "Pause the story" |
-*
-*/
-declare const $$66ab$$505c$$6545$$4e8b$: __ParaglideOptionalMessage<Message$$66ab$$505c$$6545$$4e8b$Inputs>;
-export { $$66ab$$505c$$6545$$4e8b$ as "暫停故事" };
-/**
-* | output |
-* | --- |
-* | "Everyone carries a question" |
-*
-*/
-declare const $$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$: __ParaglideOptionalMessage<Message$$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$Inputs>;
-export { $$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$ as "每個人都帶著問題" };
-/**
-* | output |
-* | --- |
-* | "Word spread, and people came flocking — everyone longed to converse with this “Greek sage”." |
-*
-*/
-declare const ___________________________________: __ParaglideOptionalMessage<___________________________________Inputs>;
-export { ___________________________________ as "消息傳開之後，人們趨之若鶩——每個人都渴望，能和這位「希臘三哲」對話。" };
-/**
-* | output |
-* | --- |
-* | "Scene {n} of 4." |
-*
-*/
-declare const ___n______4___: __ParaglideMessage<___N______4___Inputs>;
-export { ___n______4___ as "第 {n} 幕，共 4 幕。" };
-/**
-* | output |
-* | --- |
-* | "Resume" |
-*
-*/
-declare const $$7e7c$$7e8c$$64ad$$653e$: __ParaglideOptionalMessage<Message$$7e7c$$7e8c$$64ad$$653e$Inputs>;
-export { $$7e7c$$7e8c$$64ad$$653e$ as "繼續播放" };
-/**
-* | output |
-* | --- |
-* | "Resume the story" |
-*
-*/
-declare const $$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$: __ParaglideOptionalMessage<Message$$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$Inputs>;
-export { $$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$ as "繼續播放故事" };
-/**
-* | output |
-* | --- |
-* | "Socrates took every question —" |
-*
-*/
-declare const ______________: __ParaglideOptionalMessage<______________Inputs>;
-export { ______________ as "蘇格拉底接受了每一個問題——" };
-/**
-* | output |
-* | --- |
-* | "Let the question be heard" |
-*
-*/
-declare const $$8b93$$554f$$984c$$88ab$$807d$$898b$: __ParaglideOptionalMessage<Message$$8b93$$554f$$984c$$88ab$$807d$$898b$Inputs>;
-export { $$8b93$$554f$$984c$$88ab$$807d$$898b$ as "讓問題被聽見" };
-/**
-* | output |
-* | --- |
-* | "Skip" |
-*
-*/
-declare const $$8df3$$904e$: __ParaglideOptionalMessage<Message$$8df3$$904e$Inputs>;
-export { $$8df3$$904e$ as "跳過" };
-/**
-* | output |
-* | --- |
-* | "Skip the story and go to sign-in" |
-*
-*/
-declare const $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$: __ParaglideOptionalMessage<Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs>;
-export { $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$ as "跳過故事，前往登入" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Source_AllInputs = {};
+export type Usage_Source_LabelInputs = {};
+export type Usage_Source_PlatformInputs = {};
+export type Usage_Source_TeacherInputs = {};
+export type Usage_SplitInputs = { platform: NonNullable<unknown>, platformPct: NonNullable<unknown>, teacher: NonNullable<unknown>, teacherPct: NonNullable<unknown> };
+export type Usage_Threshold_EmailedInputs = {};
+export type Usage_Threshold_PendingInputs = {};
+export type Usage_Threshold_WaitingInputs = {};
+export type Usage_TitleInputs = {};
+export type Usage_TokensInputs = { tokens: NonNullable<unknown>, requests: NonNullable<unknown> };
+export type Verify_Account_CaptionInputs = {};
+export type Verify_Account_WarningInputs = {};
 export type Verify_BusyInputs = {};
 export type Verify_Cancel_DoneInputs = {};
 export type Verify_Cancel_HintInputs = {};
@@ -386,22 +386,10 @@ export type Voice_FailedInputs = {};
 export type Voice_UnsupportedInputs = {};
 export type __________________________________Inputs = {};
 export type Message$$4e0b$$4e00$$5e55$Inputs = {};
-export type Message$$4ed6$$5f9e$$4e0d$$76f4$$63a5$$7d66$$7b54$$6848$$3002$Inputs = {};
+export type _________Inputs = {};
 export type ______________________________Inputs = {};
 export type Message$$559a$$9192$$4e00$$6bb5$$5c0d$$8a71$Inputs = {};
 export type Message$$5df2$$66ab$$505c$Inputs = {};
 export type _______Inputs = {};
-export type Message$$63d2$$756b$$66ab$$6642$$7121$$6cd5$$986f$$793a$Inputs = {};
+export type ________Inputs = {};
 export type Message$$63d2$$756b$$8f09$$5165$$4e2d$$2026$Inputs = {};
-export type Message$$6545$$4e8b$$64ad$$653e$$63a7$$5236$Inputs = {};
-export type Message$$66ab$$505c$Inputs = {};
-export type Message$$66ab$$505c$$6545$$4e8b$Inputs = {};
-export type Message$$6bcf$$500b$$4eba$$90fd$$5e36$$8457$$554f$$984c$Inputs = {};
-export type ___________________________________Inputs = {};
-export type ___N______4___Inputs = { n: NonNullable<unknown> };
-export type Message$$7e7c$$7e8c$$64ad$$653e$Inputs = {};
-export type Message$$7e7c$$7e8c$$64ad$$653e$$6545$$4e8b$Inputs = {};
-export type ______________Inputs = {};
-export type Message$$8b93$$554f$$984c$$88ab$$807d$$898b$Inputs = {};
-export type Message$$8df3$$904e$Inputs = {};
-export type Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs = {};

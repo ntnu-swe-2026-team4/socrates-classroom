@@ -278,6 +278,56 @@ export { classroom_activity_invite_title as "classroom_activity_invite_title" };
 const classroom_add_topic = /** @type {__ParaglideOptionalMessage<Classroom_Add_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_add_topic", () => /** @type {LocalizedString} */ (`新增議題`), () => /** @type {LocalizedString} */ (`Add a topic`), () => /** @type {LocalizedString} */ (`Añadir un tema`), () => /** @type {LocalizedString} */ (`題材を追加`)));
 export { classroom_add_topic as "classroom_add_topic" };
 
+/** @typedef {{}} Classroom_Archive_ActionInputs */
+
+/**
+* | output |
+* | --- |
+* | "Archive classroom" |
+**/
+const classroom_archive_action = /** @type {__ParaglideOptionalMessage<Classroom_Archive_ActionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_archive_action", () => /** @type {LocalizedString} */ (`封存教室`), () => /** @type {LocalizedString} */ (`Archive classroom`), () => /** @type {LocalizedString} */ (`Archivar clase`), () => /** @type {LocalizedString} */ (`クラスルームをアーカイブ`)));
+export { classroom_archive_action as "classroom_archive_action" };
+
+/** @typedef {{}} Classroom_Archive_ConfirmInputs */
+
+/**
+* | output |
+* | --- |
+* | "Archive classroom" |
+**/
+const classroom_archive_confirm = /** @type {__ParaglideOptionalMessage<Classroom_Archive_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_archive_confirm", () => /** @type {LocalizedString} */ (`封存教室`), () => /** @type {LocalizedString} */ (`Archive classroom`), () => /** @type {LocalizedString} */ (`Archivar clase`), () => /** @type {LocalizedString} */ (`アーカイブする`)));
+export { classroom_archive_confirm as "classroom_archive_confirm" };
+
+/** @typedef {{}} Classroom_Archive_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Hide this classroom from the regular list and disable its invite code. Existing activities, discussions, and reports are preserved." |
+**/
+const classroom_archive_hint = /** @type {__ParaglideOptionalMessage<Classroom_Archive_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_archive_hint", () => /** @type {LocalizedString} */ (`封存後教室會從一般列表隱藏並停用邀請碼，既有活動、討論與報告皆會保留。`), () => /** @type {LocalizedString} */ (`Hide this classroom from the regular list and disable its invite code. Existing activities, discussions, and reports are preserved.`), () => /** @type {LocalizedString} */ (`Oculta esta clase de la lista habitual y desactiva su código de invitación. Las actividades, discusiones e informes existentes se conservan.`), () => /** @type {LocalizedString} */ (`アーカイブすると通常のクラス一覧から非表示になり、招待コードも無効になります。既存のアクティビティ・議論・レポートは保持されます。`)));
+export { classroom_archive_hint as "classroom_archive_hint" };
+
+/** @typedef {{}} Classroom_Archive_MessageInputs */
+
+/**
+* | output |
+* | --- |
+* | "After archiving, this classroom will be hidden from the regular classroom list, and new members will no longer be able to join using its invite code. Existin..." |
+**/
+const classroom_archive_message = /** @type {__ParaglideOptionalMessage<Classroom_Archive_MessageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_archive_message", () => /** @type {LocalizedString} */ (`封存後，教室會從一般列表中隱藏，也無法再透過邀請碼加入。既有活動、討論與報告資料都會保留。`), () => /** @type {LocalizedString} */ (`After archiving, this classroom will be hidden from the regular classroom list, and new members will no longer be able to join using its invite code. Existing activities, discussions, and reports will be preserved.`), () => /** @type {LocalizedString} */ (`Al archivar, esta clase se ocultará de la lista habitual y no se podrán unir nuevos miembros con su código de invitación. Las actividades, discusiones e informes existentes se conservarán.`), () => /** @type {LocalizedString} */ (`アーカイブすると、このクラスルームは通常のクラス一覧から非表示になり、招待コードでの新規参加もできなくなります。既存のアクティビティ、議論、レポートは保持されます。`)));
+export { classroom_archive_message as "classroom_archive_message" };
+
+/** @typedef {{}} Classroom_Archive_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Are you sure you want to archive this classroom?" |
+**/
+const classroom_archive_title = /** @type {__ParaglideOptionalMessage<Classroom_Archive_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_archive_title", () => /** @type {LocalizedString} */ (`確定要封存這間教室嗎？`), () => /** @type {LocalizedString} */ (`Are you sure you want to archive this classroom?`), () => /** @type {LocalizedString} */ (`¿Seguro que quieres archivar esta clase?`), () => /** @type {LocalizedString} */ (`このクラスルームをアーカイブしますか？`)));
+export { classroom_archive_title as "classroom_archive_title" };
+
 /** @typedef {{}} Classroom_BackInputs */
 
 /**
@@ -477,53 +527,3 @@ export { classroom_finished as "classroom_finished" };
 **/
 const classroom_first_topic = /** @type {__ParaglideOptionalMessage<Classroom_First_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_first_topic", () => /** @type {LocalizedString} */ (`選擇第一個主題`), () => /** @type {LocalizedString} */ (`Choose the first topic`), () => /** @type {LocalizedString} */ (`Elige el primer tema`), () => /** @type {LocalizedString} */ (`最初の題材を選ぶ`)));
 export { classroom_first_topic as "classroom_first_topic" };
-
-/** @typedef {{}} Classroom_First_Topic_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Pick one from the library, write your own, or let AI generate one — students can join with the invite code once it starts." |
-**/
-const classroom_first_topic_hint = /** @type {__ParaglideOptionalMessage<Classroom_First_Topic_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_first_topic_hint", () => /** @type {LocalizedString} */ (`從題庫挑一個、自訂一個，或讓 AI 生成；開始後學生就能用邀請碼加入討論。`), () => /** @type {LocalizedString} */ (`Pick one from the library, write your own, or let AI generate one — students can join with the invite code once it starts.`), () => /** @type {LocalizedString} */ (`Elige uno de la biblioteca, escribe el tuyo o deja que la IA lo genere; los estudiantes podrán unirse con el código cuando empiece.`), () => /** @type {LocalizedString} */ (`題材ライブラリから選ぶ、自分で書く、AI に生成させるのいずれか。開始すれば学生が招待コードで参加できます。`)));
-export { classroom_first_topic_hint as "classroom_first_topic_hint" };
-
-/** @typedef {{}} Classroom_Invite_Needs_TopicInputs */
-
-/**
-* | output |
-* | --- |
-* | "No topic has started yet, so students can’t join with the code." |
-**/
-const classroom_invite_needs_topic = /** @type {__ParaglideOptionalMessage<Classroom_Invite_Needs_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_invite_needs_topic", () => /** @type {LocalizedString} */ (`還沒有開始任何主題，學生目前無法用邀請碼加入。`), () => /** @type {LocalizedString} */ (`No topic has started yet, so students can’t join with the code.`), () => /** @type {LocalizedString} */ (`Aún no hay ningún tema iniciado; los estudiantes no pueden unirse con el código.`), () => /** @type {LocalizedString} */ (`まだ題材が開始されていないため、学生はコードで参加できません。`)));
-export { classroom_invite_needs_topic as "classroom_invite_needs_topic" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Classroom_MembersInputs */
-
-/**
-* | output |
-* | --- |
-* | "{n} students" |
-**/
-const classroom_members = /** @type {__ParaglideMessage<Classroom_MembersInputs>} */ (/* @__PURE__ */ __paraglideMessage("classroom_members", i => /** @type {LocalizedString} */ (`${i?.n} 位學生`), i => /** @type {LocalizedString} */ (`${i?.n} students`), i => /** @type {LocalizedString} */ (`${i?.n} estudiantes`), i => /** @type {LocalizedString} */ (`${i?.n} 人の学生`)));
-export { classroom_members as "classroom_members" };
-
-/** @typedef {{}} Classroom_Members_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Members" |
-**/
-const classroom_members_label = /** @type {__ParaglideOptionalMessage<Classroom_Members_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_members_label", () => /** @type {LocalizedString} */ (`成員`), () => /** @type {LocalizedString} */ (`Members`), () => /** @type {LocalizedString} */ (`Miembros`), () => /** @type {LocalizedString} */ (`メンバー`)));
-export { classroom_members_label as "classroom_members_label" };
-
-/** @typedef {{}} Classroom_MissingInputs */
-
-/**
-* | output |
-* | --- |
-* | "This classroom doesn't exist or you're not a member." |
-**/
-const classroom_missing = /** @type {__ParaglideOptionalMessage<Classroom_MissingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("classroom_missing", () => /** @type {LocalizedString} */ (`找不到這個教室，或你不是成員。`), () => /** @type {LocalizedString} */ (`This classroom doesn't exist or you're not a member.`), () => /** @type {LocalizedString} */ (`Esta aula no existe o no eres miembro.`), () => /** @type {LocalizedString} */ (`この教室は存在しないか、あなたはメンバーではありません。`)));
-export { classroom_missing as "classroom_missing" };

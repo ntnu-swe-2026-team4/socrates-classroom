@@ -55,7 +55,7 @@ export function registerJoin(implementer: ClassroomImplementer) {
   const info = implementer.join.info.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const classroom = await classroomByJoinCode(ports.db, input.code);
-    if (!classroom) fail(404, "join_code_invalid");
+    if (!classroom || classroom.archived_at) fail(404, "join_code_invalid");
     const active = await all<JoinActivityRow>(ports.db, ACTIVE_LIVE_SQL, { cid: classroom.id });
     const chosen =
       active.length > 0 ? active : await all<JoinActivityRow>(ports.db, LATEST_LIVE_SQL, { cid: classroom.id });
@@ -74,7 +74,7 @@ export function registerJoin(implementer: ClassroomImplementer) {
     const sink = headersCookieSink(context.resHeaders);
     if (input.tosAccepted !== true) fail(422, "tos_required");
     const classroom = await classroomByJoinCode(ports.db, input.code);
-    if (!classroom) fail(404, "join_code_invalid");
+    if (!classroom || classroom.archived_at) fail(404, "join_code_invalid");
     const user = userOf(context);
     const activity = await selectJoinActivity(
       ports.db,

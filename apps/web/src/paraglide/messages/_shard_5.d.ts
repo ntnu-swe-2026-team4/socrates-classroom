@@ -163,6 +163,41 @@ export const classroom_add_topic: __ParaglideOptionalMessage<Classroom_Add_Topic
 /**
 * | output |
 * | --- |
+* | "Archive classroom" |
+*
+*/
+export const classroom_archive_action: __ParaglideOptionalMessage<Classroom_Archive_ActionInputs>;
+/**
+* | output |
+* | --- |
+* | "Archive classroom" |
+*
+*/
+export const classroom_archive_confirm: __ParaglideOptionalMessage<Classroom_Archive_ConfirmInputs>;
+/**
+* | output |
+* | --- |
+* | "Hide this classroom from the regular list and disable its invite code. Existing activities, discussions, and reports are preserved." |
+*
+*/
+export const classroom_archive_hint: __ParaglideOptionalMessage<Classroom_Archive_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "After archiving, this classroom will be hidden from the regular classroom list, and new members will no longer be able to join using its invite code. Existin..." |
+*
+*/
+export const classroom_archive_message: __ParaglideOptionalMessage<Classroom_Archive_MessageInputs>;
+/**
+* | output |
+* | --- |
+* | "Are you sure you want to archive this classroom?" |
+*
+*/
+export const classroom_archive_title: __ParaglideOptionalMessage<Classroom_Archive_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Back to classrooms" |
 *
 */
@@ -300,41 +335,6 @@ export const classroom_finished: __ParaglideOptionalMessage<Classroom_FinishedIn
 *
 */
 export const classroom_first_topic: __ParaglideOptionalMessage<Classroom_First_TopicInputs>;
-/**
-* | output |
-* | --- |
-* | "Pick one from the library, write your own, or let AI generate one — students can join with the invite code once it starts." |
-*
-*/
-export const classroom_first_topic_hint: __ParaglideOptionalMessage<Classroom_First_Topic_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "No topic has started yet, so students can’t join with the code." |
-*
-*/
-export const classroom_invite_needs_topic: __ParaglideOptionalMessage<Classroom_Invite_Needs_TopicInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} students" |
-*
-*/
-export const classroom_members: __ParaglideMessage<Classroom_MembersInputs>;
-/**
-* | output |
-* | --- |
-* | "Members" |
-*
-*/
-export const classroom_members_label: __ParaglideOptionalMessage<Classroom_Members_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "This classroom doesn't exist or you're not a member." |
-*
-*/
-export const classroom_missing: __ParaglideOptionalMessage<Classroom_MissingInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Chat_Group_OlderInputs = {};
 export type Chat_Group_TodayInputs = {};
@@ -359,6 +359,11 @@ export type Classroom_Activity_InviteInputs = {};
 export type Classroom_Activity_Invite_HintInputs = {};
 export type Classroom_Activity_Invite_TitleInputs = {};
 export type Classroom_Add_TopicInputs = {};
+export type Classroom_Archive_ActionInputs = {};
+export type Classroom_Archive_ConfirmInputs = {};
+export type Classroom_Archive_HintInputs = {};
+export type Classroom_Archive_MessageInputs = {};
+export type Classroom_Archive_TitleInputs = {};
 export type Classroom_BackInputs = {};
 export type Classroom_Back_To_RoomInputs = {};
 export type Classroom_Code_CopyInputs = {};
@@ -379,8 +384,3 @@ export type Classroom_Delete_TitleInputs = {};
 export type Classroom_EnterInputs = {};
 export type Classroom_FinishedInputs = {};
 export type Classroom_First_TopicInputs = {};
-export type Classroom_First_Topic_HintInputs = {};
-export type Classroom_Invite_Needs_TopicInputs = {};
-export type Classroom_MembersInputs = { n: NonNullable<unknown> };
-export type Classroom_Members_LabelInputs = {};
-export type Classroom_MissingInputs = {};

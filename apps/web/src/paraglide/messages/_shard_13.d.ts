@@ -2,6 +2,62 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Spoke just now" |
+*
+*/
+export const live_last_just_now: __ParaglideOptionalMessage<Live_Last_Just_NowInputs>;
+/**
+* | output |
+* | --- |
+* | "Spoke {n} min ago" |
+*
+*/
+export const live_last_minutes: __ParaglideMessage<Live_Last_MinutesInputs>;
+/**
+* | output |
+* | --- |
+* | "No messages yet" |
+*
+*/
+export const live_last_never: __ParaglideOptionalMessage<Live_Last_NeverInputs>;
+/**
+* | output |
+* | --- |
+* | "Sent a message in the last {minutes} minutes." |
+*
+*/
+export const live_legend_active: __ParaglideMessage<Live_Legend_ActiveInputs>;
+/**
+* | output |
+* | --- |
+* | "The student ended this discussion." |
+*
+*/
+export const live_legend_concluded: __ParaglideOptionalMessage<Live_Legend_ConcludedInputs>;
+/**
+* | output |
+* | --- |
+* | "Has spoken, but not in the last {minutes} minutes." |
+*
+*/
+export const live_legend_idle: __ParaglideMessage<Live_Legend_IdleInputs>;
+/**
+* | output |
+* | --- |
+* | "The dialogue proposed to end and is waiting for the student to confirm." |
+*
+*/
+export const live_legend_proposed: __ParaglideOptionalMessage<Live_Legend_ProposedInputs>;
+/**
+* | output |
+* | --- |
+* | "Joined but has not sent a message yet." |
+*
+*/
+export const live_legend_silent: __ParaglideOptionalMessage<Live_Legend_SilentInputs>;
+/**
+* | output |
+* | --- |
 * | "How is status decided?" |
 *
 */
@@ -279,63 +335,15 @@ export const live_status_concluded: __ParaglideOptionalMessage<Live_Status_Concl
 *
 */
 export const live_status_idle: __ParaglideOptionalMessage<Live_Status_IdleInputs>;
-/**
-* | output |
-* | --- |
-* | "Proposed to end" |
-*
-*/
-export const live_status_proposed: __ParaglideOptionalMessage<Live_Status_ProposedInputs>;
-/**
-* | output |
-* | --- |
-* | "Not started" |
-*
-*/
-export const live_status_silent: __ParaglideOptionalMessage<Live_Status_SilentInputs>;
-/**
-* | output |
-* | --- |
-* | "Syncing" |
-*
-*/
-export const live_status_unknown: __ParaglideOptionalMessage<Live_Status_UnknownInputs>;
-/**
-* | output |
-* | --- |
-* | "Test mode" |
-*
-*/
-export const live_test_badge: __ParaglideOptionalMessage<Live_Test_BadgeInputs>;
-/**
-* | output |
-* | --- |
-* | "Only you can see this activity. Each test dialogue is a full, independent conversation; finishing the activity still produces a report." |
-*
-*/
-export const live_test_body: __ParaglideOptionalMessage<Live_Test_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Live dashboard" |
-*
-*/
-export const live_title: __ParaglideOptionalMessage<Live_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Confused" |
-*
-*/
-export const live_tone_confused: __ParaglideOptionalMessage<Live_Tone_ConfusedInputs>;
-/**
-* | output |
-* | --- |
-* | "Dismissive" |
-*
-*/
-export const live_tone_dismissive: __ParaglideOptionalMessage<Live_Tone_DismissiveInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Last_Just_NowInputs = {};
+export type Live_Last_MinutesInputs = { n: NonNullable<unknown> };
+export type Live_Last_NeverInputs = {};
+export type Live_Legend_ActiveInputs = { minutes: NonNullable<unknown> };
+export type Live_Legend_ConcludedInputs = {};
+export type Live_Legend_IdleInputs = { minutes: NonNullable<unknown> };
+export type Live_Legend_ProposedInputs = {};
+export type Live_Legend_SilentInputs = {};
 export type Live_Legend_ToggleInputs = {};
 export type Live_Legend_UnknownInputs = {};
 export type Live_Live_BadgeInputs = {};
@@ -376,11 +384,3 @@ export type Live_Stat_TotalInputs = {};
 export type Live_Status_ActiveInputs = {};
 export type Live_Status_ConcludedInputs = {};
 export type Live_Status_IdleInputs = {};
-export type Live_Status_ProposedInputs = {};
-export type Live_Status_SilentInputs = {};
-export type Live_Status_UnknownInputs = {};
-export type Live_Test_BadgeInputs = {};
-export type Live_Test_BodyInputs = {};
-export type Live_TitleInputs = {};
-export type Live_Tone_ConfusedInputs = {};
-export type Live_Tone_DismissiveInputs = {};

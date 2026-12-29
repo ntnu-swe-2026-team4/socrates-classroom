@@ -48,6 +48,86 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Profile_Avatar_VermilionInputs */
+
+/**
+* | output |
+* | --- |
+* | "Vermilion" |
+**/
+const profile_avatar_vermilion = /** @type {__ParaglideOptionalMessage<Profile_Avatar_VermilionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_vermilion", () => /** @type {LocalizedString} */ (`朱紅`), () => /** @type {LocalizedString} */ (`Vermilion`), () => /** @type {LocalizedString} */ (`Bermellón`), () => /** @type {LocalizedString} */ (`朱紅`)));
+export { profile_avatar_vermilion as "profile_avatar_vermilion" };
+
+/** @typedef {{}} Profile_Avatar_ZoomInputs */
+
+/**
+* | output |
+* | --- |
+* | "Zoom" |
+**/
+const profile_avatar_zoom = /** @type {__ParaglideOptionalMessage<Profile_Avatar_ZoomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_avatar_zoom", () => /** @type {LocalizedString} */ (`縮放`), () => /** @type {LocalizedString} */ (`Zoom`), () => /** @type {LocalizedString} */ (`Zoom`), () => /** @type {LocalizedString} */ (`ズーム`)));
+export { profile_avatar_zoom as "profile_avatar_zoom" };
+
+/** @typedef {{}} Profile_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "Your name and avatar appear in the sidebar, the account menu, and what others see; class rosters and past activities keep the name they were given." |
+**/
+const profile_desc = /** @type {__ParaglideOptionalMessage<Profile_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_desc", () => /** @type {LocalizedString} */ (`名稱與頭像會出現在側邊欄、帳號選單與其他人的畫面；班級名冊與既有活動的顯示名不會改變。`), () => /** @type {LocalizedString} */ (`Your name and avatar appear in the sidebar, the account menu, and what others see; class rosters and past activities keep the name they were given.`), () => /** @type {LocalizedString} */ (`Tu nombre y avatar aparecen en la barra lateral, en el menú de cuenta y en lo que ven los demás; las listas de clase y las actividades pasadas conservan el nombre que tenían.`), () => /** @type {LocalizedString} */ (`名前とアバターはサイドバー、アカウントメニュー、他の人が見る画面に表示されます。名簿や過去のアクティビティでは当時の名前のまま表示されます。`)));
+export { profile_desc as "profile_desc" };
+
+/** @typedef {{}} Profile_ErrorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Saving failed. Please try again." |
+**/
+const profile_error = /** @type {__ParaglideOptionalMessage<Profile_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_error", () => /** @type {LocalizedString} */ (`儲存失敗，請再試一次。`), () => /** @type {LocalizedString} */ (`Saving failed. Please try again.`), () => /** @type {LocalizedString} */ (`No se pudo guardar. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`保存できませんでした。もう一度お試しください。`)));
+export { profile_error as "profile_error" };
+
+/** @typedef {{}} Profile_NameInputs */
+
+/**
+* | output |
+* | --- |
+* | "Display name" |
+**/
+const profile_name = /** @type {__ParaglideOptionalMessage<Profile_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_name", () => /** @type {LocalizedString} */ (`顯示名稱`), () => /** @type {LocalizedString} */ (`Display name`), () => /** @type {LocalizedString} */ (`Nombre visible`), () => /** @type {LocalizedString} */ (`表示名`)));
+export { profile_name as "profile_name" };
+
+/** @typedef {{}} Profile_SavedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Saved" |
+**/
+const profile_saved = /** @type {__ParaglideOptionalMessage<Profile_SavedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_saved", () => /** @type {LocalizedString} */ (`已儲存`), () => /** @type {LocalizedString} */ (`Saved`), () => /** @type {LocalizedString} */ (`Guardado`), () => /** @type {LocalizedString} */ (`保存しました`)));
+export { profile_saved as "profile_saved" };
+
+/** @typedef {{}} Profile_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Profile" |
+**/
+const profile_title = /** @type {__ParaglideOptionalMessage<Profile_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("profile_title", () => /** @type {LocalizedString} */ (`個人資料`), () => /** @type {LocalizedString} */ (`Profile`), () => /** @type {LocalizedString} */ (`Perfil`), () => /** @type {LocalizedString} */ (`プロフィール`)));
+export { profile_title as "profile_title" };
+
+/** @typedef {{}} Qr_AltInputs */
+
+/**
+* | output |
+* | --- |
+* | "Classroom invite QR code" |
+**/
+const qr_alt = /** @type {__ParaglideOptionalMessage<Qr_AltInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("qr_alt", () => /** @type {LocalizedString} */ (`教室邀請 QR Code`), () => /** @type {LocalizedString} */ (`Classroom invite QR code`), () => /** @type {LocalizedString} */ (`Código QR de invitación a la clase`), () => /** @type {LocalizedString} */ (`クラスルーム招待 QR コード`)));
+export { qr_alt as "qr_alt" };
+
 /** @typedef {{}} Register_Err_ValidationInputs */
 
 /**
@@ -447,83 +527,3 @@ export { report_position as "report_position" };
 **/
 const report_positions = /** @type {__ParaglideOptionalMessage<Report_PositionsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_positions", () => /** @type {LocalizedString} */ (`我的立場落點`), () => /** @type {LocalizedString} */ (`My positions`), () => /** @type {LocalizedString} */ (`Mis posturas`), () => /** @type {LocalizedString} */ (`自分の立場`)));
 export { report_positions as "report_positions" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Report_ProgressInputs */
-
-/**
-* | output |
-* | --- |
-* | "{n}% generated" |
-**/
-const report_progress = /** @type {__ParaglideMessage<Report_ProgressInputs>} */ (/* @__PURE__ */ __paraglideMessage("report_progress", i => /** @type {LocalizedString} */ (`已生成 ${i?.n}%`), i => /** @type {LocalizedString} */ (`${i?.n}% generated`), i => /** @type {LocalizedString} */ (`${i?.n}% generado`), i => /** @type {LocalizedString} */ (`${i?.n}% 生成済み`)));
-export { report_progress as "report_progress" };
-
-/** @typedef {{}} Report_ReasonInputs */
-
-/**
-* | output |
-* | --- |
-* | "Reason" |
-**/
-const report_reason = /** @type {__ParaglideOptionalMessage<Report_ReasonInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_reason", () => /** @type {LocalizedString} */ (`理由`), () => /** @type {LocalizedString} */ (`Reason`), () => /** @type {LocalizedString} */ (`Razón`), () => /** @type {LocalizedString} */ (`理由`)));
-export { report_reason as "report_reason" };
-
-/** @typedef {{}} Report_RegenerateInputs */
-
-/**
-* | output |
-* | --- |
-* | "Regenerate report" |
-**/
-const report_regenerate = /** @type {__ParaglideOptionalMessage<Report_RegenerateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_regenerate", () => /** @type {LocalizedString} */ (`重新產生報告`), () => /** @type {LocalizedString} */ (`Regenerate report`), () => /** @type {LocalizedString} */ (`Regenerar informe`), () => /** @type {LocalizedString} */ (`レポートを再生成`)));
-export { report_regenerate as "report_regenerate" };
-
-/** @typedef {{}} Report_RetryInputs */
-
-/**
-* | output |
-* | --- |
-* | "Retry" |
-**/
-const report_retry = /** @type {__ParaglideOptionalMessage<Report_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
-export { report_retry as "report_retry" };
-
-/** @typedef {{ topic: NonNullable<unknown> }} Report_Student_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Student report: {topic}" |
-**/
-const report_student_title = /** @type {__ParaglideMessage<Report_Student_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("report_student_title", i => /** @type {LocalizedString} */ (`學生報告：${i?.topic}`), i => /** @type {LocalizedString} */ (`Student report: ${i?.topic}`), i => /** @type {LocalizedString} */ (`Informe del estudiante: ${i?.topic}`), i => /** @type {LocalizedString} */ (`学習者レポート：${i?.topic}`)));
-export { report_student_title as "report_student_title" };
-
-/** @typedef {{}} Report_SummaryInputs */
-
-/**
-* | output |
-* | --- |
-* | "Argument summary" |
-**/
-const report_summary = /** @type {__ParaglideOptionalMessage<Report_SummaryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_summary", () => /** @type {LocalizedString} */ (`論點總結`), () => /** @type {LocalizedString} */ (`Argument summary`), () => /** @type {LocalizedString} */ (`Resumen de argumentos`), () => /** @type {LocalizedString} */ (`論点のまとめ`)));
-export { report_summary as "report_summary" };
-
-/** @typedef {{}} Report_TensionInputs */
-
-/**
-* | output |
-* | --- |
-* | "Tension" |
-**/
-const report_tension = /** @type {__ParaglideOptionalMessage<Report_TensionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_tension", () => /** @type {LocalizedString} */ (`張力`), () => /** @type {LocalizedString} */ (`Tension`), () => /** @type {LocalizedString} */ (`Tensión`), () => /** @type {LocalizedString} */ (`緊張関係`)));
-export { report_tension as "report_tension" };
-
-/** @typedef {{}} Report_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Class report" |
-**/
-const report_title = /** @type {__ParaglideOptionalMessage<Report_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_title", () => /** @type {LocalizedString} */ (`班級報告`), () => /** @type {LocalizedString} */ (`Class report`), () => /** @type {LocalizedString} */ (`Informe de la clase`), () => /** @type {LocalizedString} */ (`クラスレポート`)));
-export { report_title as "report_title" };

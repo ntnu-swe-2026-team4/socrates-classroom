@@ -2,6 +2,62 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "{n}% generated" |
+*
+*/
+export const report_progress: __ParaglideMessage<Report_ProgressInputs>;
+/**
+* | output |
+* | --- |
+* | "Reason" |
+*
+*/
+export const report_reason: __ParaglideOptionalMessage<Report_ReasonInputs>;
+/**
+* | output |
+* | --- |
+* | "Regenerate report" |
+*
+*/
+export const report_regenerate: __ParaglideOptionalMessage<Report_RegenerateInputs>;
+/**
+* | output |
+* | --- |
+* | "Retry" |
+*
+*/
+export const report_retry: __ParaglideOptionalMessage<Report_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "Student report: {topic}" |
+*
+*/
+export const report_student_title: __ParaglideMessage<Report_Student_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Argument summary" |
+*
+*/
+export const report_summary: __ParaglideOptionalMessage<Report_SummaryInputs>;
+/**
+* | output |
+* | --- |
+* | "Tension" |
+*
+*/
+export const report_tension: __ParaglideOptionalMessage<Report_TensionInputs>;
+/**
+* | output |
+* | --- |
+* | "Class report" |
+*
+*/
+export const report_title: __ParaglideOptionalMessage<Report_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Line {turns}" |
 *
 */
@@ -279,63 +335,15 @@ export const room_invite_classroom_activity: __ParaglideOptionalMessage<Room_Inv
 *
 */
 export const room_invite_expired: __ParaglideOptionalMessage<Room_Invite_ExpiredInputs>;
-/**
-* | output |
-* | --- |
-* | "Expires {date}" |
-*
-*/
-export const room_invite_expires: __ParaglideMessage<Room_Invite_ExpiresInputs>;
-/**
-* | output |
-* | --- |
-* | "Join the activity as a guest" |
-*
-*/
-export const room_invite_guest: __ParaglideOptionalMessage<Room_Invite_GuestInputs>;
-/**
-* | output |
-* | --- |
-* | "Start a live activity to create an invitation for it." |
-*
-*/
-export const room_invite_no_activity: __ParaglideOptionalMessage<Room_Invite_No_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "Copy or share this link before leaving this screen." |
-*
-*/
-export const room_invite_once: __ParaglideOptionalMessage<Room_Invite_OnceInputs>;
-/**
-* | output |
-* | --- |
-* | "Choose an active activity" |
-*
-*/
-export const room_invite_pick_activity: __ParaglideOptionalMessage<Room_Invite_Pick_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "Sign in or create an account to accept this invitation." |
-*
-*/
-export const room_invite_requires_account: __ParaglideOptionalMessage<Room_Invite_Requires_AccountInputs>;
-/**
-* | output |
-* | --- |
-* | "Revoke invitation" |
-*
-*/
-export const room_invite_revoke: __ParaglideOptionalMessage<Room_Invite_RevokeInputs>;
-/**
-* | output |
-* | --- |
-* | "Revoke this invitation?" |
-*
-*/
-export const room_invite_revoke_title: __ParaglideOptionalMessage<Room_Invite_Revoke_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Report_ProgressInputs = { n: NonNullable<unknown> };
+export type Report_ReasonInputs = {};
+export type Report_RegenerateInputs = {};
+export type Report_RetryInputs = {};
+export type Report_Student_TitleInputs = { topic: NonNullable<unknown> };
+export type Report_SummaryInputs = {};
+export type Report_TensionInputs = {};
+export type Report_TitleInputs = {};
 export type Report_Turn_RefInputs = { turns: NonNullable<unknown> };
 export type Report_UnstatedInputs = {};
 export type Report_ViolationsInputs = {};
@@ -376,11 +384,3 @@ export type Room_Invite_ActivityInputs = {};
 export type Room_Invite_ClassroomInputs = {};
 export type Room_Invite_Classroom_ActivityInputs = {};
 export type Room_Invite_ExpiredInputs = {};
-export type Room_Invite_ExpiresInputs = { date: NonNullable<unknown> };
-export type Room_Invite_GuestInputs = {};
-export type Room_Invite_No_ActivityInputs = {};
-export type Room_Invite_OnceInputs = {};
-export type Room_Invite_Pick_ActivityInputs = {};
-export type Room_Invite_Requires_AccountInputs = {};
-export type Room_Invite_RevokeInputs = {};
-export type Room_Invite_Revoke_TitleInputs = {};

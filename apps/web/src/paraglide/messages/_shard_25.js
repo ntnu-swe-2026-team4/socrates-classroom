@@ -48,6 +48,126 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Thinking_Level_3Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Met" |
+**/
+const thinking_level_3 = /** @type {__ParaglideOptionalMessage<Thinking_Level_3Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_level_3", () => /** @type {LocalizedString} */ (`達成`), () => /** @type {LocalizedString} */ (`Met`), () => /** @type {LocalizedString} */ (`Logrado`), () => /** @type {LocalizedString} */ (`達成`)));
+export { thinking_level_3 as "thinking_level_3" };
+
+/** @typedef {{}} Thinking_S1_CriterionInputs */
+
+/**
+* | output |
+* | --- |
+* | "States a rule that applies beyond this case and names the value it rests on." |
+**/
+const thinking_s1_criterion = /** @type {__ParaglideOptionalMessage<Thinking_S1_CriterionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_s1_criterion", () => /** @type {LocalizedString} */ (`能提出一條不只適用本案、可用在同類情境的規則，並說出它依據的價值。`), () => /** @type {LocalizedString} */ (`States a rule that applies beyond this case and names the value it rests on.`), () => /** @type {LocalizedString} */ (`Formula una regla que vale más allá de este caso y nombra el valor en que se apoya.`), () => /** @type {LocalizedString} */ (`この事例だけでなく同種の状況にも当てはまる規則を提起し、その根拠となる価値を明示している。`)));
+export { thinking_s1_criterion as "thinking_s1_criterion" };
+
+/** @typedef {{}} Thinking_S1_NameInputs */
+
+/**
+* | output |
+* | --- |
+* | "General principle" |
+**/
+const thinking_s1_name = /** @type {__ParaglideOptionalMessage<Thinking_S1_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_s1_name", () => /** @type {LocalizedString} */ (`提出原則`), () => /** @type {LocalizedString} */ (`General principle`), () => /** @type {LocalizedString} */ (`Principio general`), () => /** @type {LocalizedString} */ (`原則の提起`)));
+export { thinking_s1_name as "thinking_s1_name" };
+
+/** @typedef {{}} Thinking_S2_CriterionInputs */
+
+/**
+* | output |
+* | --- |
+* | "Gives reasons for the judgement that point to the consequences, duties or rights involved." |
+**/
+const thinking_s2_criterion = /** @type {__ParaglideOptionalMessage<Thinking_S2_CriterionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_s2_criterion", () => /** @type {LocalizedString} */ (`能為自己的判斷提出理由，而且理由指向判斷涉及的後果、義務或權利。`), () => /** @type {LocalizedString} */ (`Gives reasons for the judgement that point to the consequences, duties or rights involved.`), () => /** @type {LocalizedString} */ (`Da razones de su juicio que apuntan a las consecuencias, deberes o derechos en juego.`), () => /** @type {LocalizedString} */ (`判断の根拠となる理由を示し、それが関わる帰結・義務・権利へと向かっている。`)));
+export { thinking_s2_criterion as "thinking_s2_criterion" };
+
+/** @typedef {{}} Thinking_S2_NameInputs */
+
+/**
+* | output |
+* | --- |
+* | "Reasons" |
+**/
+const thinking_s2_name = /** @type {__ParaglideOptionalMessage<Thinking_S2_NameInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_s2_name", () => /** @type {LocalizedString} */ (`說明理由`), () => /** @type {LocalizedString} */ (`Reasons`), () => /** @type {LocalizedString} */ (`Razones`), () => /** @type {LocalizedString} */ (`理由の説明`)));
+export { thinking_s2_name as "thinking_s2_name" };
+
+/** @typedef {{}} Thinking_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Thinking in this dialogue" |
+**/
+const thinking_title = /** @type {__ParaglideOptionalMessage<Thinking_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("thinking_title", () => /** @type {LocalizedString} */ (`思辨表現`), () => /** @type {LocalizedString} */ (`Thinking in this dialogue`), () => /** @type {LocalizedString} */ (`Pensamiento en este diálogo`), () => /** @type {LocalizedString} */ (`この対話での思考`)));
+export { thinking_title as "thinking_title" };
+
+/** @typedef {{}} Topic_Delete_ActionInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete" |
+**/
+const topic_delete_action = /** @type {__ParaglideOptionalMessage<Topic_Delete_ActionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_delete_action", () => /** @type {LocalizedString} */ (`刪除`), () => /** @type {LocalizedString} */ (`Delete`), () => /** @type {LocalizedString} */ (`Eliminar`), () => /** @type {LocalizedString} */ (`削除`)));
+export { topic_delete_action as "topic_delete_action" };
+
+/** @typedef {{}} Topic_Delete_ConfirmInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete topic" |
+**/
+const topic_delete_confirm = /** @type {__ParaglideOptionalMessage<Topic_Delete_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_delete_confirm", () => /** @type {LocalizedString} */ (`刪除議題`), () => /** @type {LocalizedString} */ (`Delete topic`), () => /** @type {LocalizedString} */ (`Eliminar tema`), () => /** @type {LocalizedString} */ (`題材を削除`)));
+export { topic_delete_confirm as "topic_delete_confirm" };
+
+/** @typedef {{}} Topic_Delete_MessageInputs */
+
+/**
+* | output |
+* | --- |
+* | "This topic will be removed from the classroom topic list. Existing activities and reports will be preserved." |
+**/
+const topic_delete_message = /** @type {__ParaglideOptionalMessage<Topic_Delete_MessageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_delete_message", () => /** @type {LocalizedString} */ (`刪除後，這個議題將不再出現在教室議題列表；既有活動與報告紀錄會保留。`), () => /** @type {LocalizedString} */ (`This topic will be removed from the classroom topic list. Existing activities and reports will be preserved.`), () => /** @type {LocalizedString} */ (`Este tema se eliminará de la lista de temas de la clase. Las actividades e informes existentes se conservarán.`), () => /** @type {LocalizedString} */ (`この題材はクラスルームの題材一覧から削除されます。既存のアクティビティとレポートは保持されます。`)));
+export { topic_delete_message as "topic_delete_message" };
+
+/** @typedef {{ title: NonNullable<unknown> }} Topic_Delete_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete “{title}”?" |
+**/
+const topic_delete_title = /** @type {__ParaglideMessage<Topic_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("topic_delete_title", i => /** @type {LocalizedString} */ (`確定要刪除「${i?.title}」嗎？`), i => /** @type {LocalizedString} */ (`Delete “${i?.title}”?`), i => /** @type {LocalizedString} */ (`¿Eliminar “${i?.title}”?`), i => /** @type {LocalizedString} */ (`「${i?.title}」を削除しますか？`)));
+export { topic_delete_title as "topic_delete_title" };
+
+/** @typedef {{}} Topic_Duplicate_ActionInputs */
+
+/**
+* | output |
+* | --- |
+* | "Duplicate" |
+**/
+const topic_duplicate_action = /** @type {__ParaglideOptionalMessage<Topic_Duplicate_ActionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_duplicate_action", () => /** @type {LocalizedString} */ (`複製`), () => /** @type {LocalizedString} */ (`Duplicate`), () => /** @type {LocalizedString} */ (`Duplicar`), () => /** @type {LocalizedString} */ (`複製`)));
+export { topic_duplicate_action as "topic_duplicate_action" };
+
+/** @typedef {{ title: NonNullable<unknown> }} Topic_Duplicate_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Duplicate topic \"{title}\"" |
+**/
+const topic_duplicate_label = /** @type {__ParaglideMessage<Topic_Duplicate_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("topic_duplicate_label", i => /** @type {LocalizedString} */ (`複製題目「${i?.title}」`), i => /** @type {LocalizedString} */ (`Duplicate topic "${i?.title}"`), i => /** @type {LocalizedString} */ (`Duplicar tema "${i?.title}"`), i => /** @type {LocalizedString} */ (`題材「${i?.title}」を複製`)));
+export { topic_duplicate_label as "topic_duplicate_label" };
+
 /** @typedef {{}} Topic_Edit_ActionInputs */
 
 /**
@@ -407,123 +527,3 @@ export { tour_theme_body as "tour_theme_body" };
 **/
 const tour_theme_title = /** @type {__ParaglideOptionalMessage<Tour_Theme_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("tour_theme_title", () => /** @type {LocalizedString} */ (`深淺色切換`), () => /** @type {LocalizedString} */ (`Light and dark`), () => /** @type {LocalizedString} */ (`Claro y oscuro`), () => /** @type {LocalizedString} */ (`ライトとダーク`)));
 export { tour_theme_title as "tour_theme_title" };
-
-/** @typedef {{}} Usage_Alert_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "When usage reaches 60%, 80% and 100% of the quota, you and the administrators get an email. Each level is sent once a month." |
-**/
-const usage_alert_hint = /** @type {__ParaglideOptionalMessage<Usage_Alert_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_alert_hint", () => /** @type {LocalizedString} */ (`用量達到額度的 60%、80%、100% 時，會寄 Email 給你和管理員；每個門檻每月只通知一次。`), () => /** @type {LocalizedString} */ (`When usage reaches 60%, 80% and 100% of the quota, you and the administrators get an email. Each level is sent once a month.`), () => /** @type {LocalizedString} */ (`Cuando el uso llega al 60 %, 80 % y 100 % de la cuota, tú y los administradores recibís un correo. Cada nivel se envía una vez al mes.`), () => /** @type {LocalizedString} */ (`使用量がクォータの 60%・80%・100% に達すると、あなたと管理者にメールが届きます。各レベルは月に1回だけ送られます。`)));
-export { usage_alert_hint as "usage_alert_hint" };
-
-/** @typedef {{ time: NonNullable<unknown>, tokens: NonNullable<unknown>, requests: NonNullable<unknown>, cost: NonNullable<unknown> }} Usage_Bar_AriaInputs */
-
-/**
-* | output |
-* | --- |
-* | "{time} UTC: {tokens} tokens, {requests} requests, {cost}" |
-**/
-const usage_bar_aria = /** @type {__ParaglideMessage<Usage_Bar_AriaInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_bar_aria", i => /** @type {LocalizedString} */ (`${i?.time} UTC：${i?.tokens} tokens、${i?.requests} 筆請求、${i?.cost}`), i => /** @type {LocalizedString} */ (`${i?.time} UTC: ${i?.tokens} tokens, ${i?.requests} requests, ${i?.cost}`), i => /** @type {LocalizedString} */ (`${i?.time} UTC: ${i?.tokens} tokens, ${i?.requests} solicitudes, ${i?.cost}`), i => /** @type {LocalizedString} */ (`${i?.time} UTC：${i?.tokens} トークン、${i?.requests} リクエスト、${i?.cost}`)));
-export { usage_bar_aria as "usage_bar_aria" };
-
-/** @typedef {{}} Usage_Bucket_DayInputs */
-
-/**
-* | output |
-* | --- |
-* | "Daily" |
-**/
-const usage_bucket_day = /** @type {__ParaglideOptionalMessage<Usage_Bucket_DayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_bucket_day", () => /** @type {LocalizedString} */ (`每日`), () => /** @type {LocalizedString} */ (`Daily`), () => /** @type {LocalizedString} */ (`Diario`), () => /** @type {LocalizedString} */ (`日次`)));
-export { usage_bucket_day as "usage_bucket_day" };
-
-/** @typedef {{ time: NonNullable<unknown> }} Usage_Bucket_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No usage at {time} UTC" |
-**/
-const usage_bucket_empty = /** @type {__ParaglideMessage<Usage_Bucket_EmptyInputs>} */ (/* @__PURE__ */ __paraglideMessage("usage_bucket_empty", i => /** @type {LocalizedString} */ (`${i?.time} UTC 無用量`), i => /** @type {LocalizedString} */ (`No usage at ${i?.time} UTC`), i => /** @type {LocalizedString} */ (`Sin uso a las ${i?.time} UTC`), i => /** @type {LocalizedString} */ (`${i?.time} UTC の使用量なし`)));
-export { usage_bucket_empty as "usage_bucket_empty" };
-
-/** @typedef {{}} Usage_Bucket_HourInputs */
-
-/**
-* | output |
-* | --- |
-* | "Hourly" |
-**/
-const usage_bucket_hour = /** @type {__ParaglideOptionalMessage<Usage_Bucket_HourInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_bucket_hour", () => /** @type {LocalizedString} */ (`小時`), () => /** @type {LocalizedString} */ (`Hourly`), () => /** @type {LocalizedString} */ (`Por hora`), () => /** @type {LocalizedString} */ (`1時間ごと`)));
-export { usage_bucket_hour as "usage_bucket_hour" };
-
-/** @typedef {{}} Usage_Bucket_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Bucket size" |
-**/
-const usage_bucket_label = /** @type {__ParaglideOptionalMessage<Usage_Bucket_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_bucket_label", () => /** @type {LocalizedString} */ (`時間粒度`), () => /** @type {LocalizedString} */ (`Bucket size`), () => /** @type {LocalizedString} */ (`Granularidad`), () => /** @type {LocalizedString} */ (`時間粒度`)));
-export { usage_bucket_label as "usage_bucket_label" };
-
-/** @typedef {{}} Usage_Bucket_WeekInputs */
-
-/**
-* | output |
-* | --- |
-* | "Weekly" |
-**/
-const usage_bucket_week = /** @type {__ParaglideOptionalMessage<Usage_Bucket_WeekInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_bucket_week", () => /** @type {LocalizedString} */ (`每週`), () => /** @type {LocalizedString} */ (`Weekly`), () => /** @type {LocalizedString} */ (`Semanal`), () => /** @type {LocalizedString} */ (`週次`)));
-export { usage_bucket_week as "usage_bucket_week" };
-
-/** @typedef {{}} Usage_Chart_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned." |
-**/
-const usage_chart_hint = /** @type {__ParaglideOptionalMessage<Usage_Chart_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_chart_hint", () => /** @type {LocalizedString} */ (`點長條可檢視該時間格的單筆請求；時間一律以 UTC 分格。`), () => /** @type {LocalizedString} */ (`Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned.`), () => /** @type {LocalizedString} */ (`Haz clic en una barra para ver las solicitudes de esa franja; las franjas están alineadas a UTC.`), () => /** @type {LocalizedString} */ (`バーをクリックすると、その時間枠内のリクエストを確認できます。時間枠は常に UTC 揃えです。`)));
-export { usage_chart_hint as "usage_chart_hint" };
-
-/** @typedef {{}} Usage_Chart_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Usage time series" |
-**/
-const usage_chart_label = /** @type {__ParaglideOptionalMessage<Usage_Chart_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_chart_label", () => /** @type {LocalizedString} */ (`用量時間序列`), () => /** @type {LocalizedString} */ (`Usage time series`), () => /** @type {LocalizedString} */ (`Serie temporal de uso`), () => /** @type {LocalizedString} */ (`使用量の時系列`)));
-export { usage_chart_label as "usage_chart_label" };
-
-/** @typedef {{}} Usage_DescInputs */
-
-/**
-* | output |
-* | --- |
-* | "Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC)." |
-**/
-const usage_desc = /** @type {__ParaglideOptionalMessage<Usage_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_desc", () => /** @type {LocalizedString} */ (`計算你的自備金鑰在對話中用掉的 tokens，每月 1 日（UTC）重新計算。`), () => /** @type {LocalizedString} */ (`Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC).`), () => /** @type {LocalizedString} */ (`Tokens que gastan tus claves propias en los diálogos. La cuenta se reinicia el día 1 de cada mes (UTC).`), () => /** @type {LocalizedString} */ (`自前キーが対話で消費したトークン数。毎月1日（UTC）にリセットされます。`)));
-export { usage_desc as "usage_desc" };
-
-/** @typedef {{}} Usage_Detail_ClearInputs */
-
-/**
-* | output |
-* | --- |
-* | "Clear selection" |
-**/
-const usage_detail_clear = /** @type {__ParaglideOptionalMessage<Usage_Detail_ClearInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_detail_clear", () => /** @type {LocalizedString} */ (`清除選取`), () => /** @type {LocalizedString} */ (`Clear selection`), () => /** @type {LocalizedString} */ (`Quitar selección`), () => /** @type {LocalizedString} */ (`選択を解除`)));
-export { usage_detail_clear as "usage_detail_clear" };
-
-/** @typedef {{}} Usage_Detail_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "No requests in this bucket." |
-**/
-const usage_detail_empty = /** @type {__ParaglideOptionalMessage<Usage_Detail_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_detail_empty", () => /** @type {LocalizedString} */ (`此時間格沒有請求。`), () => /** @type {LocalizedString} */ (`No requests in this bucket.`), () => /** @type {LocalizedString} */ (`No hay solicitudes en esta franja.`), () => /** @type {LocalizedString} */ (`この時間枠にリクエストはありません。`)));
-export { usage_detail_empty as "usage_detail_empty" };

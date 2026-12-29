@@ -2,6 +2,62 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "I don't have an account" |
+*
+*/
+export const login_switch_to_register: __ParaglideOptionalMessage<Login_Switch_To_RegisterInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in" |
+*
+*/
+export const login_title: __ParaglideOptionalMessage<Login_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Your guest pass belongs to this activity only — once you sign out you can't get back into it." |
+*
+*/
+export const logout_guest_body: __ParaglideOptionalMessage<Logout_Guest_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign out anyway" |
+*
+*/
+export const logout_guest_confirm: __ParaglideOptionalMessage<Logout_Guest_ConfirmInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign out of this guest account?" |
+*
+*/
+export const logout_guest_title: __ParaglideOptionalMessage<Logout_Guest_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Toggle sidebar" |
+*
+*/
+export const menu_open: __ParaglideOptionalMessage<Menu_OpenInputs>;
+/**
+* | output |
+* | --- |
+* | "Activity" |
+*
+*/
+export const nav_activity: __ParaglideOptionalMessage<Nav_ActivityInputs>;
+/**
+* | output |
+* | --- |
+* | "View site" |
+*
+*/
+export const nav_back_to_site: __ParaglideOptionalMessage<Nav_Back_To_SiteInputs>;
+/**
+* | output |
+* | --- |
 * | "Ask" |
 *
 */
@@ -279,63 +335,15 @@ export const privacy_collect_account: __ParaglideOptionalMessage<Privacy_Collect
 *
 */
 export const privacy_collect_cookies: __ParaglideOptionalMessage<Privacy_Collect_CookiesInputs>;
-/**
-* | output |
-* | --- |
-* | "Conversation records: what you say to the AI Socrates (including voice-transcribed text), the classroom and topic it belongs to, and the reports generated fr..." |
-*
-*/
-export const privacy_collect_dialogue: __ParaglideOptionalMessage<Privacy_Collect_DialogueInputs>;
-/**
-* | output |
-* | --- |
-* | "Depending on how you use the service, we may process the following categories of personal data:" |
-*
-*/
-export const privacy_collect_intro: __ParaglideOptionalMessage<Privacy_Collect_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "IP address: used only as short-lived rate-limit counters for traffic control and abuse prevention." |
-*
-*/
-export const privacy_collect_ip: __ParaglideOptionalMessage<Privacy_Collect_IpInputs>;
-/**
-* | output |
-* | --- |
-* | "Third-party sign-in (Google/Facebook): the user id, name and email returned by that platform; the access token used for sign-in is discarded immediately and ..." |
-*
-*/
-export const privacy_collect_sso: __ParaglideOptionalMessage<Privacy_Collect_SsoInputs>;
-/**
-* | output |
-* | --- |
-* | "What data we collect" |
-*
-*/
-export const privacy_collect_title: __ParaglideOptionalMessage<Privacy_Collect_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Usage records: time, provider, model, tokens and cost of model requests (no conversation content), plus violation and off-topic flags." |
-*
-*/
-export const privacy_collect_usage: __ParaglideOptionalMessage<Privacy_Collect_UsageInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice: a push-to-talk recording is sent for speech recognition in real time and is not kept after transcription; read-aloud sends the reply text out for spee..." |
-*
-*/
-export const privacy_collect_voice: __ParaglideOptionalMessage<Privacy_Collect_VoiceInputs>;
-/**
-* | output |
-* | --- |
-* | "To delete your account and related personal data: sign in and open the Delete account card in the Account section of Settings, complete re-authentication and..." |
-*
-*/
-export const privacy_delete_body: __ParaglideMessage<Privacy_Delete_BodyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Login_Switch_To_RegisterInputs = {};
+export type Login_TitleInputs = {};
+export type Logout_Guest_BodyInputs = {};
+export type Logout_Guest_ConfirmInputs = {};
+export type Logout_Guest_TitleInputs = {};
+export type Menu_OpenInputs = {};
+export type Nav_ActivityInputs = {};
+export type Nav_Back_To_SiteInputs = {};
 export type Nav_ChatInputs = {};
 export type Nav_ClassroomsInputs = {};
 export type Nav_Classrooms_EnrolledInputs = {};
@@ -376,11 +384,3 @@ export type Privacy_Changes_BodyInputs = {};
 export type Privacy_Changes_TitleInputs = {};
 export type Privacy_Collect_AccountInputs = {};
 export type Privacy_Collect_CookiesInputs = {};
-export type Privacy_Collect_DialogueInputs = {};
-export type Privacy_Collect_IntroInputs = {};
-export type Privacy_Collect_IpInputs = {};
-export type Privacy_Collect_SsoInputs = {};
-export type Privacy_Collect_TitleInputs = {};
-export type Privacy_Collect_UsageInputs = {};
-export type Privacy_Collect_VoiceInputs = {};
-export type Privacy_Delete_BodyInputs = { email: NonNullable<unknown> };

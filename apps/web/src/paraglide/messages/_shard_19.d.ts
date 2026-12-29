@@ -2,6 +2,62 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Expires {date}" |
+*
+*/
+export const room_invite_expires: __ParaglideMessage<Room_Invite_ExpiresInputs>;
+/**
+* | output |
+* | --- |
+* | "Join the activity as a guest" |
+*
+*/
+export const room_invite_guest: __ParaglideOptionalMessage<Room_Invite_GuestInputs>;
+/**
+* | output |
+* | --- |
+* | "Start a live activity to create an invitation for it." |
+*
+*/
+export const room_invite_no_activity: __ParaglideOptionalMessage<Room_Invite_No_ActivityInputs>;
+/**
+* | output |
+* | --- |
+* | "Copy or share this link before leaving this screen." |
+*
+*/
+export const room_invite_once: __ParaglideOptionalMessage<Room_Invite_OnceInputs>;
+/**
+* | output |
+* | --- |
+* | "Choose an active activity" |
+*
+*/
+export const room_invite_pick_activity: __ParaglideOptionalMessage<Room_Invite_Pick_ActivityInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in or create an account to accept this invitation." |
+*
+*/
+export const room_invite_requires_account: __ParaglideOptionalMessage<Room_Invite_Requires_AccountInputs>;
+/**
+* | output |
+* | --- |
+* | "Revoke invitation" |
+*
+*/
+export const room_invite_revoke: __ParaglideOptionalMessage<Room_Invite_RevokeInputs>;
+/**
+* | output |
+* | --- |
+* | "Revoke this invitation?" |
+*
+*/
+export const room_invite_revoke_title: __ParaglideOptionalMessage<Room_Invite_Revoke_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Revoked" |
 *
 */
@@ -279,63 +335,15 @@ export const room_topic_management: __ParaglideOptionalMessage<Room_Topic_Manage
 *
 */
 export const settings_changelog_desc: __ParaglideOptionalMessage<Settings_Changelog_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "View release notes" |
-*
-*/
-export const settings_changelog_open: __ParaglideOptionalMessage<Settings_Changelog_OpenInputs>;
-/**
-* | output |
-* | --- |
-* | "Release notes" |
-*
-*/
-export const settings_changelog_title: __ParaglideOptionalMessage<Settings_Changelog_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Add a key or model" |
-*
-*/
-export const settings_keys_add: __ParaglideOptionalMessage<Settings_Keys_AddInputs>;
-/**
-* | output |
-* | --- |
-* | "Add model entry" |
-*
-*/
-export const settings_keys_add_model: __ParaglideOptionalMessage<Settings_Keys_Add_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "+ Add a provider" |
-*
-*/
-export const settings_keys_add_provider: __ParaglideOptionalMessage<Settings_Keys_Add_ProviderInputs>;
-/**
-* | output |
-* | --- |
-* | "Add a provider" |
-*
-*/
-export const settings_keys_add_title: __ParaglideOptionalMessage<Settings_Keys_Add_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "key saved" |
-*
-*/
-export const settings_keys_added: __ParaglideOptionalMessage<Settings_Keys_AddedInputs>;
-/**
-* | output |
-* | --- |
-* | "{name} is already added — open it" |
-*
-*/
-export const settings_keys_added_open: __ParaglideMessage<Settings_Keys_Added_OpenInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Invite_ExpiresInputs = { date: NonNullable<unknown> };
+export type Room_Invite_GuestInputs = {};
+export type Room_Invite_No_ActivityInputs = {};
+export type Room_Invite_OnceInputs = {};
+export type Room_Invite_Pick_ActivityInputs = {};
+export type Room_Invite_Requires_AccountInputs = {};
+export type Room_Invite_RevokeInputs = {};
+export type Room_Invite_Revoke_TitleInputs = {};
 export type Room_Invite_RevokedInputs = {};
 export type Room_Invite_ScopeInputs = {};
 export type Room_Invite_To_ActivitiesInputs = {};
@@ -376,11 +384,3 @@ export type Room_TabsInputs = {};
 export type Room_Teacher_BadgeInputs = {};
 export type Room_Topic_ManagementInputs = {};
 export type Settings_Changelog_DescInputs = {};
-export type Settings_Changelog_OpenInputs = {};
-export type Settings_Changelog_TitleInputs = {};
-export type Settings_Keys_AddInputs = {};
-export type Settings_Keys_Add_ModelInputs = {};
-export type Settings_Keys_Add_ProviderInputs = {};
-export type Settings_Keys_Add_TitleInputs = {};
-export type Settings_Keys_AddedInputs = {};
-export type Settings_Keys_Added_OpenInputs = { name: NonNullable<unknown> };

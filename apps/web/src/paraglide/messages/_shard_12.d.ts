@@ -2,6 +2,62 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Join as a guest" |
+*
+*/
+export const join_option_guest: __ParaglideOptionalMessage<Join_Option_GuestInputs>;
+/**
+* | output |
+* | --- |
+* | "Join just this activity, no sign-up. Expires 24 hours after the activity ends." |
+*
+*/
+export const join_option_guest_hint: __ParaglideOptionalMessage<Join_Option_Guest_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Choose an activity to join" |
+*
+*/
+export const join_pick_activity: __ParaglideOptionalMessage<Join_Pick_ActivityInputs>;
+/**
+* | output |
+* | --- |
+* | "This classroom has several active activities. Choose which one to join first." |
+*
+*/
+export const join_pick_activity_hint: __ParaglideOptionalMessage<Join_Pick_Activity_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Start the dialogue" |
+*
+*/
+export const join_start: __ParaglideOptionalMessage<Join_StartInputs>;
+/**
+* | output |
+* | --- |
+* | "Go to your classroom" |
+*
+*/
+export const join_teacher_goto: __ParaglideOptionalMessage<Join_Teacher_GotoInputs>;
+/**
+* | output |
+* | --- |
+* | "Teachers don't join their own classroom with an invite code — you are not counted as a student." |
+*
+*/
+export const join_teacher_hint: __ParaglideOptionalMessage<Join_Teacher_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "This is your own classroom" |
+*
+*/
+export const join_teacher_title: __ParaglideOptionalMessage<Join_Teacher_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "You're about to begin" |
 *
 */
@@ -279,63 +335,15 @@ export const live_health_teacher_key: __ParaglideMessage<Live_Health_Teacher_Key
 *
 */
 export const live_last_at: __ParaglideMessage<Live_Last_AtInputs>;
-/**
-* | output |
-* | --- |
-* | "Spoke just now" |
-*
-*/
-export const live_last_just_now: __ParaglideOptionalMessage<Live_Last_Just_NowInputs>;
-/**
-* | output |
-* | --- |
-* | "Spoke {n} min ago" |
-*
-*/
-export const live_last_minutes: __ParaglideMessage<Live_Last_MinutesInputs>;
-/**
-* | output |
-* | --- |
-* | "No messages yet" |
-*
-*/
-export const live_last_never: __ParaglideOptionalMessage<Live_Last_NeverInputs>;
-/**
-* | output |
-* | --- |
-* | "Sent a message in the last {minutes} minutes." |
-*
-*/
-export const live_legend_active: __ParaglideMessage<Live_Legend_ActiveInputs>;
-/**
-* | output |
-* | --- |
-* | "The student ended this discussion." |
-*
-*/
-export const live_legend_concluded: __ParaglideOptionalMessage<Live_Legend_ConcludedInputs>;
-/**
-* | output |
-* | --- |
-* | "Has spoken, but not in the last {minutes} minutes." |
-*
-*/
-export const live_legend_idle: __ParaglideMessage<Live_Legend_IdleInputs>;
-/**
-* | output |
-* | --- |
-* | "The dialogue proposed to end and is waiting for the student to confirm." |
-*
-*/
-export const live_legend_proposed: __ParaglideOptionalMessage<Live_Legend_ProposedInputs>;
-/**
-* | output |
-* | --- |
-* | "Joined but has not sent a message yet." |
-*
-*/
-export const live_legend_silent: __ParaglideOptionalMessage<Live_Legend_SilentInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Join_Option_GuestInputs = {};
+export type Join_Option_Guest_HintInputs = {};
+export type Join_Pick_ActivityInputs = {};
+export type Join_Pick_Activity_HintInputs = {};
+export type Join_StartInputs = {};
+export type Join_Teacher_GotoInputs = {};
+export type Join_Teacher_HintInputs = {};
+export type Join_Teacher_TitleInputs = {};
 export type Join_TitleInputs = {};
 export type Join_TosInputs = {};
 export type Join_Unavailable_TitleInputs = {};
@@ -376,11 +384,3 @@ export type Live_Health_PlatformInputs = { providers: NonNullable<unknown> };
 export type Live_Health_RetryInputs = { time: NonNullable<unknown> };
 export type Live_Health_Teacher_KeyInputs = { providers: NonNullable<unknown> };
 export type Live_Last_AtInputs = { time: NonNullable<unknown> };
-export type Live_Last_Just_NowInputs = {};
-export type Live_Last_MinutesInputs = { n: NonNullable<unknown> };
-export type Live_Last_NeverInputs = {};
-export type Live_Legend_ActiveInputs = { minutes: NonNullable<unknown> };
-export type Live_Legend_ConcludedInputs = {};
-export type Live_Legend_IdleInputs = { minutes: NonNullable<unknown> };
-export type Live_Legend_ProposedInputs = {};
-export type Live_Legend_SilentInputs = {};

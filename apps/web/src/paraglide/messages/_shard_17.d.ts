@@ -2,6 +2,62 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Vermilion" |
+*
+*/
+export const profile_avatar_vermilion: __ParaglideOptionalMessage<Profile_Avatar_VermilionInputs>;
+/**
+* | output |
+* | --- |
+* | "Zoom" |
+*
+*/
+export const profile_avatar_zoom: __ParaglideOptionalMessage<Profile_Avatar_ZoomInputs>;
+/**
+* | output |
+* | --- |
+* | "Your name and avatar appear in the sidebar, the account menu, and what others see; class rosters and past activities keep the name they were given." |
+*
+*/
+export const profile_desc: __ParaglideOptionalMessage<Profile_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Saving failed. Please try again." |
+*
+*/
+export const profile_error: __ParaglideOptionalMessage<Profile_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Display name" |
+*
+*/
+export const profile_name: __ParaglideOptionalMessage<Profile_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Saved" |
+*
+*/
+export const profile_saved: __ParaglideOptionalMessage<Profile_SavedInputs>;
+/**
+* | output |
+* | --- |
+* | "Profile" |
+*
+*/
+export const profile_title: __ParaglideOptionalMessage<Profile_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Classroom invite QR code" |
+*
+*/
+export const qr_alt: __ParaglideOptionalMessage<Qr_AltInputs>;
+/**
+* | output |
+* | --- |
 * | "Check the email format; passwords need 15–128 characters." |
 *
 */
@@ -279,63 +335,15 @@ export const report_position: __ParaglideMessage<Report_PositionInputs>;
 *
 */
 export const report_positions: __ParaglideOptionalMessage<Report_PositionsInputs>;
-/**
-* | output |
-* | --- |
-* | "{n}% generated" |
-*
-*/
-export const report_progress: __ParaglideMessage<Report_ProgressInputs>;
-/**
-* | output |
-* | --- |
-* | "Reason" |
-*
-*/
-export const report_reason: __ParaglideOptionalMessage<Report_ReasonInputs>;
-/**
-* | output |
-* | --- |
-* | "Regenerate report" |
-*
-*/
-export const report_regenerate: __ParaglideOptionalMessage<Report_RegenerateInputs>;
-/**
-* | output |
-* | --- |
-* | "Retry" |
-*
-*/
-export const report_retry: __ParaglideOptionalMessage<Report_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "Student report: {topic}" |
-*
-*/
-export const report_student_title: __ParaglideMessage<Report_Student_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Argument summary" |
-*
-*/
-export const report_summary: __ParaglideOptionalMessage<Report_SummaryInputs>;
-/**
-* | output |
-* | --- |
-* | "Tension" |
-*
-*/
-export const report_tension: __ParaglideOptionalMessage<Report_TensionInputs>;
-/**
-* | output |
-* | --- |
-* | "Class report" |
-*
-*/
-export const report_title: __ParaglideOptionalMessage<Report_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Profile_Avatar_VermilionInputs = {};
+export type Profile_Avatar_ZoomInputs = {};
+export type Profile_DescInputs = {};
+export type Profile_ErrorInputs = {};
+export type Profile_NameInputs = {};
+export type Profile_SavedInputs = {};
+export type Profile_TitleInputs = {};
+export type Qr_AltInputs = {};
 export type Register_Err_ValidationInputs = {};
 export type Register_NameInputs = {};
 export type Register_SubmitInputs = {};
@@ -376,11 +384,3 @@ export type Report_Pdf_Title_GroupInputs = {};
 export type Report_Pdf_Title_PersonInputs = {};
 export type Report_PositionInputs = { at: NonNullable<unknown> };
 export type Report_PositionsInputs = {};
-export type Report_ProgressInputs = { n: NonNullable<unknown> };
-export type Report_ReasonInputs = {};
-export type Report_RegenerateInputs = {};
-export type Report_RetryInputs = {};
-export type Report_Student_TitleInputs = { topic: NonNullable<unknown> };
-export type Report_SummaryInputs = {};
-export type Report_TensionInputs = {};
-export type Report_TitleInputs = {};

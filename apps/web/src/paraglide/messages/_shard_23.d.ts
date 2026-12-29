@@ -2,6 +2,62 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "The report places every student on these axes. Write what each one asks, and the position at each end." |
+*
+*/
+export const setup_axes_hint: __ParaglideOptionalMessage<Setup_Axes_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Value axes (1–3)" |
+*
+*/
+export const setup_axes_label: __ParaglideOptionalMessage<Setup_Axes_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Value axes language" |
+*
+*/
+export const setup_axes_language: __ParaglideOptionalMessage<Setup_Axes_LanguageInputs>;
+/**
+* | output |
+* | --- |
+* | "Who sets the value axes" |
+*
+*/
+export const setup_axes_mode: __ParaglideOptionalMessage<Setup_Axes_ModeInputs>;
+/**
+* | output |
+* | --- |
+* | "AI, from the class's dialogues" |
+*
+*/
+export const setup_axes_mode_ai: __ParaglideOptionalMessage<Setup_Axes_Mode_AiInputs>;
+/**
+* | output |
+* | --- |
+* | "Set by me" |
+*
+*/
+export const setup_axes_mode_teacher: __ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "This topic has no value axes yet. Add 1–3 axes in the topic editor first." |
+*
+*/
+export const setup_axes_needed: __ParaglideOptionalMessage<Setup_Axes_NeededInputs>;
+/**
+* | output |
+* | --- |
+* | "The value-axis setting changed. Review the current mode before starting again." |
+*
+*/
+export const setup_axes_policy_changed: __ParaglideOptionalMessage<Setup_Axes_Policy_ChangedInputs>;
+/**
+* | output |
+* | --- |
 * | "Add an axis" |
 *
 */
@@ -279,63 +335,15 @@ export const stance_hint: __ParaglideMessage<Stance_HintInputs>;
 *
 */
 export const stance_not_on_axis: __ParaglideOptionalMessage<Stance_Not_On_AxisInputs>;
-/**
-* | output |
-* | --- |
-* | "Hollow dots: the student did not talk about one of these axes. They sit in the middle of that axis and are left out of the groups." |
-*
-*/
-export const stance_partial_note: __ParaglideOptionalMessage<Stance_Partial_NoteInputs>;
-/**
-* | output |
-* | --- |
-* | "Axes to unfold" |
-*
-*/
-export const stance_pick_axes: __ParaglideOptionalMessage<Stance_Pick_AxesInputs>;
-/**
-* | output |
-* | --- |
-* | "Reset view" |
-*
-*/
-export const stance_reset_view: __ParaglideOptionalMessage<Stance_Reset_ViewInputs>;
-/**
-* | output |
-* | --- |
-* | "Drag or use the arrow keys to turn" |
-*
-*/
-export const stance_rotate_hint: __ParaglideOptionalMessage<Stance_Rotate_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Pick a dot to read that student's thinking on each axis." |
-*
-*/
-export const stance_select_hint: __ParaglideOptionalMessage<Stance_Select_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Selected student" |
-*
-*/
-export const stance_selected: __ParaglideOptionalMessage<Stance_SelectedInputs>;
-/**
-* | output |
-* | --- |
-* | "Stance map: {n} students across {axes} axes" |
-*
-*/
-export const stance_stage_label: __ParaglideMessage<Stance_Stage_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Stance map" |
-*
-*/
-export const stance_title: __ParaglideOptionalMessage<Stance_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Setup_Axes_HintInputs = {};
+export type Setup_Axes_LabelInputs = {};
+export type Setup_Axes_LanguageInputs = {};
+export type Setup_Axes_ModeInputs = {};
+export type Setup_Axes_Mode_AiInputs = {};
+export type Setup_Axes_Mode_TeacherInputs = {};
+export type Setup_Axes_NeededInputs = {};
+export type Setup_Axes_Policy_ChangedInputs = {};
 export type Setup_Axis_AddInputs = {};
 export type Setup_Axis_DuplicateInputs = {};
 export type Setup_Axis_LeftInputs = {};
@@ -376,11 +384,3 @@ export type Stance_ClustersInputs = {};
 export type Stance_EmptyInputs = {};
 export type Stance_HintInputs = { max: NonNullable<unknown> };
 export type Stance_Not_On_AxisInputs = {};
-export type Stance_Partial_NoteInputs = {};
-export type Stance_Pick_AxesInputs = {};
-export type Stance_Reset_ViewInputs = {};
-export type Stance_Rotate_HintInputs = {};
-export type Stance_Select_HintInputs = {};
-export type Stance_SelectedInputs = {};
-export type Stance_Stage_LabelInputs = { n: NonNullable<unknown>, axes: NonNullable<unknown> };
-export type Stance_TitleInputs = {};
