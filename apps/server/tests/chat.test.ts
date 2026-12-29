@@ -7,6 +7,8 @@ import {
   fauxAssistantMessage,
   fauxProvider,
   fauxToolCall,
+  getCurrentSystemPrompt,
+  getCurrentTools,
   type Message,
   type TranscriptContext,
 } from "@earendil-works/pi-ai";
@@ -26,6 +28,7 @@ import { encryptKey } from "@socrates/gateway/secret-box";
 import { all, batch, one, run } from "@socrates/lib/d1";
 import type { Chat } from "@socrates/dialogue/chat";
 import { fauxSocraticReply } from "@socrates/dialogue/dialogue-core";
+import { MODE_SKILLS, modeSwitchHint } from "@socrates/dialogue/extensions/socrates-mode";
 import {
   SOCRATES_PROMPTS,
   socratesExtension,
@@ -282,7 +285,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     socket.close();
   });
 
-  it("hydrates the declared posture for the next model request without persisting instructions (#951)", async () => {
+  it("hydrates the switched posture and keeps all tools available without persisting instructions (#951, #961)", async () => {
     const student = await joinStudent("姿態生");
     const thread = `${activityId}:${student.participantId}`;
     const stub = env.Chat.get(env.Chat.idFromName(thread));
@@ -307,8 +310,15 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
         const view = latestView(f);
         return view !== undefined && assistantText(view).includes("What makes it fair?");
       });
-      const tool = requests[0]?.find((message) => message.role === "toolResult" && message.toolName === "set_mode");
-      expect(tool).toMatchObject({ isError: false, content: [{ text: expect.stringContaining("# Mode: probing") }] });
+      const captured = requests[0] ?? [];
+      expect(getCurrentTools(captured).map((entry) => entry.name)).toEqual(
+        expect.arrayContaining(["set_mode", "propose_conclusion", "report_violation"]),
+      );
+      const prompt = getCurrentSystemPrompt(captured);
+      expect(prompt).toContain(modeSwitchHint("probing", "en"));
+      expect(prompt).not.toContain(MODE_SKILLS.probing.en);
+      const tool = captured.find((message) => message.role === "toolResult" && message.toolName === "set_mode");
+      expect(tool).toMatchObject({ isError: false, content: [{ text: MODE_SKILLS.probing.en }] });
       const transcript = await sessionContext(thread, ROOT_SESSION);
       expect(transcript).toContain("set_mode");
       expect(transcript).not.toContain("# Mode: probing");

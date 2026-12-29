@@ -169,6 +169,14 @@ test("live board follows a student from silent to active to flagged to concluded
   await expect(row).toContainText("1");
   await expect(hiveCell(uiText("live_status_active"), 1)).toBeVisible();
   await expect(hiveCell(uiText("live_status_silent"), 0)).toBeVisible();
+  await expect(
+    teacher.page.getByRole("listitem", { name: uiText("live_wall_undeclared") }).filter({ hasText: "0" }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(
+    teacher.page
+      .getByRole("listitem", { name: uiText("live_wall_mode_heading") })
+      .filter({ hasText: `${uiText("live_mode_probing")} 1` }),
+  ).toBeVisible({ timeout: 30_000 });
 
   const composer = student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
   await composer.fill("我想用 python 寫個排序程式順便算人數。");

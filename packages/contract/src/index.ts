@@ -220,6 +220,7 @@ export const SOCRATES_MODE_KIND = "app.socrates_mode";
 export const SOCRATIC_MODES = ["probing", "challenging", "confirming", "thinking", "summarizing", "lookup"] as const;
 export const SocraticModeSchema = z.enum(SOCRATIC_MODES);
 export type SocraticMode = z.infer<typeof SocraticModeSchema>;
+export const DEFAULT_INITIAL_MODE: SocraticMode = "probing";
 
 export const StudentLiveSchema = z.object({
   id: z.string(),
