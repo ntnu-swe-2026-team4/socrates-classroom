@@ -76,7 +76,7 @@ function InviteDialog({
     <TrapDialog
       ariaLabelledBy={titleId}
       onClose={onClose}
-      className="anim-fade absolute inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto rounded-t-2xl border border-line bg-card p-card wrap-anywhere sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[min(48rem,calc(100vw-4rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl"
+      className="anim-fade absolute inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-2xl border border-line bg-card p-card wrap-anywhere max-sm:pb-[calc(env(safe-area-inset-bottom)+--spacing(4))] sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[min(48rem,calc(100vw-4rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl"
     >
       <div className="flex items-start justify-between gap-stack">
         <div className="min-w-0">
@@ -99,9 +99,13 @@ function InviteDialog({
         <div className="flex min-w-0 flex-col items-center gap-stack sm:flex-1 sm:items-start">
           <div className="text-center sm:text-left">
             <p className="text-xs text-ink-soft">{t("classroom_code_label")}</p>
-            <p className="font-mono text-4xl font-semibold tracking-[0.2em] text-ink sm:text-6xl">{code}</p>
+            <p translate="no" className="font-mono text-4xl font-semibold tracking-[0.2em] text-ink sm:text-6xl">
+              {code}
+            </p>
           </div>
-          <p className="break-all text-center font-mono text-xs text-ink-soft sm:text-left">{url}</p>
+          <p translate="no" className="break-all text-center font-mono text-xs text-ink-soft sm:text-left">
+            {url}
+          </p>
           <div className="flex w-full flex-col gap-inline sm:w-auto sm:flex-row sm:flex-wrap">
             {canShare && (
               <Button variant="primary" onClick={() => void share()}>
@@ -118,6 +122,9 @@ function InviteDialog({
               {copy === "code" ? t("setup_copied") : t("classroom_code_copy")}
             </Button>
           </div>
+          <span role="status" className="sr-only">
+            {copy === "url" || copy === "code" ? t("setup_copied") : ""}
+          </span>
           {copy === "failed" && (
             <p role="alert" className="text-sm text-flag">
               {t("room_copy_failed")}

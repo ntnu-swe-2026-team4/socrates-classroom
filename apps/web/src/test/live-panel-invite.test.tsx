@@ -119,6 +119,7 @@ test("#1003: the live panel opens an invite dialog with the classroom code and j
 
   fireEvent.click(within(dialog).getByRole("button", { name: "Copy link" }));
   await waitFor(() => expect(writeText).toHaveBeenCalledWith(link));
+  await waitFor(() => expect(within(dialog).getByRole("status").textContent).toBe("Copied"));
 
   fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
