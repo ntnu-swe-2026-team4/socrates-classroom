@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { CONCLUSION_KINDS } from "../src/conclusion";
 import {
@@ -177,14 +177,16 @@ const serverMessageArb = fc.oneof(
     cursor: fc.nat(1000),
     view: conversationViewArb,
   }),
-  fc.tuple(fc.nat(1000), fc.integer({ min: 1, max: 50 }), fc.nat(1000)).map(([from, width, cursor]) => ({
-    type: "event",
-    event: "ops",
-    from,
-    to: from + width,
-    cursor,
-    ops: fc.sample(opArb, 1).filter((op) => op !== undefined),
-  })),
+  fc
+    .tuple(fc.nat(1000), fc.integer({ min: 1, max: 50 }), fc.nat(1000), fc.array(opArb, { minLength: 1, maxLength: 1 }))
+    .map(([from, width, cursor, ops]) => ({
+      type: "event",
+      event: "ops",
+      from,
+      to: from + width,
+      cursor,
+      ops,
+    })),
   fc.record({
     type: fc.constant("event"),
     event: fc.constant("settled"),
@@ -205,8 +207,8 @@ const serverMessageArb = fc.oneof(
 );
 
 describe("WS v2 frame properties", () => {
-  it("request frames: JSON wire round-trip through parseWsRequest is lossless", () => {
-    fc.assert(
+  it("request frames: JSON wire round-trip through parseWsRequest is lossless", async () => {
+    await fc.assert(
       fc.property(requestFrameArb, (frame) => {
         const wire = JSON.stringify(frame);
         const wireValue = JSON.parse(wire);
@@ -220,9 +222,9 @@ describe("WS v2 frame properties", () => {
     );
   });
 
-  it("unknown methods are classified as unknown_method, not invalid_params", () => {
+  it("unknown methods are classified as unknown_method, not invalid_params", async () => {
     const methods = new Set(Object.keys(WsMethods));
-    fc.assert(
+    await fc.assert(
       fc.property(
         idArb,
         fc.string({ minLength: 1, maxLength: 12 }).filter((method) => !methods.has(method)),
@@ -237,8 +239,8 @@ describe("WS v2 frame properties", () => {
     );
   });
 
-  it("known methods with bad params are classified as invalid_params with the original id", () => {
-    fc.assert(
+  it("known methods with bad params are classified as invalid_params with the original id", async () => {
+    await fc.assert(
       fc.property(idArb, (id) => {
         for (const wire of [
           JSON.stringify({ id, method: "submit", params: { input: "   " } }),
@@ -257,8 +259,8 @@ describe("WS v2 frame properties", () => {
     );
   });
 
-  it("malformed frames (non-object, missing id/method, invalid JSON) never parse", () => {
-    fc.assert(
+  it("malformed frames (non-object, missing id/method, invalid JSON) never parse", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.integer(),
@@ -277,8 +279,8 @@ describe("WS v2 frame properties", () => {
     expect(parseWsRequest(JSON.stringify({ id: "", method: "abort", params: {} })).ok).toBe(false);
   });
 
-  it("server messages: JSON wire round-trip through parseServerMessage is lossless", () => {
-    fc.assert(
+  it("server messages: JSON wire round-trip through parseServerMessage is lossless", async () => {
+    await fc.assert(
       fc.property(serverMessageArb, (message) => {
         const wire = JSON.stringify(message);
         const wireValue = JSON.parse(wire);
@@ -290,8 +292,8 @@ describe("WS v2 frame properties", () => {
     );
   });
 
-  it("non-object server payloads and non-empty ops ranges are enforced", () => {
-    fc.assert(
+  it("non-object server payloads and non-empty ops ranges are enforced", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.integer(),
@@ -305,14 +307,14 @@ describe("WS v2 frame properties", () => {
       ),
       { numRuns: 100 },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.nat(1000), fc.integer({ min: -50, max: 0 }), fc.nat(1000), (from, delta, cursor) => {
         const message = { type: "event", event: "ops", from, to: from + delta, cursor, ops: [] };
         expect(parseServerMessage(JSON.stringify(message))).toBeNull();
       }),
       { numRuns: 100 },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.string({ minLength: 1, maxLength: 20 }).filter((protocol) => protocol !== SOCRATES_WS_PROTOCOL),
         fc.array(fc.record({ name: fc.string(), description: fc.string() }), { maxLength: 2 }),

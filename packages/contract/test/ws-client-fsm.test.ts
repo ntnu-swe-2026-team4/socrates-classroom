@@ -1,6 +1,6 @@
 import { applyImmutable } from "@earendil-works/chord/delta";
 import type { ConversationId, ConversationView, EntryId, EntryRecord, JsonObject } from "@earendil-works/pi-durable";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   initialWsClientState,
@@ -292,7 +292,7 @@ describe("ws client FSM", () => {
     expect(wsCloseReasonOf(3000)).toBe("unexpected");
   });
 
-  it("model-based: invariants hold under arbitrary event traces", () => {
+  it("model-based: invariants hold under arbitrary event traces", async () => {
     const property = fc.property(fc.array(stepArb, { maxLength: 80 }), (steps) => {
       const model = new Model();
       let lastView: ConversationView | null = null;
@@ -387,10 +387,10 @@ describe("ws client FSM", () => {
         }
       }
     });
-    fc.assert(property, { numRuns: 300 });
+    await fc.assert(property, { numRuns: 300 });
   });
 
-  it("model-based: real chord ops over merged resync windows never lose entries", () => {
+  it("model-based: real chord ops over merged resync windows never lose entries", async () => {
     const property = fc.property(fc.array(fc.nat(20), { minLength: 1, maxLength: 12 }), fc.nat(10), (ids, gapSize) => {
       const unique = [...new Set(ids as number[])].sort((a, b) => a - b).map((id) => id + 1);
       const head = unique.at(-1) ?? 0;
@@ -408,6 +408,6 @@ describe("ws client FSM", () => {
       ]);
       expect(applied.docs).toEqual({ marked: true });
     });
-    fc.assert(property, { numRuns: 200 });
+    await fc.assert(property, { numRuns: 200 });
   });
 });

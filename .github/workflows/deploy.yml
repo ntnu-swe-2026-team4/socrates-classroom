@@ -117,7 +117,7 @@ jobs:
       - name: Apply D1 migrations
         run: |
           D1_ID=$(node -e '
-            const cfg = JSON.parse(require("node:fs").readFileSync(".cloudflare/output/v0/workers/default/worker.config.json", "utf8"));
+            const cfg = JSON.parse(require("node:fs").readFileSync(".cloudflare/output/v1/workers/default/worker.config.json", "utf8"));
             if (!cfg?.env?.DB?.id) throw new Error("Missing DB.id in worker.config.json");
             process.stdout.write(cfg.env.DB.id);
           ')

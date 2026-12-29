@@ -18,9 +18,7 @@ export interface MemberIdentity {
 export type SocketIdentity = GuestIdentity | MemberIdentity;
 
 export type SessionBinding =
-  | { readonly kind: "unbound" }
-  | { readonly kind: "root" }
-  | { readonly kind: "btw"; readonly session: string };
+  { readonly kind: "unbound" } | { readonly kind: "root" } | { readonly kind: "btw"; readonly session: string };
 
 export const UNBOUND: SessionBinding = { kind: "unbound" };
 

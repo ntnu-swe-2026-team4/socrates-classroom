@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-const SHELL_PATH = ".cloudflare/output/v0/workers/default/assets/index.html";
+const SHELL_PATH = ".cloudflare/output/v1/workers/default/assets/index.html";
 const MARKER = /<script id="theme-bootstrap">([\s\S]*?)<\/script>/;
 const PREFS_SCRIPT = '<script>window.__PREFS__={"userId":"smoke","preferences":{"theme":"dark"}}</script>';
 

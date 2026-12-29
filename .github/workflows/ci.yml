@@ -154,7 +154,7 @@ jobs:
         working-directory: apps/web
       - name: Dry-run deploy production with secret check
         run: |
-          pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v0/workers/default/worker.config.json
+          pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v1/workers/default/worker.config.json
           pnpm exec cf deploy --prebuilt --mode production --dry-run
         working-directory: apps/web
         env:
@@ -166,7 +166,7 @@ jobs:
       - name: Dry-run deploy dev with secret check
         run: |
           pnpm exec cf build --mode dev
-          pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v0/workers/default/worker.config.json
+          pnpm exec node dev/check-secret-drift.ts .cloudflare/output/v1/workers/default/worker.config.json
           pnpm exec cf deploy --prebuilt --mode dev --dry-run
         working-directory: apps/web
         env:

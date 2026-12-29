@@ -8,9 +8,7 @@ export const CLEAR_PENDING_EMAIL = "pending_email = NULL, pending_email_at = NUL
 export const PENDING_EMAIL_PROMOTABLE = "(email IS NOT NULL OR pending_password_hash IS NOT NULL)";
 
 export type EmailMethod =
-  | { kind: "none" }
-  | { kind: "unverified"; email: string }
-  | { kind: "verified"; email: string };
+  { kind: "none" } | { kind: "unverified"; email: string } | { kind: "verified"; email: string };
 
 export function emailMethodOf(row: {
   email: string | null;

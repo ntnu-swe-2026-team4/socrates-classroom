@@ -93,8 +93,7 @@ function dialogueRunOf(payload: unknown): DialogueRun | null {
 }
 
 export type DialogueCredentialScope =
-  | { readonly kind: "owner"; readonly ownerId: string | null }
-  | { readonly kind: "platform_only" };
+  { readonly kind: "owner"; readonly ownerId: string | null } | { readonly kind: "platform_only" };
 
 export type { DialoguePromptMode };
 

@@ -510,7 +510,8 @@ export class ChatSockets {
   }
 
   async #abort(socket: Connection, _params: WsParams<"abort">) {
-    return { aborted: await this.#sessionHandle(socket).abort() };
+    await this.#sessionHandle(socket).abort();
+    return { aborted: true };
   }
 
   async #concludeDiscussion(socket: Connection, record: ConnectionState | undefined, _params: WsParams<"conclude">) {

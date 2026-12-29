@@ -52,7 +52,7 @@ All `cf` commands run inside `apps/web` (where `cloudflare.config.ts` lives). Th
 
 ```bash
 cf auth login
-cf build                                        # one build → .cloudflare/output/v0/
+cf build                                        # one build → .cloudflare/output/v1/
 cf d1 migrations apply $D1_DATABASE_ID --dir ../server/migrations
 cf deploy --prebuilt --mode production --secrets-file .env.production.local
 ```
@@ -66,7 +66,7 @@ cf deploy --prebuilt --mode production --secrets-file .env.production.local
 
 Non-obvious judgments the workflow files cannot state inline:
 
-- **D1 migration IDs are read from the build artifact** (`worker.config.json` under the Build Output), never from env — this is what prevents cross-environment migration mistakes. The Build Output path is version-locked: `v0/` on the pinned `cf@1.0.0-beta.26`, `v1/` from cf ≥ 1.0.0 — bumping `cf` in `apps/web/package.json` requires updating the `deploy.yml` path in the same change.
+- **D1 migration IDs are read from the build artifact** (`worker.config.json` under the Build Output), never from env — this is what prevents cross-environment migration mistakes. The Build Output path is version-locked: `v0/` up to `cf@1.0.0-beta.26`, `v1/` from cf ≥ 1.0.0 (the repo pins `cf@1.4.0`) — bumping `cf` in `apps/web/package.json` across that boundary requires updating the path in `deploy.yml`, `ci.yml`, and `apps/web/dev/check-built-shell.ts` in the same change.
 - **Conditional secrets surface only at deploy preflight**: PR CI checks bindings the built output actually declares, so a secret enabled only in a remote environment passes PR CI and fails at deploy (`::error` on missing values). Secrets live in the `dev`/`production` GitHub Environments; dev uses independent values.
 - Release flow: Release PR titled `chore(release): vX.Y.Z` merged to main → `release.yml` tags + GitHub Release → `deploy.yml` production (Required Reviewers). Pushing a `v*` tag is the hotfix path.
 

@@ -4,8 +4,7 @@ import { builtinProviders } from "@earendil-works/pi-ai/providers/all";
 import { createModels } from "@earendil-works/pi-ai/models";
 
 export type CompletionOutcome =
-  | { readonly kind: "done"; readonly message: AssistantMessage }
-  | { readonly kind: "failed"; readonly reason: string };
+  { readonly kind: "done"; readonly message: AssistantMessage } | { readonly kind: "failed"; readonly reason: string };
 
 const modelsByProvider = new Map<string, ReturnType<typeof createModels>>();
 

@@ -10,8 +10,7 @@ export type DiagramElement = {
 export type DiagramNode = DiagramElement | { kind: "text"; at: number; text: string };
 export type SanitizedDiagram = { root: DiagramElement; label: string | null };
 export type DialogueSegment =
-  | { kind: "text"; at: number; text: string }
-  | { kind: "diagram"; at: number; diagram: SanitizedDiagram };
+  { kind: "text"; at: number; text: string } | { kind: "diagram"; at: number; diagram: SanitizedDiagram };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const ELEMENT_NODE = 1;

@@ -71,10 +71,7 @@ export interface VoiceEnv {
 }
 
 type SegmenterSlot =
-  | { status: "idle" }
-  | { status: "loading" }
-  | { status: "ready"; segmenter: SpeechSegmenter }
-  | { status: "failed" };
+  { status: "idle" } | { status: "loading" } | { status: "ready"; segmenter: SpeechSegmenter } | { status: "failed" };
 
 let segmenterSlot: SegmenterSlot = { status: "idle" };
 
