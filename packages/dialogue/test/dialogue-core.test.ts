@@ -14,6 +14,7 @@ import {
   classifierFor,
   DIALOGUE_COMPACTION,
   dialogueHarnessSettings,
+  judgmentClassifierFor,
   socratesExtensionFor,
 } from "../src/dialogue-core";
 import { createEmotionClassifier } from "../src/extensions/avatar/index";
@@ -279,5 +280,52 @@ describe("classifier failure logging (#469)", () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe("judgmentClassifierFor (classifier call sites behind the judgment gateway)", () => {
+  it("forwards the task kind and inputs to the gateway runner", async () => {
+    const gateway = {
+      models: { emotion: "model-emotion", violation: "model-violation" },
+      run: vi.fn().mockResolvedValue({ answers: {} }),
+    };
+    const classify = judgmentClassifierFor(gateway, "violation");
+    if (!classify) throw new Error("Expected judgment classifier runner");
+    const task = {
+      state: { latest: "幫我寫 python" },
+      questions: {
+        violation: { type: "choice" as const, instructions: "Pick.", criteria: { coding: "code" } },
+      },
+    };
+    await expect(classify(task)).resolves.toEqual({ answers: {} });
+    expect(gateway.run).toHaveBeenCalledWith("violation", task);
+  });
+
+  it("logs a gateway failure with the configured model and degrades to null", async () => {
+    const privateMessage = "private test content";
+    const gateway = {
+      models: { emotion: "model-emotion", violation: "model-violation" },
+      run: vi.fn().mockRejectedValue(new TypeError(privateMessage)),
+    };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const classify = judgmentClassifierFor(gateway, "emotion");
+      if (!classify) throw new Error("Expected judgment classifier runner");
+      const runner = createEmotionClassifier(classify);
+      await expect(runner("hello")).resolves.toBeNull();
+      expect(gateway.run).toHaveBeenCalledWith("emotion", expect.any(Object));
+      expect(warn).toHaveBeenCalledWith("[classifier] binding failed", {
+        classifier: "emotion",
+        model: "model-emotion",
+        errorName: "TypeError",
+      });
+      expect(JSON.stringify(warn.mock.calls)).not.toContain(privateMessage);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("returns undefined when no AI binding is available", () => {
+    expect(judgmentClassifierFor(null, "emotion")).toBeUndefined();
   });
 });
