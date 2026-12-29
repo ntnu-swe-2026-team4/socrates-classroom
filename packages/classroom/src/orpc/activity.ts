@@ -1,6 +1,7 @@
 import {
   ACTIVITY_SLOT_MAX,
   type ActivitySlot,
+  type ClassroomDispositionRecord,
   type EngagementVisibility,
   type Lang,
   type ParticipantKindValue,
@@ -30,6 +31,7 @@ import {
   type ActivityTopicRow,
 } from "../services/members";
 import { topicTranslationsFor } from "../services/topic-translation-jobs";
+import { activityRestriction, dispositionsByUserInWindow } from "../services/violation-dispositions";
 import {
   activityAccessOfContext,
   requireUserOf,
@@ -113,6 +115,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
       self = slot;
     }
     const topic = await localizedTopicOf(translationContextOf(context), activity.topic_id);
+    const restriction = user && !isTeacher ? await activityRestriction(ports.db, activity.id, user.id) : null;
     const base = {
       id: activity.id,
       classroomId: classroom.id,
@@ -121,6 +124,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
       participantKind: self?.kind ?? null,
       mode: activity.mode,
       topic,
+      ...(restriction && restriction.kind !== "none" ? { restriction } : {}),
     };
     return activity.finished_at === null
       ? { ...base, status: "active" as const, finishedAt: null }
@@ -385,15 +389,29 @@ export function registerActivity(implementer: ClassroomImplementer) {
       if (teacher === undefined || students === undefined) {
         return { status: "failed" as const, error: { code: "corrupted_report" as const } };
       }
-      const participantRows = await all<{ id: string; kind: ParticipantKindValue }>(
+      const participantRows = await all<{ id: string; kind: ParticipantKindValue; user_id: string | null }>(
         ports.db,
-        "SELECT id, kind FROM activity_participants WHERE activity_id = $aid",
+        "SELECT id, kind, user_id FROM activity_participants WHERE activity_id = $aid",
         { aid: activity.id },
       );
       const participantKinds = new Map<string, ParticipantKindValue>(
         participantRows.map((entry) => [entry.id, entry.kind]),
       );
-      const teacherReport = toApiTeacherReport(teacher, students, { ...reportContext, participantKinds });
+      const byUser = await dispositionsByUserInWindow(
+        ports.db,
+        activity.classroom_id,
+        activity.created_at,
+        activity.finished_at ?? nowIso(),
+      );
+      const dispositions = new Map<string, ClassroomDispositionRecord[]>();
+      for (const entry of participantRows) {
+        dispositions.set(entry.id, entry.user_id ? (byUser.get(entry.user_id) ?? []) : []);
+      }
+      const teacherReport = toApiTeacherReport(teacher, students, {
+        ...reportContext,
+        participantKinds,
+        dispositions,
+      });
       if (row.status !== "partial" && teacherReport.classReport !== null) {
         return { status: "ready" as const, report: { ...teacherReport, classReport: teacherReport.classReport } };
       }

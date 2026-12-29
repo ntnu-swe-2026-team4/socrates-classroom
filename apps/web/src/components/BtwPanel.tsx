@@ -3,6 +3,7 @@ import { MessageCircleQuestionMark, PanelRight, RotateCcw, Send } from "lucide-r
 import { Markdown } from "@/components/Markdown";
 import { cn, Truncate } from "@/components/ui";
 import { useBtw } from "@/hooks/useBtw";
+import { isClassroomRestriction } from "@/hooks/useDialogue";
 import type { DialogueAgent } from "@/hooks/useDialogue";
 import { useT } from "@/i18n";
 
@@ -15,10 +16,12 @@ interface BtwPanelProps {
   threadId: string;
   userId: string;
   agent?: DialogueAgent;
+  restrictionNotice?: string;
+  onRestricted?: () => void;
 }
 
 export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPanel(
-  { open, onClose, threadId, userId, agent },
+  { open, onClose, threadId, userId, agent, restrictionNotice, onRestricted },
   ref,
 ) {
   const t = useT();
@@ -27,13 +30,18 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
     userId,
     open,
     agent,
+    onRestricted,
   );
   const [text, setText] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const busy = phase !== "idle";
 
-  useImperativeHandle(ref, () => ({ ask }));
+  useImperativeHandle(ref, () => ({
+    ask: (question: string) => {
+      if (!restrictionNotice) ask(question);
+    },
+  }));
 
   useLayoutEffect(() => {
     if (open) inputRef.current?.focus();
@@ -45,11 +53,12 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
   });
 
   function submit() {
-    if (!text.trim() || busy || !ready) return;
+    if (!text.trim() || busy || !ready || restrictionNotice) return;
     if (ask(text)) setText("");
   }
 
   const nothingToFork = error?.code === "NothingToFork";
+  const restricted = error !== null && isClassroomRestriction(error.code);
 
   return (
     <aside
@@ -75,7 +84,7 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
           <button
             type="button"
             onClick={newTopic}
-            disabled={busy || !ready}
+            disabled={busy || !ready || Boolean(restrictionNotice)}
             title={t("btw_new_topic")}
             className="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12.5px] text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink disabled:cursor-default disabled:opacity-50"
           >
@@ -118,7 +127,12 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
         </div>
 
         <footer className="flex shrink-0 flex-col gap-2 border-t border-line px-3 pt-3 pb-4">
-          {error && (
+          {restrictionNotice && (
+            <p role="status" className="text-sm text-ink-soft">
+              {restrictionNotice}
+            </p>
+          )}
+          {error && !(restricted && restrictionNotice) && (
             <div
               role="alert"
               className="flex items-center gap-2 rounded-2xl border border-line bg-card px-3 py-2 text-[12.5px] text-ink-soft"
@@ -129,7 +143,11 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
                     ? "dlg_err_reload"
                     : nothingToFork
                       ? "btw_err_nothing"
-                      : "dlg_error",
+                      : error.code === "ClassroomBanned"
+                        ? "dlg_err_banned"
+                        : error.code === "ClassroomMuted"
+                          ? "dlg_err_muted"
+                          : "dlg_error",
                 )}
               </span>
               {error.code === "protocol_version_mismatch" ? (
@@ -142,7 +160,8 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
                 </button>
               ) : (
                 !nothingToFork &&
-                error.code !== "ActivityFinished" && (
+                error.code !== "ActivityFinished" &&
+                !restricted && (
                   <button
                     type="button"
                     onClick={retryLast}
@@ -154,7 +173,7 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
               )}
             </div>
           )}
-          {!ready && !nothingToFork && open && (
+          {!ready && !nothingToFork && !restrictionNotice && open && (
             <p role="status" className="text-center text-[12.5px] text-ink-faint">
               {t("btw_connecting")}
             </p>
@@ -165,7 +184,7 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
               value={text}
               aria-label={t("btw_placeholder")}
               placeholder={t("btw_placeholder")}
-              disabled={!ready}
+              disabled={!ready || Boolean(restrictionNotice)}
               maxLength={2000}
               onChange={(event) => setText(event.target.value)}
               onKeyDown={(event) => {
@@ -186,7 +205,7 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
               <button
                 type="button"
                 onClick={submit}
-                disabled={!text.trim() || !ready}
+                disabled={!text.trim() || !ready || Boolean(restrictionNotice)}
                 aria-label={t("common_send")}
                 className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ember text-on-ember transition hover:brightness-110 disabled:opacity-50"
               >

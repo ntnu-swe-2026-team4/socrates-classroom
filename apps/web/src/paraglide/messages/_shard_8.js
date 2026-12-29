@@ -48,6 +48,56 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Delete_Confirm_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Permanently delete this account?" |
+**/
+const delete_confirm_title = /** @type {__ParaglideOptionalMessage<Delete_Confirm_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_confirm_title", () => /** @type {LocalizedString} */ (`永久刪除這個帳號？`), () => /** @type {LocalizedString} */ (`Permanently delete this account?`), () => /** @type {LocalizedString} */ (`¿Eliminar esta cuenta permanentemente?`), () => /** @type {LocalizedString} */ (`このアカウントを完全に削除しますか？`)));
+export { delete_confirm_title as "delete_confirm_title" };
+
+/** @typedef {{}} Delete_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "Deleting signs you out everywhere immediately and cannot be undone: the account, all conversation records, solo threads, BYOK keys, and the avatar are remove..." |
+**/
+const delete_desc = /** @type {__ParaglideOptionalMessage<Delete_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_desc", () => /** @type {LocalizedString} */ (`刪除後會立即登出所有裝置，且無法復原：帳號、所有對話紀錄、單人提問、自備金鑰與頭像都會刪除，你開設的班級也會一併刪除；已完成的匿名化報告屬教室資料，會以代號保留。詳細說明見`), () => /** @type {LocalizedString} */ (`Deleting signs you out everywhere immediately and cannot be undone: the account, all conversation records, solo threads, BYOK keys, and the avatar are removed, and classrooms you own are deleted with it. Pseudonymized reports of finished activities are classroom data and remain. Details on the`), () => /** @type {LocalizedString} */ (`Al eliminar, se cierra la sesión en todos los dispositivos de inmediato y no se puede deshacer: se eliminan la cuenta, todos los registros de conversación, los hilos individuales, las claves propias y el avatar, y las aulas que administras se eliminan con ella. Los informes seudonimizados de actividades finalizadas son datos del aula y se conservan. Detalles en la`), () => /** @type {LocalizedString} */ (`削除すると、すべての端末から即座にログアウトされ、元に戻せません。アカウント、すべての会話記録、ソロ質問、独自のキー、アバターが削除され、所有するクラスも一緒に削除されます。完了したアクティビティの匿名化レポートは教室データとして符号で保持されます。詳しくは`)));
+export { delete_desc as "delete_desc" };
+
+/** @typedef {{}} Delete_Err_Activity_RunningInputs */
+
+/**
+* | output |
+* | --- |
+* | "A classroom you own still has a running activity. Finish it before deleting your account." |
+**/
+const delete_err_activity_running = /** @type {__ParaglideOptionalMessage<Delete_Err_Activity_RunningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_err_activity_running", () => /** @type {LocalizedString} */ (`你開設的班級還有進行中的活動，請先結束活動再刪除帳號。`), () => /** @type {LocalizedString} */ (`A classroom you own still has a running activity. Finish it before deleting your account.`), () => /** @type {LocalizedString} */ (`Un aula que administras todavía tiene una actividad en curso. Finalízala antes de eliminar tu cuenta.`), () => /** @type {LocalizedString} */ (`所有しているクラスにまだ進行中のアクティビティがあります。アカウントを削除する前にアクティビティを終了してください。`)));
+export { delete_err_activity_running as "delete_err_activity_running" };
+
+/** @typedef {{}} Delete_Err_GenericInputs */
+
+/**
+* | output |
+* | --- |
+* | "Could not delete the account. Please try again." |
+**/
+const delete_err_generic = /** @type {__ParaglideOptionalMessage<Delete_Err_GenericInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_err_generic", () => /** @type {LocalizedString} */ (`無法刪除帳號，請再試一次。`), () => /** @type {LocalizedString} */ (`Could not delete the account. Please try again.`), () => /** @type {LocalizedString} */ (`No se pudo eliminar la cuenta. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`アカウントを削除できませんでした。もう一度お試しください。`)));
+export { delete_err_generic as "delete_err_generic" };
+
+/** @typedef {{}} Delete_Err_ReauthInputs */
+
+/**
+* | output |
+* | --- |
+* | "Confirm your identity again before deleting the account." |
+**/
+const delete_err_reauth = /** @type {__ParaglideOptionalMessage<Delete_Err_ReauthInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("delete_err_reauth", () => /** @type {LocalizedString} */ (`請先完成身分再驗證，再刪除帳號。`), () => /** @type {LocalizedString} */ (`Confirm your identity again before deleting the account.`), () => /** @type {LocalizedString} */ (`Confirma tu identidad de nuevo antes de eliminar la cuenta.`), () => /** @type {LocalizedString} */ (`アカウントを削除する前に本人再認証を完了してください。`)));
+export { delete_err_reauth as "delete_err_reauth" };
+
 /** @typedef {{}} Delete_LinkInputs */
 
 /**
@@ -228,302 +278,252 @@ export { dev_title as "dev_title" };
 const dev_unavailable = /** @type {__ParaglideOptionalMessage<Dev_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_unavailable", () => /** @type {LocalizedString} */ (`這個頁面只在開發環境（ENVIRONMENT=dev）提供。`), () => /** @type {LocalizedString} */ (`This page is only served when ENVIRONMENT=dev.`), () => /** @type {LocalizedString} */ (`Esta página solo se sirve con ENVIRONMENT=dev.`), () => /** @type {LocalizedString} */ (`このページは ENVIRONMENT=dev のときにのみ提供されます。`)));
 export { dev_unavailable as "dev_unavailable" };
 
-/** @typedef {{}} Dlg_ConcludeInputs */
+/** @typedef {{}} Disposition_Action_BanInputs */
 
 /**
 * | output |
 * | --- |
-* | "End discussion" |
+* | "Ban" |
 **/
-const dlg_conclude = /** @type {__ParaglideOptionalMessage<Dlg_ConcludeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_conclude", () => /** @type {LocalizedString} */ (`結束討論`), () => /** @type {LocalizedString} */ (`End discussion`), () => /** @type {LocalizedString} */ (`Terminar la discusión`), () => /** @type {LocalizedString} */ (`議論を終える`)));
-export { dlg_conclude as "dlg_conclude" };
+const disposition_action_ban = /** @type {__ParaglideOptionalMessage<Disposition_Action_BanInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_action_ban", () => /** @type {LocalizedString} */ (`封禁`), () => /** @type {LocalizedString} */ (`Ban`), () => /** @type {LocalizedString} */ (`Bloqueo`), () => /** @type {LocalizedString} */ (`禁止`)));
+export { disposition_action_ban as "disposition_action_ban" };
 
-/** @typedef {{}} Dlg_Conclude_HintInputs */
+/** @typedef {{}} Disposition_Action_MuteInputs */
 
 /**
 * | output |
 * | --- |
-* | "The discussion has reached a natural close. You can end it now." |
+* | "Mute" |
 **/
-const dlg_conclude_hint = /** @type {__ParaglideOptionalMessage<Dlg_Conclude_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_conclude_hint", () => /** @type {LocalizedString} */ (`討論已告一段落，可以結束這次討論。`), () => /** @type {LocalizedString} */ (`The discussion has reached a natural close. You can end it now.`), () => /** @type {LocalizedString} */ (`La discusión ha llegado a un cierre. Puedes terminarla ahora.`), () => /** @type {LocalizedString} */ (`議論は自然な終わりに達しました。今終了できます。`)));
-export { dlg_conclude_hint as "dlg_conclude_hint" };
+const disposition_action_mute = /** @type {__ParaglideOptionalMessage<Disposition_Action_MuteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_action_mute", () => /** @type {LocalizedString} */ (`禁言`), () => /** @type {LocalizedString} */ (`Mute`), () => /** @type {LocalizedString} */ (`Silencio`), () => /** @type {LocalizedString} */ (`ミュート`)));
+export { disposition_action_mute as "disposition_action_mute" };
 
-/** @typedef {{}} Dlg_ConcludedInputs */
+/** @typedef {{}} Disposition_BanInputs */
 
 /**
 * | output |
 * | --- |
-* | "The discussion has ended; the dialogue is closed." |
+* | "Ban" |
 **/
-const dlg_concluded = /** @type {__ParaglideOptionalMessage<Dlg_ConcludedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_concluded", () => /** @type {LocalizedString} */ (`討論已結束，對話已關閉。`), () => /** @type {LocalizedString} */ (`The discussion has ended; the dialogue is closed.`), () => /** @type {LocalizedString} */ (`La discusión ha terminado; el diálogo está cerrado.`), () => /** @type {LocalizedString} */ (`議論は終了し、対話は閉じられました。`)));
-export { dlg_concluded as "dlg_concluded" };
+const disposition_ban = /** @type {__ParaglideOptionalMessage<Disposition_BanInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_ban", () => /** @type {LocalizedString} */ (`封禁`), () => /** @type {LocalizedString} */ (`Ban`), () => /** @type {LocalizedString} */ (`Bloquear`), () => /** @type {LocalizedString} */ (`禁止`)));
+export { disposition_ban as "disposition_ban" };
 
-/** @typedef {{}} Dlg_ConnectingInputs */
+/** @typedef {{}} Disposition_Ban_ConfirmInputs */
 
 /**
 * | output |
 * | --- |
-* | "Connecting…" |
+* | "Confirm ban" |
 **/
-const dlg_connecting = /** @type {__ParaglideOptionalMessage<Dlg_ConnectingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_connecting", () => /** @type {LocalizedString} */ (`連線中…`), () => /** @type {LocalizedString} */ (`Connecting…`), () => /** @type {LocalizedString} */ (`Conectando…`), () => /** @type {LocalizedString} */ (`接続中…`)));
-export { dlg_connecting as "dlg_connecting" };
+const disposition_ban_confirm = /** @type {__ParaglideOptionalMessage<Disposition_Ban_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_ban_confirm", () => /** @type {LocalizedString} */ (`確認封禁`), () => /** @type {LocalizedString} */ (`Confirm ban`), () => /** @type {LocalizedString} */ (`Confirmar bloqueo`), () => /** @type {LocalizedString} */ (`禁止を確定`)));
+export { disposition_ban_confirm as "disposition_ban_confirm" };
 
-/** @typedef {{}} Dlg_Diagram_AltInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Disposition_Ban_NamedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Diagram" |
+* | "Ban {name} from this classroom" |
 **/
-const dlg_diagram_alt = /** @type {__ParaglideOptionalMessage<Dlg_Diagram_AltInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_diagram_alt", () => /** @type {LocalizedString} */ (`示意圖`), () => /** @type {LocalizedString} */ (`Diagram`), () => /** @type {LocalizedString} */ (`Diagrama`), () => /** @type {LocalizedString} */ (`模式図`)));
-export { dlg_diagram_alt as "dlg_diagram_alt" };
+const disposition_ban_named = /** @type {__ParaglideMessage<Disposition_Ban_NamedInputs>} */ (/* @__PURE__ */ __paraglideMessage("disposition_ban_named", i => /** @type {LocalizedString} */ (`將 ${i?.name} 封禁於本班`), i => /** @type {LocalizedString} */ (`Ban ${i?.name} from this classroom`), i => /** @type {LocalizedString} */ (`Bloquear a ${i?.name} en esta aula`), i => /** @type {LocalizedString} */ (`${i?.name} をこの教室から禁止`)));
+export { disposition_ban_named as "disposition_ban_named" };
 
-/** @typedef {{}} Dlg_Err_FinishedInputs */
+/** @typedef {{}} Disposition_ConflictInputs */
 
 /**
 * | output |
 * | --- |
-* | "The activity has ended; the dialogue is closed." |
+* | "This account already has an active restriction." |
 **/
-const dlg_err_finished = /** @type {__ParaglideOptionalMessage<Dlg_Err_FinishedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_err_finished", () => /** @type {LocalizedString} */ (`活動已結束，對話已關閉。`), () => /** @type {LocalizedString} */ (`The activity has ended; the dialogue is closed.`), () => /** @type {LocalizedString} */ (`La actividad ha terminado; el diálogo está cerrado.`), () => /** @type {LocalizedString} */ (`アクティビティが終了したため、対話は閉じられました。`)));
-export { dlg_err_finished as "dlg_err_finished" };
+const disposition_conflict = /** @type {__ParaglideOptionalMessage<Disposition_ConflictInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_conflict", () => /** @type {LocalizedString} */ (`這個帳號已有生效中的處置。`), () => /** @type {LocalizedString} */ (`This account already has an active restriction.`), () => /** @type {LocalizedString} */ (`Esta cuenta ya tiene una sanción activa.`), () => /** @type {LocalizedString} */ (`このアカウントには有効な処分がすでにあります。`)));
+export { disposition_conflict as "disposition_conflict" };
 
-/** @typedef {{}} Dlg_Err_ReloadInputs */
+/** @typedef {{ time: NonNullable<unknown> }} Disposition_ExpiresInputs */
 
 /**
 * | output |
 * | --- |
-* | "This session has expired. Reload the page to continue." |
+* | "Expires {time}" |
 **/
-const dlg_err_reload = /** @type {__ParaglideOptionalMessage<Dlg_Err_ReloadInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_err_reload", () => /** @type {LocalizedString} */ (`連線階段已過期，請重新載入頁面。`), () => /** @type {LocalizedString} */ (`This session has expired. Reload the page to continue.`), () => /** @type {LocalizedString} */ (`Esta sesión ha expirado. Recarga la página para continuar.`), () => /** @type {LocalizedString} */ (`セッションの有効期限が切れました。ページを再読み込みして続行してください。`)));
-export { dlg_err_reload as "dlg_err_reload" };
+const disposition_expires = /** @type {__ParaglideMessage<Disposition_ExpiresInputs>} */ (/* @__PURE__ */ __paraglideMessage("disposition_expires", i => /** @type {LocalizedString} */ (`到期：${i?.time}`), i => /** @type {LocalizedString} */ (`Expires ${i?.time}`), i => /** @type {LocalizedString} */ (`Caduca: ${i?.time}`), i => /** @type {LocalizedString} */ (`期限：${i?.time}`)));
+export { disposition_expires as "disposition_expires" };
 
-/** @typedef {{}} Dlg_ErrorInputs */
+/** @typedef {{}} Disposition_Former_AccountInputs */
 
 /**
 * | output |
 * | --- |
-* | "The response was interrupted. Please try again." |
+* | "Former account" |
 **/
-const dlg_error = /** @type {__ParaglideOptionalMessage<Dlg_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_error", () => /** @type {LocalizedString} */ (`回應中斷了，請再試一次。`), () => /** @type {LocalizedString} */ (`The response was interrupted. Please try again.`), () => /** @type {LocalizedString} */ (`La respuesta se interrumpió. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`応答が途切れました。もう一度お試しください。`)));
-export { dlg_error as "dlg_error" };
+const disposition_former_account = /** @type {__ParaglideOptionalMessage<Disposition_Former_AccountInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_former_account", () => /** @type {LocalizedString} */ (`已刪除帳號`), () => /** @type {LocalizedString} */ (`Former account`), () => /** @type {LocalizedString} */ (`Cuenta eliminada`), () => /** @type {LocalizedString} */ (`削除済みアカウント`)));
+export { disposition_former_account as "disposition_former_account" };
 
-/** @typedef {{}} Dlg_Hold_To_TalkInputs */
+/** @typedef {{}} Disposition_HistoryInputs */
 
 /**
 * | output |
 * | --- |
-* | "Hold to talk" |
+* | "Disposition log" |
 **/
-const dlg_hold_to_talk = /** @type {__ParaglideOptionalMessage<Dlg_Hold_To_TalkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_hold_to_talk", () => /** @type {LocalizedString} */ (`按住說話`), () => /** @type {LocalizedString} */ (`Hold to talk`), () => /** @type {LocalizedString} */ (`Mantén para hablar`), () => /** @type {LocalizedString} */ (`押して話す`)));
-export { dlg_hold_to_talk as "dlg_hold_to_talk" };
+const disposition_history = /** @type {__ParaglideOptionalMessage<Disposition_HistoryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_history", () => /** @type {LocalizedString} */ (`處置紀錄`), () => /** @type {LocalizedString} */ (`Disposition log`), () => /** @type {LocalizedString} */ (`Registro de sanciones`), () => /** @type {LocalizedString} */ (`処分履歴`)));
+export { disposition_history as "disposition_history" };
 
-/** @typedef {{}} Dlg_Input_PlaceholderInputs */
+/** @typedef {{}} Disposition_History_EmptyInputs */
 
 /**
 * | output |
 * | --- |
-* | "or type…" |
+* | "No dispositions have been recorded." |
 **/
-const dlg_input_placeholder = /** @type {__ParaglideOptionalMessage<Dlg_Input_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_input_placeholder", () => /** @type {LocalizedString} */ (`或輸入文字…`), () => /** @type {LocalizedString} */ (`or type…`), () => /** @type {LocalizedString} */ (`o escribe…`), () => /** @type {LocalizedString} */ (`または入力…`)));
-export { dlg_input_placeholder as "dlg_input_placeholder" };
+const disposition_history_empty = /** @type {__ParaglideOptionalMessage<Disposition_History_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_history_empty", () => /** @type {LocalizedString} */ (`目前沒有處置紀錄。`), () => /** @type {LocalizedString} */ (`No dispositions have been recorded.`), () => /** @type {LocalizedString} */ (`Todavía no hay sanciones registradas.`), () => /** @type {LocalizedString} */ (`処分の記録はまだありません。`)));
+export { disposition_history_empty as "disposition_history_empty" };
 
-/** @typedef {{}} Dlg_Intro_GuidanceInputs */
+/** @typedef {{}} Disposition_InvalidInputs */
 
 /**
 * | output |
 * | --- |
-* | "Read the question below, then say your first judgment and the reason behind it. There are no standard answers here and nothing is graded — Socrates will keep..." |
+* | "Choose a future time and enter a reason." |
 **/
-const dlg_intro_guidance = /** @type {__ParaglideOptionalMessage<Dlg_Intro_GuidanceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_intro_guidance", () => /** @type {LocalizedString} */ (`先讀完下面的討論命題，然後直接說出你的第一個判斷和理由。這裡沒有標準答案，也不會打分數——蘇格拉底會用追問陪你把想法想得更清楚。`), () => /** @type {LocalizedString} */ (`Read the question below, then say your first judgment and the reason behind it. There are no standard answers here and nothing is graded — Socrates will keep asking questions to help you think it through.`), () => /** @type {LocalizedString} */ (`Lee la pregunta de abajo y luego di tu primer juicio y el motivo que lo respalda. Aquí no hay respuestas correctas ni calificaciones: Sócrates seguirá preguntando para ayudarte a pensarlo mejor.`), () => /** @type {LocalizedString} */ (`下の討論命題を読んでから、最初の判断と理由を直接述べてください。ここに正解はなく、採点もありません——ソクラテスが問いを重ねて、考えをより明確にする手助けをします。`)));
-export { dlg_intro_guidance as "dlg_intro_guidance" };
+const disposition_invalid = /** @type {__ParaglideOptionalMessage<Disposition_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_invalid", () => /** @type {LocalizedString} */ (`請選擇未來的時間並填寫理由。`), () => /** @type {LocalizedString} */ (`Choose a future time and enter a reason.`), () => /** @type {LocalizedString} */ (`Elige una hora futura e indica un motivo.`), () => /** @type {LocalizedString} */ (`未来の時刻と理由を入力してください。`)));
+export { disposition_invalid as "disposition_invalid" };
 
-/** @typedef {{}} Dlg_Intro_Statement_LabelInputs */
+/** @typedef {{}} Disposition_LiftInputs */
 
 /**
 * | output |
 * | --- |
-* | "The question" |
+* | "Lift restriction" |
 **/
-const dlg_intro_statement_label = /** @type {__ParaglideOptionalMessage<Dlg_Intro_Statement_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_intro_statement_label", () => /** @type {LocalizedString} */ (`討論命題`), () => /** @type {LocalizedString} */ (`The question`), () => /** @type {LocalizedString} */ (`La pregunta`), () => /** @type {LocalizedString} */ (`討論命題`)));
-export { dlg_intro_statement_label as "dlg_intro_statement_label" };
+const disposition_lift = /** @type {__ParaglideOptionalMessage<Disposition_LiftInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_lift", () => /** @type {LocalizedString} */ (`解除處置`), () => /** @type {LocalizedString} */ (`Lift restriction`), () => /** @type {LocalizedString} */ (`Levantar sanción`), () => /** @type {LocalizedString} */ (`処分を解除`)));
+export { disposition_lift as "disposition_lift" };
 
-/** @typedef {{}} Dlg_ListeningInputs */
+/** @typedef {{}} Disposition_Lift_ConfirmInputs */
 
 /**
 * | output |
 * | --- |
-* | "Listening…" |
+* | "Lift restriction" |
 **/
-const dlg_listening = /** @type {__ParaglideOptionalMessage<Dlg_ListeningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_listening", () => /** @type {LocalizedString} */ (`聆聽中…`), () => /** @type {LocalizedString} */ (`Listening…`), () => /** @type {LocalizedString} */ (`Escuchando…`), () => /** @type {LocalizedString} */ (`聴き取り中…`)));
-export { dlg_listening as "dlg_listening" };
+const disposition_lift_confirm = /** @type {__ParaglideOptionalMessage<Disposition_Lift_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_lift_confirm", () => /** @type {LocalizedString} */ (`解除`), () => /** @type {LocalizedString} */ (`Lift restriction`), () => /** @type {LocalizedString} */ (`Levantar sanción`), () => /** @type {LocalizedString} */ (`解除する`)));
+export { disposition_lift_confirm as "disposition_lift_confirm" };
 
-/** @typedef {{}} Dlg_Load_EarlierInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Disposition_Lift_NamedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Load earlier messages" |
+* | "Lift restriction for {name}" |
 **/
-const dlg_load_earlier = /** @type {__ParaglideOptionalMessage<Dlg_Load_EarlierInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_load_earlier", () => /** @type {LocalizedString} */ (`載入較早的對話`), () => /** @type {LocalizedString} */ (`Load earlier messages`), () => /** @type {LocalizedString} */ (`Cargar mensajes anteriores`), () => /** @type {LocalizedString} */ (`前のメッセージを読み込む`)));
-export { dlg_load_earlier as "dlg_load_earlier" };
+const disposition_lift_named = /** @type {__ParaglideMessage<Disposition_Lift_NamedInputs>} */ (/* @__PURE__ */ __paraglideMessage("disposition_lift_named", i => /** @type {LocalizedString} */ (`解除 ${i?.name} 的處置`), i => /** @type {LocalizedString} */ (`Lift restriction for ${i?.name}`), i => /** @type {LocalizedString} */ (`Levantar la sanción de ${i?.name}`), i => /** @type {LocalizedString} */ (`${i?.name} の処分を解除`)));
+export { disposition_lift_named as "disposition_lift_named" };
 
-/** @typedef {{}} Dlg_Load_MissingInputs */
+/** @typedef {{}} Disposition_ManageInputs */
 
 /**
 * | output |
 * | --- |
-* | "Load missing messages" |
+* | "Manage restriction" |
 **/
-const dlg_load_missing = /** @type {__ParaglideOptionalMessage<Dlg_Load_MissingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_load_missing", () => /** @type {LocalizedString} */ (`載入缺漏的訊息`), () => /** @type {LocalizedString} */ (`Load missing messages`), () => /** @type {LocalizedString} */ (`Cargar mensajes faltantes`), () => /** @type {LocalizedString} */ (`欠けているメッセージを読み込む`)));
-export { dlg_load_missing as "dlg_load_missing" };
+const disposition_manage = /** @type {__ParaglideOptionalMessage<Disposition_ManageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_manage", () => /** @type {LocalizedString} */ (`管理處置`), () => /** @type {LocalizedString} */ (`Manage restriction`), () => /** @type {LocalizedString} */ (`Gestionar sanción`), () => /** @type {LocalizedString} */ (`処分を管理`)));
+export { disposition_manage as "disposition_manage" };
 
-/** @typedef {{}} Dlg_Not_ParticipatedInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Disposition_Manage_NamedInputs */
 
 /**
 * | output |
 * | --- |
-* | "You didn't take part in this activity, so there is no dialogue to review." |
+* | "Manage restriction for {name}" |
 **/
-const dlg_not_participated = /** @type {__ParaglideOptionalMessage<Dlg_Not_ParticipatedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_not_participated", () => /** @type {LocalizedString} */ (`你沒有參與這次活動，沒有對話可以回顧。`), () => /** @type {LocalizedString} */ (`You didn't take part in this activity, so there is no dialogue to review.`), () => /** @type {LocalizedString} */ (`No participaste en esta actividad, así que no hay diálogo que revisar.`), () => /** @type {LocalizedString} */ (`このアクティビティには参加していないため、振り返る対話はありません。`)));
-export { dlg_not_participated as "dlg_not_participated" };
+const disposition_manage_named = /** @type {__ParaglideMessage<Disposition_Manage_NamedInputs>} */ (/* @__PURE__ */ __paraglideMessage("disposition_manage_named", i => /** @type {LocalizedString} */ (`管理 ${i?.name} 的處置`), i => /** @type {LocalizedString} */ (`Manage restriction for ${i?.name}`), i => /** @type {LocalizedString} */ (`Gestionar sanción de ${i?.name}`), i => /** @type {LocalizedString} */ (`${i?.name} の処分を管理`)));
+export { disposition_manage_named as "disposition_manage_named" };
 
-/** @typedef {{}} Dlg_OfflineInputs */
+/** @typedef {{}} Disposition_Manage_RestrictionsInputs */
 
 /**
 * | output |
 * | --- |
-* | "Connection lost — the conversation resumes once it reconnects" |
+* | "Manage classroom restrictions" |
 **/
-const dlg_offline = /** @type {__ParaglideOptionalMessage<Dlg_OfflineInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_offline", () => /** @type {LocalizedString} */ (`連線中斷，重新連接後即可繼續對話`), () => /** @type {LocalizedString} */ (`Connection lost — the conversation resumes once it reconnects`), () => /** @type {LocalizedString} */ (`Conexión perdida — la conversación continúa al reconectar`), () => /** @type {LocalizedString} */ (`接続が切れました——再接続すると対話は続きます`)));
-export { dlg_offline as "dlg_offline" };
+const disposition_manage_restrictions = /** @type {__ParaglideOptionalMessage<Disposition_Manage_RestrictionsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_manage_restrictions", () => /** @type {LocalizedString} */ (`管理班級處置`), () => /** @type {LocalizedString} */ (`Manage classroom restrictions`), () => /** @type {LocalizedString} */ (`Gestionar sanciones del aula`), () => /** @type {LocalizedString} */ (`教室の処分を管理`)));
+export { disposition_manage_restrictions as "disposition_manage_restrictions" };
 
-/** @typedef {{}} Dlg_ReconnectInputs */
+/** @typedef {{}} Disposition_MuteInputs */
 
 /**
 * | output |
 * | --- |
-* | "Reconnect" |
+* | "Mute" |
 **/
-const dlg_reconnect = /** @type {__ParaglideOptionalMessage<Dlg_ReconnectInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_reconnect", () => /** @type {LocalizedString} */ (`重新連線`), () => /** @type {LocalizedString} */ (`Reconnect`), () => /** @type {LocalizedString} */ (`Reconectar`), () => /** @type {LocalizedString} */ (`再接続`)));
-export { dlg_reconnect as "dlg_reconnect" };
+const disposition_mute = /** @type {__ParaglideOptionalMessage<Disposition_MuteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_mute", () => /** @type {LocalizedString} */ (`禁言`), () => /** @type {LocalizedString} */ (`Mute`), () => /** @type {LocalizedString} */ (`Silenciar`), () => /** @type {LocalizedString} */ (`ミュート`)));
+export { disposition_mute as "disposition_mute" };
 
-/** @typedef {{}} Dlg_ReplayInputs */
+/** @typedef {{}} Disposition_Mute_ConfirmInputs */
 
 /**
 * | output |
 * | --- |
-* | "Replay" |
+* | "Confirm mute" |
 **/
-const dlg_replay = /** @type {__ParaglideOptionalMessage<Dlg_ReplayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_replay", () => /** @type {LocalizedString} */ (`重播`), () => /** @type {LocalizedString} */ (`Replay`), () => /** @type {LocalizedString} */ (`Reproducir`), () => /** @type {LocalizedString} */ (`再生`)));
-export { dlg_replay as "dlg_replay" };
+const disposition_mute_confirm = /** @type {__ParaglideOptionalMessage<Disposition_Mute_ConfirmInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_mute_confirm", () => /** @type {LocalizedString} */ (`確認禁言`), () => /** @type {LocalizedString} */ (`Confirm mute`), () => /** @type {LocalizedString} */ (`Confirmar silencio`), () => /** @type {LocalizedString} */ (`ミュートを確定`)));
+export { disposition_mute_confirm as "disposition_mute_confirm" };
 
-/** @typedef {{}} Dlg_RetryInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Disposition_Mute_NamedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Retry" |
+* | "Temporarily mute {name}" |
 **/
-const dlg_retry = /** @type {__ParaglideOptionalMessage<Dlg_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
-export { dlg_retry as "dlg_retry" };
+const disposition_mute_named = /** @type {__ParaglideMessage<Disposition_Mute_NamedInputs>} */ (/* @__PURE__ */ __paraglideMessage("disposition_mute_named", i => /** @type {LocalizedString} */ (`暫時禁言 ${i?.name}`), i => /** @type {LocalizedString} */ (`Temporarily mute ${i?.name}`), i => /** @type {LocalizedString} */ (`Silenciar temporalmente a ${i?.name}`), i => /** @type {LocalizedString} */ (`${i?.name} を一時ミュート`)));
+export { disposition_mute_named as "disposition_mute_named" };
 
-/** @typedef {{}} Dlg_SocratesInputs */
+/** @typedef {{}} Disposition_No_TargetsInputs */
 
 /**
 * | output |
 * | --- |
-* | "Socrates" |
+* | "No accounts can be restricted in this classroom yet." |
 **/
-const dlg_socrates = /** @type {__ParaglideOptionalMessage<Dlg_SocratesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_socrates", () => /** @type {LocalizedString} */ (`蘇格拉底`), () => /** @type {LocalizedString} */ (`Socrates`), () => /** @type {LocalizedString} */ (`Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテス`)));
-export { dlg_socrates as "dlg_socrates" };
+const disposition_no_targets = /** @type {__ParaglideOptionalMessage<Disposition_No_TargetsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_no_targets", () => /** @type {LocalizedString} */ (`這個班級目前沒有可處置的帳號。`), () => /** @type {LocalizedString} */ (`No accounts can be restricted in this classroom yet.`), () => /** @type {LocalizedString} */ (`Aún no hay cuentas que se puedan sancionar en esta aula.`), () => /** @type {LocalizedString} */ (`この教室で処分できるアカウントはまだありません。`)));
+export { disposition_no_targets as "disposition_no_targets" };
 
-/** @typedef {{}} Dlg_SpeakingInputs */
+/** @typedef {{}} Disposition_ReasonInputs */
 
 /**
 * | output |
 * | --- |
-* | "Speaking…" |
+* | "Reason" |
 **/
-const dlg_speaking = /** @type {__ParaglideOptionalMessage<Dlg_SpeakingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_speaking", () => /** @type {LocalizedString} */ (`回應中…`), () => /** @type {LocalizedString} */ (`Speaking…`), () => /** @type {LocalizedString} */ (`Respondiendo…`), () => /** @type {LocalizedString} */ (`応答中…`)));
-export { dlg_speaking as "dlg_speaking" };
+const disposition_reason = /** @type {__ParaglideOptionalMessage<Disposition_ReasonInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_reason", () => /** @type {LocalizedString} */ (`理由`), () => /** @type {LocalizedString} */ (`Reason`), () => /** @type {LocalizedString} */ (`Motivo`), () => /** @type {LocalizedString} */ (`理由`)));
+export { disposition_reason as "disposition_reason" };
 
-/** @typedef {{}} Dlg_StreamingInputs */
+/** @typedef {{}} Disposition_Reason_HintInputs */
 
 /**
 * | output |
 * | --- |
-* | "Writing the reply…" |
+* | "Write the reason for the disposition record. Do not paste dialogue transcripts." |
 **/
-const dlg_streaming = /** @type {__ParaglideOptionalMessage<Dlg_StreamingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_streaming", () => /** @type {LocalizedString} */ (`輸入回應中…`), () => /** @type {LocalizedString} */ (`Writing the reply…`), () => /** @type {LocalizedString} */ (`Escribiendo la respuesta…`), () => /** @type {LocalizedString} */ (`回答を書いています…`)));
-export { dlg_streaming as "dlg_streaming" };
+const disposition_reason_hint = /** @type {__ParaglideOptionalMessage<Disposition_Reason_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_reason_hint", () => /** @type {LocalizedString} */ (`寫下處置理由；請勿貼上對話原文。`), () => /** @type {LocalizedString} */ (`Write the reason for the disposition record. Do not paste dialogue transcripts.`), () => /** @type {LocalizedString} */ (`Escribe el motivo del registro. No pegues transcripciones del diálogo.`), () => /** @type {LocalizedString} */ (`処分の理由を記入してください。対話の原文は貼らないでください。`)));
+export { disposition_reason_hint as "disposition_reason_hint" };
 
-/** @typedef {{}} Dlg_Tap_To_InterruptInputs */
+/** @typedef {{ actor: NonNullable<unknown>, time: NonNullable<unknown> }} Disposition_RecordedInputs */
 
 /**
 * | output |
 * | --- |
-* | "Tap to interrupt" |
+* | "By {actor} · {time}" |
 **/
-const dlg_tap_to_interrupt = /** @type {__ParaglideOptionalMessage<Dlg_Tap_To_InterruptInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tap_to_interrupt", () => /** @type {LocalizedString} */ (`輕觸可打斷`), () => /** @type {LocalizedString} */ (`Tap to interrupt`), () => /** @type {LocalizedString} */ (`Toca para interrumpir`), () => /** @type {LocalizedString} */ (`タップで遮る`)));
-export { dlg_tap_to_interrupt as "dlg_tap_to_interrupt" };
+const disposition_recorded = /** @type {__ParaglideMessage<Disposition_RecordedInputs>} */ (/* @__PURE__ */ __paraglideMessage("disposition_recorded", i => /** @type {LocalizedString} */ (`由 ${i?.actor} · ${i?.time}`), i => /** @type {LocalizedString} */ (`By ${i?.actor} · ${i?.time}`), i => /** @type {LocalizedString} */ (`Por ${i?.actor} · ${i?.time}`), i => /** @type {LocalizedString} */ (`${i?.actor} · ${i?.time}`)));
+export { disposition_recorded as "disposition_recorded" };
 
-/** @typedef {{}} Dlg_Text_ModeInputs */
+/** @typedef {{}} Disposition_Report_HeadingInputs */
 
 /**
 * | output |
 * | --- |
-* | "Type instead" |
+* | "Dispositions" |
 **/
-const dlg_text_mode = /** @type {__ParaglideOptionalMessage<Dlg_Text_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_text_mode", () => /** @type {LocalizedString} */ (`改用文字輸入`), () => /** @type {LocalizedString} */ (`Type instead`), () => /** @type {LocalizedString} */ (`Escribir en su lugar`), () => /** @type {LocalizedString} */ (`入力に切り替える`)));
-export { dlg_text_mode as "dlg_text_mode" };
-
-/** @typedef {{}} Dlg_ThinkingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Thinking…" |
-**/
-const dlg_thinking = /** @type {__ParaglideOptionalMessage<Dlg_ThinkingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_thinking", () => /** @type {LocalizedString} */ (`思考中…`), () => /** @type {LocalizedString} */ (`Thinking…`), () => /** @type {LocalizedString} */ (`Pensando…`), () => /** @type {LocalizedString} */ (`考えています…`)));
-export { dlg_thinking as "dlg_thinking" };
-
-/** @typedef {{}} Dlg_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Dialogue" |
-**/
-const dlg_title = /** @type {__ParaglideOptionalMessage<Dlg_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_title", () => /** @type {LocalizedString} */ (`對話`), () => /** @type {LocalizedString} */ (`Dialogue`), () => /** @type {LocalizedString} */ (`Diálogo`), () => /** @type {LocalizedString} */ (`対話`)));
-export { dlg_title as "dlg_title" };
-
-/** @typedef {{}} Dlg_Topic_EyebrowInputs */
-
-/**
-* | output |
-* | --- |
-* | "Classroom dialogue" |
-**/
-const dlg_topic_eyebrow = /** @type {__ParaglideOptionalMessage<Dlg_Topic_EyebrowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_topic_eyebrow", () => /** @type {LocalizedString} */ (`課堂對話`), () => /** @type {LocalizedString} */ (`Classroom dialogue`), () => /** @type {LocalizedString} */ (`Diálogo de clase`), () => /** @type {LocalizedString} */ (`教室の対話`)));
-export { dlg_topic_eyebrow as "dlg_topic_eyebrow" };
-
-/** @typedef {{}} Dlg_TranscribingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Transcribing…" |
-**/
-const dlg_transcribing = /** @type {__ParaglideOptionalMessage<Dlg_TranscribingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_transcribing", () => /** @type {LocalizedString} */ (`轉成文字中…`), () => /** @type {LocalizedString} */ (`Transcribing…`), () => /** @type {LocalizedString} */ (`Transcribiendo…`), () => /** @type {LocalizedString} */ (`文字起こし中…`)));
-export { dlg_transcribing as "dlg_transcribing" };
-
-/** @typedef {{}} Dlg_Tts_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Audio playback failed." |
-**/
-const dlg_tts_failed = /** @type {__ParaglideOptionalMessage<Dlg_Tts_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_tts_failed", () => /** @type {LocalizedString} */ (`語音播放失敗。`), () => /** @type {LocalizedString} */ (`Audio playback failed.`), () => /** @type {LocalizedString} */ (`Error al reproducir el audio.`), () => /** @type {LocalizedString} */ (`音声の再生に失敗しました。`)));
-export { dlg_tts_failed as "dlg_tts_failed" };
+const disposition_report_heading = /** @type {__ParaglideOptionalMessage<Disposition_Report_HeadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("disposition_report_heading", () => /** @type {LocalizedString} */ (`處置紀錄`), () => /** @type {LocalizedString} */ (`Dispositions`), () => /** @type {LocalizedString} */ (`Sanciones`), () => /** @type {LocalizedString} */ (`処分`)));
+export { disposition_report_heading as "disposition_report_heading" };

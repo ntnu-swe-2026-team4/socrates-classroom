@@ -3597,3 +3597,72 @@ test("#679: an ended activity the student never joined says there is nothing to 
     dispose();
   }
 });
+
+test("#572: the teacher report shows the selected participant's disposition log", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true },
+          "/api/notifications": { items: [], unread: 0 },
+          "/api/activities/activity-1/report": {
+            status: "partial",
+            missing: ["class_report"],
+            report: {
+              role: "teacher",
+              topicTitle: topic.title,
+              classReport: null,
+              engagementVisibility: { classReport: false, student: false },
+              students: [
+                {
+                  participantId: "p1",
+                  participantName: "Ana",
+                  participantKind: "member",
+                  pseudonym: "S1",
+                  analysis: null,
+                  indicators: null,
+                  engagement: { visibility: "shown", value: null },
+                  violations: [],
+                  positions: [],
+                  dispositions: [
+                    {
+                      id: "m1",
+                      classroomId: "class-1",
+                      userId: "u1",
+                      actorId: "teacher-1",
+                      action: "mute",
+                      reason: "Repeated interruption",
+                      createdAt: "2099-01-01T12:00:00.000Z",
+                      expiresAt: "2099-01-01T18:00:00.000Z",
+                      revokedAt: null,
+                      revokedBy: null,
+                      status: "active",
+                      userName: "Ana",
+                      actorName: "Teacher",
+                      revokedByName: null,
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return Response.json(responses[path]);
+      }),
+    ),
+  );
+  const dispose = await mountRoute("/report/activity-1");
+  try {
+    fireEvent.click(await screen.findByRole("tab", { name: "Individual" }));
+    expect(await screen.findByText("Dispositions")).toBeTruthy();
+    expect(screen.getByText("Repeated interruption")).toBeTruthy();
+    expect(screen.getByText(/Ana · Mute · Active/)).toBeTruthy();
+    expect(screen.getByText(/By Teacher/)).toBeTruthy();
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});

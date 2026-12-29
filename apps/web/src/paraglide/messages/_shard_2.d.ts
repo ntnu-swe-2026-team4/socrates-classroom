@@ -2,6 +2,34 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Admin console" |
+*
+*/
+export const admin_title: __ParaglideOptionalMessage<Admin_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Add prompt" |
+*
+*/
+export const admin_topic_add_prompt: __ParaglideOptionalMessage<Admin_Topic_Add_PromptInputs>;
+/**
+* | output |
+* | --- |
+* | "Detect automatically" |
+*
+*/
+export const admin_topic_auto_language: __ParaglideOptionalMessage<Admin_Topic_Auto_LanguageInputs>;
+/**
+* | output |
+* | --- |
+* | "Value axes (optional)" |
+*
+*/
+export const admin_topic_axes: __ParaglideOptionalMessage<Admin_Topic_AxesInputs>;
+/**
+* | output |
+* | --- |
 * | "Add system topic" |
 *
 */
@@ -254,6 +282,13 @@ export const api_err_cancel_token_invalid: __ParaglideOptionalMessage<Api_Err_Ca
 /**
 * | output |
 * | --- |
+* | "You are banned from participating in this classroom. Contact the teacher or an administrator." |
+*
+*/
+export const api_err_classroom_banned: __ParaglideOptionalMessage<Api_Err_Classroom_BannedInputs>;
+/**
+* | output |
+* | --- |
 * | "This password has appeared in breach lists. Choose another one." |
 *
 */
@@ -300,42 +335,11 @@ export const api_err_email_unverified: __ParaglideOptionalMessage<Api_Err_Email_
 *
 */
 export const api_err_forbidden: __ParaglideOptionalMessage<Api_Err_ForbiddenInputs>;
-/**
-* | output |
-* | --- |
-* | "This sign-in method is not on your account." |
-*
-*/
-export const api_err_identity_not_found: __ParaglideOptionalMessage<Api_Err_Identity_Not_FoundInputs>;
-/**
-* | output |
-* | --- |
-* | "That account is already linked to another user." |
-*
-*/
-export const api_err_identity_taken: __ParaglideOptionalMessage<Api_Err_Identity_TakenInputs>;
-/**
-* | output |
-* | --- |
-* | "Something went wrong on the server." |
-*
-*/
-export const api_err_internal_error: __ParaglideOptionalMessage<Api_Err_Internal_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "That password is not correct." |
-*
-*/
-export const api_err_invalid_credentials: __ParaglideOptionalMessage<Api_Err_Invalid_CredentialsInputs>;
-/**
-* | output |
-* | --- |
-* | "This activity invite link has expired." |
-*
-*/
-export const api_err_invite_expired: __ParaglideOptionalMessage<Api_Err_Invite_ExpiredInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Admin_TitleInputs = {};
+export type Admin_Topic_Add_PromptInputs = {};
+export type Admin_Topic_Auto_LanguageInputs = {};
+export type Admin_Topic_AxesInputs = {};
 export type Admin_Topic_CreateInputs = {};
 export type Admin_Topic_DeleteInputs = {};
 export type Admin_Topic_Delete_ConfirmInputs = {};
@@ -372,6 +376,7 @@ export type Api_Err_Activity_RunningInputs = {};
 export type Api_Err_Byok_Model_No_ToolsInputs = {};
 export type Api_Err_Byok_Provider_InvalidInputs = {};
 export type Api_Err_Cancel_Token_InvalidInputs = {};
+export type Api_Err_Classroom_BannedInputs = {};
 export type Api_Err_Common_PasswordInputs = {};
 export type Api_Err_ConflictInputs = {};
 export type Api_Err_Email_Already_LinkedInputs = {};
@@ -379,8 +384,3 @@ export type Api_Err_Email_Not_SetInputs = {};
 export type Api_Err_Email_TakenInputs = {};
 export type Api_Err_Email_UnverifiedInputs = {};
 export type Api_Err_ForbiddenInputs = {};
-export type Api_Err_Identity_Not_FoundInputs = {};
-export type Api_Err_Identity_TakenInputs = {};
-export type Api_Err_Internal_ErrorInputs = {};
-export type Api_Err_Invalid_CredentialsInputs = {};
-export type Api_Err_Invite_ExpiredInputs = {};

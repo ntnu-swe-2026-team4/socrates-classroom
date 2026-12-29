@@ -7,7 +7,7 @@ import { SocratesWindow } from "@/components/SocratesCompanion";
 import { TermPanel, type TermPanelHandle } from "@/components/TermPanel";
 import { cn, Truncate } from "@/components/ui";
 import { dialogueSegmentsOf, plainSegmentOf } from "@/lib/diagram";
-import { textOf, useDialogue, type DialogueAgent } from "@/hooks/useDialogue";
+import { isClassroomRestriction, textOf, useDialogue, type DialogueAgent } from "@/hooks/useDialogue";
 import { selectionPopoverClass, useSelectionPopover } from "@/hooks/useSelectionPopover";
 import { useElapsed } from "@/hooks/useSubscription";
 import { useVoiceInput, type VoiceInput, type VoiceState } from "@/hooks/useVoiceInput";
@@ -55,6 +55,8 @@ export interface DialogueViewProps {
   onTermOpened?: () => void;
   headerActions?: ReactNode;
   closedNotice?: ReactNode;
+  restrictionNotice?: string;
+  onRestricted?: () => void;
   initialVoiceMode?: boolean;
 }
 
@@ -80,6 +82,8 @@ export function DialogueView({
   onTermOpened,
   headerActions,
   closedNotice,
+  restrictionNotice,
+  onRestricted,
   initialVoiceMode = false,
 }: DialogueViewProps) {
   const t = useT();
@@ -108,12 +112,13 @@ export function DialogueView({
     onAutoSent,
     onSubmitReceipt,
     onActivityFinished,
+    onRestricted,
     onDisconnect: () => void voice.stop(),
   });
 
   const [sidePanel, setSidePanel] = useState<SidePanel>(null);
   const concluded = conclusion === "concluded";
-  const closed = closedNotice ?? (concluded ? t("dlg_concluded") : undefined);
+  const closed = closedNotice ?? (concluded ? t("dlg_concluded") : restrictionNotice);
   const focusClosedNext = useRef(false);
   const focusClosedNotice = useCallback((node: HTMLDivElement | null) => {
     if (!node || !focusClosedNext.current) return;
@@ -454,7 +459,7 @@ export function DialogueView({
                 <Truncate text={t(VOICE_ERROR_KEY[voice.error])} kind="body" />
               </p>
             )}
-            {error && (
+            {error && !(isClassroomRestriction(error.code) && restrictionNotice) && (
               <Notice
                 tone="alert"
                 text={t(
@@ -462,12 +467,16 @@ export function DialogueView({
                     ? "dlg_err_reload"
                     : error.code === "ActivityFinished"
                       ? "dlg_err_finished"
-                      : "dlg_error",
+                      : error.code === "ClassroomBanned"
+                        ? "dlg_err_banned"
+                        : error.code === "ClassroomMuted"
+                          ? "dlg_err_muted"
+                          : "dlg_error",
                 )}
                 action={
                   error.code === "protocol_version_mismatch"
                     ? { label: t("dlg_reconnect"), onClick: () => location.reload() }
-                    : error.code === "ActivityFinished"
+                    : error.code === "ActivityFinished" || isClassroomRestriction(error.code)
                       ? undefined
                       : { label: t("dlg_retry"), onClick: retryLast }
                 }
@@ -602,6 +611,8 @@ export function DialogueView({
         threadId={threadId}
         userId={userId}
         agent={agent}
+        restrictionNotice={restrictionNotice}
+        onRestricted={onRestricted}
       />
     </div>
   );

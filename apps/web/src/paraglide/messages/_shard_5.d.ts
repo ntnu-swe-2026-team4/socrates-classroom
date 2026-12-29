@@ -2,6 +2,41 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "What's new" |
+*
+*/
+export const changelog_whats_new_title: __ParaglideOptionalMessage<Changelog_Whats_New_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete chat" |
+*
+*/
+export const chat_delete: __ParaglideOptionalMessage<Chat_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "“{title}” will be removed from your chat list." |
+*
+*/
+export const chat_delete_body: __ParaglideMessage<Chat_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete this chat?" |
+*
+*/
+export const chat_delete_confirm: __ParaglideOptionalMessage<Chat_Delete_ConfirmInputs>;
+/**
+* | output |
+* | --- |
+* | "No chats yet — ask a question to begin." |
+*
+*/
+export const chat_empty: __ParaglideOptionalMessage<Chat_EmptyInputs>;
+/**
+* | output |
+* | --- |
 * | "Older" |
 *
 */
@@ -300,42 +335,12 @@ export const classroom_first_topic: __ParaglideOptionalMessage<Classroom_First_T
 *
 */
 export const classroom_first_topic_hint: __ParaglideOptionalMessage<Classroom_First_Topic_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "No topic has started yet, so students can’t join with the code." |
-*
-*/
-export const classroom_invite_needs_topic: __ParaglideOptionalMessage<Classroom_Invite_Needs_TopicInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} students" |
-*
-*/
-export const classroom_members: __ParaglideMessage<Classroom_MembersInputs>;
-/**
-* | output |
-* | --- |
-* | "Members" |
-*
-*/
-export const classroom_members_label: __ParaglideOptionalMessage<Classroom_Members_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "This classroom doesn't exist or you're not a member." |
-*
-*/
-export const classroom_missing: __ParaglideOptionalMessage<Classroom_MissingInputs>;
-/**
-* | output |
-* | --- |
-* | "Test mode (only you can see this activity)" |
-*
-*/
-export const classroom_mode_test: __ParaglideOptionalMessage<Classroom_Mode_TestInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Changelog_Whats_New_TitleInputs = {};
+export type Chat_DeleteInputs = {};
+export type Chat_Delete_BodyInputs = { title: NonNullable<unknown> };
+export type Chat_Delete_ConfirmInputs = {};
+export type Chat_EmptyInputs = {};
 export type Chat_Group_OlderInputs = {};
 export type Chat_Group_TodayInputs = {};
 export type Chat_Group_WeekInputs = {};
@@ -379,8 +384,3 @@ export type Classroom_EnterInputs = {};
 export type Classroom_FinishedInputs = {};
 export type Classroom_First_TopicInputs = {};
 export type Classroom_First_Topic_HintInputs = {};
-export type Classroom_Invite_Needs_TopicInputs = {};
-export type Classroom_MembersInputs = { n: NonNullable<unknown> };
-export type Classroom_Members_LabelInputs = {};
-export type Classroom_MissingInputs = {};
-export type Classroom_Mode_TestInputs = {};

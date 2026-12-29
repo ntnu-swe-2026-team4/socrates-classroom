@@ -19,6 +19,7 @@ import type {
 import { meOf } from "@/api/me";
 import { client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
+import { DispositionRecordList } from "@/components/DispositionHistory";
 import { StanceConstellation } from "@/components/StanceConstellation";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
@@ -149,6 +150,7 @@ function ReportPage() {
   const person = isTeacherView
     ? (data.students[Math.min(studentIdx, data.students.length - 1)] ?? data.students[0])
     : data;
+  const dispositions = person && "dispositions" in person ? person.dispositions : undefined;
   if (person === undefined && !isTeacherView) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-[15px] text-ink-soft">
@@ -343,6 +345,12 @@ function ReportPage() {
           <Positions positions={person.positions} />
           {person.indicators && <ThinkingHexagon goals={indicatorsToGoals(person.indicators)} />}
           <Analysis analysis={person.analysis} violations={person.violations} />
+          {(dispositions?.length ?? 0) > 0 && (
+            <div className="flex max-w-2xl flex-col gap-3">
+              <h2 className="font-serif text-lg font-semibold text-ink">{t("disposition_report_heading")}</h2>
+              <DispositionRecordList records={dispositions ?? []} />
+            </div>
+          )}
           {person.engagement.visibility === "shown" && <EngagementPanel engagement={person.engagement.value} />}
         </section>
       )}

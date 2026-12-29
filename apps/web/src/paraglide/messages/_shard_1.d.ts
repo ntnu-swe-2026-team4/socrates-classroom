@@ -2,6 +2,34 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Administration" |
+*
+*/
+export const admin_eyebrow: __ParaglideOptionalMessage<Admin_EyebrowInputs>;
+/**
+* | output |
+* | --- |
+* | "All accounts" |
+*
+*/
+export const admin_list_title: __ParaglideOptionalMessage<Admin_List_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Add key" |
+*
+*/
+export const admin_providers_add: __ParaglideOptionalMessage<Admin_Providers_AddInputs>;
+/**
+* | output |
+* | --- |
+* | "The build-time fallback chain; changes go through a providers.config.yaml PR." |
+*
+*/
+export const admin_providers_chain_desc: __ParaglideOptionalMessage<Admin_Providers_Chain_DescInputs>;
+/**
+* | output |
+* | --- |
 * | "concurrency {concurrency} · priority {priority}" |
 *
 */
@@ -307,35 +335,11 @@ export const admin_tab_users: __ParaglideOptionalMessage<Admin_Tab_UsersInputs>;
 *
 */
 export const admin_tabs: __ParaglideOptionalMessage<Admin_TabsInputs>;
-/**
-* | output |
-* | --- |
-* | "Admin console" |
-*
-*/
-export const admin_title: __ParaglideOptionalMessage<Admin_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Add prompt" |
-*
-*/
-export const admin_topic_add_prompt: __ParaglideOptionalMessage<Admin_Topic_Add_PromptInputs>;
-/**
-* | output |
-* | --- |
-* | "Detect automatically" |
-*
-*/
-export const admin_topic_auto_language: __ParaglideOptionalMessage<Admin_Topic_Auto_LanguageInputs>;
-/**
-* | output |
-* | --- |
-* | "Value axes (optional)" |
-*
-*/
-export const admin_topic_axes: __ParaglideOptionalMessage<Admin_Topic_AxesInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Admin_EyebrowInputs = {};
+export type Admin_List_TitleInputs = {};
+export type Admin_Providers_AddInputs = {};
+export type Admin_Providers_Chain_DescInputs = {};
 export type Admin_Providers_Chain_MemberInputs = { concurrency: NonNullable<unknown>, priority: NonNullable<unknown> };
 export type Admin_Providers_Chain_TitleInputs = {};
 export type Admin_Providers_ConflictInputs = {};
@@ -380,7 +384,3 @@ export type Admin_Tab_TopicsInputs = {};
 export type Admin_Tab_UsageInputs = {};
 export type Admin_Tab_UsersInputs = {};
 export type Admin_TabsInputs = {};
-export type Admin_TitleInputs = {};
-export type Admin_Topic_Add_PromptInputs = {};
-export type Admin_Topic_Auto_LanguageInputs = {};
-export type Admin_Topic_AxesInputs = {};

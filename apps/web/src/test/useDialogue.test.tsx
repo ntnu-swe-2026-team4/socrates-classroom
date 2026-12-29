@@ -1138,3 +1138,44 @@ describe("useDialogue (streaming read-aloud #485)", () => {
     expect(tts.mock.calls.slice(-2).map((call) => call[0])).toEqual(["先想想什麼是正義。", "然後問問自己。"]);
   });
 });
+
+describe("classroom restrictions", () => {
+  it("notifies the restriction handler and surfaces ClassroomMuted without retrying", async () => {
+    const onRestricted = vi.fn();
+    const { result } = renderHook(() => useDialogue("a_1", "u_1", { onRestricted }));
+    emit(viewFrame([userEntry(1, "舊問題")]));
+    act(() => {
+      expect(result.current.send("被禁言時送出")).toBe(true);
+    });
+    emit(errorResponse(submitId(), "ClassroomMuted"));
+    await act(async () => {});
+    expect(onRestricted).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toEqual({ code: "ClassroomMuted" });
+    expect(result.current.phase).toBe("idle");
+  });
+
+  it("notifies the restriction handler when a classroom ban blocks conclude", async () => {
+    const onRestricted = vi.fn();
+    const { result } = renderHook(() => useDialogue("a_1", "u_1", { onRestricted }));
+    emit(viewFrame([userEntry(1, "舊問題"), assistantEntry(2, "舊回答")]));
+    act(() => {
+      expect(result.current.send("還有問題")).toBe(true);
+    });
+    const submitFrame = agent.sent.map((raw) => JSON.parse(raw)).find((frame) => frame.method === "submit");
+    emit({
+      type: "response",
+      id: submitFrame.id,
+      ok: true,
+      method: "submit",
+      value: { operationId: "op", session: "s" },
+    });
+    act(() => {
+      expect(result.current.conclude()).toBe(true);
+    });
+    const concludeFrame = agent.sent.map((raw) => JSON.parse(raw)).find((frame) => frame.method === "conclude");
+    emit(errorResponse(concludeFrame.id, "ClassroomBanned"));
+    await act(async () => {});
+    expect(onRestricted).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toEqual({ code: "ClassroomBanned" });
+  });
+});

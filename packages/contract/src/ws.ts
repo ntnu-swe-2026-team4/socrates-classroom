@@ -46,6 +46,8 @@ export const WsMethods = {
     errors: [
       "ConversationBusy",
       "ActivityFinished",
+      "ClassroomBanned",
+      "ClassroomMuted",
       "SubmitForbidden",
       "no_available_model",
       "DialogueConcluded",
@@ -55,14 +57,21 @@ export const WsMethods = {
   btw: {
     params: WsBtwParamsSchema,
     value: WsBtwValueSchema,
-    errors: ["NothingToFork", "UnknownSession", "SubmitForbidden", "DialogueConcluded"] as const,
+    errors: [
+      "NothingToFork",
+      "UnknownSession",
+      "ClassroomBanned",
+      "ClassroomMuted",
+      "SubmitForbidden",
+      "DialogueConcluded",
+    ] as const,
   },
   abort: { params: WsAbortParamsSchema, value: WsAbortValueSchema, errors: [] as const },
   watch: { params: WsWatchParamsSchema, value: WsWatchValueSchema, errors: [] as const },
   conclude: {
     params: WsConcludeParamsSchema,
     value: WsConcludeValueSchema,
-    errors: ["SubmitForbidden", "NoConclusionProposal", "DialogueConcluded"] as const,
+    errors: ["SubmitForbidden", "ClassroomBanned", "NoConclusionProposal", "DialogueConcluded"] as const,
   },
 } as const;
 

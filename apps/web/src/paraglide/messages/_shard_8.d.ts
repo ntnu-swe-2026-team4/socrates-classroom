@@ -2,6 +2,41 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Permanently delete this account?" |
+*
+*/
+export const delete_confirm_title: __ParaglideOptionalMessage<Delete_Confirm_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Deleting signs you out everywhere immediately and cannot be undone: the account, all conversation records, solo threads, BYOK keys, and the avatar are remove..." |
+*
+*/
+export const delete_desc: __ParaglideOptionalMessage<Delete_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "A classroom you own still has a running activity. Finish it before deleting your account." |
+*
+*/
+export const delete_err_activity_running: __ParaglideOptionalMessage<Delete_Err_Activity_RunningInputs>;
+/**
+* | output |
+* | --- |
+* | "Could not delete the account. Please try again." |
+*
+*/
+export const delete_err_generic: __ParaglideOptionalMessage<Delete_Err_GenericInputs>;
+/**
+* | output |
+* | --- |
+* | "Confirm your identity again before deleting the account." |
+*
+*/
+export const delete_err_reauth: __ParaglideOptionalMessage<Delete_Err_ReauthInputs>;
+/**
+* | output |
+* | --- |
 * | "data deletion instructions page" |
 *
 */
@@ -128,214 +163,184 @@ export const dev_unavailable: __ParaglideOptionalMessage<Dev_UnavailableInputs>;
 /**
 * | output |
 * | --- |
-* | "End discussion" |
+* | "Ban" |
 *
 */
-export const dlg_conclude: __ParaglideOptionalMessage<Dlg_ConcludeInputs>;
+export const disposition_action_ban: __ParaglideOptionalMessage<Disposition_Action_BanInputs>;
 /**
 * | output |
 * | --- |
-* | "The discussion has reached a natural close. You can end it now." |
+* | "Mute" |
 *
 */
-export const dlg_conclude_hint: __ParaglideOptionalMessage<Dlg_Conclude_HintInputs>;
+export const disposition_action_mute: __ParaglideOptionalMessage<Disposition_Action_MuteInputs>;
 /**
 * | output |
 * | --- |
-* | "The discussion has ended; the dialogue is closed." |
+* | "Ban" |
 *
 */
-export const dlg_concluded: __ParaglideOptionalMessage<Dlg_ConcludedInputs>;
+export const disposition_ban: __ParaglideOptionalMessage<Disposition_BanInputs>;
 /**
 * | output |
 * | --- |
-* | "Connecting…" |
+* | "Confirm ban" |
 *
 */
-export const dlg_connecting: __ParaglideOptionalMessage<Dlg_ConnectingInputs>;
+export const disposition_ban_confirm: __ParaglideOptionalMessage<Disposition_Ban_ConfirmInputs>;
 /**
 * | output |
 * | --- |
-* | "Diagram" |
+* | "Ban {name} from this classroom" |
 *
 */
-export const dlg_diagram_alt: __ParaglideOptionalMessage<Dlg_Diagram_AltInputs>;
+export const disposition_ban_named: __ParaglideMessage<Disposition_Ban_NamedInputs>;
 /**
 * | output |
 * | --- |
-* | "The activity has ended; the dialogue is closed." |
+* | "This account already has an active restriction." |
 *
 */
-export const dlg_err_finished: __ParaglideOptionalMessage<Dlg_Err_FinishedInputs>;
+export const disposition_conflict: __ParaglideOptionalMessage<Disposition_ConflictInputs>;
 /**
 * | output |
 * | --- |
-* | "This session has expired. Reload the page to continue." |
+* | "Expires {time}" |
 *
 */
-export const dlg_err_reload: __ParaglideOptionalMessage<Dlg_Err_ReloadInputs>;
+export const disposition_expires: __ParaglideMessage<Disposition_ExpiresInputs>;
 /**
 * | output |
 * | --- |
-* | "The response was interrupted. Please try again." |
+* | "Former account" |
 *
 */
-export const dlg_error: __ParaglideOptionalMessage<Dlg_ErrorInputs>;
+export const disposition_former_account: __ParaglideOptionalMessage<Disposition_Former_AccountInputs>;
 /**
 * | output |
 * | --- |
-* | "Hold to talk" |
+* | "Disposition log" |
 *
 */
-export const dlg_hold_to_talk: __ParaglideOptionalMessage<Dlg_Hold_To_TalkInputs>;
+export const disposition_history: __ParaglideOptionalMessage<Disposition_HistoryInputs>;
 /**
 * | output |
 * | --- |
-* | "or type…" |
+* | "No dispositions have been recorded." |
 *
 */
-export const dlg_input_placeholder: __ParaglideOptionalMessage<Dlg_Input_PlaceholderInputs>;
+export const disposition_history_empty: __ParaglideOptionalMessage<Disposition_History_EmptyInputs>;
 /**
 * | output |
 * | --- |
-* | "Read the question below, then say your first judgment and the reason behind it. There are no standard answers here and nothing is graded — Socrates will keep..." |
+* | "Choose a future time and enter a reason." |
 *
 */
-export const dlg_intro_guidance: __ParaglideOptionalMessage<Dlg_Intro_GuidanceInputs>;
+export const disposition_invalid: __ParaglideOptionalMessage<Disposition_InvalidInputs>;
 /**
 * | output |
 * | --- |
-* | "The question" |
+* | "Lift restriction" |
 *
 */
-export const dlg_intro_statement_label: __ParaglideOptionalMessage<Dlg_Intro_Statement_LabelInputs>;
+export const disposition_lift: __ParaglideOptionalMessage<Disposition_LiftInputs>;
 /**
 * | output |
 * | --- |
-* | "Listening…" |
+* | "Lift restriction" |
 *
 */
-export const dlg_listening: __ParaglideOptionalMessage<Dlg_ListeningInputs>;
+export const disposition_lift_confirm: __ParaglideOptionalMessage<Disposition_Lift_ConfirmInputs>;
 /**
 * | output |
 * | --- |
-* | "Load earlier messages" |
+* | "Lift restriction for {name}" |
 *
 */
-export const dlg_load_earlier: __ParaglideOptionalMessage<Dlg_Load_EarlierInputs>;
+export const disposition_lift_named: __ParaglideMessage<Disposition_Lift_NamedInputs>;
 /**
 * | output |
 * | --- |
-* | "Load missing messages" |
+* | "Manage restriction" |
 *
 */
-export const dlg_load_missing: __ParaglideOptionalMessage<Dlg_Load_MissingInputs>;
+export const disposition_manage: __ParaglideOptionalMessage<Disposition_ManageInputs>;
 /**
 * | output |
 * | --- |
-* | "You didn't take part in this activity, so there is no dialogue to review." |
+* | "Manage restriction for {name}" |
 *
 */
-export const dlg_not_participated: __ParaglideOptionalMessage<Dlg_Not_ParticipatedInputs>;
+export const disposition_manage_named: __ParaglideMessage<Disposition_Manage_NamedInputs>;
 /**
 * | output |
 * | --- |
-* | "Connection lost — the conversation resumes once it reconnects" |
+* | "Manage classroom restrictions" |
 *
 */
-export const dlg_offline: __ParaglideOptionalMessage<Dlg_OfflineInputs>;
+export const disposition_manage_restrictions: __ParaglideOptionalMessage<Disposition_Manage_RestrictionsInputs>;
 /**
 * | output |
 * | --- |
-* | "Reconnect" |
+* | "Mute" |
 *
 */
-export const dlg_reconnect: __ParaglideOptionalMessage<Dlg_ReconnectInputs>;
+export const disposition_mute: __ParaglideOptionalMessage<Disposition_MuteInputs>;
 /**
 * | output |
 * | --- |
-* | "Replay" |
+* | "Confirm mute" |
 *
 */
-export const dlg_replay: __ParaglideOptionalMessage<Dlg_ReplayInputs>;
+export const disposition_mute_confirm: __ParaglideOptionalMessage<Disposition_Mute_ConfirmInputs>;
 /**
 * | output |
 * | --- |
-* | "Retry" |
+* | "Temporarily mute {name}" |
 *
 */
-export const dlg_retry: __ParaglideOptionalMessage<Dlg_RetryInputs>;
+export const disposition_mute_named: __ParaglideMessage<Disposition_Mute_NamedInputs>;
 /**
 * | output |
 * | --- |
-* | "Socrates" |
+* | "No accounts can be restricted in this classroom yet." |
 *
 */
-export const dlg_socrates: __ParaglideOptionalMessage<Dlg_SocratesInputs>;
+export const disposition_no_targets: __ParaglideOptionalMessage<Disposition_No_TargetsInputs>;
 /**
 * | output |
 * | --- |
-* | "Speaking…" |
+* | "Reason" |
 *
 */
-export const dlg_speaking: __ParaglideOptionalMessage<Dlg_SpeakingInputs>;
+export const disposition_reason: __ParaglideOptionalMessage<Disposition_ReasonInputs>;
 /**
 * | output |
 * | --- |
-* | "Writing the reply…" |
+* | "Write the reason for the disposition record. Do not paste dialogue transcripts." |
 *
 */
-export const dlg_streaming: __ParaglideOptionalMessage<Dlg_StreamingInputs>;
+export const disposition_reason_hint: __ParaglideOptionalMessage<Disposition_Reason_HintInputs>;
 /**
 * | output |
 * | --- |
-* | "Tap to interrupt" |
+* | "By {actor} · {time}" |
 *
 */
-export const dlg_tap_to_interrupt: __ParaglideOptionalMessage<Dlg_Tap_To_InterruptInputs>;
+export const disposition_recorded: __ParaglideMessage<Disposition_RecordedInputs>;
 /**
 * | output |
 * | --- |
-* | "Type instead" |
+* | "Dispositions" |
 *
 */
-export const dlg_text_mode: __ParaglideOptionalMessage<Dlg_Text_ModeInputs>;
-/**
-* | output |
-* | --- |
-* | "Thinking…" |
-*
-*/
-export const dlg_thinking: __ParaglideOptionalMessage<Dlg_ThinkingInputs>;
-/**
-* | output |
-* | --- |
-* | "Dialogue" |
-*
-*/
-export const dlg_title: __ParaglideOptionalMessage<Dlg_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Classroom dialogue" |
-*
-*/
-export const dlg_topic_eyebrow: __ParaglideOptionalMessage<Dlg_Topic_EyebrowInputs>;
-/**
-* | output |
-* | --- |
-* | "Transcribing…" |
-*
-*/
-export const dlg_transcribing: __ParaglideOptionalMessage<Dlg_TranscribingInputs>;
-/**
-* | output |
-* | --- |
-* | "Audio playback failed." |
-*
-*/
-export const dlg_tts_failed: __ParaglideOptionalMessage<Dlg_Tts_FailedInputs>;
+export const disposition_report_heading: __ParaglideOptionalMessage<Disposition_Report_HeadingInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Delete_Confirm_TitleInputs = {};
+export type Delete_DescInputs = {};
+export type Delete_Err_Activity_RunningInputs = {};
+export type Delete_Err_GenericInputs = {};
+export type Delete_Err_ReauthInputs = {};
 export type Delete_LinkInputs = {};
 export type Delete_SubmitInputs = {};
 export type Delete_TitleInputs = {};
@@ -354,33 +359,28 @@ export type Dev_SwitchInputs = {};
 export type Dev_SwitchingInputs = {};
 export type Dev_TitleInputs = {};
 export type Dev_UnavailableInputs = {};
-export type Dlg_ConcludeInputs = {};
-export type Dlg_Conclude_HintInputs = {};
-export type Dlg_ConcludedInputs = {};
-export type Dlg_ConnectingInputs = {};
-export type Dlg_Diagram_AltInputs = {};
-export type Dlg_Err_FinishedInputs = {};
-export type Dlg_Err_ReloadInputs = {};
-export type Dlg_ErrorInputs = {};
-export type Dlg_Hold_To_TalkInputs = {};
-export type Dlg_Input_PlaceholderInputs = {};
-export type Dlg_Intro_GuidanceInputs = {};
-export type Dlg_Intro_Statement_LabelInputs = {};
-export type Dlg_ListeningInputs = {};
-export type Dlg_Load_EarlierInputs = {};
-export type Dlg_Load_MissingInputs = {};
-export type Dlg_Not_ParticipatedInputs = {};
-export type Dlg_OfflineInputs = {};
-export type Dlg_ReconnectInputs = {};
-export type Dlg_ReplayInputs = {};
-export type Dlg_RetryInputs = {};
-export type Dlg_SocratesInputs = {};
-export type Dlg_SpeakingInputs = {};
-export type Dlg_StreamingInputs = {};
-export type Dlg_Tap_To_InterruptInputs = {};
-export type Dlg_Text_ModeInputs = {};
-export type Dlg_ThinkingInputs = {};
-export type Dlg_TitleInputs = {};
-export type Dlg_Topic_EyebrowInputs = {};
-export type Dlg_TranscribingInputs = {};
-export type Dlg_Tts_FailedInputs = {};
+export type Disposition_Action_BanInputs = {};
+export type Disposition_Action_MuteInputs = {};
+export type Disposition_BanInputs = {};
+export type Disposition_Ban_ConfirmInputs = {};
+export type Disposition_Ban_NamedInputs = { name: NonNullable<unknown> };
+export type Disposition_ConflictInputs = {};
+export type Disposition_ExpiresInputs = { time: NonNullable<unknown> };
+export type Disposition_Former_AccountInputs = {};
+export type Disposition_HistoryInputs = {};
+export type Disposition_History_EmptyInputs = {};
+export type Disposition_InvalidInputs = {};
+export type Disposition_LiftInputs = {};
+export type Disposition_Lift_ConfirmInputs = {};
+export type Disposition_Lift_NamedInputs = { name: NonNullable<unknown> };
+export type Disposition_ManageInputs = {};
+export type Disposition_Manage_NamedInputs = { name: NonNullable<unknown> };
+export type Disposition_Manage_RestrictionsInputs = {};
+export type Disposition_MuteInputs = {};
+export type Disposition_Mute_ConfirmInputs = {};
+export type Disposition_Mute_NamedInputs = { name: NonNullable<unknown> };
+export type Disposition_No_TargetsInputs = {};
+export type Disposition_ReasonInputs = {};
+export type Disposition_Reason_HintInputs = {};
+export type Disposition_RecordedInputs = { actor: NonNullable<unknown>, time: NonNullable<unknown> };
+export type Disposition_Report_HeadingInputs = {};

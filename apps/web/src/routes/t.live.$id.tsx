@@ -186,6 +186,9 @@ function LivePage() {
                 sync={board.fetchStatus === "paused" ? "offline" : board.isError ? "failed" : "current"}
                 retrying={board.isFetching}
                 onRetry={() => void board.refetch()}
+                activityId={id}
+                classroomId={activity.data?.classroomId}
+                classroomName={activity.data?.classroomName}
               />
             </>
           ) : (

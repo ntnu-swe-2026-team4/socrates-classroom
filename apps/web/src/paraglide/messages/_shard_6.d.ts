@@ -2,6 +2,41 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "No topic has started yet, so students can’t join with the code." |
+*
+*/
+export const classroom_invite_needs_topic: __ParaglideOptionalMessage<Classroom_Invite_Needs_TopicInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} students" |
+*
+*/
+export const classroom_members: __ParaglideMessage<Classroom_MembersInputs>;
+/**
+* | output |
+* | --- |
+* | "Members" |
+*
+*/
+export const classroom_members_label: __ParaglideOptionalMessage<Classroom_Members_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "This classroom doesn't exist or you're not a member." |
+*
+*/
+export const classroom_missing: __ParaglideOptionalMessage<Classroom_MissingInputs>;
+/**
+* | output |
+* | --- |
+* | "Test mode (only you can see this activity)" |
+*
+*/
+export const classroom_mode_test: __ParaglideOptionalMessage<Classroom_Mode_TestInputs>;
+/**
+* | output |
+* | --- |
 * | "A test activity never shows up in student classrooms or join codes; finishing it still produces a report." |
 *
 */
@@ -300,42 +335,12 @@ export const comic_8_quote: __ParaglideOptionalMessage<Comic_8_QuoteInputs>;
 *
 */
 export const comic_band: __ParaglideOptionalMessage<Comic_BandInputs>;
-/**
-* | output |
-* | --- |
-* | "A group of engineers set out across the desert, toward the statue half-buried in the sand." |
-*
-*/
-export const comic_desert: __ParaglideOptionalMessage<Comic_DesertInputs>;
-/**
-* | output |
-* | --- |
-* | "Click to change the eye colour" |
-*
-*/
-export const comic_eyes_label: __ParaglideOptionalMessage<Comic_Eyes_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Hold to ask" |
-*
-*/
-export const comic_hold: __ParaglideOptionalMessage<Comic_HoldInputs>;
-/**
-* | output |
-* | --- |
-* | "Hold to ask him" |
-*
-*/
-export const comic_hold_label: __ParaglideOptionalMessage<Comic_Hold_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Click for the next line" |
-*
-*/
-export const comic_next_line: __ParaglideOptionalMessage<Comic_Next_LineInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Classroom_Invite_Needs_TopicInputs = {};
+export type Classroom_MembersInputs = { n: NonNullable<unknown> };
+export type Classroom_Members_LabelInputs = {};
+export type Classroom_MissingInputs = {};
+export type Classroom_Mode_TestInputs = {};
 export type Classroom_Mode_Test_HintInputs = {};
 export type Classroom_Name_LabelInputs = {};
 export type Classroom_New_TopicInputs = {};
@@ -379,8 +384,3 @@ export type Comic_7Inputs = {};
 export type Comic_8Inputs = {};
 export type Comic_8_QuoteInputs = {};
 export type Comic_BandInputs = {};
-export type Comic_DesertInputs = {};
-export type Comic_Eyes_LabelInputs = {};
-export type Comic_HoldInputs = {};
-export type Comic_Hold_LabelInputs = {};
-export type Comic_Next_LineInputs = {};

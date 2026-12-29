@@ -17,6 +17,7 @@ import { headersCookieSink } from "@socrates/lib/session";
 import { z } from "zod";
 import { publishClassroom } from "../classroom-events";
 import { classroomAccess, localizedTopicOf, memberOfClassroomSql } from "../services/members";
+import { requireClassroomInteraction } from "../services/violation-dispositions";
 import {
   heldParticipantOf,
   requireUserOf,
@@ -125,6 +126,7 @@ async function redeem(
   const heldId = held?.activityId === invite.activity_id ? held?.participantId : null;
   const name = user?.name ?? input.name;
   if (!name && !heldId) fail(422, "validation");
+  if (user) await requireClassroomInteraction(db, invite.classroom_id, user.id);
 
   const params = { invite: invite.id, uid: user?.id ?? null, name, held: heldId, pid: newId("p_"), at: nowIso() };
   const entries: Array<NamedSqlEntry & { name: RedeemStep }> = [

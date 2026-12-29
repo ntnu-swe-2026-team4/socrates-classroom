@@ -2,6 +2,293 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Probing" |
+*
+*/
+export const live_mode_probing: __ParaglideOptionalMessage<Live_Mode_ProbingInputs>;
+/**
+* | output |
+* | --- |
+* | "Summarizing" |
+*
+*/
+export const live_mode_summarizing: __ParaglideOptionalMessage<Live_Mode_SummarizingInputs>;
+/**
+* | output |
+* | --- |
+* | "Thinking" |
+*
+*/
+export const live_mode_thinking: __ParaglideOptionalMessage<Live_Mode_ThinkingInputs>;
+/**
+* | output |
+* | --- |
+* | "New flags: {n}" |
+*
+*/
+export const live_new_flags: __ParaglideMessage<Live_New_FlagsInputs>;
+/**
+* | output |
+* | --- |
+* | "Next page" |
+*
+*/
+export const live_next: __ParaglideOptionalMessage<Live_NextInputs>;
+/**
+* | output |
+* | --- |
+* | "No students match these filters." |
+*
+*/
+export const live_no_matches: __ParaglideOptionalMessage<Live_No_MatchesInputs>;
+/**
+* | output |
+* | --- |
+* | "Updates every 5 seconds; students who need attention come first. The full engagement and violation summary is in the report after the activity ends." |
+*
+*/
+export const live_note: __ParaglideOptionalMessage<Live_NoteInputs>;
+/**
+* | output |
+* | --- |
+* | "You’re offline. The roster will update when you reconnect. Showing the roster from {time}." |
+*
+*/
+export const live_offline: __ParaglideMessage<Live_OfflineInputs>;
+/**
+* | output |
+* | --- |
+* | "Page {page} of {total}" |
+*
+*/
+export const live_page: __ParaglideMessage<Live_PageInputs>;
+/**
+* | output |
+* | --- |
+* | "Roster pages" |
+*
+*/
+export const live_pagination: __ParaglideOptionalMessage<Live_PaginationInputs>;
+/**
+* | output |
+* | --- |
+* | "Previous page" |
+*
+*/
+export const live_previous: __ParaglideOptionalMessage<Live_PreviousInputs>;
+/**
+* | output |
+* | --- |
+* | "Retry" |
+*
+*/
+export const live_retry: __ParaglideOptionalMessage<Live_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "Live student roster" |
+*
+*/
+export const live_roster_title: __ParaglideOptionalMessage<Live_Roster_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Search students" |
+*
+*/
+export const live_search: __ParaglideOptionalMessage<Live_SearchInputs>;
+/**
+* | output |
+* | --- |
+* | "Your session has expired. Sign in again to view the student roster." |
+*
+*/
+export const live_session_expired: __ParaglideOptionalMessage<Live_Session_ExpiredInputs>;
+/**
+* | output |
+* | --- |
+* | "No turns yet" |
+*
+*/
+export const live_slot_no_utterance: __ParaglideOptionalMessage<Live_Slot_No_UtteranceInputs>;
+/**
+* | output |
+* | --- |
+* | "Open dialogue" |
+*
+*/
+export const live_slot_open: __ParaglideOptionalMessage<Live_Slot_OpenInputs>;
+/**
+* | output |
+* | --- |
+* | "Open the dialogue for {name}" |
+*
+*/
+export const live_slot_open_named: __ParaglideMessage<Live_Slot_Open_NamedInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} rounds" |
+*
+*/
+export const live_slot_rounds: __ParaglideMessage<Live_Slot_RoundsInputs>;
+/**
+* | output |
+* | --- |
+* | "Limit of {max} reached" |
+*
+*/
+export const live_slots_cap: __ParaglideMessage<Live_Slots_CapInputs>;
+/**
+* | output |
+* | --- |
+* | "After adding: {n} student analyses in the report" |
+*
+*/
+export const live_slots_cost: __ParaglideMessage<Live_Slots_CostInputs>;
+/**
+* | output |
+* | --- |
+* | "How many to add" |
+*
+*/
+export const live_slots_count: __ParaglideOptionalMessage<Live_Slots_CountInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter a whole number from 1 to {max}" |
+*
+*/
+export const live_slots_count_invalid: __ParaglideMessage<Live_Slots_Count_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "Add test dialogues" |
+*
+*/
+export const live_slots_create: __ParaglideOptionalMessage<Live_Slots_CreateInputs>;
+/**
+* | output |
+* | --- |
+* | "No test dialogues yet. Add one, then open its window." |
+*
+*/
+export const live_slots_empty: __ParaglideOptionalMessage<Live_Slots_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "One fewer" |
+*
+*/
+export const live_slots_fewer: __ParaglideOptionalMessage<Live_Slots_FewerInputs>;
+/**
+* | output |
+* | --- |
+* | "The activity has ended; no more test dialogues can be added. The report is generated as usual." |
+*
+*/
+export const live_slots_finished: __ParaglideOptionalMessage<Live_Slots_FinishedInputs>;
+/**
+* | output |
+* | --- |
+* | "One more" |
+*
+*/
+export const live_slots_more: __ParaglideOptionalMessage<Live_Slots_MoreInputs>;
+/**
+* | output |
+* | --- |
+* | "Test dialogues" |
+*
+*/
+export const live_slots_title: __ParaglideOptionalMessage<Live_Slots_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Updates unavailable. Showing the roster from {time}." |
+*
+*/
+export const live_stale: __ParaglideMessage<Live_StaleInputs>;
+/**
+* | output |
+* | --- |
+* | "Recently active" |
+*
+*/
+export const live_stat_active: __ParaglideOptionalMessage<Live_Stat_ActiveInputs>;
+/**
+* | output |
+* | --- |
+* | "Flagged" |
+*
+*/
+export const live_stat_flagged: __ParaglideOptionalMessage<Live_Stat_FlaggedInputs>;
+/**
+* | output |
+* | --- |
+* | "Idle" |
+*
+*/
+export const live_stat_idle: __ParaglideOptionalMessage<Live_Stat_IdleInputs>;
+/**
+* | output |
+* | --- |
+* | "Not started" |
+*
+*/
+export const live_stat_silent: __ParaglideOptionalMessage<Live_Stat_SilentInputs>;
+/**
+* | output |
+* | --- |
+* | "Students" |
+*
+*/
+export const live_stat_total: __ParaglideOptionalMessage<Live_Stat_TotalInputs>;
+/**
+* | output |
+* | --- |
+* | "Recently active" |
+*
+*/
+export const live_status_active: __ParaglideOptionalMessage<Live_Status_ActiveInputs>;
+/**
+* | output |
+* | --- |
+* | "Ended" |
+*
+*/
+export const live_status_concluded: __ParaglideOptionalMessage<Live_Status_ConcludedInputs>;
+/**
+* | output |
+* | --- |
+* | "Idle" |
+*
+*/
+export const live_status_idle: __ParaglideOptionalMessage<Live_Status_IdleInputs>;
+/**
+* | output |
+* | --- |
+* | "Proposed to end" |
+*
+*/
+export const live_status_proposed: __ParaglideOptionalMessage<Live_Status_ProposedInputs>;
+/**
+* | output |
+* | --- |
+* | "Not started" |
+*
+*/
+export const live_status_silent: __ParaglideOptionalMessage<Live_Status_SilentInputs>;
+/**
+* | output |
+* | --- |
+* | "Syncing" |
+*
+*/
+export const live_status_unknown: __ParaglideOptionalMessage<Live_Status_UnknownInputs>;
+/**
+* | output |
+* | --- |
 * | "Test mode" |
 *
 */
@@ -48,294 +335,48 @@ export const live_tone_engaged: __ParaglideOptionalMessage<Live_Tone_EngagedInpu
 *
 */
 export const live_tone_neutral: __ParaglideOptionalMessage<Live_Tone_NeutralInputs>;
-/**
-* | output |
-* | --- |
-* | "No tone yet" |
-*
-*/
-export const live_tone_none: __ParaglideOptionalMessage<Live_Tone_NoneInputs>;
-/**
-* | output |
-* | --- |
-* | "You can’t view the roster for this activity." |
-*
-*/
-export const live_unavailable: __ParaglideOptionalMessage<Live_UnavailableInputs>;
-/**
-* | output |
-* | --- |
-* | "Updated at {time}" |
-*
-*/
-export const live_updated: __ParaglideMessage<Live_UpdatedInputs>;
-/**
-* | output |
-* | --- |
-* | "View report" |
-*
-*/
-export const live_view_report: __ParaglideOptionalMessage<Live_View_ReportInputs>;
-/**
-* | output |
-* | --- |
-* | "Every student is an ink dot resting on two honeycombs at once: class status on the left, Socratic mode on the right." |
-*
-*/
-export const live_wall_hint: __ParaglideOptionalMessage<Live_Wall_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Socratic mode" |
-*
-*/
-export const live_wall_mode_heading: __ParaglideOptionalMessage<Live_Wall_Mode_HeadingInputs>;
-/**
-* | output |
-* | --- |
-* | "Class status" |
-*
-*/
-export const live_wall_status_heading: __ParaglideOptionalMessage<Live_Wall_Status_HeadingInputs>;
-/**
-* | output |
-* | --- |
-* | "Class hive wall" |
-*
-*/
-export const live_wall_title: __ParaglideOptionalMessage<Live_Wall_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Undeclared" |
-*
-*/
-export const live_wall_undeclared: __ParaglideOptionalMessage<Live_Wall_UndeclaredInputs>;
-/**
-* | output |
-* | --- |
-* | "Back to the story" |
-*
-*/
-export const login_back_to_story: __ParaglideOptionalMessage<Login_Back_To_StoryInputs>;
-/**
-* | output |
-* | --- |
-* | "Go" |
-*
-*/
-export const login_code_go: __ParaglideOptionalMessage<Login_Code_GoInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter invite code" |
-*
-*/
-export const login_code_placeholder: __ParaglideOptionalMessage<Login_Code_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "Email" |
-*
-*/
-export const login_email: __ParaglideOptionalMessage<Login_EmailInputs>;
-/**
-* | output |
-* | --- |
-* | "This account has been disabled. Please contact an administrator." |
-*
-*/
-export const login_err_account_disabled: __ParaglideOptionalMessage<Login_Err_Account_DisabledInputs>;
-/**
-* | output |
-* | --- |
-* | "This password has appeared in breach lists. Choose another one." |
-*
-*/
-export const login_err_common_password: __ParaglideOptionalMessage<Login_Err_Common_PasswordInputs>;
-/**
-* | output |
-* | --- |
-* | "Wrong email or password." |
-*
-*/
-export const login_err_credentials: __ParaglideOptionalMessage<Login_Err_CredentialsInputs>;
-/**
-* | output |
-* | --- |
-* | "This email is already registered." |
-*
-*/
-export const login_err_email_taken: __ParaglideOptionalMessage<Login_Err_Email_TakenInputs>;
-/**
-* | output |
-* | --- |
-* | "Third-party sign-in failed. Please try again." |
-*
-*/
-export const login_err_oauth_failed: __ParaglideOptionalMessage<Login_Err_Oauth_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "The sign-in timed out. Please try signing in again." |
-*
-*/
-export const login_err_oauth_state: __ParaglideOptionalMessage<Login_Err_Oauth_StateInputs>;
-/**
-* | output |
-* | --- |
-* | "This sign-in method is not configured." |
-*
-*/
-export const login_err_oauth_unavailable: __ParaglideOptionalMessage<Login_Err_Oauth_UnavailableInputs>;
-/**
-* | output |
-* | --- |
-* | "The email on this third-party account is not verified. Verify it, then sign in again." |
-*
-*/
-export const login_err_oauth_unverified: __ParaglideOptionalMessage<Login_Err_Oauth_UnverifiedInputs>;
-/**
-* | output |
-* | --- |
-* | "Too many attempts. Please try again later." |
-*
-*/
-export const login_err_rate_limited: __ParaglideOptionalMessage<Login_Err_Rate_LimitedInputs>;
-/**
-* | output |
-* | --- |
-* | "Check the email format; passwords need at least 8 characters." |
-*
-*/
-export const login_err_validation: __ParaglideOptionalMessage<Login_Err_ValidationInputs>;
-/**
-* | output |
-* | --- |
-* | "This password is too easy to guess. Choose another one." |
-*
-*/
-export const login_err_weak_password: __ParaglideOptionalMessage<Login_Err_Weak_PasswordInputs>;
-/**
-* | output |
-* | --- |
-* | "Sign in with Facebook" |
-*
-*/
-export const login_facebook: __ParaglideOptionalMessage<Login_FacebookInputs>;
-/**
-* | output |
-* | --- |
-* | "Forgot password?" |
-*
-*/
-export const login_forgot: __ParaglideOptionalMessage<Login_ForgotInputs>;
-/**
-* | output |
-* | --- |
-* | "Sign in with Google" |
-*
-*/
-export const login_google: __ParaglideOptionalMessage<Login_GoogleInputs>;
-/**
-* | output |
-* | --- |
-* | "No account? Use an invite code to join one activity as a guest — the guest pass ends with the activity." |
-*
-*/
-export const login_guest_hint: __ParaglideOptionalMessage<Login_Guest_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Have an invite code?" |
-*
-*/
-export const login_have_code: __ParaglideOptionalMessage<Login_Have_CodeInputs>;
-/**
-* | output |
-* | --- |
-* | "Enji · A classroom for Socratic questioning" |
-*
-*/
-export const login_hero_tagline: __ParaglideOptionalMessage<Login_Hero_TaglineInputs>;
-/**
-* | output |
-* | --- |
-* | "Welcome back to the stoa." |
-*
-*/
-export const login_hero_title: __ParaglideOptionalMessage<Login_Hero_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Guests don't need an account — enter from the invite link." |
-*
-*/
-export const login_hint: __ParaglideOptionalMessage<Login_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Email or student username" |
-*
-*/
-export const login_identifier: __ParaglideOptionalMessage<Login_IdentifierInputs>;
-/**
-* | output |
-* | --- |
-* | "you@example.com or abc123-01" |
-*
-*/
-export const login_identifier_placeholder: __ParaglideOptionalMessage<Login_Identifier_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "All" |
-*
-*/
-export const login_notice_all: __ParaglideOptionalMessage<Login_Notice_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "Close announcements" |
-*
-*/
-export const login_notice_close: __ParaglideOptionalMessage<Login_Notice_CloseInputs>;
-/**
-* | output |
-* | --- |
-* | "Less" |
-*
-*/
-export const login_notice_less: __ParaglideOptionalMessage<Login_Notice_LessInputs>;
-/**
-* | output |
-* | --- |
-* | "System announcements" |
-*
-*/
-export const login_notice_megaphone: __ParaglideOptionalMessage<Login_Notice_MegaphoneInputs>;
-/**
-* | output |
-* | --- |
-* | "or" |
-*
-*/
-export const login_or: __ParaglideOptionalMessage<Login_OrInputs>;
-/**
-* | output |
-* | --- |
-* | "Password" |
-*
-*/
-export const login_password: __ParaglideOptionalMessage<Login_PasswordInputs>;
-/**
-* | output |
-* | --- |
-* | "Not configured" |
-*
-*/
-export const login_provider_off: __ParaglideOptionalMessage<Login_Provider_OffInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Mode_ProbingInputs = {};
+export type Live_Mode_SummarizingInputs = {};
+export type Live_Mode_ThinkingInputs = {};
+export type Live_New_FlagsInputs = { n: NonNullable<unknown> };
+export type Live_NextInputs = {};
+export type Live_No_MatchesInputs = {};
+export type Live_NoteInputs = {};
+export type Live_OfflineInputs = { time: NonNullable<unknown> };
+export type Live_PageInputs = { page: NonNullable<unknown>, total: NonNullable<unknown> };
+export type Live_PaginationInputs = {};
+export type Live_PreviousInputs = {};
+export type Live_RetryInputs = {};
+export type Live_Roster_TitleInputs = {};
+export type Live_SearchInputs = {};
+export type Live_Session_ExpiredInputs = {};
+export type Live_Slot_No_UtteranceInputs = {};
+export type Live_Slot_OpenInputs = {};
+export type Live_Slot_Open_NamedInputs = { name: NonNullable<unknown> };
+export type Live_Slot_RoundsInputs = { n: NonNullable<unknown> };
+export type Live_Slots_CapInputs = { max: NonNullable<unknown> };
+export type Live_Slots_CostInputs = { n: NonNullable<unknown> };
+export type Live_Slots_CountInputs = {};
+export type Live_Slots_Count_InvalidInputs = { max: NonNullable<unknown> };
+export type Live_Slots_CreateInputs = {};
+export type Live_Slots_EmptyInputs = {};
+export type Live_Slots_FewerInputs = {};
+export type Live_Slots_FinishedInputs = {};
+export type Live_Slots_MoreInputs = {};
+export type Live_Slots_TitleInputs = {};
+export type Live_StaleInputs = { time: NonNullable<unknown> };
+export type Live_Stat_ActiveInputs = {};
+export type Live_Stat_FlaggedInputs = {};
+export type Live_Stat_IdleInputs = {};
+export type Live_Stat_SilentInputs = {};
+export type Live_Stat_TotalInputs = {};
+export type Live_Status_ActiveInputs = {};
+export type Live_Status_ConcludedInputs = {};
+export type Live_Status_IdleInputs = {};
+export type Live_Status_ProposedInputs = {};
+export type Live_Status_SilentInputs = {};
+export type Live_Status_UnknownInputs = {};
 export type Live_Test_BadgeInputs = {};
 export type Live_Test_BodyInputs = {};
 export type Live_TitleInputs = {};
@@ -343,44 +384,3 @@ export type Live_Tone_ConfusedInputs = {};
 export type Live_Tone_DismissiveInputs = {};
 export type Live_Tone_EngagedInputs = {};
 export type Live_Tone_NeutralInputs = {};
-export type Live_Tone_NoneInputs = {};
-export type Live_UnavailableInputs = {};
-export type Live_UpdatedInputs = { time: NonNullable<unknown> };
-export type Live_View_ReportInputs = {};
-export type Live_Wall_HintInputs = {};
-export type Live_Wall_Mode_HeadingInputs = {};
-export type Live_Wall_Status_HeadingInputs = {};
-export type Live_Wall_TitleInputs = {};
-export type Live_Wall_UndeclaredInputs = {};
-export type Login_Back_To_StoryInputs = {};
-export type Login_Code_GoInputs = {};
-export type Login_Code_PlaceholderInputs = {};
-export type Login_EmailInputs = {};
-export type Login_Err_Account_DisabledInputs = {};
-export type Login_Err_Common_PasswordInputs = {};
-export type Login_Err_CredentialsInputs = {};
-export type Login_Err_Email_TakenInputs = {};
-export type Login_Err_Oauth_FailedInputs = {};
-export type Login_Err_Oauth_StateInputs = {};
-export type Login_Err_Oauth_UnavailableInputs = {};
-export type Login_Err_Oauth_UnverifiedInputs = {};
-export type Login_Err_Rate_LimitedInputs = {};
-export type Login_Err_ValidationInputs = {};
-export type Login_Err_Weak_PasswordInputs = {};
-export type Login_FacebookInputs = {};
-export type Login_ForgotInputs = {};
-export type Login_GoogleInputs = {};
-export type Login_Guest_HintInputs = {};
-export type Login_Have_CodeInputs = {};
-export type Login_Hero_TaglineInputs = {};
-export type Login_Hero_TitleInputs = {};
-export type Login_HintInputs = {};
-export type Login_IdentifierInputs = {};
-export type Login_Identifier_PlaceholderInputs = {};
-export type Login_Notice_AllInputs = {};
-export type Login_Notice_CloseInputs = {};
-export type Login_Notice_LessInputs = {};
-export type Login_Notice_MegaphoneInputs = {};
-export type Login_OrInputs = {};
-export type Login_PasswordInputs = {};
-export type Login_Provider_OffInputs = {};

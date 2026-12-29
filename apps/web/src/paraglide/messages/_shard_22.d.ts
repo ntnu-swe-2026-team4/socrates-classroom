@@ -2,6 +2,300 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Save the RPM cap" |
+*
+*/
+export const settings_keys_rpm_save: __ParaglideOptionalMessage<Settings_Keys_Rpm_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "Save key" |
+*
+*/
+export const settings_keys_save: __ParaglideOptionalMessage<Settings_Keys_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "Saving…" |
+*
+*/
+export const settings_keys_saving: __ParaglideOptionalMessage<Settings_Keys_SavingInputs>;
+/**
+* | output |
+* | --- |
+* | "Search models…" |
+*
+*/
+export const settings_keys_search_model: __ParaglideOptionalMessage<Settings_Keys_Search_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "Model cap {n} USD/mo" |
+*
+*/
+export const settings_keys_spend_cap: __ParaglideMessage<Settings_Keys_Spend_CapInputs>;
+/**
+* | output |
+* | --- |
+* | "Monthly model spend cap (USD)" |
+*
+*/
+export const settings_keys_spend_cap_edit: __ParaglideOptionalMessage<Settings_Keys_Spend_Cap_EditInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter a positive amount in USD, or leave it empty" |
+*
+*/
+export const settings_keys_spend_cap_invalid: __ParaglideOptionalMessage<Settings_Keys_Spend_Cap_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "No spend cap" |
+*
+*/
+export const settings_keys_spend_cap_none: __ParaglideOptionalMessage<Settings_Keys_Spend_Cap_NoneInputs>;
+/**
+* | output |
+* | --- |
+* | "Save the model spend cap" |
+*
+*/
+export const settings_keys_spend_cap_save: __ParaglideOptionalMessage<Settings_Keys_Spend_Cap_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "API keys (bring your own)" |
+*
+*/
+export const settings_keys_title: __ParaglideOptionalMessage<Settings_Keys_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Monthly" |
+*
+*/
+export const settings_keys_window_monthly: __ParaglideOptionalMessage<Settings_Keys_Window_MonthlyInputs>;
+/**
+* | output |
+* | --- |
+* | "Rolling 7 days" |
+*
+*/
+export const settings_keys_window_rolling7d: __ParaglideOptionalMessage<Settings_Keys_Window_Rolling7dInputs>;
+/**
+* | output |
+* | --- |
+* | "Weekly" |
+*
+*/
+export const settings_keys_window_weekly: __ParaglideOptionalMessage<Settings_Keys_Window_WeeklyInputs>;
+/**
+* | output |
+* | --- |
+* | "Language" |
+*
+*/
+export const settings_lang: __ParaglideOptionalMessage<Settings_LangInputs>;
+/**
+* | output |
+* | --- |
+* | "Socrates 3D model" |
+*
+*/
+export const settings_model: __ParaglideOptionalMessage<Settings_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "When on, a small window with a 3D portrait of Socrates sits on the right edge of the dialogue: drag it up or down, tuck it away to the right, or drag the mod..." |
+*
+*/
+export const settings_model_hint: __ParaglideOptionalMessage<Settings_Model_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Model off" |
+*
+*/
+export const settings_model_off: __ParaglideOptionalMessage<Settings_Model_OffInputs>;
+/**
+* | output |
+* | --- |
+* | "Model on" |
+*
+*/
+export const settings_model_on: __ParaglideOptionalMessage<Settings_Model_OnInputs>;
+/**
+* | output |
+* | --- |
+* | "Use the 3D model" |
+*
+*/
+export const settings_model_toggle: __ParaglideOptionalMessage<Settings_Model_ToggleInputs>;
+/**
+* | output |
+* | --- |
+* | "Account" |
+*
+*/
+export const settings_nav_account: __ParaglideOptionalMessage<Settings_Nav_AccountInputs>;
+/**
+* | output |
+* | --- |
+* | "Dialogue" |
+*
+*/
+export const settings_nav_dialogue: __ParaglideOptionalMessage<Settings_Nav_DialogueInputs>;
+/**
+* | output |
+* | --- |
+* | "General" |
+*
+*/
+export const settings_nav_general: __ParaglideOptionalMessage<Settings_Nav_GeneralInputs>;
+/**
+* | output |
+* | --- |
+* | "API keys" |
+*
+*/
+export const settings_nav_keys: __ParaglideOptionalMessage<Settings_Nav_KeysInputs>;
+/**
+* | output |
+* | --- |
+* | "Routing" |
+*
+*/
+export const settings_nav_routing: __ParaglideOptionalMessage<Settings_Nav_RoutingInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher mode" |
+*
+*/
+export const settings_nav_teacher: __ParaglideOptionalMessage<Settings_Nav_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "Profile" |
+*
+*/
+export const settings_profile: __ParaglideOptionalMessage<Settings_ProfileInputs>;
+/**
+* | output |
+* | --- |
+* | "Your display name appears in the sidebar and in classes you join from now on." |
+*
+*/
+export const settings_profile_hint: __ParaglideOptionalMessage<Settings_Profile_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Saved." |
+*
+*/
+export const settings_profile_saved: __ParaglideOptionalMessage<Settings_Profile_SavedInputs>;
+/**
+* | output |
+* | --- |
+* | "Add group" |
+*
+*/
+export const settings_routing_add_group: __ParaglideOptionalMessage<Settings_Routing_Add_GroupInputs>;
+/**
+* | output |
+* | --- |
+* | "Add member" |
+*
+*/
+export const settings_routing_add_member: __ParaglideOptionalMessage<Settings_Routing_Add_MemberInputs>;
+/**
+* | output |
+* | --- |
+* | "Default key order" |
+*
+*/
+export const settings_routing_binding_fallback: __ParaglideOptionalMessage<Settings_Routing_Binding_FallbackInputs>;
+/**
+* | output |
+* | --- |
+* | "Traffic class bindings" |
+*
+*/
+export const settings_routing_bindings: __ParaglideOptionalMessage<Settings_Routing_BindingsInputs>;
+/**
+* | output |
+* | --- |
+* | "Which group serves each traffic class; choose the default key order to leave a class unbound." |
+*
+*/
+export const settings_routing_bindings_desc: __ParaglideOptionalMessage<Settings_Routing_Bindings_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Batch" |
+*
+*/
+export const settings_routing_class_batch: __ParaglideOptionalMessage<Settings_Routing_Class_BatchInputs>;
+/**
+* | output |
+* | --- |
+* | "Interactive" |
+*
+*/
+export const settings_routing_class_interactive: __ParaglideOptionalMessage<Settings_Routing_Class_InteractiveInputs>;
+/**
+* | output |
+* | --- |
+* | "Judgment" |
+*
+*/
+export const settings_routing_class_judgment: __ParaglideOptionalMessage<Settings_Routing_Class_JudgmentInputs>;
+/**
+* | output |
+* | --- |
+* | "The group's members and traffic class bindings are removed too; affected traffic classes fall back to the key order on the API keys page." |
+*
+*/
+export const settings_routing_confirm_delete_message: __ParaglideOptionalMessage<Settings_Routing_Confirm_Delete_MessageInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete routing group \"{name}\"?" |
+*
+*/
+export const settings_routing_confirm_delete_title: __ParaglideMessage<Settings_Routing_Confirm_Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete group" |
+*
+*/
+export const settings_routing_delete: __ParaglideOptionalMessage<Settings_Routing_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "Group the model slots of your API keys and bind one group per traffic class (interactive / judgment / batch). Members are tried in order: the first one that ..." |
+*
+*/
+export const settings_routing_desc: __ParaglideOptionalMessage<Settings_Routing_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "No routing groups yet." |
+*
+*/
+export const settings_routing_empty: __ParaglideOptionalMessage<Settings_Routing_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Group name" |
+*
+*/
+export const settings_routing_group_name: __ParaglideOptionalMessage<Settings_Routing_Group_NameInputs>;
+/**
+* | output |
+* | --- |
 * | "e.g. Primary chain" |
 *
 */
@@ -41,346 +335,52 @@ export const settings_routing_no_models: __ParaglideOptionalMessage<Settings_Rou
 *
 */
 export const settings_routing_remove_member: __ParaglideOptionalMessage<Settings_Routing_Remove_MemberInputs>;
-/**
-* | output |
-* | --- |
-* | "Rename group" |
-*
-*/
-export const settings_routing_rename: __ParaglideOptionalMessage<Settings_Routing_RenameInputs>;
-/**
-* | output |
-* | --- |
-* | "Save" |
-*
-*/
-export const settings_routing_save: __ParaglideOptionalMessage<Settings_Routing_SaveInputs>;
-/**
-* | output |
-* | --- |
-* | "order: try in sequence" |
-*
-*/
-export const settings_routing_strategy_order: __ParaglideOptionalMessage<Settings_Routing_Strategy_OrderInputs>;
-/**
-* | output |
-* | --- |
-* | "Routing groups" |
-*
-*/
-export const settings_routing_title: __ParaglideOptionalMessage<Settings_Routing_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Interface sounds" |
-*
-*/
-export const settings_sound: __ParaglideOptionalMessage<Settings_SoundInputs>;
-/**
-* | output |
-* | --- |
-* | "Short sounds for buttons, messages and alerts; muted while Socrates is reading aloud." |
-*
-*/
-export const settings_sound_hint: __ParaglideOptionalMessage<Settings_Sound_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Off" |
-*
-*/
-export const settings_sound_off: __ParaglideOptionalMessage<Settings_Sound_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "On" |
-*
-*/
-export const settings_sound_on: __ParaglideOptionalMessage<Settings_Sound_OnInputs>;
-/**
-* | output |
-* | --- |
-* | "Play interface sounds" |
-*
-*/
-export const settings_sound_toggle: __ParaglideOptionalMessage<Settings_Sound_ToggleInputs>;
-/**
-* | output |
-* | --- |
-* | "Volume" |
-*
-*/
-export const settings_sound_volume: __ParaglideOptionalMessage<Settings_Sound_VolumeInputs>;
-/**
-* | output |
-* | --- |
-* | "Settings" |
-*
-*/
-export const settings_title: __ParaglideOptionalMessage<Settings_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Walk through the buttons on the left again." |
-*
-*/
-export const settings_tour_desc: __ParaglideOptionalMessage<Settings_Tour_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Replay tour" |
-*
-*/
-export const settings_tour_replay: __ParaglideOptionalMessage<Settings_Tour_ReplayInputs>;
-/**
-* | output |
-* | --- |
-* | "Getting started tour" |
-*
-*/
-export const settings_tour_title: __ParaglideOptionalMessage<Settings_Tour_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Classroom viewpoint" |
-*
-*/
-export const settings_viewpoint: __ParaglideOptionalMessage<Settings_ViewpointInputs>;
-/**
-* | output |
-* | --- |
-* | "Choose which view the classroom list opens with. This preference is saved on this device only and never synced across devices." |
-*
-*/
-export const settings_viewpoint_desc: __ParaglideOptionalMessage<Settings_Viewpoint_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice playback" |
-*
-*/
-export const settings_voice: __ParaglideOptionalMessage<Settings_VoiceInputs>;
-/**
-* | output |
-* | --- |
-* | "Old man" |
-*
-*/
-export const settings_voice_elder: __ParaglideOptionalMessage<Settings_Voice_ElderInputs>;
-/**
-* | output |
-* | --- |
-* | "When off, Socrates’ replies are not read aloud." |
-*
-*/
-export const settings_voice_hint: __ParaglideOptionalMessage<Settings_Voice_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Original" |
-*
-*/
-export const settings_voice_natural: __ParaglideOptionalMessage<Settings_Voice_NaturalInputs>;
-/**
-* | output |
-* | --- |
-* | "Off" |
-*
-*/
-export const settings_voice_off: __ParaglideOptionalMessage<Settings_Voice_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "On" |
-*
-*/
-export const settings_voice_on: __ParaglideOptionalMessage<Settings_Voice_OnInputs>;
-/**
-* | output |
-* | --- |
-* | "Preview" |
-*
-*/
-export const settings_voice_preview: __ParaglideOptionalMessage<Settings_Voice_PreviewInputs>;
-/**
-* | output |
-* | --- |
-* | "Preview failed. Please try again later." |
-*
-*/
-export const settings_voice_preview_failed: __ParaglideOptionalMessage<Settings_Voice_Preview_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "What is justice? Let us think about this question together." |
-*
-*/
-export const settings_voice_preview_line: __ParaglideOptionalMessage<Settings_Voice_Preview_LineInputs>;
-/**
-* | output |
-* | --- |
-* | "Loading preview" |
-*
-*/
-export const settings_voice_preview_loading: __ParaglideOptionalMessage<Settings_Voice_Preview_LoadingInputs>;
-/**
-* | output |
-* | --- |
-* | "Stop preview" |
-*
-*/
-export const settings_voice_preview_stop: __ParaglideOptionalMessage<Settings_Voice_Preview_StopInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice" |
-*
-*/
-export const settings_voice_style: __ParaglideOptionalMessage<Settings_Voice_StyleInputs>;
-/**
-* | output |
-* | --- |
-* | "Read Socrates’ replies aloud" |
-*
-*/
-export const settings_voice_toggle: __ParaglideOptionalMessage<Settings_Voice_ToggleInputs>;
-/**
-* | output |
-* | --- |
-* | "Volume" |
-*
-*/
-export const settings_voice_volume: __ParaglideOptionalMessage<Settings_Voice_VolumeInputs>;
-/**
-* | output |
-* | --- |
-* | "Pick a topic to start this classroom's dialogue." |
-*
-*/
-export const setup_activity_hint: __ParaglideOptionalMessage<Setup_Activity_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Start activity" |
-*
-*/
-export const setup_activity_start: __ParaglideOptionalMessage<Setup_Activity_StartInputs>;
-/**
-* | output |
-* | --- |
-* | "The report places every student on these axes. Write what each one asks, and the position at each end." |
-*
-*/
-export const setup_axes_hint: __ParaglideOptionalMessage<Setup_Axes_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Value axes (1–3)" |
-*
-*/
-export const setup_axes_label: __ParaglideOptionalMessage<Setup_Axes_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Value axes language" |
-*
-*/
-export const setup_axes_language: __ParaglideOptionalMessage<Setup_Axes_LanguageInputs>;
-/**
-* | output |
-* | --- |
-* | "Who sets the value axes" |
-*
-*/
-export const setup_axes_mode: __ParaglideOptionalMessage<Setup_Axes_ModeInputs>;
-/**
-* | output |
-* | --- |
-* | "AI, from the class's dialogues" |
-*
-*/
-export const setup_axes_mode_ai: __ParaglideOptionalMessage<Setup_Axes_Mode_AiInputs>;
-/**
-* | output |
-* | --- |
-* | "Set by me" |
-*
-*/
-export const setup_axes_mode_teacher: __ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "This topic has no value axes yet. Add 1–3 axes in the topic editor first." |
-*
-*/
-export const setup_axes_needed: __ParaglideOptionalMessage<Setup_Axes_NeededInputs>;
-/**
-* | output |
-* | --- |
-* | "The value-axis setting changed. Review the current mode before starting again." |
-*
-*/
-export const setup_axes_policy_changed: __ParaglideOptionalMessage<Setup_Axes_Policy_ChangedInputs>;
-/**
-* | output |
-* | --- |
-* | "Add an axis" |
-*
-*/
-export const setup_axis_add: __ParaglideOptionalMessage<Setup_Axis_AddInputs>;
-/**
-* | output |
-* | --- |
-* | "Axis names must differ." |
-*
-*/
-export const setup_axis_duplicate: __ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Rpm_SaveInputs = {};
+export type Settings_Keys_SaveInputs = {};
+export type Settings_Keys_SavingInputs = {};
+export type Settings_Keys_Search_ModelInputs = {};
+export type Settings_Keys_Spend_CapInputs = { n: NonNullable<unknown> };
+export type Settings_Keys_Spend_Cap_EditInputs = {};
+export type Settings_Keys_Spend_Cap_InvalidInputs = {};
+export type Settings_Keys_Spend_Cap_NoneInputs = {};
+export type Settings_Keys_Spend_Cap_SaveInputs = {};
+export type Settings_Keys_TitleInputs = {};
+export type Settings_Keys_Window_MonthlyInputs = {};
+export type Settings_Keys_Window_Rolling7dInputs = {};
+export type Settings_Keys_Window_WeeklyInputs = {};
+export type Settings_LangInputs = {};
+export type Settings_ModelInputs = {};
+export type Settings_Model_HintInputs = {};
+export type Settings_Model_OffInputs = {};
+export type Settings_Model_OnInputs = {};
+export type Settings_Model_ToggleInputs = {};
+export type Settings_Nav_AccountInputs = {};
+export type Settings_Nav_DialogueInputs = {};
+export type Settings_Nav_GeneralInputs = {};
+export type Settings_Nav_KeysInputs = {};
+export type Settings_Nav_RoutingInputs = {};
+export type Settings_Nav_TeacherInputs = {};
+export type Settings_ProfileInputs = {};
+export type Settings_Profile_HintInputs = {};
+export type Settings_Profile_SavedInputs = {};
+export type Settings_Routing_Add_GroupInputs = {};
+export type Settings_Routing_Add_MemberInputs = {};
+export type Settings_Routing_Binding_FallbackInputs = {};
+export type Settings_Routing_BindingsInputs = {};
+export type Settings_Routing_Bindings_DescInputs = {};
+export type Settings_Routing_Class_BatchInputs = {};
+export type Settings_Routing_Class_InteractiveInputs = {};
+export type Settings_Routing_Class_JudgmentInputs = {};
+export type Settings_Routing_Confirm_Delete_MessageInputs = {};
+export type Settings_Routing_Confirm_Delete_TitleInputs = { name: NonNullable<unknown> };
+export type Settings_Routing_DeleteInputs = {};
+export type Settings_Routing_DescInputs = {};
+export type Settings_Routing_EmptyInputs = {};
+export type Settings_Routing_Group_NameInputs = {};
 export type Settings_Routing_Group_Name_PlaceholderInputs = {};
 export type Settings_Routing_Member_ModelInputs = {};
 export type Settings_Routing_Member_ProviderInputs = {};
 export type Settings_Routing_No_MembersInputs = {};
 export type Settings_Routing_No_ModelsInputs = {};
 export type Settings_Routing_Remove_MemberInputs = {};
-export type Settings_Routing_RenameInputs = {};
-export type Settings_Routing_SaveInputs = {};
-export type Settings_Routing_Strategy_OrderInputs = {};
-export type Settings_Routing_TitleInputs = {};
-export type Settings_SoundInputs = {};
-export type Settings_Sound_HintInputs = {};
-export type Settings_Sound_OffInputs = {};
-export type Settings_Sound_OnInputs = {};
-export type Settings_Sound_ToggleInputs = {};
-export type Settings_Sound_VolumeInputs = {};
-export type Settings_TitleInputs = {};
-export type Settings_Tour_DescInputs = {};
-export type Settings_Tour_ReplayInputs = {};
-export type Settings_Tour_TitleInputs = {};
-export type Settings_ViewpointInputs = {};
-export type Settings_Viewpoint_DescInputs = {};
-export type Settings_VoiceInputs = {};
-export type Settings_Voice_ElderInputs = {};
-export type Settings_Voice_HintInputs = {};
-export type Settings_Voice_NaturalInputs = {};
-export type Settings_Voice_OffInputs = {};
-export type Settings_Voice_OnInputs = {};
-export type Settings_Voice_PreviewInputs = {};
-export type Settings_Voice_Preview_FailedInputs = {};
-export type Settings_Voice_Preview_LineInputs = {};
-export type Settings_Voice_Preview_LoadingInputs = {};
-export type Settings_Voice_Preview_StopInputs = {};
-export type Settings_Voice_StyleInputs = {};
-export type Settings_Voice_ToggleInputs = {};
-export type Settings_Voice_VolumeInputs = {};
-export type Setup_Activity_HintInputs = {};
-export type Setup_Activity_StartInputs = {};
-export type Setup_Axes_HintInputs = {};
-export type Setup_Axes_LabelInputs = {};
-export type Setup_Axes_LanguageInputs = {};
-export type Setup_Axes_ModeInputs = {};
-export type Setup_Axes_Mode_AiInputs = {};
-export type Setup_Axes_Mode_TeacherInputs = {};
-export type Setup_Axes_NeededInputs = {};
-export type Setup_Axes_Policy_ChangedInputs = {};
-export type Setup_Axis_AddInputs = {};
-export type Setup_Axis_DuplicateInputs = {};

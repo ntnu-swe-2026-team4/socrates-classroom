@@ -34,7 +34,8 @@
     "./services/members": "./src/services/members.ts",
     "./services/settings": "./src/services/settings.ts",
     "./services/topic-translation-jobs": "./src/services/topic-translation-jobs.ts",
-    "./services/topic-visibility": "./src/services/topic-visibility.ts"
+    "./services/topic-visibility": "./src/services/topic-visibility.ts",
+    "./services/violation-dispositions": "./src/services/violation-dispositions.ts"
   },
   "dependencies": {
     "@earendil-works/chord": "catalog:",

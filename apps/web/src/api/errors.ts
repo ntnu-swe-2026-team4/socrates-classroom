@@ -17,6 +17,7 @@ export const API_ERROR_KEYS = {
   tos_required: "api_err_tos_required",
   name_taken: "api_err_name_taken",
   account_disabled: "api_err_account_disabled",
+  classroom_banned: "api_err_classroom_banned",
   activity_finished: "api_err_activity_finished",
   activity_running: "api_err_activity_running",
   llm_unavailable: "api_err_llm_unavailable",

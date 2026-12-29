@@ -11,6 +11,7 @@ import {
 } from "@socrates/lib";
 import { headersCookieSink } from "@socrates/lib/session";
 import { publishClassroom } from "../classroom-events";
+import { classroomInteractionAllowedSql, requireClassroomInteraction } from "../services/violation-dispositions";
 import { createGuestParticipant, ensureParticipant, localizedTopicOf, participantOf } from "../services/members";
 import { heldParticipantOf, translationContextOf, userOf, type ClassroomImplementer } from "./ports";
 
@@ -89,6 +90,7 @@ export function registerJoin(implementer: ClassroomImplementer) {
       if (classroom.teacher_id === user.id) {
         return { kind: "teacher" as const, user, activityId, classroomId: classroom.id };
       }
+      await requireClassroomInteraction(ports.db, classroom.id, user.id);
       const existing = await memberOfClassroom(ports.db, classroom.id, user.id);
       if (!existing) {
         if (finished) fail(409, "activity_finished");
@@ -99,11 +101,13 @@ export function registerJoin(implementer: ClassroomImplementer) {
         );
         if (clash) fail(409, "name_taken");
         try {
-          await run(
+          const added = await run(
             ports.db,
-            "INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at) VALUES ($cid, $uid, $name, $at, $at)",
+            `INSERT INTO members (classroom_id, user_id, name, tos_accepted_at, joined_at)
+             SELECT $cid, $uid, $name, $at, $at WHERE ${classroomInteractionAllowedSql("$cid", "$uid")}`,
             { cid: classroom.id, uid: user.id, name: user.name, at: nowIso() },
           );
+          if (!added.meta.changes) fail(403, "classroom_banned");
         } catch (error) {
           const taken = uniqueViolationColumns(error).some(
             ([table, column]) => table === "members" && column === "name",

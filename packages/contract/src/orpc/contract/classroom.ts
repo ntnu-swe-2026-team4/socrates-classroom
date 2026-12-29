@@ -17,6 +17,10 @@ import {
   CalendarEventUpdateInputSchema,
   ClassroomContentInputSchema,
   ClassroomCreateInputSchema,
+  ClassroomDispositionCreateInputSchema,
+  ClassroomDispositionPageSchema,
+  ClassroomDispositionSchema,
+  DispositionTargetsSchema,
   ClassroomCreatedSchema,
   ClassroomInviteCreateSchema,
   ClassroomPageQuerySchema,
@@ -52,7 +56,7 @@ import {
   TopicTranslationBackfillResultSchema,
   TopicTranslationQueuedSchema,
 } from "../../http-schemas";
-import { adminOc, noLimit, perIp, publicOc, sessionOc, userOc } from "../base";
+import { adminOc, noLimit, perIp, perUser, publicOc, sessionOc, userOc } from "../base";
 
 const REPORT_RETRY_DESCRIPTION =
   "Returns started for a new run, generating for an active run, or the unchanged stored status (ready or partial). GET the report to see which sections are available to the viewer.";
@@ -584,6 +588,49 @@ export const classroomContract = {
           body: ReportRetryResultSchema,
         }),
       ),
+  },
+  dispositions: {
+    list: userOc(noLimit("read-only"))
+      .route({
+        method: "GET",
+        path: "/classrooms/{id}/dispositions",
+        summary: "List classroom disposition history (classroom owner or admin)",
+        tags: ["classroom-dispositions"],
+        successDescription: "Disposition log page",
+      })
+      .input(ClassroomPageQuerySchema.extend({ id: z.string() }))
+      .output(ClassroomDispositionPageSchema),
+    targets: userOc(noLimit("read-only"))
+      .route({
+        method: "GET",
+        path: "/classrooms/{id}/disposition-targets",
+        summary: "List classroom disposition targets and their active restriction (classroom owner or admin)",
+        tags: ["classroom-dispositions"],
+        successDescription: "Disposition targets",
+      })
+      .input(z.object({ id: z.string() }))
+      .output(DispositionTargetsSchema),
+    create: userOc(perUser("classroom-disposition-create", 30))
+      .route({
+        method: "POST",
+        path: "/classrooms/{id}/dispositions",
+        successStatus: 201,
+        summary: "Mute or ban an account in one classroom (classroom owner or admin)",
+        tags: ["classroom-dispositions"],
+        successDescription: "Disposition recorded",
+      })
+      .input(ClassroomDispositionCreateInputSchema.and(z.object({ id: z.string() })))
+      .output(ClassroomDispositionSchema),
+    revoke: userOc(perUser("classroom-disposition-revoke", 30))
+      .route({
+        method: "POST",
+        path: "/classrooms/{id}/dispositions/{dispositionId}/revoke",
+        summary: "Lift a classroom mute or ban (classroom owner or admin)",
+        tags: ["classroom-dispositions"],
+        successDescription: "Disposition revoked",
+      })
+      .input(z.object({ id: z.string(), dispositionId: z.string() }))
+      .output(ClassroomDispositionSchema),
   },
   reports: {
     mine: userOc(noLimit("own report read"))
