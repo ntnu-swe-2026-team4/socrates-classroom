@@ -153,19 +153,7 @@ const CLASSROOM_SUBMENU = VIEWPOINT_ITEMS.map(({ value, label }) => ({
   icon: CLASSROOM_ICONS[value],
 }));
 
-const HALFTONE_MATCH = [
-  "/home",
-  "/chat",
-  "/try",
-  "/classrooms",
-  "/dialogue",
-  "/admin",
-  "/t/",
-  "/report",
-  "/settings",
-  "/join",
-  "/dev",
-];
+const BASE_THEME_ROUTES = [/^\/data-deletion\/?$/];
 
 function useSessionSync() {
   const queryClient = useQueryClient();
@@ -395,7 +383,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   const touring = tourWants && (!accountPreferences.data?.tourSeen || tourRequested()) && !gateRequired;
 
   const inAdmin = pathname.startsWith("/admin");
-  const halftone = HALFTONE_MATCH.some((prefix) => pathname.startsWith(prefix));
+  const halftone = !BASE_THEME_ROUTES.some((re) => re.test(pathname));
   const themeTip = t("theme_toggle");
 
   const rail = (classroomsMenuId: string) => (

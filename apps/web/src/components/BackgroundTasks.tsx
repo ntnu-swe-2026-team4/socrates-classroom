@@ -63,10 +63,7 @@ export function BackgroundTasksPage({ userId }: { userId: string }) {
                   <div className="min-w-0">
                     <p className="text-[12px] font-medium text-ember">{label}</p>
                     <p className="mt-1 break-words font-serif text-[19px] leading-snug text-ink">{task.title}</p>
-                    <p className="mt-1 text-[13px] text-ink-soft">
-                      {t(STATUS_KEYS[task.status])}
-                      {task.status === "running" ? ` · ${t("bg_task_progress", { n: task.progress })}` : null}
-                    </p>
+                    <p className="mt-1 text-[13px] text-ink-soft">{t(STATUS_KEYS[task.status])}</p>
                   </div>
                   {(task.status === "pending" || task.status === "running") && (
                     <ProgressBar value={task.progress} label={t("bg_task_progress", { n: task.progress })} />

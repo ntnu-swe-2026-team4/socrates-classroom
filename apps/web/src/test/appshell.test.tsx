@@ -339,6 +339,33 @@ test("the dev accounts page renders inside the halftone theme wrapper", () => {
   }
 });
 
+test("the background tasks page renders inside the halftone theme wrapper", () => {
+  const client = mountShell(teacher, "/background-tasks");
+  try {
+    expect(document.querySelector("main")?.className).toContain("ht-theme");
+  } finally {
+    client.clear();
+  }
+});
+
+test("a route nobody registered still renders inside the halftone theme wrapper", () => {
+  const client = mountShell(teacher, "/a-page-added-later");
+  try {
+    expect(document.querySelector("main")?.className).toContain("ht-theme");
+  } finally {
+    client.clear();
+  }
+});
+
+test("the data deletion page stays on the base theme", () => {
+  const client = mountShell(teacher, "/data-deletion");
+  try {
+    expect(document.querySelector("main")?.className).not.toContain("ht-theme");
+  } finally {
+    client.clear();
+  }
+});
+
 test("the mobile menu button opens the drawer with the rail inside a dialog", async () => {
   calls.me.mockResolvedValue({ ...teacher });
   const client = mountShell();
