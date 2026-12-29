@@ -5,7 +5,7 @@ import { BASE_URL, E2E_SECRETS } from "./utils/env";
 import { uiText } from "./utils/i18n";
 import { goto } from "./utils/navigate";
 
-async function emailVerifyToken(userId: string, email: string): Promise<string> {
+async function pendingEmailToken(userId: string, email: string): Promise<string> {
   const encoder = new TextEncoder();
   const b64url = (bytes: Uint8Array): string => Buffer.from(bytes).toString("base64url");
   const sign = async (payload: string, secret: string): Promise<string> => {
@@ -14,9 +14,9 @@ async function emailVerifyToken(userId: string, email: string): Promise<string> 
     ]);
     return b64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(payload))));
   };
-  const purposeSecret = await sign("socrates:email_verify", E2E_SECRETS.AUTH_SECRET);
+  const purposeSecret = await sign("socrates:email_change_verify", E2E_SECRETS.AUTH_SECRET);
   const payload = b64url(
-    encoder.encode(JSON.stringify({ purpose: "email_verify", uid: userId, exp: Date.now() + 600_000 })),
+    encoder.encode(JSON.stringify({ purpose: "email_change_verify", uid: userId, exp: Date.now() + 600_000 })),
   );
   return `${payload}.${await sign(`${payload}.email_verify\n${email}`, purposeSecret)}`;
 }
@@ -50,14 +50,14 @@ test("anonymous trial claims the account with email and keeps the dialogue histo
     await bindForm.getByLabel(uiText("identity_password_confirm"), { exact: true }).fill(STRONG_E2E_PASSWORD);
     await bindForm.getByRole("button", { name: uiText("identity_bind_email_submit") }).click();
 
-    await expect(page.getByRole("heading", { name: uiText("verify_gate_title") })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(uiText("identity_bind_pending_title"))).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(email)).toBeVisible();
 
     const meBeforeVerify = await (await context.request.get("/api/me")).json();
-    expect(meBeforeVerify).toMatchObject({ isAnonymous: false, emailVerified: false });
+    expect(meBeforeVerify).toMatchObject({ isAnonymous: true });
 
-    const verify = await context.request.post("/api/auth/email/verify", {
-      data: { token: await emailVerifyToken(meBeforeVerify.id, email) },
+    const verify = await context.request.post("/api/auth/email/change/verify", {
+      data: { token: await pendingEmailToken(meBeforeVerify.id, email) },
     });
     expect(verify.status()).toBe(204);
 

@@ -4,9 +4,8 @@ import { beforeAll, describe, expect, inject, test } from "vitest";
 import { GuestSoloSessionSchema, SoloThreadSchema } from "@socrates/contract";
 import { one, run } from "@socrates/lib/d1";
 import { sweepExpiredAnonymousAccounts } from "@socrates/lib/anonymous";
-import { emailVerifyBinding, sealAccountToken } from "@socrates/lib/session";
 import { seedFixture } from "../src/seed";
-import { call, classroomWithActivity, cookieOf, field, must, str } from "./helpers";
+import { call, classroomWithActivity, cookieOf, field, must, str, verifyPendingEmail } from "./helpers";
 
 const migrations = inject("d1Migrations");
 const json = { "Content-Type": "application/json" };
@@ -150,10 +149,43 @@ describe("anonymous account claim (#979)", () => {
     expect(bind.status).toBe(200);
     expect(field(await bind.json(), "verified")).toBe(false);
 
-    const promoted = must(
-      await one<{ is_anonymous: number; anonymous_expires_at: number | null; email: string; password_hash: string }>(
+    const pending = must(
+      await one<{
+        is_anonymous: number;
+        anonymous_expires_at: number | null;
+        pending_email: string | null;
+        pending_password_hash: string | null;
+      }>(
         env.DB,
-        "SELECT is_anonymous, anonymous_expires_at, email, password_hash FROM users WHERE id = $id",
+        "SELECT is_anonymous, anonymous_expires_at, pending_email, pending_password_hash FROM users WHERE id = $id",
+        { id: anonymous.userId },
+      ),
+      "pending user",
+    );
+    expect(pending.is_anonymous).toBe(1);
+    expect(pending.anonymous_expires_at).not.toBeNull();
+    expect(pending.pending_email).toBe(email);
+    expect(pending.pending_password_hash).not.toBeNull();
+
+    const beforeVerify = await call("/api/me", { headers: { Cookie: anonymous.cookie } });
+    expect(await beforeVerify.json()).toMatchObject({
+      id: anonymous.userId,
+      isAnonymous: true,
+    });
+
+    const verify = await verifyPendingEmail(anonymous.userId, email);
+    expect(verify.status).toBe(204);
+
+    const promoted = must(
+      await one<{
+        is_anonymous: number;
+        anonymous_expires_at: number | null;
+        email: string;
+        password_hash: string;
+        email_verified_at: string | null;
+      }>(
+        env.DB,
+        "SELECT is_anonymous, anonymous_expires_at, email, password_hash, email_verified_at FROM users WHERE id = $id",
         { id: anonymous.userId },
       ),
       "promoted user",
@@ -162,21 +194,7 @@ describe("anonymous account claim (#979)", () => {
     expect(promoted.anonymous_expires_at).toBeNull();
     expect(promoted.email).toBe(email);
     expect(promoted.password_hash).not.toBeNull();
-
-    const beforeVerify = await call("/api/me", { headers: { Cookie: anonymous.cookie } });
-    expect(await beforeVerify.json()).toMatchObject({
-      id: anonymous.userId,
-      isAnonymous: false,
-      emailVerified: false,
-    });
-
-    const token = await sealAccountToken({ env }, "email_verify", anonymous.userId, emailVerifyBinding(email));
-    const verify = await call("/api/auth/email/verify", {
-      method: "POST",
-      headers: json,
-      body: JSON.stringify({ token }),
-    });
-    expect(verify.status).toBe(204);
+    expect(promoted.email_verified_at).not.toBeNull();
 
     const afterVerify = await call("/api/me", { headers: { Cookie: anonymous.cookie } });
     expect(await afterVerify.json()).toMatchObject({

@@ -284,7 +284,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
     const { id, idleTimeoutMinutes } = input;
-    const { activity, classroom } = await activityAccess(ports.db, id, { user, participant: null });
+    const { activity, classroom } = await activityAccess(ports.db, id, { user });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     if (activity.finished_at) fail(409, "activity_finished");
     await run(ports.db, "UPDATE activities SET idle_timeout_minutes = $minutes WHERE id = $id", {

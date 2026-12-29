@@ -296,7 +296,10 @@ describe("#569 classroom join code on empty and multi-activity classrooms", () =
     expect(guest.status).toBe(200);
     expect(await guest.json()).toMatchObject({ kind: "guest", activityId: liveB.activityId });
     expect(await participantRows(liveA.activityId)).toEqual([]);
-    expect(await participantRows(liveB.activityId)).toEqual([{ user_id: null, kind: "guest" }]);
+    const guestRows = await participantRows(liveB.activityId);
+    expect(guestRows).toHaveLength(1);
+    expect(guestRows[0]).toMatchObject({ kind: "guest" });
+    expect(guestRows[0]?.user_id).toEqual(expect.any(String));
 
     const memberJoin = await call("/api/join", jsonInit({ code: liveA.joinCode, tosAccepted: true }, student));
     expect(memberJoin.status).toBe(200);

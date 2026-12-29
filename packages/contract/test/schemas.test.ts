@@ -152,7 +152,7 @@ describe("JoinResultSchema", () => {
       classroomName: "Class",
       activity: { activityId: "a_1", topic },
     };
-    const user = { id: "u_1", name: "小明", isAdmin: false, emailVerified: true };
+    const user = { id: "u_1", name: "小明", isAdmin: false, emailVerified: true, isAnonymous: false };
     const result = { kind: "classroom_only", user, classroomId: "c_1", activityId: null };
     expect(JoinInfoSchema.parse(preview)).toEqual(preview);
     expect(JoinInfoSchema.parse(activityPreview)).toEqual(activityPreview);

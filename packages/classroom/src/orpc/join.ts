@@ -98,18 +98,12 @@ async function joinAsAnonymous(
     if (started.kind === "user_missing") fail(500, "internal_error");
     return { kind: "guest" as const, activityId: activity.id, participantId: participant.id };
   } catch (error) {
-    await run(ports.db, "DELETE FROM users WHERE id = $id AND is_anonymous = 1", { id: account.id }).catch(
-      () => null,
-    );
+    await run(ports.db, "DELETE FROM users WHERE id = $id AND is_anonymous = 1", { id: account.id }).catch(() => null);
     throw error;
   }
 }
 
-async function joinAsAnonymousUser(
-  ports: ClassroomPorts,
-  activity: JoinActivityRow,
-  user: User,
-) {
+async function joinAsAnonymousUser(ports: ClassroomPorts, activity: JoinActivityRow, user: User) {
   const participant = await ensureParticipant(ports.db, activity.id, user, nowIso(), "guest");
   return { kind: "guest" as const, activityId: activity.id, participantId: participant.id };
 }
