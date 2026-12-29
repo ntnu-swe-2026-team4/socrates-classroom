@@ -1,7 +1,9 @@
 import type { Locator } from "@playwright/test";
 import {
   createClassroom,
+  createPersonalTopic,
   createTopic,
+  deletePersonalTopic,
   finishActivity,
   mintActivityInvite,
   mintClassroomInvite,
@@ -279,6 +281,29 @@ for (const viewport of screens) {
       await goto(page, "/background-tasks");
       await expectLayout(page, page.getByRole("region", { name: uiText("bg_tasks_title") }));
       await closeSession(teacher);
+    });
+
+    test("teacher topic library grid and editor dialog", async ({ browser, request, teacherApi }) => {
+      const title = uniqueName("library-responsive");
+      const topic = await createPersonalTopic(teacherApi, {
+        title,
+        statement: "跨班題目庫在各種寬度下都要能完整換行而不溢出",
+      });
+      const teacher = await openSessionAs(browser, request, "teacher", "/topics");
+      const { page } = teacher;
+      try {
+        await expectLayout(page, page.getByText(title).first());
+        const create = page.getByRole("button", { name: uiText("topic_library_new") });
+        if (viewport.width === 375) await expectTouchTarget(create);
+        await page.getByRole("button", { name: uiText("topic_edit_label", { title }) }).click();
+        const dialog = page.getByRole("dialog");
+        await expectLayout(page, dialog.getByLabel(uiText("topic_edit_title_label")));
+        await expect(dialog).toBeInViewport({ ratio: 1 });
+        await dialog.getByRole("button", { name: uiText("common_cancel") }).click();
+      } finally {
+        await closeSession(teacher);
+        await deletePersonalTopic(teacherApi, topic.id);
+      }
     });
 
     test("admin navigation, provider rows and usage chart", async ({ browser, request }) => {

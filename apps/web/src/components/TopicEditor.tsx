@@ -55,8 +55,7 @@ function LanguageField({
 }
 
 type SaveRequest =
-  | { kind: "update"; id: string; input: TopicUpdateInput }
-  | { kind: "create"; input: TopicCreateInput };
+  { kind: "update"; id: string; input: TopicUpdateInput } | { kind: "create"; input: TopicCreateInput };
 
 export function TopicEditorDialog({
   topic,
