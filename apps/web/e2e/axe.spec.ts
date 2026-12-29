@@ -64,15 +64,20 @@ test("login page has no serious or critical axe violations in every locale", asy
   }
 });
 
-test("authenticated home has no serious or critical axe violations", async ({ browser, request }) => {
+test("authenticated classrooms and personal reports have no serious or critical axe violations", async ({
+  browser,
+  request,
+}) => {
   const student = await fixtureAccount(request, "student");
   const context = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
   await loginAsFixture(context.request, student.email);
   const page = await context.newPage();
-  await goto(page, "/home");
-  await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "nav_home") })).toBeVisible();
-  const violations = await reportFor(page);
-  expect(violations, "home").toEqual([]);
+  await goto(page, "/classrooms");
+  await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "classrooms_enrolled") }).first()).toBeVisible();
+  expect(await reportFor(page), "classrooms").toEqual([]);
+  await goto(page, "/reports");
+  await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "room_my_reports"), level: 1 })).toBeVisible();
+  expect(await reportFor(page), "reports").toEqual([]);
   await context.close();
 });
 

@@ -353,7 +353,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
     account.pin();
   }
 
-  const locationKey = `${pathname}|${classroomsView ?? ""}`;
+  const locationKey = `${pathname}|${classroomsView ?? ""}|${adminTab ?? ""}`;
   const [prevLocationKey, setPrevLocationKey] = useState(locationKey);
   if (locationKey !== prevLocationKey) {
     setPrevLocationKey(locationKey);
@@ -506,7 +506,9 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
                   className={cn(NAV_BTN, teachingActive && NAV_ACTIVE)}
                 >
                   <Presentation className="size-[19px]" />
-                  <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_classrooms_manage")}</span>
+                  <span className="max-w-full text-center leading-tight wrap-anywhere">
+                    {t("nav_classrooms_manage")}
+                  </span>
                 </Link>
                 <Link
                   to="/topics"

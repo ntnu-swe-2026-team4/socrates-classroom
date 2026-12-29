@@ -175,13 +175,13 @@ for (const viewport of screens) {
       await expectSeparate(show, intro);
     });
 
-    test("student home, enrolled classes and solo dialogue", async ({ browser, request }) => {
+    test("student classrooms, personal reports and solo dialogue", async ({ browser, request }) => {
       const student = await openSessionAs(browser, request, "student", "/home");
       const { page } = student;
-      await expectLayout(page, page.getByRole("heading", { name: uiText("home_question") }));
-      const left = (heading: string) =>
-        page.getByRole("heading", { name: heading }).evaluate((el) => el.getBoundingClientRect().left);
-      expect(await left(uiText("home_question"))).toBe(await left(uiText("home_recent_chats")));
+      await expect(page).toHaveURL(/\/classrooms\?view=enrolled/);
+      await expectLayout(page, page.getByRole("heading", { name: uiText("classrooms_enrolled") }));
+      await goto(page, "/reports");
+      await expectLayout(page, page.getByRole("heading", { name: uiText("room_my_reports"), level: 1 }));
       await goto(page, "/classrooms?view=enrolled");
       await expectLayout(page, page.getByLabel(uiText("join_code_label")));
       await goto(page, "/chat");
@@ -194,6 +194,8 @@ for (const viewport of screens) {
         const drawer = page.getByRole("dialog");
         await expectLayout(page, drawer);
         await expect(drawer).toBeInViewport({ ratio: 1 });
+        const roleGroup = drawer.getByRole("group", { name: uiText("rail_role_label") });
+        await expectTouchTarget(roleGroup.getByRole("button", { name: uiText("rail_role_student") }));
         await page.keyboard.press("Escape");
         await expect(drawer).toBeHidden();
       }
@@ -310,7 +312,13 @@ for (const viewport of screens) {
       const admin = await openSessionAs(browser, request, "admin", "/admin");
       const { page } = admin;
       await expectLayout(page, page.getByText(uiText("admin_stat_users"), { exact: true }));
-      const tabs = page.getByRole("navigation", { name: uiText("admin_tabs") });
+      if (viewport.width !== 375) {
+        const roleGroup = page.getByRole("group", { name: uiText("rail_role_label") });
+        await expect(roleGroup.getByRole("button", { name: uiText("rail_role_admin") })).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+      }
       for (const [tab, content] of [
         ["admin_tab_users", "admin_create_title"],
         ["admin_tab_topics", "admin_topic_create"],
@@ -319,11 +327,19 @@ for (const viewport of screens) {
         ["admin_tab_notify", "notify_title"],
         ["admin_tab_usage", "usage_panel_title"],
       ] as const) {
-        await tabs.getByRole("link", { name: uiText(tab) }).click();
+        if (viewport.width === 375) {
+          await page.getByRole("button", { name: uiText("menu_open") }).click();
+          await page
+            .getByRole("dialog")
+            .getByRole("link", { name: uiText(tab) })
+            .click();
+        } else {
+          await page.getByRole("link", { name: uiText(tab) }).click();
+        }
         await expectLayout(
           page,
           content === "notify_title"
-            ? page.getByRole("heading", { name: uiText(content) })
+            ? page.getByRole("heading", { name: uiText(content), exact: true })
             : page.getByText(uiText(content), { exact: true }).first(),
         );
       }
