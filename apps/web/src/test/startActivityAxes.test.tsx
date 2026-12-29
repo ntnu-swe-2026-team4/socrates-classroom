@@ -18,6 +18,7 @@ import { setLocale } from "@/i18n";
 const listClassroomTopics = vi.fn();
 const listTopics = vi.fn();
 const copyTopic = vi.fn();
+const copyTopics = vi.fn();
 const startActivity = vi.fn();
 const config = vi.fn();
 const createClassroomTopic = vi.fn();
@@ -37,6 +38,7 @@ vi.mock("@/api/client", async (importOriginal) => ({
     topics: {
       list: (...args: unknown[]) => listTopics(...args),
       copy: (...args: unknown[]) => copyTopic(...args),
+      copyMany: (...args: unknown[]) => copyTopics(...args),
       generate: (...args: unknown[]) => generateTopics(...args),
     },
     backgroundTasks: {
@@ -110,6 +112,7 @@ beforeEach(() => {
   listBackgroundTasks.mockReset().mockResolvedValue([]);
   retryBackgroundTasks.mockReset();
   copyTopic.mockReset();
+  copyTopics.mockReset();
   startActivity.mockReset();
 });
 afterEach(cleanup);
@@ -405,20 +408,61 @@ it("announces a failed add with an alert", async () => {
   expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
 });
 
-it("confirms a copied topic and announces a failed copy", async () => {
-  config.mockResolvedValue({ reportAxes: "teacher" });
-  listTopics.mockResolvedValue([withAxes]);
-  copyTopic.mockResolvedValueOnce(withAxes).mockRejectedValueOnce(new Error("boom"));
+function renderCopyTopic() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({ component: () => <Outlet /> });
+  const copyRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/",
+    component: () => <CopyTopic classroomId="c1" />,
+  });
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([copyRoute]),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+    context: { queryClient: client },
+  });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <CopyTopic classroomId="c1" />
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return client;
+}
+
+it("confirms a copied topic and announces a failed copy", async () => {
+  config.mockResolvedValue({ reportAxes: "teacher" });
+  listTopics.mockImplementation((input?: { scope?: string }) =>
+    Promise.resolve(input?.scope === "personal" ? [] : [withAxes]),
+  );
+  copyTopic.mockResolvedValueOnce(withAxes).mockRejectedValueOnce(new Error("boom"));
+  renderCopyTopic();
   const add = await screen.findByRole("button", { name: "Add to topics" });
   fireEvent.click(add);
   expect((await screen.findByText("Added to the topic set")).getAttribute("role")).toBe("status");
   fireEvent.click(add);
   expect((await screen.findByRole("alert")).textContent).toContain("Something went wrong");
+});
+
+it("imports personal library topics one by one or in a batch", async () => {
+  config.mockResolvedValue({ reportAxes: "teacher" });
+  listTopics.mockImplementation((input?: { scope?: string }) =>
+    Promise.resolve(input?.scope === "personal" ? [withAxes, legacy] : []),
+  );
+  copyTopics.mockResolvedValue({
+    topics: [
+      { ...withAxes, classroomId: "c1" },
+      { ...legacy, classroomId: "c1" },
+    ],
+    created: 2,
+  });
+  renderCopyTopic();
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Topic with axes" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Old topic" }));
+  const batch = screen.getByRole("button", { name: "Add selected (2)" });
+  expect(batch).toHaveProperty("disabled", false);
+  fireEvent.click(batch);
+  expect(await screen.findByText("Added 2 topic(s) to the classroom.")).toBeTruthy();
+  await waitFor(() => expect(copyTopics).toHaveBeenCalledWith({ classroomId: "c1", topicIds: ["t_axes", "t_legacy"] }));
 });
 
 describe("StartActivity: the calendar page follows a started activity", () => {

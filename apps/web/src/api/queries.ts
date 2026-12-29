@@ -9,6 +9,7 @@ import type {
   Lang,
   ReportStatusResponse,
   Topic,
+  TopicListQuery,
   UsageBreakdownQuery,
   UsageDetailQuery,
   UsageSeriesQuery,
@@ -75,10 +76,10 @@ export function classroomsOptions(lang: Lang) {
 
 export const topicsScopeOptions = queryOptions({ queryKey: ["topics"] });
 
-export function topicsOptions(lang: Lang) {
+export function topicsOptions(lang: Lang, scope?: TopicListQuery["scope"]) {
   return queryOptions({
-    queryKey: [...topicsScopeOptions.queryKey, lang],
-    queryFn: () => client.topics.list({}, { context: { lang } }),
+    queryKey: [...topicsScopeOptions.queryKey, scope ?? "all", lang],
+    queryFn: () => client.topics.list(scope ? { scope } : {}, { context: { lang } }),
     ...topicListPolling,
   });
 }

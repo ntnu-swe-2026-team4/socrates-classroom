@@ -6,6 +6,7 @@ import { AVATAR_CLASS, adoptAccountLocale, useProfile } from "@/lib/profile";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  BookMarked,
   BookOpen,
   ChevronDown,
   Clock,
@@ -138,6 +139,13 @@ const NAV = [
     label: "nav_classrooms",
     icon: GraduationCap,
     match: ["/classrooms", "/join", "/dialogue", "/t/", "/report"],
+  },
+  {
+    to: "/topics",
+    tour: "topics",
+    label: "nav_topic_library",
+    icon: BookMarked,
+    match: ["/topics"],
   },
 ] as const;
 
@@ -388,6 +396,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
         )}
         {NAV.map((item) => {
           if (item.to === "/chat" && !me.data) return null;
+          if (item.to === "/topics" && !me.data) return null;
           const active = item.match.some((prefix) => pathname === prefix || pathname.startsWith(prefix));
           const Icon = item.icon;
           if (item.to === "/classrooms" && me.data) {

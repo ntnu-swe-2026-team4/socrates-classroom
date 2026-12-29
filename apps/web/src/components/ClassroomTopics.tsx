@@ -12,7 +12,7 @@ import {
   topicsOptions,
 } from "@/api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { ACTIVITY_IDLE_TIMEOUT_DEFAULT_MINUTES } from "@socrates/contract";
 import type {
   ActivityMode,
@@ -339,7 +339,9 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
   const lang = apiLangOf(locale);
   const queryClient = useQueryClient();
   const [sourceClassroom, setSourceClassroom] = useState("");
-  const system = useQuery(topicsOptions(lang));
+  const [picked, setPicked] = useState<string[]>([]);
+  const system = useQuery(topicsOptions(lang, "system"));
+  const personal = useQuery(topicsOptions(lang, "personal"));
   const rooms = useQuery(classroomsOptions(lang));
   const others = (rooms.data ?? []).filter((room) => room.role === "teacher" && room.id !== classroomId);
   const otherTopics = useQuery(classroomTopicsOptions(sourceClassroom || null, lang));
@@ -349,6 +351,25 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
       await invalidateTopics(queryClient, classroomId);
     },
   });
+  const copyBatch = useMutation({
+    mutationFn: (topicIds: string[]) => client.topics.copyMany({ classroomId, topicIds }),
+    onSuccess: async () => {
+      setPicked([]);
+      await invalidateTopics(queryClient, classroomId);
+    },
+  });
+  const personalTopics = personal.data ?? [];
+  const available = new Set(personalTopics.map((topic) => topic.id));
+  const selected = picked.filter((id) => available.has(id));
+  const toggle = (id: string, checked: boolean) => {
+    setPicked((current) =>
+      checked ? (current.includes(id) ? current : [...current, id]) : current.filter((entry) => entry !== id),
+    );
+  };
+  const copyOne = (topicId: string) => {
+    copyBatch.reset();
+    copy.mutate(topicId);
+  };
 
   return (
     <details className="group mt-stack rounded-2xl border border-line px-card py-stack">
@@ -371,7 +392,7 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
                     </p>
                     <TopicTranslationNotice status={topic.translationStatus} />
                   </div>
-                  <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>
+                  <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copyOne(topic.id)}>
                     {t("setup_topic_add")}
                   </Button>
                 </div>
@@ -379,6 +400,63 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
             </div>
           </div>
         )}
+        <div className="flex flex-col gap-inline">
+          <p className="px-1 text-xs text-ink-soft">{t("classroom_copy_personal")}</p>
+          {personalTopics.length === 0 ? (
+            <p className="px-1 text-[13px] text-ink-faint">
+              {t("classroom_copy_personal_empty")}{" "}
+              <Link to="/topics" className="text-ember hover:underline">
+                {t("classroom_copy_personal_open")}
+              </Link>
+            </p>
+          ) : (
+            <>
+              <div className="flex flex-col gap-1">
+                {personalTopics.map((topic) => (
+                  <div
+                    key={topic.id}
+                    className="flex flex-wrap items-center gap-stack rounded-xl bg-paper-deep px-3 py-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <Checkbox
+                        label={topic.title}
+                        checked={picked.includes(topic.id)}
+                        onCheckedChange={(checked) => toggle(topic.id, checked)}
+                      />
+                      <p className="mt-0.5 pl-8 text-[12.5px] leading-relaxed text-ink-soft">{topic.statement}</p>
+                      <div className="pl-8">
+                        <TopicTranslationNotice status={topic.translationStatus} />
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={copy.isPending || copyBatch.isPending}
+                      onClick={() => copyOne(topic.id)}
+                    >
+                      {t("setup_topic_add")}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-inline">
+                <Button
+                  size="sm"
+                  disabled={selected.length === 0 || copyBatch.isPending || copy.isPending}
+                  onClick={() => {
+                    copy.reset();
+                    copyBatch.mutate(selected);
+                  }}
+                >
+                  {copyBatch.isPending ? <Spinner /> : t("classroom_copy_batch_selected", { n: selected.length })}
+                </Button>
+                <Link to="/topics" className="text-[12.5px] text-ember hover:underline">
+                  {t("classroom_copy_personal_open")}
+                </Link>
+              </div>
+            </>
+          )}
+        </div>
         <div className="flex flex-col gap-inline">
           <p className="px-1 text-xs text-ink-soft">{t("classroom_copy_other_class")}</p>
           {others.length === 0 ? (
@@ -409,7 +487,7 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
                     </p>
                     <TopicTranslationNotice status={topic.translationStatus} />
                   </div>
-                  <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>
+                  <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copyOne(topic.id)}>
                     {t("setup_topic_add")}
                   </Button>
                 </div>
@@ -419,12 +497,22 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
         </div>
         {copy.isError && (
           <p role="alert" className="text-[13px] text-flag">
-            {t("common_error")}
+            {apiErrorMessage(t, copy.error)}
+          </p>
+        )}
+        {copyBatch.isError && (
+          <p role="alert" className="text-[13px] text-flag">
+            {apiErrorMessage(t, copyBatch.error)}
           </p>
         )}
         {copy.isSuccess && (
           <p role="status" className="text-[13px] text-moss">
             {t("setup_topic_added")}
+          </p>
+        )}
+        {copyBatch.isSuccess && (
+          <p role="status" className="text-[13px] text-moss">
+            {t("classroom_copy_batch_added", { n: copyBatch.data.topics.length })}
           </p>
         )}
       </div>
