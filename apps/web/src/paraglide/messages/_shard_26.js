@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Usage_Detail_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Request detail" |
+**/
+const usage_detail_title = /** @type {__ParaglideOptionalMessage<Usage_Detail_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("usage_detail_title", () => /** @type {LocalizedString} */ (`單筆請求`), () => /** @type {LocalizedString} */ (`Request detail`), () => /** @type {LocalizedString} */ (`Detalle de solicitudes`), () => /** @type {LocalizedString} */ (`リクエスト詳細`)));
+export { usage_detail_title as "usage_detail_title" };
+
 /** @typedef {{ input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> }} Usage_Detail_TokensInputs */
 
 /**
@@ -517,13 +527,3 @@ export { verify_account_caption as "verify_account_caption" };
 **/
 const verify_account_warning = /** @type {__ParaglideOptionalMessage<Verify_Account_WarningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_account_warning", () => /** @type {LocalizedString} */ (`如果這個帳號不是你註冊的，請不要按驗證。`), () => /** @type {LocalizedString} */ (`If you did not register this account, do not verify it.`), () => /** @type {LocalizedString} */ (`Si no registraste esta cuenta, no la verifiques.`), () => /** @type {LocalizedString} */ (`このアカウントを登録した覚えがない場合は、認証しないでください。`)));
 export { verify_account_warning as "verify_account_warning" };
-
-/** @typedef {{}} Verify_BusyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Verifying this link…" |
-**/
-const verify_busy = /** @type {__ParaglideOptionalMessage<Verify_BusyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_busy", () => /** @type {LocalizedString} */ (`正在驗證這個連結…`), () => /** @type {LocalizedString} */ (`Verifying this link…`), () => /** @type {LocalizedString} */ (`Verificando este enlace…`), () => /** @type {LocalizedString} */ (`このリンクを確認中…`)));
-export { verify_busy as "verify_busy" };

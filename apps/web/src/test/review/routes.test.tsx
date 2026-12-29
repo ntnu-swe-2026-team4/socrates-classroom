@@ -426,8 +426,11 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
     fireEvent.click(screen.getByRole("button", { name: "Add to topics" }));
     await waitFor(() => expect(calls.some((call) => call.path === "/api/classrooms/class-9/topics")).toBe(true));
 
-    const launchBtn = await screen.findByRole("button", { name: "Launch..." });
-    fireEvent.click(launchBtn);
+    const topicButtons = await screen.findAllByRole("button", { name: /Generated topic/ });
+    const listButton = topicButtons.find((button) => button.closest("li") !== null);
+    if (!listButton) throw new Error("generated topic list button not found");
+    fireEvent.click(listButton);
+    fireEvent.click(screen.getByRole("button", { name: "Launch..." }));
     fireEvent.click(screen.getByRole("button", { name: "Let’s go" }));
     await waitFor(() => expect(calls.length).toBe(2));
 
@@ -1592,10 +1595,9 @@ test("#314: starting a new live activity on the classroom page resets the activi
     expect(await screen.findByText(/\/join\/i\/tok-a/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("link", { name: "Back to manage" }));
-    const topicBItem = (await screen.findByText("Topic B")).closest("li");
-    if (!(topicBItem instanceof HTMLElement)) throw new Error("Topic B item not found");
-    fireEvent.click(within(topicBItem).getByRole("button", { name: "Launch..." }));
-    fireEvent.click(within(topicBItem).getByRole("button", { name: "Let’s go" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Topic B/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Launch..." }));
+    fireEvent.click(screen.getByRole("button", { name: "Let’s go" }));
     expect(await screen.findByRole("heading", { name: "Live dashboard" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("link", { name: "Back to classroom" }));
     expect(await screen.findByRole("heading", { name: "Topic B" })).toBeTruthy();
@@ -1635,10 +1637,9 @@ test("#314: an in-flight invite creation for the previous activity does not popu
     await waitFor(() => expect(pending.resolve).not.toBeNull());
 
     fireEvent.click(screen.getByRole("link", { name: "Back to manage" }));
-    const topicBItem = (await screen.findByText("Topic B")).closest("li");
-    if (!(topicBItem instanceof HTMLElement)) throw new Error("Topic B item not found");
-    fireEvent.click(within(topicBItem).getByRole("button", { name: "Launch..." }));
-    fireEvent.click(within(topicBItem).getByRole("button", { name: "Let’s go" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Topic B/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Launch..." }));
+    fireEvent.click(screen.getByRole("button", { name: "Let’s go" }));
     expect(await screen.findByRole("heading", { name: "Live dashboard" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("link", { name: "Back to classroom" }));
     expect(await screen.findByRole("heading", { name: "Topic B" })).toBeTruthy();

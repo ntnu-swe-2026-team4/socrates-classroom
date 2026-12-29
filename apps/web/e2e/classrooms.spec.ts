@@ -123,9 +123,9 @@ test("teacher starts a live activity from Topic Management and enters the live b
     statement: "直播中的討論",
   });
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=manage`);
-  const item = teacher.page.getByRole("listitem").filter({ hasText: topic.title });
-  await item.getByRole("button", { name: uiText("topic_launch_action") }).click();
-  await item.getByRole("button", { name: uiText("topic_launch_go") }).click();
+  await teacher.page.getByRole("button", { name: new RegExp(topic.title) }).click();
+  await teacher.page.getByRole("button", { name: uiText("topic_launch_action") }).click();
+  await teacher.page.getByRole("button", { name: uiText("topic_launch_go") }).click();
   await expect(teacher.page).toHaveURL(/\/t\/live\//);
   await expect(teacher.page.getByRole("heading", { name: uiText("live_roster_title") })).toBeVisible();
   await expect(teacher.page.getByText(uiText("live_empty"))).toBeVisible();
@@ -150,18 +150,17 @@ test("value axes live on the topic and are inherited by the launch flow (#932)",
   });
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=manage`);
 
-  const withAxesItem = teacher.page.getByRole("listitem").filter({ hasText: topic.title });
-  await withAxesItem.getByRole("button", { name: uiText("topic_launch_action") }).click();
-  await expect(withAxesItem.getByRole("button", { name: uiText("topic_launch_go") })).toBeEnabled();
+  await teacher.page.getByRole("button", { name: new RegExp(topic.title) }).click();
+  await teacher.page.getByRole("button", { name: uiText("topic_launch_action") }).click();
+  await expect(teacher.page.getByRole("button", { name: uiText("topic_launch_go") })).toBeEnabled();
   await expect(teacher.page.getByRole("textbox", { name: `${uiText("setup_axis_name")} 1` })).toHaveCount(0);
   await expect(teacher.page.getByRole("button", { name: uiText("setup_axis_add") })).toHaveCount(0);
 
-  const noAxesItem = teacher.page.getByRole("listitem").filter({ hasText: noAxes.title });
-  await noAxesItem.getByRole("button", { name: uiText("topic_launch_action") }).click();
-  await expect(noAxesItem.getByRole("button", { name: uiText("topic_launch_go") })).toBeDisabled();
-  await expect(noAxesItem.getByText(uiText("setup_axes_needed"))).toBeVisible();
+  await teacher.page.getByRole("button", { name: new RegExp(noAxes.title) }).click();
+  await expect(teacher.page.getByRole("button", { name: uiText("topic_launch_go") })).toBeDisabled();
+  await expect(teacher.page.getByText(uiText("setup_axes_needed"))).toBeVisible();
 
-  await teacher.page.getByRole("button", { name: uiText("topic_edit_label", { title: noAxes.title }) }).click();
+  await teacher.page.getByRole("button", { name: uiText("topic_edit_action") }).click();
   const dialog = teacher.page.getByRole("dialog");
   await dialog.getByRole("button", { name: uiText("setup_axis_add") }).click();
   await dialog.getByLabel(`${uiText("setup_axis_name")} 1`).fill("公平");
@@ -170,9 +169,9 @@ test("value axes live on the topic and are inherited by the launch flow (#932)",
   await dialog.getByRole("button", { name: uiText("topic_edit_save") }).click();
   await expect(teacher.page.getByText(uiText("topic_edit_saved"))).toBeVisible({ timeout: 15_000 });
 
-  await expect(noAxesItem.getByRole("button", { name: uiText("topic_launch_go") })).toBeEnabled();
-  await expect(noAxesItem.getByText(uiText("setup_axes_needed"))).toBeHidden();
-  await noAxesItem.getByRole("button", { name: uiText("topic_launch_go") }).click();
+  await expect(teacher.page.getByRole("button", { name: uiText("topic_launch_go") })).toBeEnabled();
+  await expect(teacher.page.getByText(uiText("setup_axes_needed"))).toBeHidden();
+  await teacher.page.getByRole("button", { name: uiText("topic_launch_go") }).click();
   await expect(teacher.page).toHaveURL(/\/t\/live\//);
   await expect(teacher.page.getByRole("heading", { name: uiText("live_title") })).toBeVisible();
   await closeSession(teacher);
@@ -185,11 +184,11 @@ test("test-mode activity creates capped, all-or-nothing slots (#776)", async ({ 
     statement: "測試模式的討論",
   });
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=manage`);
-  const item = teacher.page.getByRole("listitem").filter({ hasText: topic.title });
-  await item.getByRole("button", { name: uiText("topic_launch_action") }).click();
-  await item.getByText(uiText("classroom_mode_test")).click();
-  await expect(item.getByText(uiText("classroom_mode_test_hint"))).toBeVisible();
-  await item.getByRole("button", { name: uiText("topic_launch_go") }).click();
+  await teacher.page.getByRole("button", { name: new RegExp(topic.title) }).click();
+  await teacher.page.getByRole("button", { name: uiText("topic_launch_action") }).click();
+  await teacher.page.getByText(uiText("classroom_mode_test")).click();
+  await expect(teacher.page.getByText(uiText("classroom_mode_test_hint"))).toBeVisible();
+  await teacher.page.getByRole("button", { name: uiText("topic_launch_go") }).click();
   await expect(teacher.page).toHaveURL(/\/t\/live\//);
   await expect(teacher.page.getByText(uiText("live_test_badge"), { exact: true })).toBeVisible();
   await expect(teacher.page.getByText(uiText("live_slots_empty"))).toBeVisible();
@@ -278,40 +277,6 @@ test("calendar supports creating and deleting a scheduled event", async ({ brows
   await closeSession(teacher);
 });
 
-test("a topic scheduled from the calendar starts as the classroom's current activity (#792)", async ({
-  browser,
-  request,
-  teacherApi,
-}) => {
-  const classroom = await createClassroom(teacherApi, uniqueName("sched"));
-  const topic = await createTopic(teacherApi, classroom.classroomId, { title: "排定題", statement: "排定的討論" });
-  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=topics`);
-  await teacher.page
-    .getByRole("listitem")
-    .filter({ hasText: topic.title })
-    .getByRole("button", { name: uiText("calendar_schedule_discussion") })
-    .click();
-  await expect(teacher.page).toHaveURL(/tab=calendar/);
-  const dialog = teacher.page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  await dialog.getByLabel(uiText("calendar_event_note")).fill("準時開始");
-  await dialog.getByRole("button", { name: uiText("common_save") }).click();
-  await expect(teacher.page.getByRole("button", { name: uiText("calendar_start_discussion") })).toBeVisible({
-    timeout: 15_000,
-  });
-  await expect(teacher.page.getByText(topic.title).first()).toBeVisible();
-  await teacher.page.getByRole("button", { name: uiText("calendar_start_discussion") }).click();
-  await teacher.page.getByRole("button", { name: uiText("setup_activity_start") }).click();
-  await expect(teacher.page).toHaveURL(/\/t\/live\//);
-  await teacher.page.getByRole("link", { name: uiText("classroom_back_to_room") }).click();
-  await expect(teacher.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}`));
-  await expect(teacher.page.getByRole("button", { name: uiText("classroom_current_activities") })).toBeVisible({
-    timeout: 15_000,
-  });
-  await expect(teacher.page.getByText(topic.title).first()).toBeVisible();
-  await closeSession(teacher);
-});
-
 test("the teacher demo path: start a live activity from Topic Management lands on its panel with a way back (#571)", async ({
   browser,
   request,
@@ -326,7 +291,8 @@ test("the teacher demo path: start a live activity from Topic Management lands o
   await teacher.page.getByRole("button", { name: uiText("setup_topic_add") }).click();
   await expect(teacher.page.getByText(uiText("setup_topic_added"))).toBeVisible();
 
-  await teacher.page.getByRole("button", { name: uiText("topic_edit_label", { title: topicTitle }) }).click();
+  await teacher.page.getByRole("button", { name: new RegExp(topicTitle) }).click();
+  await teacher.page.getByRole("button", { name: uiText("topic_edit_action") }).click();
   const dialog = teacher.page.getByRole("dialog");
   await dialog.getByRole("button", { name: uiText("setup_axis_add") }).click();
   await dialog.getByLabel(`${uiText("setup_axis_name")} 1`).fill("自由 ↔ 平等");
@@ -335,11 +301,10 @@ test("the teacher demo path: start a live activity from Topic Management lands o
   await dialog.getByRole("button", { name: uiText("topic_edit_save") }).click();
   await expect(teacher.page.getByText(uiText("topic_edit_saved"))).toBeVisible({ timeout: 15_000 });
 
-  const item = teacher.page.getByRole("listitem").filter({ hasText: topicTitle });
-  await item.getByRole("button", { name: uiText("topic_launch_action") }).click();
-  const start = item.getByRole("button", { name: uiText("topic_launch_go") });
+  await teacher.page.getByRole("button", { name: uiText("topic_launch_action") }).click();
+  const start = teacher.page.getByRole("button", { name: uiText("topic_launch_go") });
   await expect(start).toBeEnabled();
-  await expect(item.getByText(uiText("setup_axes_needed"))).toBeHidden();
+  await expect(teacher.page.getByText(uiText("setup_axes_needed"))).toBeHidden();
 
   await start.click();
   await expect(teacher.page).toHaveURL(/\/t\/live\//);
@@ -379,7 +344,7 @@ test("teacher visiting their own join link is not enrolled as a student (#772)",
   await closeSession(teacher);
 });
 
-test("activity history starts collapsed, skips active current activity, and links finished items to report (#928)", async ({
+test("activity history starts open, skips active current activity, and links finished items to report (#928)", async ({
   browser,
   request,
   teacherApi,
@@ -397,17 +362,16 @@ test("activity history starts collapsed, skips active current activity, and link
   await expect(currentCard).toHaveAttribute("href", `/t/live/${started.activityId}`);
 
   const historyToggle = teacher.page.getByRole("button", { name: uiText("room_activity_history") });
-  await expect(historyToggle).toHaveAttribute("aria-expanded", "false");
-  await historyToggle.click();
+  await expect(historyToggle).toHaveAttribute("aria-expanded", "true");
   const history = teacher.page.locator("section").filter({ has: historyToggle });
   await expect(history.getByText(uiText("room_activity_empty"))).toBeVisible({ timeout: 15_000 });
   await expect(history.getByText(topicTitle)).toHaveCount(0);
 
   await finishActivity(teacherApi, started.activityId);
   await reload(teacher.page);
-  const historyToggleAfter = teacher.page.getByRole("button", { name: uiText("room_activity_history") });
-  await historyToggleAfter.click();
-  const historyAfter = teacher.page.locator("section").filter({ has: historyToggleAfter });
+  const historyAfter = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("button", { name: uiText("room_activity_history") }) });
   const reportLink = historyAfter.getByRole("link", { name: new RegExp(topicTitle) });
   await expect(reportLink).toBeVisible({ timeout: 15_000 });
   await expect(reportLink).toHaveAttribute(
@@ -433,6 +397,7 @@ test("classroom General and Manage tabs keep deep links and reloads working (#93
   const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}`);
   const tabs = teacher.page.getByRole("navigation", { name: uiText("room_tabs") });
   await expect(tabs.getByRole("link", { name: uiText("room_tab_general") })).toHaveAttribute("aria-current", "page");
+  await expect(teacher.page.getByRole("heading", { name: uiText("room_bulletin") })).toBeVisible();
   await expect(teacher.page.getByRole("button", { name: uiText("classroom_current_activities") })).toBeVisible();
   await expect(teacher.page.getByRole("button", { name: uiText("room_activity_history") })).toBeVisible();
   await expect(teacher.page.getByLabel(uiText("setup_topic_title"))).toHaveCount(0);
@@ -441,9 +406,7 @@ test("classroom General and Manage tabs keep deep links and reloads working (#93
   await expect(teacher.page).toHaveURL(/tab=manage/);
   await expect(teacher.page.getByRole("heading", { name: uiText("room_topic_management"), exact: true })).toBeVisible();
   await expect(teacher.page.getByLabel(uiText("setup_topic_title"))).toBeVisible();
-  await expect(
-    teacher.page.getByRole("button", { name: uiText("topic_edit_label", { title: topic.title }) }),
-  ).toBeVisible();
+  await expect(teacher.page.getByRole("button", { name: new RegExp(topic.title) })).toBeVisible();
 
   await reload(teacher.page);
   await expect(teacher.page.getByRole("heading", { name: uiText("room_topic_management"), exact: true })).toBeVisible();
@@ -496,8 +459,6 @@ test("one classroom runs two live activities and clicking a card opens its live 
   await expect(teacher.page.getByRole("link", { name: new RegExp(topicB.title) })).toBeVisible({ timeout: 15_000 });
   await reload(teacher.page);
   await expect(teacher.page.getByRole("link", { name: new RegExp(topicB.title) })).toBeVisible({ timeout: 15_000 });
-  const historyToggle = teacher.page.getByRole("button", { name: uiText("room_activity_history") });
-  await historyToggle.click();
   await expect(teacher.page.getByRole("link", { name: new RegExp(topicA.title) })).toBeVisible();
   await closeSession(teacher);
 });

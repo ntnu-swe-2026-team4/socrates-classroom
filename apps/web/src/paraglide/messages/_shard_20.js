@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Keys_BackInputs */
+
+/**
+* | output |
+* | --- |
+* | "Back" |
+**/
+const settings_keys_back = /** @type {__ParaglideOptionalMessage<Settings_Keys_BackInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_back", () => /** @type {LocalizedString} */ (`返回`), () => /** @type {LocalizedString} */ (`Back`), () => /** @type {LocalizedString} */ (`Volver`), () => /** @type {LocalizedString} */ (`戻る`)));
+export { settings_keys_back as "settings_keys_back" };
+
 /** @typedef {{}} Settings_Keys_CancelInputs */
 
 /**
@@ -517,13 +527,3 @@ export { settings_keys_quota_window as "settings_keys_quota_window" };
 **/
 const settings_keys_remove_model = /** @type {__ParaglideOptionalMessage<Settings_Keys_Remove_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_remove_model", () => /** @type {LocalizedString} */ (`移除模型`), () => /** @type {LocalizedString} */ (`Remove model`), () => /** @type {LocalizedString} */ (`Quitar modelo`), () => /** @type {LocalizedString} */ (`モデルを削除`)));
 export { settings_keys_remove_model as "settings_keys_remove_model" };
-
-/** @typedef {{}} Settings_Keys_ReplaceInputs */
-
-/**
-* | output |
-* | --- |
-* | "Replace key" |
-**/
-const settings_keys_replace = /** @type {__ParaglideOptionalMessage<Settings_Keys_ReplaceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_replace", () => /** @type {LocalizedString} */ (`更換金鑰`), () => /** @type {LocalizedString} */ (`Replace key`), () => /** @type {LocalizedString} */ (`Cambiar clave`), () => /** @type {LocalizedString} */ (`キーを変更`)));
-export { settings_keys_replace as "settings_keys_replace" };

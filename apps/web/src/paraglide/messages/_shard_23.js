@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Setup_Axis_AddInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add an axis" |
+**/
+const setup_axis_add = /** @type {__ParaglideOptionalMessage<Setup_Axis_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axis_add", () => /** @type {LocalizedString} */ (`新增一條`), () => /** @type {LocalizedString} */ (`Add an axis`), () => /** @type {LocalizedString} */ (`Añadir un eje`), () => /** @type {LocalizedString} */ (`軸を追加`)));
+export { setup_axis_add as "setup_axis_add" };
+
 /** @typedef {{}} Setup_Axis_DuplicateInputs */
 
 /**
@@ -517,13 +527,3 @@ export { stance_stage_label as "stance_stage_label" };
 **/
 const stance_title = /** @type {__ParaglideOptionalMessage<Stance_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_title", () => /** @type {LocalizedString} */ (`立場星圖`), () => /** @type {LocalizedString} */ (`Stance map`), () => /** @type {LocalizedString} */ (`Mapa de posturas`), () => /** @type {LocalizedString} */ (`立場星図`)));
 export { stance_title as "stance_title" };
-
-/** @typedef {{}} Story_End_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Ready to be questioned?" |
-**/
-const story_end_title = /** @type {__ParaglideOptionalMessage<Story_End_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("story_end_title", () => /** @type {LocalizedString} */ (`準備好接受詰問了嗎？`), () => /** @type {LocalizedString} */ (`Ready to be questioned?`), () => /** @type {LocalizedString} */ (`¿Listo para el interrogatorio?`), () => /** @type {LocalizedString} */ (`問い詰められる準備はできましたか？`)));
-export { story_end_title as "story_end_title" };

@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Ready to be questioned?" |
+*
+*/
+export const story_end_title: __ParaglideOptionalMessage<Story_End_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Your teacher manages your name and password — ask them to reset it if you forget." |
 *
 */
@@ -328,14 +335,8 @@ export const topic_duplicate_action: __ParaglideOptionalMessage<Topic_Duplicate_
 *
 */
 export const topic_duplicate_label: __ParaglideMessage<Topic_Duplicate_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit topic" |
-*
-*/
-export const topic_edit_action: __ParaglideOptionalMessage<Topic_Edit_ActionInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Story_End_TitleInputs = {};
 export type Student_Profile_HintInputs = {};
 export type Term_Back_ToInputs = {};
 export type Term_HintInputs = {};
@@ -383,4 +384,3 @@ export type Thinking_S2_NameInputs = {};
 export type Thinking_TitleInputs = {};
 export type Topic_Duplicate_ActionInputs = {};
 export type Topic_Duplicate_LabelInputs = { title: NonNullable<unknown> };
-export type Topic_Edit_ActionInputs = {};

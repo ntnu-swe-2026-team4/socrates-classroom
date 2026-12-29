@@ -198,6 +198,13 @@ export const room_board_reply_placeholder: __ParaglideOptionalMessage<Room_Board
 /**
 * | output |
 * | --- |
+* | "Bulletin" |
+*
+*/
+export const room_bulletin: __ParaglideOptionalMessage<Room_BulletinInputs>;
+/**
+* | output |
+* | --- |
 * | "Classroom invite" |
 *
 */
@@ -328,13 +335,6 @@ export const room_invite_revoke: __ParaglideOptionalMessage<Room_Invite_RevokeIn
 *
 */
 export const room_invite_revoke_title: __ParaglideOptionalMessage<Room_Invite_Revoke_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Revoked" |
-*
-*/
-export const room_invite_revoked: __ParaglideOptionalMessage<Room_Invite_RevokedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Report_Turn_RefInputs = { turns: NonNullable<unknown> };
 export type Report_UnstatedInputs = {};
@@ -364,6 +364,7 @@ export type Room_Board_PostInputs = {};
 export type Room_Board_RepliesInputs = { n: NonNullable<unknown> };
 export type Room_Board_ReplyInputs = {};
 export type Room_Board_Reply_PlaceholderInputs = {};
+export type Room_BulletinInputs = {};
 export type Room_Classroom_InviteInputs = {};
 export type Room_Copy_FailedInputs = {};
 export type Room_Create_TopicInputs = {};
@@ -383,4 +384,3 @@ export type Room_Invite_Pick_ActivityInputs = {};
 export type Room_Invite_Requires_AccountInputs = {};
 export type Room_Invite_RevokeInputs = {};
 export type Room_Invite_Revoke_TitleInputs = {};
-export type Room_Invite_RevokedInputs = {};

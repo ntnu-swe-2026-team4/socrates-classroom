@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Request detail" |
+*
+*/
+export const usage_detail_title: __ParaglideOptionalMessage<Usage_Detail_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "{input} in · {output} out · {total} tokens" |
 *
 */
@@ -328,14 +335,8 @@ export const verify_account_caption: __ParaglideOptionalMessage<Verify_Account_C
 *
 */
 export const verify_account_warning: __ParaglideOptionalMessage<Verify_Account_WarningInputs>;
-/**
-* | output |
-* | --- |
-* | "Verifying this link…" |
-*
-*/
-export const verify_busy: __ParaglideOptionalMessage<Verify_BusyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Usage_Detail_TitleInputs = {};
 export type Usage_Detail_TokensInputs = { input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> };
 export type Usage_Dimension_CredentialInputs = {};
 export type Usage_Dimension_LabelInputs = {};
@@ -383,4 +384,3 @@ export type Usage_TitleInputs = {};
 export type Usage_TokensInputs = { tokens: NonNullable<unknown>, requests: NonNullable<unknown> };
 export type Verify_Account_CaptionInputs = {};
 export type Verify_Account_WarningInputs = {};
-export type Verify_BusyInputs = {};

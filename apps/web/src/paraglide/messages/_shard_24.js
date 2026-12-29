@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Story_End_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Ready to be questioned?" |
+**/
+const story_end_title = /** @type {__ParaglideOptionalMessage<Story_End_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("story_end_title", () => /** @type {LocalizedString} */ (`準備好接受詰問了嗎？`), () => /** @type {LocalizedString} */ (`Ready to be questioned?`), () => /** @type {LocalizedString} */ (`¿Listo para el interrogatorio?`), () => /** @type {LocalizedString} */ (`問い詰められる準備はできましたか？`)));
+export { story_end_title as "story_end_title" };
+
 /** @typedef {{}} Student_Profile_HintInputs */
 
 /**
@@ -517,13 +527,3 @@ export { topic_duplicate_action as "topic_duplicate_action" };
 **/
 const topic_duplicate_label = /** @type {__ParaglideMessage<Topic_Duplicate_LabelInputs>} */ (/* @__PURE__ */ __paraglideMessage("topic_duplicate_label", i => /** @type {LocalizedString} */ (`複製題目「${i?.title}」`), i => /** @type {LocalizedString} */ (`Duplicate topic "${i?.title}"`), i => /** @type {LocalizedString} */ (`Duplicar tema "${i?.title}"`), i => /** @type {LocalizedString} */ (`題材「${i?.title}」を複製`)));
 export { topic_duplicate_label as "topic_duplicate_label" };
-
-/** @typedef {{}} Topic_Edit_ActionInputs */
-
-/**
-* | output |
-* | --- |
-* | "Edit topic" |
-**/
-const topic_edit_action = /** @type {__ParaglideOptionalMessage<Topic_Edit_ActionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("topic_edit_action", () => /** @type {LocalizedString} */ (`編輯題目`), () => /** @type {LocalizedString} */ (`Edit topic`), () => /** @type {LocalizedString} */ (`Editar tema`), () => /** @type {LocalizedString} */ (`トピックを編集`)));
-export { topic_edit_action as "topic_edit_action" };

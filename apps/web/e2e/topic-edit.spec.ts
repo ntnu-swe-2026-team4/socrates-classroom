@@ -20,9 +20,10 @@ test("teacher edits every source field of a classroom topic and the change persi
     axes: [{ name: "原始軸", left: "原始左", right: "原始右" }],
     sourceLang: "zh",
   });
-  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=topics`);
-  const editButton = teacher.page.getByRole("button", { name: uiText("topic_edit_label", { title }) });
-  await expect(editButton).toContainText(uiText("topic_edit_action"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=manage`);
+  await teacher.page.getByRole("button", { name: new RegExp(title) }).click();
+  const editButton = teacher.page.getByRole("button", { name: uiText("topic_edit_action") });
+  await expect(editButton).toBeEnabled();
   await editButton.click();
   const dialog = teacher.page.getByRole("dialog");
   await expect(dialog.getByLabel(uiText("topic_edit_title_label"))).toHaveValue(title);

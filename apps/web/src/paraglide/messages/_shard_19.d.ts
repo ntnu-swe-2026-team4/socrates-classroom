@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Revoked" |
+*
+*/
+export const room_invite_revoked: __ParaglideOptionalMessage<Room_Invite_RevokedInputs>;
+/**
+* | output |
+* | --- |
 * | "Invitation type" |
 *
 */
@@ -328,14 +335,8 @@ export const settings_keys_added: __ParaglideOptionalMessage<Settings_Keys_Added
 *
 */
 export const settings_keys_added_open: __ParaglideMessage<Settings_Keys_Added_OpenInputs>;
-/**
-* | output |
-* | --- |
-* | "Back" |
-*
-*/
-export const settings_keys_back: __ParaglideOptionalMessage<Settings_Keys_BackInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Invite_RevokedInputs = {};
 export type Room_Invite_ScopeInputs = {};
 export type Room_Invite_To_ActivitiesInputs = {};
 export type Room_InvitesInputs = {};
@@ -383,4 +384,3 @@ export type Settings_Keys_Add_ProviderInputs = {};
 export type Settings_Keys_Add_TitleInputs = {};
 export type Settings_Keys_AddedInputs = {};
 export type Settings_Keys_Added_OpenInputs = { name: NonNullable<unknown> };
-export type Settings_Keys_BackInputs = {};

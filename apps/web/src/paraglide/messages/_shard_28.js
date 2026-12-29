@@ -48,15 +48,25 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
-/** @typedef {{}} ____Inputs */
+/** @typedef {{}} Message$$8f09$$5165$$6545$$4e8b$Inputs */
+
+/**
+* | output |
+* | --- |
+* | "Loading story" |
+**/
+const $$8f09$$5165$$6545$$4e8b$ = /** @type {__ParaglideOptionalMessage<Message$$8f09$$5165$$6545$$4e8b$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$8f09$$5165$$6545$$4e8b$", () => /** @type {LocalizedString} */ (`載入故事`), () => /** @type {LocalizedString} */ (`Loading story`), () => /** @type {LocalizedString} */ (`Cargando la historia`), () => /** @type {LocalizedString} */ (`ストーリーを読み込み中`)));
+export { $$8f09$$5165$$6545$$4e8b$ as "載入故事" };
+
+/** @typedef {{}} Message$$9032$$5165$$6559$$5ba4$Inputs */
 
 /**
 * | output |
 * | --- |
 * | "Enter the classroom" |
 **/
-const ____ = /** @type {__ParaglideOptionalMessage<____Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("____", () => /** @type {LocalizedString} */ (`進入教室`), () => /** @type {LocalizedString} */ (`Enter the classroom`), () => /** @type {LocalizedString} */ (`Entrar al aula`), () => /** @type {LocalizedString} */ (`教室に入る`)));
-export { ____ as "進入教室" };
+const $$9032$$5165$$6559$$5ba4$ = /** @type {__ParaglideOptionalMessage<Message$$9032$$5165$$6559$$5ba4$Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("$$9032$$5165$$6559$$5ba4$", () => /** @type {LocalizedString} */ (`進入教室`), () => /** @type {LocalizedString} */ (`Enter the classroom`), () => /** @type {LocalizedString} */ (`Entrar al aula`), () => /** @type {LocalizedString} */ (`教室に入る`)));
+export { $$9032$$5165$$6559$$5ba4$ as "進入教室" };
 
 /** @typedef {{ label: NonNullable<unknown> }} ____Label_____Inputs */
 

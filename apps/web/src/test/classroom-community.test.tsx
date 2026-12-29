@@ -267,7 +267,6 @@ test("#791: pending current and historical topics refresh in place and stop poll
     }
   });
   expect(await screen.findByText("應該禁用手機嗎？")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Activity history" }));
   expect(await screen.findByText("家庭作業")).toBeTruthy();
   expect(screen.getAllByText(/Translation in progress/)).toHaveLength(2);
   ready = true;
@@ -461,7 +460,8 @@ test("#791: personal report titles follow the classroom language", async () => {
   expect(await screen.findByRole("link", { name: /Informe anterior/ })).toBeTruthy();
 });
 
-test("a teacher schedules a topic and starts the scheduled discussion from its calendar event", async () => {
+test("a teacher starts a scheduled discussion from its calendar event", async () => {
+  const startsAt = new Date().toISOString();
   const topic = {
     id: "ethics",
     classroomId: "room",
@@ -470,29 +470,25 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
     prompts: [],
     axes: [],
   };
-  let event: Record<string, unknown> | undefined;
+  let event: Record<string, unknown> = {
+    id: "event",
+    classroomId: "room",
+    title: "Privacy debate",
+    startsAt,
+    endsAt: null,
+    note: "",
+    topicId: "ethics",
+    activity: null,
+    createdAt: startsAt,
+    updatedAt: startsAt,
+  };
   let startBody: unknown;
-  const { router } = mount("/classrooms/room?tab=topics", (url, init) => {
+  const { router } = mount("/classrooms/room?tab=calendar", (url, init) => {
     if (url.pathname === "/api/classrooms") return Response.json([{ ...room, role: "teacher" }]);
     if (url.pathname === "/api/config") return Response.json({ reportAxes: "ai" });
     if (url.pathname === "/api/topics") return Response.json([]);
     if (url.pathname.endsWith("/topics")) return Response.json([topic]);
-    if (url.pathname.endsWith("/calendar-events")) {
-      if (init?.method === "POST") {
-        const input = JSON.parse(typeof init.body === "string" ? init.body : "{}");
-        event = {
-          ...input,
-          id: "event",
-          classroomId: "room",
-          activity: null,
-          endsAt: null,
-          createdAt: input.startsAt,
-          updatedAt: input.startsAt,
-        };
-        return Response.json(event, { status: 201 });
-      }
-      return Response.json(page(event ? [event] : []));
-    }
+    if (url.pathname.endsWith("/calendar-events")) return Response.json(page([event]));
     if (url.pathname.endsWith("/activities") && init?.method === "POST") {
       startBody = JSON.parse(typeof init.body === "string" ? init.body : "{}");
       event = { ...event, activity: { id: "activity", status: "active", finishedAt: null } };
@@ -502,10 +498,6 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
       );
     }
   });
-  fireEvent.click(await screen.findByRole("button", { name: "Schedule discussion" }));
-  const title = await screen.findByLabelText<HTMLInputElement>("Event title");
-  expect(title.value).toBe("Privacy debate");
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
   fireEvent.click(await screen.findByRole("button", { name: "Start discussion" }));
   fireEvent.click(await screen.findByRole("button", { name: "Start activity" }));
   expect((await screen.findByRole("heading", { name: "Live dashboard" })).textContent).toBe("Live dashboard");
@@ -699,7 +691,7 @@ test("#459: invite code form routes pasted invitation URLs and spaced codes to t
   expect(parseJoinTarget("https://example.com/join/i/")).toBeNull();
 });
 
-test("#679: activity history starts collapsed and opens finished items to their report with classroom context", async () => {
+test("#679: activity history starts open and links finished items to their report with classroom context", async () => {
   const past = {
     id: "act-past",
     mode: "live",
@@ -714,9 +706,6 @@ test("#679: activity history starts collapsed and opens finished items to their 
       if (url.pathname === "/api/classrooms/room/activities") return Response.json(page([past]));
     });
     const toggle = await screen.findByRole("button", { name: "Activity history" });
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText("Justice")).toBeNull();
-    fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     const link = await screen.findByRole("link", { name: /Justice/ });
     expect(link.getAttribute("href")).toBe("/report/act-past?classroomId=room");
@@ -760,7 +749,6 @@ test("#928: activity history hides the active current activity instead of duplic
   const historyToggle = screen.getByRole("button", { name: "Activity history" });
   const historySection = historyToggle.closest("section");
   if (!(historySection instanceof HTMLElement)) throw new Error("activity history section missing");
-  fireEvent.click(historyToggle);
   expect(await within(historySection).findByText("Past topic")).toBeTruthy();
   expect(within(historySection).queryByText("Current live topic")).toBeNull();
   expect(screen.getAllByText("Current live topic")).toHaveLength(1);
@@ -785,7 +773,6 @@ test("#928: a finished activity in history links directly to its report", async 
     const historyToggle = await screen.findByRole("button", { name: "Activity history" });
     const historySection = historyToggle.closest("section");
     if (!(historySection instanceof HTMLElement)) throw new Error("activity history section missing");
-    fireEvent.click(historyToggle);
     const report = await within(historySection).findByRole("link", { name: /Ended topic/ });
     expect(report.getAttribute("href")).toBe("/report/act-now?classroomId=room");
     cleanup();
@@ -898,6 +885,7 @@ test("#933: classroom tabs show General/Members for students and add Manage for 
   expect(within(nav).getByRole("link", { name: "General" }).getAttribute("aria-current")).toBe("page");
   expect(within(nav).getByRole("link", { name: "Members" })).toBeTruthy();
   expect(within(nav).getByRole("link", { name: "Manage" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Bulletin" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Announcements" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Discussion" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Calendar" })).toBeTruthy();
@@ -905,20 +893,40 @@ test("#933: classroom tabs show General/Members for students and add Manage for 
 
   fireEvent.click(within(nav).getByRole("link", { name: "Manage" }));
   expect(await screen.findByRole("heading", { name: "Topic management" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Create topic" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Create topic" })).toBeNull();
   expect(await screen.findByLabelText("Custom topic title")).toBeTruthy();
-  expect(await screen.findByRole("button", { name: 'Duplicate topic "System Topic"' })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: 'Edit topic "System Topic"' })).toBeNull();
-  expect(screen.getByRole("button", { name: 'Edit topic "Topic A"' })).toBeTruthy();
 
-  fireEvent.click(screen.getByRole("button", { name: 'Duplicate topic "System Topic"' }));
+  const duplicateBtn = screen.getByRole("button", { name: "Duplicate" });
+  const editBtn = screen.getByRole("button", { name: "Edit topic" });
+  const launchBtn = screen.getByRole("button", { name: "Launch..." });
+  expect(duplicateBtn.hasAttribute("disabled")).toBe(true);
+  expect(editBtn.hasAttribute("disabled")).toBe(true);
+  expect(launchBtn.hasAttribute("disabled")).toBe(true);
+
+  const sysBtn = await screen.findByRole("button", { name: /System Topic/ });
+  const topicABtn = screen.getByRole("button", { name: /Topic A/ });
+  expect(sysBtn.className).toContain("bg-paper-deep");
+  expect(topicABtn.className).toContain("bg-paper");
+  expect(topicABtn.className).not.toContain("bg-paper-deep ");
+
+  fireEvent.click(sysBtn);
+  expect(sysBtn.getAttribute("aria-pressed")).toBe("true");
+  expect(duplicateBtn.hasAttribute("disabled")).toBe(false);
+  expect(editBtn.hasAttribute("disabled")).toBe(true);
+  expect(launchBtn.hasAttribute("disabled")).toBe(false);
+
+  fireEvent.click(duplicateBtn);
   await waitFor(() => expect(copied).toEqual(["sys-1"]));
 
-  const topicAItem = screen.getByText("Topic A").closest("li");
-  if (!(topicAItem instanceof HTMLElement)) throw new Error("Topic A item missing");
-  fireEvent.click(within(topicAItem).getByRole("button", { name: "Launch..." }));
-  expect(within(topicAItem).getByText("Launch options")).toBeTruthy();
-  fireEvent.click(within(topicAItem).getByLabelText("Test mode (only you can see this activity)"));
-  fireEvent.click(within(topicAItem).getByRole("button", { name: "Let’s go" }));
+  fireEvent.click(topicABtn);
+  expect(topicABtn.getAttribute("aria-pressed")).toBe("true");
+  expect(editBtn.hasAttribute("disabled")).toBe(false);
+
+  fireEvent.click(launchBtn);
+  expect(screen.getByText("Launch options")).toBeTruthy();
+  fireEvent.click(screen.getByLabelText("Test mode (only you can see this activity)"));
+  fireEvent.click(screen.getByRole("button", { name: "Let’s go" }));
   await waitFor(() => expect(started).toEqual([{ topicId: "topic-a", mode: "test", reportAxes: "ai" }]));
   cleanup();
 

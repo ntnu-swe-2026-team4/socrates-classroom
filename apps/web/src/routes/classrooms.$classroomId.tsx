@@ -1,5 +1,5 @@
 import { useCallback, useId, useState, type ReactNode } from "react";
-import type { ClassroomSummary, Topic } from "@socrates/contract";
+import type { ClassroomSummary } from "@socrates/contract";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import {
@@ -136,7 +136,6 @@ function ClassroomView({
   const navigate = useNavigate();
   const client = useQueryClient();
   const teacher = room.role === "teacher";
-  const [scheduledTopic, setScheduledTopic] = useState<Topic | null>(null);
   const connect = useCallback(
     (node: HTMLDivElement | null) => {
       if (node) return subscribeToClassroom(client, room.id);
@@ -188,14 +187,7 @@ function ClassroomView({
         {effectiveTab === "board" && (
           <ClassroomFeed key={effectiveTab} id={room.id} viewerId={viewerId} teacher={teacher} kind="posts" />
         )}
-        {effectiveTab === "calendar" && (
-          <ClassroomCalendar
-            id={room.id}
-            teacher={teacher}
-            scheduledTopic={teacher ? scheduledTopic : null}
-            onScheduleClosed={() => setScheduledTopic(null)}
-          />
-        )}
+        {effectiveTab === "calendar" && <ClassroomCalendar id={room.id} teacher={teacher} />}
         {effectiveTab === "activity-invites" && teacher && <ClassroomActivityInvites id={room.id} />}
       </div>
     );
@@ -280,26 +272,29 @@ function ClassroomView({
       <div className="mt-6 min-w-0">
         {effectiveTab === "general" && (
           <div className="space-y-6">
-            <nav className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-paper">
-              {GENERAL_LINKS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.tab}
-                    to="/classrooms/$classroomId"
-                    params={{ classroomId: room.id }}
-                    search={{ tab: item.tab }}
-                    className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-ink transition-colors hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-ember"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon className="size-4 text-ink-soft" aria-hidden />
-                      {t(item.label)}
-                    </span>
-                    <ChevronRight className="size-4 text-ink-soft" aria-hidden />
-                  </Link>
-                );
-              })}
-            </nav>
+            <section className="space-y-3">
+              <h2 className="font-serif text-lg font-medium text-ink">{t("room_bulletin")}</h2>
+              <nav className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-paper">
+                {GENERAL_LINKS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.tab}
+                      to="/classrooms/$classroomId"
+                      params={{ classroomId: room.id }}
+                      search={{ tab: item.tab }}
+                      className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-ink transition-colors hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-ember"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Icon className="size-4 text-ink-soft" aria-hidden />
+                        {t(item.label)}
+                      </span>
+                      <ChevronRight className="size-4 text-ink-soft" aria-hidden />
+                    </Link>
+                  );
+                })}
+              </nav>
+            </section>
 
             <CurrentActivities room={room} />
 
@@ -331,27 +326,13 @@ function ClassroomView({
 
             <section ref={scrollToTopics} className="scroll-mt-6 space-y-5 border-t border-line pt-6">
               <h2 className="font-serif text-xl font-medium text-ink">{t("room_topic_management")}</h2>
-              <Card className="p-5">
-                <CollapsibleSection title={t("room_create_topic")} defaultOpen compact>
-                  <div className="pt-2">
-                    <AddTopic classroomId={room.id} />
-                    <CopyTopic classroomId={room.id} />
-                  </div>
-                </CollapsibleSection>
+              <Card className="space-y-4 p-5">
+                <h3 className="font-serif text-lg font-medium text-ink">{t("room_create_topic")}</h3>
+                <AddTopic classroomId={room.id} />
+                <CopyTopic classroomId={room.id} />
               </Card>
               <Card className="p-5">
-                <TopicManagementList
-                  key={locale}
-                  classroomId={room.id}
-                  onSchedule={(topic) => {
-                    setScheduledTopic(topic);
-                    void navigate({
-                      to: "/classrooms/$classroomId",
-                      params: { classroomId: room.id },
-                      search: { tab: "calendar" },
-                    });
-                  }}
-                />
+                <TopicManagementList key={locale} classroomId={room.id} />
               </Card>
             </section>
           </div>
@@ -364,12 +345,10 @@ function ClassroomView({
 function CollapsibleSection({
   title,
   defaultOpen,
-  compact,
   children,
 }: {
   title: string;
   defaultOpen: boolean;
-  compact?: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -381,10 +360,7 @@ function CollapsibleSection({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((prev) => !prev)}
-        className={cn(
-          "flex w-full cursor-pointer items-center gap-2 rounded-lg text-left text-ink transition-colors hover:text-ember focus-visible:outline-2 focus-visible:outline-ember",
-          compact ? "py-1 font-serif text-base font-medium" : "py-1 font-serif text-lg font-medium",
-        )}
+        className="flex w-full cursor-pointer items-center gap-2 rounded-lg py-1 text-left font-serif text-lg font-medium text-ink transition-colors hover:text-ember focus-visible:outline-2 focus-visible:outline-ember"
       >
         {open ? (
           <ChevronDown className="size-4 shrink-0 text-ink-soft" aria-hidden />
@@ -484,7 +460,7 @@ function ActivityHistory({ room }: { room: ClassroomSummary }) {
 
   return (
     <section>
-      <CollapsibleSection title={t("room_activity_history")} defaultOpen={false}>
+      <CollapsibleSection title={t("room_activity_history")} defaultOpen>
         <div className="space-y-3">
           <PanelState pending={history.isPending} error={history.isError} retry={() => void history.refetch()} />
           {history.isSuccess && !activities.length && <EmptyPanel>{t("room_activity_empty")}</EmptyPanel>}

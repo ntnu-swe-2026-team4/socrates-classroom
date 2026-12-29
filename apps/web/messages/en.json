@@ -892,6 +892,7 @@
   "room_board_replies": "{n} replies",
   "room_board_reply": "Reply",
   "room_board_reply_placeholder": "Write a reply…",
+  "room_bulletin": "Bulletin",
   "room_classroom_invite": "Classroom invite",
   "room_copy_failed": "Couldn’t copy the link. Select it above to copy it manually.",
   "room_create_topic": "Create topic",

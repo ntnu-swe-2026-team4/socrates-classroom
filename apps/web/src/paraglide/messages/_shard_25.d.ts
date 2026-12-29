@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Edit topic" |
+*
+*/
+export const topic_edit_action: __ParaglideOptionalMessage<Topic_Edit_ActionInputs>;
+/**
+* | output |
+* | --- |
 * | "Add prompt" |
 *
 */
@@ -328,14 +335,8 @@ export const usage_detail_clear: __ParaglideOptionalMessage<Usage_Detail_ClearIn
 *
 */
 export const usage_detail_empty: __ParaglideOptionalMessage<Usage_Detail_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Request detail" |
-*
-*/
-export const usage_detail_title: __ParaglideOptionalMessage<Usage_Detail_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Topic_Edit_ActionInputs = {};
 export type Topic_Edit_Add_PromptInputs = {};
 export type Topic_Edit_Auto_LanguageInputs = {};
 export type Topic_Edit_AxesInputs = {};
@@ -383,4 +384,3 @@ export type Usage_Chart_LabelInputs = {};
 export type Usage_DescInputs = {};
 export type Usage_Detail_ClearInputs = {};
 export type Usage_Detail_EmptyInputs = {};
-export type Usage_Detail_TitleInputs = {};

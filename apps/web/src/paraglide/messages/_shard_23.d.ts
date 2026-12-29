@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Add an axis" |
+*
+*/
+export const setup_axis_add: __ParaglideOptionalMessage<Setup_Axis_AddInputs>;
+/**
+* | output |
+* | --- |
 * | "Axis names must differ." |
 *
 */
@@ -328,14 +335,8 @@ export const stance_stage_label: __ParaglideMessage<Stance_Stage_LabelInputs>;
 *
 */
 export const stance_title: __ParaglideOptionalMessage<Stance_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Ready to be questioned?" |
-*
-*/
-export const story_end_title: __ParaglideOptionalMessage<Story_End_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Setup_Axis_AddInputs = {};
 export type Setup_Axis_DuplicateInputs = {};
 export type Setup_Axis_LeftInputs = {};
 export type Setup_Axis_NameInputs = {};
@@ -383,4 +384,3 @@ export type Stance_Select_HintInputs = {};
 export type Stance_SelectedInputs = {};
 export type Stance_Stage_LabelInputs = { n: NonNullable<unknown>, axes: NonNullable<unknown> };
 export type Stance_TitleInputs = {};
-export type Story_End_TitleInputs = {};

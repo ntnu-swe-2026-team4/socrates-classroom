@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Verifying this link…" |
+*
+*/
+export const verify_busy: __ParaglideOptionalMessage<Verify_BusyInputs>;
+/**
+* | output |
+* | --- |
 * | "The email change has been cancelled." |
 *
 */
@@ -349,15 +356,8 @@ export { $$8df3$$904e$ as "跳過" };
 */
 declare const $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$: __ParaglideOptionalMessage<Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs>;
 export { $$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$ as "跳過故事，前往登入" };
-/**
-* | output |
-* | --- |
-* | "Loading story" |
-*
-*/
-declare const $$8f09$$5165$$6545$$4e8b$: __ParaglideOptionalMessage<Message$$8f09$$5165$$6545$$4e8b$Inputs>;
-export { $$8f09$$5165$$6545$$4e8b$ as "載入故事" };
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Verify_BusyInputs = {};
 export type Verify_Cancel_DoneInputs = {};
 export type Verify_Cancel_HintInputs = {};
 export type Verify_Cancel_SubmitInputs = {};
@@ -405,4 +405,3 @@ export type ______________Inputs = {};
 export type Message$$8b93$$554f$$984c$$88ab$$807d$$898b$Inputs = {};
 export type Message$$8df3$$904e$Inputs = {};
 export type Message$$8df3$$904e$$6545$$4e8b$$ff0c$$524d$$5f80$$767b$$5165$Inputs = {};
-export type Message$$8f09$$5165$$6545$$4e8b$Inputs = {};

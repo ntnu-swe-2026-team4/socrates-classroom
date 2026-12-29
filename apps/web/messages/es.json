@@ -892,6 +892,7 @@
   "room_board_replies": "{n} respuestas",
   "room_board_reply": "Responder",
   "room_board_reply_placeholder": "Escribe una respuesta…",
+  "room_bulletin": "Tablón",
   "room_classroom_invite": "Invitación a la clase",
   "room_copy_failed": "No se pudo copiar el enlace. Selecciónalo arriba para copiarlo.",
   "room_create_topic": "Crear tema",

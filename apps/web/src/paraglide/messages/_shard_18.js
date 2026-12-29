@@ -328,6 +328,16 @@ export { room_board_reply as "room_board_reply" };
 const room_board_reply_placeholder = /** @type {__ParaglideOptionalMessage<Room_Board_Reply_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_board_reply_placeholder", () => /** @type {LocalizedString} */ (`寫下你的回覆…`), () => /** @type {LocalizedString} */ (`Write a reply…`), () => /** @type {LocalizedString} */ (`Escribe una respuesta…`), () => /** @type {LocalizedString} */ (`返信を書く…`)));
 export { room_board_reply_placeholder as "room_board_reply_placeholder" };
 
+/** @typedef {{}} Room_BulletinInputs */
+
+/**
+* | output |
+* | --- |
+* | "Bulletin" |
+**/
+const room_bulletin = /** @type {__ParaglideOptionalMessage<Room_BulletinInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_bulletin", () => /** @type {LocalizedString} */ (`佈告欄`), () => /** @type {LocalizedString} */ (`Bulletin`), () => /** @type {LocalizedString} */ (`Tablón`), () => /** @type {LocalizedString} */ (`掲示板`)));
+export { room_bulletin as "room_bulletin" };
+
 /** @typedef {{}} Room_Classroom_InviteInputs */
 
 /**
@@ -517,13 +527,3 @@ export { room_invite_revoke as "room_invite_revoke" };
 **/
 const room_invite_revoke_title = /** @type {__ParaglideOptionalMessage<Room_Invite_Revoke_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_revoke_title", () => /** @type {LocalizedString} */ (`確定要撤銷這份邀請嗎？`), () => /** @type {LocalizedString} */ (`Revoke this invitation?`), () => /** @type {LocalizedString} */ (`¿Revocar esta invitación?`), () => /** @type {LocalizedString} */ (`この招待を取り消しますか？`)));
 export { room_invite_revoke_title as "room_invite_revoke_title" };
-
-/** @typedef {{}} Room_Invite_RevokedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Revoked" |
-**/
-const room_invite_revoked = /** @type {__ParaglideOptionalMessage<Room_Invite_RevokedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_revoked", () => /** @type {LocalizedString} */ (`已撤銷`), () => /** @type {LocalizedString} */ (`Revoked`), () => /** @type {LocalizedString} */ (`Revocada`), () => /** @type {LocalizedString} */ (`取り消し済み`)));
-export { room_invite_revoked as "room_invite_revoked" };

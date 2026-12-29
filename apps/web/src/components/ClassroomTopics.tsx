@@ -589,23 +589,19 @@ export function StartActivity({
   );
 }
 
-export function TopicManagementList({
-  classroomId,
-  onSchedule,
-}: {
-  classroomId: string;
-  onSchedule: (topic: Topic) => void;
-}) {
+export function TopicManagementList({ classroomId }: { classroomId: string }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [lang, setLang] = useState<Lang>(apiLangOf(locale));
+  const [pickedId, setPickedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Topic | null>(null);
-  const [launchingId, setLaunchingId] = useState<string | null>(null);
+  const [launchOpen, setLaunchOpen] = useState(false);
   const [testMode, setTestMode] = useState(false);
   const [chosen, setChosen] = useState<ReportAxes>("teacher");
   const [statusMessage, setStatusMessage] = useState<MessageKey | null>(null);
   const reportAxesName = useId();
+  const launchPanelId = useId();
   const classroomTopics = useClassroomTopics(classroomId, lang);
   const systemTopics = useQuery(topicsOptions(lang));
   const config = useQuery(clientConfigOptions);
@@ -616,6 +612,10 @@ export function TopicManagementList({
   const shared = (systemTopics.data ?? []).filter((topic) => topic.classroomId === null);
   const own = classroomTopics.data ?? [];
   const allTopics = [...shared, ...own];
+  const pickedTopic = allTopics.find((topic) => topic.id === pickedId) ?? null;
+  const canEdit = pickedTopic !== null && pickedTopic.classroomId !== null;
+  const sourceAxes = pickedTopic?.sourceAxes ?? pickedTopic?.axes ?? [];
+  const pickedAxesValid = axesValid(draftsOf(sourceAxes));
 
   const duplicate = useMutation({
     mutationFn: (topicId: string) => client.topics.copy({ id: topicId, classroomId }),
@@ -634,7 +634,8 @@ export function TopicManagementList({
         reportAxes: input.reportAxes,
       }),
     onSuccess: async (started) => {
-      setLaunchingId(null);
+      setLaunchOpen(false);
+      setPickedId(null);
       void queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
       void queryClient.invalidateQueries({ queryKey: classroomActivitiesScopeOptions(classroomId).queryKey });
       void queryClient.invalidateQueries({ queryKey: classroomCalendarScopeOptions(classroomId).queryKey });
@@ -649,15 +650,126 @@ export function TopicManagementList({
   const policyChanged = isAxesPolicyError(start.error);
   const needsPolicyRefresh = policyChanged && (config.isError || config.isFetching);
   const topicAxesMissing = start.error instanceof ApiError && start.error.code === "topic_axes_required";
+  const axesBlocked = Boolean(
+    launchOpen && pickedTopic && reportAxes && teacherAxes && !start.isPending && !pickedAxesValid,
+  );
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h3 className="font-serif text-lg font-medium text-ink">{t("room_tab_topics")}</h3>
+        <div className="flex flex-wrap items-center gap-3">
+          <h3 className="font-serif text-lg font-medium text-ink">{t("room_tab_topics")}</h3>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!pickedTopic || duplicate.isPending}
+              onClick={() => {
+                if (!pickedTopic) return;
+                setStatusMessage(null);
+                duplicate.mutate(pickedTopic.id);
+              }}
+            >
+              {t("topic_duplicate_action")}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!canEdit}
+              onClick={() => {
+                if (!canEdit || !pickedTopic) return;
+                setStatusMessage(null);
+                setEditing(pickedTopic);
+              }}
+            >
+              {t("topic_edit_action")}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!pickedTopic}
+              aria-expanded={launchOpen && pickedTopic !== null}
+              aria-controls={launchPanelId}
+              className={cn(launchOpen && pickedTopic && "border-ember text-ember")}
+              onClick={() => {
+                start.reset();
+                setLaunchOpen((prev) => !prev);
+              }}
+            >
+              {t("topic_launch_action")}
+            </Button>
+          </div>
+        </div>
         <div className="w-48 max-w-full">
           <TopicLanguageSelect label={t("classroom_preview_language")} lang={lang} onChange={setLang} />
         </div>
       </div>
+
+      {launchOpen && pickedTopic && (
+        <div id={launchPanelId} className="space-y-4 rounded-xl border border-line bg-paper p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{t("topic_launch_options")}</p>
+          <div>
+            <Checkbox label={t("classroom_mode_test")} checked={testMode} onCheckedChange={setTestMode} />
+            {testMode && (
+              <p className="mt-1.5 pl-8 text-[12px] leading-relaxed text-ink-faint">{t("classroom_mode_test_hint")}</p>
+            )}
+          </div>
+          {policy === "both" && (
+            <fieldset disabled={start.isPending} className="flex flex-col gap-2 sm:flex-row sm:gap-4">
+              <legend className="mb-2 text-[13px] font-medium text-ink">{t("setup_axes_mode")}</legend>
+              {(["ai", "teacher"] as const).map((mode) => (
+                <label key={mode} className="flex items-center gap-2 text-[13px] text-ink">
+                  <input
+                    type="radio"
+                    name={reportAxesName}
+                    checked={chosen === mode}
+                    onChange={() => setChosen(mode)}
+                    className="accent-ember"
+                  />
+                  {t(mode === "teacher" ? "setup_axes_mode_teacher" : "setup_axes_mode_ai")}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {config.isError && (!policy || policyChanged) && (
+            <Button variant="outline" size="sm" disabled={config.isFetching} onClick={() => void config.refetch()}>
+              {t("room_retry")}
+            </Button>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {start.isError ? (
+              <p role="alert" className="text-[12.5px] text-flag">
+                {t(
+                  topicAxesMissing ? "setup_axes_needed" : policyChanged ? "setup_axes_policy_changed" : "common_error",
+                )}
+                {policyChanged && !needsPolicyRefresh && policy && policy !== "both" && (
+                  <span className="block text-ink-soft">
+                    {t("setup_axes_mode")} ·{" "}
+                    {t(policy === "teacher" ? "setup_axes_mode_teacher" : "setup_axes_mode_ai")}
+                  </span>
+                )}
+              </p>
+            ) : axesBlocked ? (
+              <p role="status" className="text-[12.5px] text-ink-soft">
+                {t("setup_axes_needed")}
+              </p>
+            ) : (
+              <span />
+            )}
+            <Button
+              className="bg-ember font-semibold text-on-ember hover:bg-ember-deep"
+              disabled={!reportAxes || start.isPending || needsPolicyRefresh || (teacherAxes && !pickedAxesValid)}
+              onClick={() => {
+                if (reportAxes) {
+                  start.mutate({ topicId: pickedTopic.id, mode: testMode ? "test" : "live", reportAxes });
+                }
+              }}
+            >
+              {start.isPending ? <Spinner /> : t("topic_launch_go")}
+            </Button>
+          </div>
+        </div>
+      )}
 
       <p role="status" className={statusMessage ? "text-[13px] text-moss" : "sr-only"}>
         {statusMessage ? t(statusMessage) : ""}
@@ -681,83 +793,48 @@ export function TopicManagementList({
         <p className="text-[13px] text-ink-faint">{t("classroom_no_topics")}</p>
       )}
 
-      <ul className="space-y-2.5">
+      <ul className="flex flex-col gap-2">
         {allTopics.map((topic) => {
           const isSystem = topic.classroomId === null;
-          const isLaunching = launchingId === topic.id;
-          const sourceAxes = topic.sourceAxes ?? topic.axes ?? [];
-          const pickedAxesValid = axesValid(draftsOf(sourceAxes));
-          const axesBlocked = Boolean(isLaunching && reportAxes && teacherAxes && !start.isPending && !pickedAxesValid);
-          const panelId = `launch-options-${topic.id}`;
+          const isSelected = pickedId === topic.id;
 
           return (
-            <li key={topic.id} className="overflow-hidden rounded-xl border border-line bg-paper-deep">
-              <div className="p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div
-                    className="min-w-0 flex-1 basis-52 break-words"
-                    lang={localeOfLang(topic.translationStatus === "ready" ? lang : (topic.sourceLang ?? lang))}
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <b className="font-serif text-[15px] font-medium text-ink">{topic.title}</b>
-                      {isSystem && (
-                        <span className="rounded-full border border-line-strong bg-paper px-2 py-0.5 text-[11px] font-medium text-ink-soft">
-                          {t("setup_topic_system")}
-                        </span>
-                      )}
-                    </div>
-                    <span className="mt-1 block text-[13px] leading-relaxed text-ink-soft">{topic.statement}</span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={t("topic_duplicate_label", { title: topic.title })}
-                      disabled={duplicate.isPending}
-                      onClick={() => {
-                        setStatusMessage(null);
-                        duplicate.mutate(topic.id);
-                      }}
-                    >
-                      {t("topic_duplicate_action")}
-                    </Button>
-                    {!isSystem && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        aria-label={t("topic_edit_label", { title: topic.title })}
-                        onClick={() => {
-                          setStatusMessage(null);
-                          setEditing(topic);
-                        }}
-                      >
-                        {t("topic_edit_action")}
-                      </Button>
+            <li key={topic.id}>
+              <button
+                type="button"
+                aria-pressed={isSelected}
+                disabled={start.isPending}
+                onClick={() => {
+                  start.reset();
+                  setStatusMessage(null);
+                  setPickedId(topic.id);
+                }}
+                className={cn(
+                  "flex w-full cursor-pointer flex-col items-start rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ember disabled:cursor-default disabled:opacity-60",
+                  isSelected
+                    ? "border-ember-deep bg-ember-wash"
+                    : isSystem
+                      ? "border-line bg-paper-deep hover:border-line-strong"
+                      : "border-line bg-paper hover:bg-paper-deep",
+                )}
+              >
+                <div
+                  className="w-full min-w-0 break-words"
+                  lang={localeOfLang(topic.translationStatus === "ready" ? lang : (topic.sourceLang ?? lang))}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <b className="font-serif text-[15px] font-medium text-ink">{topic.title}</b>
+                    {isSystem && (
+                      <span className="rounded-full border border-line-strong bg-paper px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+                        {t("setup_topic_system")}
+                      </span>
                     )}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setStatusMessage(null);
-                        onSchedule(topic);
-                      }}
-                    >
-                      {t("calendar_schedule_discussion")}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-expanded={isLaunching}
-                      aria-controls={panelId}
-                      className={cn(isLaunching && "border-ember text-ember")}
-                      onClick={() => {
-                        start.reset();
-                        setLaunchingId(isLaunching ? null : topic.id);
-                      }}
-                    >
-                      {t("topic_launch_action")}
-                    </Button>
                   </div>
+                  <span
+                    className={cn("mt-1 block text-[13px] leading-relaxed", isSelected ? "text-ink" : "text-ink-soft")}
+                  >
+                    {topic.statement}
+                  </span>
                 </div>
                 {topic.translationStatus === "ready" ? (
                   <span className="mt-1.5 block text-xs text-moss">
@@ -766,88 +843,7 @@ export function TopicManagementList({
                 ) : (
                   <TopicTranslationNotice status={topic.translationStatus} />
                 )}
-              </div>
-
-              {isLaunching && (
-                <div id={panelId} className="space-y-4 border-t border-line bg-paper p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
-                    {t("topic_launch_options")}
-                  </p>
-                  <div>
-                    <Checkbox label={t("classroom_mode_test")} checked={testMode} onCheckedChange={setTestMode} />
-                    {testMode && (
-                      <p className="mt-1.5 pl-8 text-[12px] leading-relaxed text-ink-faint">
-                        {t("classroom_mode_test_hint")}
-                      </p>
-                    )}
-                  </div>
-                  {policy === "both" && (
-                    <fieldset disabled={start.isPending} className="flex flex-col gap-2 sm:flex-row sm:gap-4">
-                      <legend className="mb-2 text-[13px] font-medium text-ink">{t("setup_axes_mode")}</legend>
-                      {(["ai", "teacher"] as const).map((mode) => (
-                        <label key={mode} className="flex items-center gap-2 text-[13px] text-ink">
-                          <input
-                            type="radio"
-                            name={`${reportAxesName}-${topic.id}`}
-                            checked={chosen === mode}
-                            onChange={() => setChosen(mode)}
-                            className="accent-ember"
-                          />
-                          {t(mode === "teacher" ? "setup_axes_mode_teacher" : "setup_axes_mode_ai")}
-                        </label>
-                      ))}
-                    </fieldset>
-                  )}
-                  {config.isError && (!policy || policyChanged) && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={config.isFetching}
-                      onClick={() => void config.refetch()}
-                    >
-                      {t("room_retry")}
-                    </Button>
-                  )}
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    {start.isError ? (
-                      <p role="alert" className="text-[12.5px] text-flag">
-                        {t(
-                          topicAxesMissing
-                            ? "setup_axes_needed"
-                            : policyChanged
-                              ? "setup_axes_policy_changed"
-                              : "common_error",
-                        )}
-                        {policyChanged && !needsPolicyRefresh && policy && policy !== "both" && (
-                          <span className="block text-ink-soft">
-                            {t("setup_axes_mode")} ·{" "}
-                            {t(policy === "teacher" ? "setup_axes_mode_teacher" : "setup_axes_mode_ai")}
-                          </span>
-                        )}
-                      </p>
-                    ) : axesBlocked ? (
-                      <p role="status" className="text-[12.5px] text-ink-soft">
-                        {t("setup_axes_needed")}
-                      </p>
-                    ) : (
-                      <span />
-                    )}
-                    <Button
-                      className="bg-ember font-semibold text-on-ember hover:bg-ember-deep"
-                      disabled={
-                        !reportAxes || start.isPending || needsPolicyRefresh || (teacherAxes && !pickedAxesValid)
-                      }
-                      onClick={() => {
-                        if (reportAxes) {
-                          start.mutate({ topicId: topic.id, mode: testMode ? "test" : "live", reportAxes });
-                        }
-                      }}
-                    >
-                      {start.isPending ? <Spinner /> : t("topic_launch_go")}
-                    </Button>
-                  </div>
-                </div>
-              )}
+              </button>
             </li>
           );
         })}

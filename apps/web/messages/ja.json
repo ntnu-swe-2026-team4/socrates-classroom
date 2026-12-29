@@ -892,6 +892,7 @@
   "room_board_replies": "{n} 件の返信",
   "room_board_reply": "返信",
   "room_board_reply_placeholder": "返信を書く…",
+  "room_bulletin": "掲示板",
   "room_classroom_invite": "クラスルーム招待",
   "room_copy_failed": "コピーできませんでした。上のリンクを選択して手動でコピーしてください。",
   "room_create_topic": "題材を作成",
