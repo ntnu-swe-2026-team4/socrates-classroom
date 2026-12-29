@@ -13,11 +13,7 @@ type SecretCtx = { env: { AUTH_SECRET?: string } };
 
 export const SESSION_COOKIE = "socrates_session";
 export const REAUTH_COOKIE = "socrates_reauth";
-export const PARTICIPANT_COOKIE = "socrates_participant";
-export const GUEST_SOLO_COOKIE = "socrates_guest";
 const SESSION_DAYS = 30;
-const PARTICIPANT_DAYS = 7;
-const GUEST_SOLO_HOURS = 24;
 const REAUTH_PATH = "/api";
 
 export type { Session, SessionLookup, SessionStart } from "./session-types";
@@ -96,6 +92,8 @@ interface UserRow {
   session_version: number;
   preferences_updated_at: string | null;
   has_identity: number;
+  is_anonymous: number;
+  anonymous_expires_at: number | null;
 }
 
 export function toUser(row: {
@@ -105,7 +103,9 @@ export function toUser(row: {
   email_verified_at: string | null;
   is_admin: number;
   has_identity: number;
+  is_anonymous?: number;
 }): User {
+  const anonymous = row.is_anonymous === 1;
   const emailOnly = row.email === null;
   const emailVerified = row.email !== null && row.email_verified_at !== null;
   const hasIdentity = row.has_identity === 1;
@@ -113,7 +113,8 @@ export function toUser(row: {
     id: row.id,
     name: row.name,
     isAdmin: row.is_admin === 1,
-    emailVerified: emailOnly || emailVerified || hasIdentity,
+    emailVerified: anonymous || emailOnly || emailVerified || hasIdentity,
+    isAnonymous: anonymous,
   };
 }
 
@@ -190,7 +191,7 @@ export async function openPayload(ctx: SecretCtx, token: string | undefined): Pr
 }
 
 export type AccountTokenPurpose = "password_reset" | "email_verify" | "email_change_verify" | "email_change_cancel";
-type SignedPurpose = AccountTokenPurpose | "reauth" | "guest_solo";
+type SignedPurpose = AccountTokenPurpose | "reauth";
 
 export const ACCOUNT_TOKEN_TTL_MS: Record<AccountTokenPurpose, number> = {
   password_reset: PASSWORD_RESET_TTL_MINUTES * 60_000,
@@ -363,6 +364,7 @@ export async function lookupSession(env: SessionEnv, token: string | undefined):
   const row = await one<UserRow>(
     env.DB,
     `SELECT id, name, email, email_verified_at, is_admin, disabled_at, session_version, preferences_updated_at,
+            is_anonymous, anonymous_expires_at,
             EXISTS(SELECT 1 FROM user_identities WHERE user_id = users.id) AS has_identity
      FROM users WHERE id = $id`,
     { id: claims.uid },
@@ -370,6 +372,9 @@ export async function lookupSession(env: SessionEnv, token: string | undefined):
   if (!row) return { kind: "missing" };
   if (row.disabled_at !== null) return { kind: "disabled" };
   if (row.session_version !== claims.ver) return { kind: "stale" };
+  if (row.is_anonymous === 1 && (row.anonymous_expires_at === null || row.anonymous_expires_at <= Date.now())) {
+    return { kind: "missing" };
+  }
   return {
     kind: "ok",
     session: { user: toUser(row), version: row.session_version, expiresAt: claims.exp },
@@ -417,126 +422,6 @@ export async function startSession(db: Db, scope: CookieScope, sink: CookieSink,
 
 export function endSession(sink: CookieSink): void {
   sink.delete(SESSION_COOKIE, { path: "/" });
-}
-
-interface ParticipantClaims {
-  aid: string;
-  pid: string;
-  exp: number;
-}
-
-export interface ParticipantIdentity {
-  activityId: string;
-  participantId: string;
-}
-
-export async function startParticipantSession(
-  scope: CookieScope,
-  sink: CookieSink,
-  activityId: string,
-  participantId: string,
-): Promise<void> {
-  const claims: ParticipantClaims = {
-    aid: activityId,
-    pid: participantId,
-    exp: Date.now() + PARTICIPANT_DAYS * 864e5,
-  };
-  const payload = b64url(encoder.encode(JSON.stringify(claims)));
-  const sig = await sign(payload, secretOf(scope));
-  sink.set(PARTICIPANT_COOKIE, `${payload}.${sig}`, {
-    httpOnly: true,
-    sameSite: "Lax",
-    path: "/",
-    maxAge: PARTICIPANT_DAYS * 86400,
-    secure: secureCookie(scope),
-  });
-}
-
-export async function lookupParticipant(
-  scope: { env: { AUTH_SECRET?: string } },
-  token: string | undefined,
-): Promise<ParticipantIdentity | null> {
-  return openToken(
-    token,
-    (payload) => sign(payload, secretOf(scope)),
-    (decoded) => {
-      if (typeof decoded.aid !== "string" || typeof decoded.pid !== "string" || typeof decoded.exp !== "number") {
-        return null;
-      }
-      if (!notExpired(decoded.exp)) return null;
-      return { activityId: decoded.aid, participantId: decoded.pid };
-    },
-  );
-}
-
-interface GuestSoloClaims {
-  purpose: "guest_solo";
-  gid: string;
-  tid: string;
-  exp: number;
-}
-
-export interface GuestSoloIdentity {
-  readonly guestId: string;
-  readonly threadId: string;
-  readonly expiresAt: number;
-}
-
-export async function issueGuestSoloToken(
-  ctx: SecretCtx,
-  guestId: string,
-  threadId: string,
-): Promise<{ token: string; expiresAt: number }> {
-  const expiresAt = Date.now() + GUEST_SOLO_HOURS * 3_600_000;
-  const claims: GuestSoloClaims = { purpose: "guest_solo", gid: guestId, tid: threadId, exp: expiresAt };
-  const payload = b64url(encoder.encode(JSON.stringify(claims)));
-  const sig = await sign(payload, await purposeSecret(ctx, "guest_solo"));
-  return { token: `${payload}.${sig}`, expiresAt };
-}
-
-export async function startGuestSoloSession(
-  scope: CookieScope,
-  sink: CookieSink,
-  guestId: string,
-  threadId: string,
-): Promise<GuestSoloIdentity> {
-  const { token, expiresAt } = await issueGuestSoloToken(scope, guestId, threadId);
-  sink.set(GUEST_SOLO_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "Lax",
-    path: "/",
-    maxAge: GUEST_SOLO_HOURS * 3600,
-    secure: secureCookie(scope),
-  });
-  return { guestId, threadId, expiresAt };
-}
-
-export async function lookupGuestSolo(
-  scope: { env: { AUTH_SECRET?: string } },
-  token: string | undefined,
-): Promise<GuestSoloIdentity | null> {
-  return openToken(
-    token,
-    async (payload) => sign(payload, await purposeSecret(scope, "guest_solo")),
-    (decoded) => {
-      if (
-        decoded.purpose !== "guest_solo" ||
-        typeof decoded.gid !== "string" ||
-        !decoded.gid ||
-        typeof decoded.tid !== "string" ||
-        !decoded.tid ||
-        typeof decoded.exp !== "number"
-      ) {
-        return null;
-      }
-      if (!notExpired(decoded.exp)) return null;
-      return { guestId: decoded.gid, threadId: decoded.tid, expiresAt: decoded.exp };
-    },
-  );
-}
-
-export function endGuestSoloSession(sink: CookieSink): void {
-  sink.delete(GUEST_SOLO_COOKIE, { path: "/" });
 }
 
 const PBKDF2_ITERATIONS = 100_000;
