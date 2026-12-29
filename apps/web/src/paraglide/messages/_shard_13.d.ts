@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Coding homework" |
+*
+*/
+export const live_flag_coding: __ParaglideOptionalMessage<Live_Flag_CodingInputs>;
+/**
+* | output |
+* | --- |
 * | "{n} flagged" |
 *
 */
@@ -328,14 +335,8 @@ export const live_slot_open_named: __ParaglideMessage<Live_Slot_Open_NamedInputs
 *
 */
 export const live_slot_rounds: __ParaglideMessage<Live_Slot_RoundsInputs>;
-/**
-* | output |
-* | --- |
-* | "Limit of {max} reached" |
-*
-*/
-export const live_slots_cap: __ParaglideMessage<Live_Slots_CapInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Flag_CodingInputs = {};
 export type Live_Flag_CountInputs = { n: NonNullable<unknown> };
 export type Live_Flag_InjectionInputs = {};
 export type Live_Flag_MathInputs = {};
@@ -383,4 +384,3 @@ export type Live_Slot_No_UtteranceInputs = {};
 export type Live_Slot_OpenInputs = {};
 export type Live_Slot_Open_NamedInputs = { name: NonNullable<unknown> };
 export type Live_Slot_RoundsInputs = { n: NonNullable<unknown> };
-export type Live_Slots_CapInputs = { max: NonNullable<unknown> };

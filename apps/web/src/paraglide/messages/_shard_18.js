@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Report_Engagement_Share_StudentInputs */
+
+/**
+* | output |
+* | --- |
+* | "Each student's own report" |
+**/
+const report_engagement_share_student = /** @type {__ParaglideOptionalMessage<Report_Engagement_Share_StudentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_share_student", () => /** @type {LocalizedString} */ (`學生本人的報告`), () => /** @type {LocalizedString} */ (`Each student's own report`), () => /** @type {LocalizedString} */ (`El informe de cada estudiante`), () => /** @type {LocalizedString} */ (`学生本人のレポート`)));
+export { report_engagement_share_student as "report_engagement_share_student" };
+
 /** @typedef {{}} Report_Engagement_SubstanceInputs */
 
 /**
@@ -517,13 +527,3 @@ export { room_announce_empty as "room_announce_empty" };
 **/
 const room_announce_placeholder = /** @type {__ParaglideOptionalMessage<Room_Announce_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_announce_placeholder", () => /** @type {LocalizedString} */ (`向全班發布一則公告…`), () => /** @type {LocalizedString} */ (`Share an announcement with the class…`), () => /** @type {LocalizedString} */ (`Comparte un anuncio con la clase…`), () => /** @type {LocalizedString} */ (`クラスにお知らせを共有…`)));
 export { room_announce_placeholder as "room_announce_placeholder" };
-
-/** @typedef {{}} Room_Announce_PublishInputs */
-
-/**
-* | output |
-* | --- |
-* | "Post" |
-**/
-const room_announce_publish = /** @type {__ParaglideOptionalMessage<Room_Announce_PublishInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_announce_publish", () => /** @type {LocalizedString} */ (`發布`), () => /** @type {LocalizedString} */ (`Post`), () => /** @type {LocalizedString} */ (`Publicar`), () => /** @type {LocalizedString} */ (`投稿`)));
-export { room_announce_publish as "room_announce_publish" };

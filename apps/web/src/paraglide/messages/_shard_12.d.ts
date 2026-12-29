@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Copy join link" |
+*
+*/
+export const join_link_copy: __ParaglideOptionalMessage<Join_Link_CopyInputs>;
+/**
+* | output |
+* | --- |
 * | "This classroom has several live activities. Join the classroom, then pick which activity to enter from the classroom page." |
 *
 */
@@ -328,14 +335,8 @@ export const live_finish_body: __ParaglideOptionalMessage<Live_Finish_BodyInputs
 *
 */
 export const live_finish_title: __ParaglideOptionalMessage<Live_Finish_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Coding homework" |
-*
-*/
-export const live_flag_coding: __ParaglideOptionalMessage<Live_Flag_CodingInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Join_Link_CopyInputs = {};
 export type Join_Multiple_ActivitiesInputs = {};
 export type Join_Name_LabelInputs = {};
 export type Join_Name_PlaceholderInputs = {};
@@ -383,4 +384,3 @@ export type Live_Filter_FlaggedInputs = {};
 export type Live_FinishInputs = {};
 export type Live_Finish_BodyInputs = {};
 export type Live_Finish_TitleInputs = {};
-export type Live_Flag_CodingInputs = {};

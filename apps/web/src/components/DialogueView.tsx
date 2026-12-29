@@ -82,6 +82,9 @@ export function DialogueView({
   initialVoiceMode = false,
 }: DialogueViewProps) {
   const t = useT();
+  const [openingIndex, setOpeningIndex] = useState(0);
+  const openingIndexSafe = prompts.length === 0 ? 0 : openingIndex % prompts.length;
+  const openingPrompt = prompts[openingIndexSafe];
   const {
     items,
     draft,
@@ -102,6 +105,7 @@ export function DialogueView({
     conclude,
   } = useDialogue(threadId, userId, {
     agent,
+    openingPromptIndex: prompts.length > 0 ? openingIndexSafe : undefined,
     autoSend,
     autoSendOperationId,
     onAutoSent,
@@ -265,7 +269,6 @@ export function DialogueView({
     if (submit(text)) setText("");
   }
 
-  const showPrompts = !hasEntries && !draft;
   const showIntro = !hasEntries && !draft;
   const topicStatement = intro?.kind === "topic" ? intro.statement : undefined;
 
@@ -359,19 +362,21 @@ export function DialogueView({
                   </p>
                 </div>
               )}
-              {showPrompts && prompts.length > 0 && (
-                <div className="flex flex-wrap gap-inline pl-[calc(--spacing(8)+var(--spacing-stack))]">
-                  {prompts.map((prompt) => (
+              {showIntro && openingPrompt && (
+                <div className="flex max-w-[56rem] flex-wrap items-center gap-x-stack gap-y-inline">
+                  <div aria-live="polite" className="min-w-0 flex-1" data-opening-question="">
+                    <Turn speaker="assistant" text={openingPrompt} />
+                  </div>
+                  {prompts.length > 1 && (
                     <button
                       type="button"
-                      key={prompt}
-                      disabled={awaitingReply || !viewReady || Boolean(closed)}
-                      onClick={() => void submit(prompt)}
-                      className="touch-target max-w-full cursor-pointer rounded-full border border-line-strong px-4 py-1.5 text-[13px] text-ink-soft transition-colors hover:border-ember hover:text-ink disabled:opacity-50"
+                      disabled={Boolean(closed)}
+                      onClick={() => setOpeningIndex((current) => (current + 1) % prompts.length)}
+                      className="touch-target shrink-0 cursor-pointer rounded-full border border-line-strong px-3 py-1 text-[12.5px] text-ink-soft transition-colors hover:border-ember hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {prompt}
+                      {t("dlg_another_question")}
                     </button>
-                  ))}
+                  )}
                 </div>
               )}
               {canLoadEarlier && (

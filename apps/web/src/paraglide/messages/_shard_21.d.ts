@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Enter a whole number from 1 to 100, or leave it empty" |
+*
+*/
+export const settings_keys_limit_invalid: __ParaglideOptionalMessage<Settings_Keys_Limit_InvalidInputs>;
+/**
+* | output |
+* | --- |
 * | "{n} models" |
 *
 */
@@ -328,14 +335,8 @@ export const settings_model_on: __ParaglideOptionalMessage<Settings_Model_OnInpu
 *
 */
 export const settings_model_toggle: __ParaglideOptionalMessage<Settings_Model_ToggleInputs>;
-/**
-* | output |
-* | --- |
-* | "Account" |
-*
-*/
-export const settings_nav_account: __ParaglideOptionalMessage<Settings_Nav_AccountInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Limit_InvalidInputs = {};
 export type Settings_Keys_ModelsInputs = { n: NonNullable<unknown> };
 export type Settings_Keys_Month_UsageInputs = { cost: NonNullable<unknown>, tokens: NonNullable<unknown> };
 export type Settings_Keys_New_KeyInputs = {};
@@ -383,4 +384,3 @@ export type Settings_Model_HintInputs = {};
 export type Settings_Model_OffInputs = {};
 export type Settings_Model_OnInputs = {};
 export type Settings_Model_ToggleInputs = {};
-export type Settings_Nav_AccountInputs = {};

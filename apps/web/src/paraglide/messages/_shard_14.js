@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{ max: NonNullable<unknown> }} Live_Slots_CapInputs */
+
+/**
+* | output |
+* | --- |
+* | "Limit of {max} reached" |
+**/
+const live_slots_cap = /** @type {__ParaglideMessage<Live_Slots_CapInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_slots_cap", i => /** @type {LocalizedString} */ (`已達上限 ${i?.max} 條`), i => /** @type {LocalizedString} */ (`Limit of ${i?.max} reached`), i => /** @type {LocalizedString} */ (`Se alcanzó el máximo de ${i?.max}`), i => /** @type {LocalizedString} */ (`上限 ${i?.max} 件に達しました`)));
+export { live_slots_cap as "live_slots_cap" };
+
 /** @typedef {{ n: NonNullable<unknown> }} Live_Slots_CostInputs */
 
 /**
@@ -517,13 +527,3 @@ export { login_err_oauth_failed as "login_err_oauth_failed" };
 **/
 const login_err_oauth_state = /** @type {__ParaglideOptionalMessage<Login_Err_Oauth_StateInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_err_oauth_state", () => /** @type {LocalizedString} */ (`登入逾時了，請再按一次登入。`), () => /** @type {LocalizedString} */ (`The sign-in timed out. Please try signing in again.`), () => /** @type {LocalizedString} */ (`El inicio de sesión caducó. Vuelve a intentarlo.`), () => /** @type {LocalizedString} */ (`サインインがタイムアウトしました。もう一度サインインしてください。`)));
 export { login_err_oauth_state as "login_err_oauth_state" };
-
-/** @typedef {{}} Login_Err_Oauth_UnavailableInputs */
-
-/**
-* | output |
-* | --- |
-* | "This sign-in method is not configured." |
-**/
-const login_err_oauth_unavailable = /** @type {__ParaglideOptionalMessage<Login_Err_Oauth_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("login_err_oauth_unavailable", () => /** @type {LocalizedString} */ (`這個登入方式尚未設定。`), () => /** @type {LocalizedString} */ (`This sign-in method is not configured.`), () => /** @type {LocalizedString} */ (`Este método de inicio de sesión no está configurado.`), () => /** @type {LocalizedString} */ (`このサインイン方法は設定されていません。`)));
-export { login_err_oauth_unavailable as "login_err_oauth_unavailable" };

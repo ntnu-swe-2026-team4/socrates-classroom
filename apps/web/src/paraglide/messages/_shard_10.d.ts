@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "AI routing status is temporarily incomplete; the data below may be missing entries." |
+*
+*/
+export const health_ledger_degraded: __ParaglideOptionalMessage<Health_Ledger_DegradedInputs>;
+/**
+* | output |
+* | --- |
 * | "AI routing is healthy; no provider is cooling down." |
 *
 */
@@ -328,14 +335,8 @@ export const identity_change_submit: __ParaglideOptionalMessage<Identity_Change_
 *
 */
 export const identity_change_title: __ParaglideOptionalMessage<Identity_Change_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "An account can have several sign-in methods, but at least one must remain. You confirm your identity again before linking or removing one." |
-*
-*/
-export const identity_desc: __ParaglideOptionalMessage<Identity_DescInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Health_Ledger_DegradedInputs = {};
 export type Health_Ledger_HealthyInputs = {};
 export type Health_Ledger_TitleInputs = {};
 export type Health_LoadingInputs = {};
@@ -383,4 +384,3 @@ export type Identity_Change_HintInputs = {};
 export type Identity_Change_SentInputs = {};
 export type Identity_Change_SubmitInputs = {};
 export type Identity_Change_TitleInputs = {};
-export type Identity_DescInputs = {};

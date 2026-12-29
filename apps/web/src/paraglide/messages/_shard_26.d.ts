@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Notifications" |
+*
+*/
+export const tour_notifications_title: __ParaglideOptionalMessage<Tour_Notifications_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Skip" |
 *
 */
@@ -328,14 +335,8 @@ export const usage_quota_invalid: __ParaglideOptionalMessage<Usage_Quota_Invalid
 *
 */
 export const usage_quota_label: __ParaglideOptionalMessage<Usage_Quota_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove quota" |
-*
-*/
-export const usage_quota_remove: __ParaglideOptionalMessage<Usage_Quota_RemoveInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Tour_Notifications_TitleInputs = {};
 export type Tour_SkipInputs = {};
 export type Tour_Theme_BodyInputs = {};
 export type Tour_Theme_TitleInputs = {};
@@ -383,4 +384,3 @@ export type Usage_Panel_TitleInputs = {};
 export type Usage_PercentInputs = { percent: NonNullable<unknown> };
 export type Usage_Quota_InvalidInputs = {};
 export type Usage_Quota_LabelInputs = {};
-export type Usage_Quota_RemoveInputs = {};

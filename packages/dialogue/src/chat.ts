@@ -12,7 +12,7 @@ import type { Lang } from "@socrates/contract";
 import type { Topic } from "./prompts/assemble";
 import { parseChatThreadName } from "./thread-name";
 import { TOPIC_RETRY_MS, emptyTopicCache, topicCached, type TopicCache } from "./topic-cache";
-import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";
+import { ChatSockets, type ReverifyOutcome, type SocketIdentity, type SubmitContext } from "./ws/sockets";
 import { parseSocketLang } from "./ws/connection-state";
 import {
   createDialogueCore,
@@ -27,6 +27,8 @@ import {
 } from "./dialogue-core";
 
 export { readTranscript, type TranscriptReadout };
+
+const OPENING_PROMPT_KEY = "openingPromptIndex";
 
 class ActivityFinishedError extends Error {
   constructor() {
@@ -71,7 +73,7 @@ export class Chat extends DurableObject<DialogueEnv> {
       if (identity) await this.rememberStudentLang(request, identity);
       return identity;
     },
-    submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),
+    submitRoute: (handle, input, options, context) => this.routeSubmit(handle, input, options, context),
     canSubmit: (identity) => this.canSubmit(identity),
     openBtw: () => {
       this.conclusion.assertOpen();
@@ -157,6 +159,14 @@ export class Chat extends DurableObject<DialogueEnv> {
   }
 
   private async topic(): Promise<Topic | null> {
+    const topic = await this.baseTopic();
+    if (!topic) return topic;
+    const index = await this.ctx.storage.get<number>(OPENING_PROMPT_KEY);
+    const openingPrompt = index === undefined ? undefined : topic.prompts?.[index];
+    return openingPrompt === undefined ? topic : { ...topic, openingPrompt };
+  }
+
+  private async baseTopic(): Promise<Topic | null> {
     const cached = topicCached(this.#topicCache, Date.now());
     if (!cached.stale) return cached.topic;
     const name = parseChatThreadName(this.ctx.id.name);
@@ -175,6 +185,14 @@ export class Chat extends DurableObject<DialogueEnv> {
     }
   }
 
+  private async rememberOpeningPrompt(context?: SubmitContext): Promise<void> {
+    const index = context?.openingPromptIndex;
+    if (index === undefined) return;
+    if ((await this.ctx.storage.get<number>(OPENING_PROMPT_KEY)) === undefined) {
+      await this.ctx.storage.put(OPENING_PROMPT_KEY, index);
+    }
+  }
+
   private async studentLang(): Promise<Lang> {
     return (await this.ctx.storage.get<Lang>(STUDENT_LANG_KEY)) ?? "zh";
   }
@@ -185,8 +203,14 @@ export class Chat extends DurableObject<DialogueEnv> {
     if (lang !== undefined) await this.ctx.storage.put(STUDENT_LANG_KEY, lang);
   }
 
-  private async routeSubmit(handle: PiSession, input: UserInput, options: PiSubmitOptions): Promise<PiReceipt> {
+  private async routeSubmit(
+    handle: PiSession,
+    input: UserInput,
+    options: PiSubmitOptions,
+    context?: SubmitContext,
+  ): Promise<PiReceipt> {
     this.conclusion.assertOpen();
+    await this.rememberOpeningPrompt(context);
     const name = parseChatThreadName(this.ctx.id.name);
     const activity = name
       ? await one<{ finished_at: string | null; mode: string }>(

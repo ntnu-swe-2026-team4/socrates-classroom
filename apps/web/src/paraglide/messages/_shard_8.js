@@ -318,6 +318,16 @@ export { dev_title as "dev_title" };
 const dev_unavailable = /** @type {__ParaglideOptionalMessage<Dev_UnavailableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dev_unavailable", () => /** @type {LocalizedString} */ (`這個頁面只在開發環境（ENVIRONMENT=dev）提供。`), () => /** @type {LocalizedString} */ (`This page is only served when ENVIRONMENT=dev.`), () => /** @type {LocalizedString} */ (`Esta página solo se sirve con ENVIRONMENT=dev.`), () => /** @type {LocalizedString} */ (`このページは ENVIRONMENT=dev のときにのみ提供されます。`)));
 export { dev_unavailable as "dev_unavailable" };
 
+/** @typedef {{}} Dlg_Another_QuestionInputs */
+
+/**
+* | output |
+* | --- |
+* | "Another question" |
+**/
+const dlg_another_question = /** @type {__ParaglideOptionalMessage<Dlg_Another_QuestionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_another_question", () => /** @type {LocalizedString} */ (`換一個問題`), () => /** @type {LocalizedString} */ (`Another question`), () => /** @type {LocalizedString} */ (`Otra pregunta`), () => /** @type {LocalizedString} */ (`別の質問`)));
+export { dlg_another_question as "dlg_another_question" };
+
 /** @typedef {{}} Dlg_ConcludeInputs */
 
 /**
@@ -517,13 +527,3 @@ export { dlg_replay as "dlg_replay" };
 **/
 const dlg_retry = /** @type {__ParaglideOptionalMessage<Dlg_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
 export { dlg_retry as "dlg_retry" };
-
-/** @typedef {{}} Dlg_SocratesInputs */
-
-/**
-* | output |
-* | --- |
-* | "Socrates" |
-**/
-const dlg_socrates = /** @type {__ParaglideOptionalMessage<Dlg_SocratesInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("dlg_socrates", () => /** @type {LocalizedString} */ (`蘇格拉底`), () => /** @type {LocalizedString} */ (`Socrates`), () => /** @type {LocalizedString} */ (`Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテス`)));
-export { dlg_socrates as "dlg_socrates" };

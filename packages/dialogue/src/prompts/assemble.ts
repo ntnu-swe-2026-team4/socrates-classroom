@@ -3,10 +3,16 @@ import { LANG_NAMES, type Lang } from "@socrates/contract";
 export interface Topic {
   title: string;
   statement: string;
+  prompts?: readonly string[];
+  openingPrompt?: string;
 }
 
 export function topicBlock(title: string, statement: string): string {
   return `## Topic: ${title}\n${statement}`;
+}
+
+export function openingQuestionBlock(openingPrompt: string): string {
+  return `The student was shown this opening question on screen before their first reply:\n${openingPrompt}`;
 }
 
 function inLanguage(request: string, lang: Lang): string {

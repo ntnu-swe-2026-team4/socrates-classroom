@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Auto" |
+*
+*/
+export const stance_cluster_auto: __ParaglideOptionalMessage<Stance_Cluster_AutoInputs>;
+/**
+* | output |
+* | --- |
 * | "{axis}: average position {at}" |
 *
 */
@@ -328,14 +335,8 @@ export const terms_use_title: __ParaglideOptionalMessage<Terms_Use_TitleInputs>;
 *
 */
 export const theme_toggle: __ParaglideOptionalMessage<Theme_ToggleInputs>;
-/**
-* | output |
-* | --- |
-* | "States the strongest reason for the other side and what would change their own mind." |
-*
-*/
-export const thinking_a1_criterion: __ParaglideOptionalMessage<Thinking_A1_CriterionInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Stance_Cluster_AutoInputs = {};
 export type Stance_Cluster_AxisInputs = { axis: NonNullable<unknown>, at: NonNullable<unknown> };
 export type Stance_Cluster_CountInputs = { n: NonNullable<unknown> };
 export type Stance_Cluster_FewInputs = {};
@@ -383,4 +384,3 @@ export type Terms_Suspension_TitleInputs = {};
 export type Terms_Use_BodyInputs = {};
 export type Terms_Use_TitleInputs = {};
 export type Theme_ToggleInputs = {};
-export type Thinking_A1_CriterionInputs = {};

@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Original" |
+*
+*/
+export const settings_voice_natural: __ParaglideOptionalMessage<Settings_Voice_NaturalInputs>;
+/**
+* | output |
+* | --- |
 * | "Off" |
 *
 */
@@ -328,14 +335,8 @@ export const sound_off: __ParaglideOptionalMessage<Sound_OffInputs>;
 *
 */
 export const sound_on: __ParaglideOptionalMessage<Sound_OnInputs>;
-/**
-* | output |
-* | --- |
-* | "Auto" |
-*
-*/
-export const stance_cluster_auto: __ParaglideOptionalMessage<Stance_Cluster_AutoInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Voice_NaturalInputs = {};
 export type Settings_Voice_OffInputs = {};
 export type Settings_Voice_OnInputs = {};
 export type Settings_Voice_PreviewInputs = {};
@@ -383,4 +384,3 @@ export type Shell_Failure_BodyInputs = {};
 export type Shell_Failure_TitleInputs = {};
 export type Sound_OffInputs = {};
 export type Sound_OnInputs = {};
-export type Stance_Cluster_AutoInputs = {};

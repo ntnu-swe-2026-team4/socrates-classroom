@@ -34,7 +34,12 @@ import {
   socratesExtension,
   withReplyLanguageOnLastStudentMessage,
 } from "@socrates/dialogue/extensions/socrates";
-import { REPLY_LANGUAGE_LINES, topicBlock, type Topic } from "@socrates/dialogue/prompts/assemble";
+import {
+  openingQuestionBlock,
+  REPLY_LANGUAGE_LINES,
+  topicBlock,
+  type Topic,
+} from "@socrates/dialogue/prompts/assemble";
 import { BTW_THINKING_LEVEL, SOCRATES_THINKING_LEVEL } from "@socrates/dialogue/profiles";
 import {
   routeAgentRequest,
@@ -153,6 +158,16 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     );
     expect(withTopic.key).toBe("topic");
     expect(await withTopic.render(promptInputOf(), BACKGROUND_CONTEXT)).toBe(topicBlock(topic.title, topic.statement));
+    const withOpening = must(
+      socratesExtension(
+        () => "zh",
+        async () => ({ ...topic, openingPrompt: "你會拉桿嗎？" }),
+      ).sections?.[1],
+      "socrates topic section with opening question",
+    );
+    expect(await withOpening.render(promptInputOf(), BACKGROUND_CONTEXT)).toBe(
+      `${topicBlock(topic.title, topic.statement)}\n\n${openingQuestionBlock("你會拉桿嗎？")}`,
+    );
     const without = must(socratesExtension(() => "zh").sections?.[1], "socrates topic section without topic");
     expect(await without.render(promptInputOf(), BACKGROUND_CONTEXT)).toBeUndefined();
   });
@@ -173,6 +188,45 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     expect(await sessionContext(thread, ROOT_SESSION)).toContain(
       JSON.stringify(topicBlock(topic.title, topic.statement)).slice(1, -1),
     );
+  });
+
+  it("the opening question displayed before the first reply reaches Socrates' context (#805)", async () => {
+    const classroom = await createClassroom(teacherCookie, "開場題班");
+    const created = await call(`/api/classrooms/${classroom.classroomId}/topics`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: teacherCookie },
+      body: JSON.stringify({
+        title: "開場題目",
+        statement: "一輛失控電車即將撞上五個人。",
+        prompts: ["你的直覺是拉還是不拉？", "如果車上的人是你認識的呢？"],
+      }),
+    });
+    expect(created.status).toBe(201);
+    const topicId = str(await created.json(), "id");
+    const started = await startActivity(teacherCookie, classroom.classroomId, topicId, "live");
+    const guest = await joinGuest(started.code, "開場學生");
+    const thread = `${started.activityId}:${guest.participantId}`;
+    const socket = await connect(thread, guest.cookie);
+    const rx = frames(socket);
+    try {
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
+      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} }));
+      await rx.until((f) => f.some((m) => m.type === "event" && m.event === "view"));
+      socket.send(
+        JSON.stringify({
+          id: "s1",
+          method: "submit",
+          params: { input: "我會拉桿，因為五條命多於一條。", openingPromptIndex: 1 },
+        }),
+      );
+      await rx.until((f) => latestView(f)?.entries.some((entry) => entry.kind === "pi.assistant") === true);
+    } finally {
+      socket.close();
+    }
+
+    const context = await sessionContext(thread, ROOT_SESSION);
+    expect(context).toContain("如果車上的人是你認識的呢？");
+    expect(context).not.toContain("你的直覺是拉還是不拉？");
   });
 
   it("joining students see the requested topic translation on the preview and activity page", async () => {

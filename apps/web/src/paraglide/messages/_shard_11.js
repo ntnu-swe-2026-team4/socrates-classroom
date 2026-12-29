@@ -48,6 +48,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Identity_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "An account can have several sign-in methods, but at least one must remain. You confirm your identity again before linking or removing one." |
+**/
+const identity_desc = /** @type {__ParaglideOptionalMessage<Identity_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_desc", () => /** @type {LocalizedString} */ (`一個帳號可以有多種登入方式，但至少保留一種。綁定或解綁之前，要先再驗證一次身分。`), () => /** @type {LocalizedString} */ (`An account can have several sign-in methods, but at least one must remain. You confirm your identity again before linking or removing one.`), () => /** @type {LocalizedString} */ (`Una cuenta puede tener varios métodos de acceso, pero al menos uno debe quedar. Antes de vincular o quitar uno, confirmas tu identidad de nuevo.`), () => /** @type {LocalizedString} */ (`アカウントには複数のサインイン方法を持てますが、少なくとも1つは残す必要があります。紐付けや削除の前に、再度本人確認をします。`)));
+export { identity_desc as "identity_desc" };
+
 /** @typedef {{}} Identity_EmailInputs */
 
 /**
@@ -517,13 +527,3 @@ export { join_failed as "join_failed" };
 **/
 const join_invalid = /** @type {__ParaglideOptionalMessage<Join_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_invalid", () => /** @type {LocalizedString} */ (`邀請碼無效或已過期`), () => /** @type {LocalizedString} */ (`Invalid or expired join code`), () => /** @type {LocalizedString} */ (`Código inválido o caducado`), () => /** @type {LocalizedString} */ (`招待コードが無効か、有効期限が切れています`)));
 export { join_invalid as "join_invalid" };
-
-/** @typedef {{}} Join_Link_CopyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Copy join link" |
-**/
-const join_link_copy = /** @type {__ParaglideOptionalMessage<Join_Link_CopyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_link_copy", () => /** @type {LocalizedString} */ (`複製加入連結`), () => /** @type {LocalizedString} */ (`Copy join link`), () => /** @type {LocalizedString} */ (`Copiar enlace de acceso`), () => /** @type {LocalizedString} */ (`参加リンクをコピー`)));
-export { join_link_copy as "join_link_copy" };

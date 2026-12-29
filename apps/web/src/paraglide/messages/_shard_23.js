@@ -26,6 +26,16 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Voice_NaturalInputs */
+
+/**
+* | output |
+* | --- |
+* | "Original" |
+**/
+const settings_voice_natural = /** @type {__ParaglideOptionalMessage<Settings_Voice_NaturalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_natural", () => /** @type {LocalizedString} */ (`原聲`), () => /** @type {LocalizedString} */ (`Original`), () => /** @type {LocalizedString} */ (`Original`), () => /** @type {LocalizedString} */ (`原音`)));
+export { settings_voice_natural as "settings_voice_natural" };
+
 /** @typedef {{}} Settings_Voice_OffInputs */
 
 /**
@@ -495,13 +505,3 @@ export { sound_off as "sound_off" };
 **/
 const sound_on = /** @type {__ParaglideOptionalMessage<Sound_OnInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("sound_on", () => /** @type {LocalizedString} */ (`開啟介面音效`), () => /** @type {LocalizedString} */ (`Unmute interface sounds`), () => /** @type {LocalizedString} */ (`Activar sonidos`), () => /** @type {LocalizedString} */ (`操作音を有効化`)));
 export { sound_on as "sound_on" };
-
-/** @typedef {{}} Stance_Cluster_AutoInputs */
-
-/**
-* | output |
-* | --- |
-* | "Auto" |
-**/
-const stance_cluster_auto = /** @type {__ParaglideOptionalMessage<Stance_Cluster_AutoInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_cluster_auto", () => /** @type {LocalizedString} */ (`自動`), () => /** @type {LocalizedString} */ (`Auto`), () => /** @type {LocalizedString} */ (`Auto`), () => /** @type {LocalizedString} */ (`自動`)));
-export { stance_cluster_auto as "stance_cluster_auto" };

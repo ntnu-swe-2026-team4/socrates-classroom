@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Limit of {max} reached" |
+*
+*/
+export const live_slots_cap: __ParaglideMessage<Live_Slots_CapInputs>;
+/**
+* | output |
+* | --- |
 * | "After adding: {n} student analyses in the report" |
 *
 */
@@ -328,14 +335,8 @@ export const login_err_oauth_failed: __ParaglideOptionalMessage<Login_Err_Oauth_
 *
 */
 export const login_err_oauth_state: __ParaglideOptionalMessage<Login_Err_Oauth_StateInputs>;
-/**
-* | output |
-* | --- |
-* | "This sign-in method is not configured." |
-*
-*/
-export const login_err_oauth_unavailable: __ParaglideOptionalMessage<Login_Err_Oauth_UnavailableInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Slots_CapInputs = { max: NonNullable<unknown> };
 export type Live_Slots_CostInputs = { n: NonNullable<unknown> };
 export type Live_Slots_CountInputs = {};
 export type Live_Slots_Count_InvalidInputs = { max: NonNullable<unknown> };
@@ -383,4 +384,3 @@ export type Login_Err_CredentialsInputs = {};
 export type Login_Err_Email_TakenInputs = {};
 export type Login_Err_Oauth_FailedInputs = {};
 export type Login_Err_Oauth_StateInputs = {};
-export type Login_Err_Oauth_UnavailableInputs = {};

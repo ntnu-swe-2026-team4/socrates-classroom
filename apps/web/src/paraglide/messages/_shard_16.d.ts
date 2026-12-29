@@ -2,6 +2,13 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Message (optional)" |
+*
+*/
+export const notify_field_body: __ParaglideOptionalMessage<Notify_Field_BodyInputs>;
+/**
+* | output |
+* | --- |
 * | "Title" |
 *
 */
@@ -328,14 +335,8 @@ export const privacy_purpose_service: __ParaglideOptionalMessage<Privacy_Purpose
 *
 */
 export const privacy_purpose_title: __ParaglideOptionalMessage<Privacy_Purpose_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "We do not sell your personal data and never use it for marketing or advertising; the platform dialogue chain uses zero-data-retention (ZDR) AI providers and ..." |
-*
-*/
-export const privacy_purpose_training: __ParaglideOptionalMessage<Privacy_Purpose_TrainingInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Notify_Field_BodyInputs = {};
 export type Notify_Field_TitleInputs = {};
 export type Notify_SendInputs = {};
 export type Notify_TitleInputs = {};
@@ -383,4 +384,3 @@ export type Privacy_Purpose_OpsInputs = {};
 export type Privacy_Purpose_SecurityInputs = {};
 export type Privacy_Purpose_ServiceInputs = {};
 export type Privacy_Purpose_TitleInputs = {};
-export type Privacy_Purpose_TrainingInputs = {};
