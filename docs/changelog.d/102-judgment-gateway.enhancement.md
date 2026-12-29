@@ -1,0 +1,1 @@
+- 決策分類（emotion／violation）統一改走無狀態 judgment gateway：題型 schema 置於 `@socrates/contract`，模型由 `providers.config.yaml` 的 `classifiers` 決定並經 Router 的 `judgment` traffic class 計量；僅使用專用決策模型，不退回主 LLM（#102，Refs #115）
