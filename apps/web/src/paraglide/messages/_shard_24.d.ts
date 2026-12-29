@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "No axis picked, so everyone sits in the middle. Pick an axis to spread them out." |
+*
+*/
+export const stance_empty: __ParaglideOptionalMessage<Stance_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Each dot is one student. Pick up to {max} axes and the map unfolds from a line to a plane to a cube." |
+*
+*/
+export const stance_hint: __ParaglideMessage<Stance_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "did not talk about this axis" |
+*
+*/
+export const stance_not_on_axis: __ParaglideOptionalMessage<Stance_Not_On_AxisInputs>;
+/**
+* | output |
+* | --- |
+* | "Hollow dots: the student did not talk about one of these axes. They sit in the middle of that axis and are left out of the groups." |
+*
+*/
+export const stance_partial_note: __ParaglideOptionalMessage<Stance_Partial_NoteInputs>;
+/**
+* | output |
+* | --- |
+* | "Axes to unfold" |
+*
+*/
+export const stance_pick_axes: __ParaglideOptionalMessage<Stance_Pick_AxesInputs>;
+/**
+* | output |
+* | --- |
+* | "Reset view" |
+*
+*/
+export const stance_reset_view: __ParaglideOptionalMessage<Stance_Reset_ViewInputs>;
+/**
+* | output |
+* | --- |
+* | "Drag or use the arrow keys to turn" |
+*
+*/
+export const stance_rotate_hint: __ParaglideOptionalMessage<Stance_Rotate_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Pick a dot to read that student's thinking on each axis." |
+*
+*/
+export const stance_select_hint: __ParaglideOptionalMessage<Stance_Select_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Selected student" |
+*
+*/
+export const stance_selected: __ParaglideOptionalMessage<Stance_SelectedInputs>;
+/**
+* | output |
+* | --- |
+* | "Stance map: {n} students across {axes} axes" |
+*
+*/
+export const stance_stage_label: __ParaglideMessage<Stance_Stage_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Stance map" |
+*
+*/
+export const stance_title: __ParaglideOptionalMessage<Stance_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Ready to be questioned?" |
+*
+*/
+export const story_end_title: __ParaglideOptionalMessage<Story_End_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Your teacher manages your name and password — ask them to reset it if you forget." |
+*
+*/
+export const student_profile_hint: __ParaglideOptionalMessage<Student_Profile_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "Back to" |
 *
 */
@@ -244,98 +335,20 @@ export const thinking_chart_label: __ParaglideMessage<Thinking_Chart_LabelInputs
 *
 */
 export const thinking_hint: __ParaglideOptionalMessage<Thinking_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Not observed" |
-*
-*/
-export const thinking_level_0: __ParaglideOptionalMessage<Thinking_Level_0Inputs>;
-/**
-* | output |
-* | --- |
-* | "Emerging" |
-*
-*/
-export const thinking_level_1: __ParaglideOptionalMessage<Thinking_Level_1Inputs>;
-/**
-* | output |
-* | --- |
-* | "Partly" |
-*
-*/
-export const thinking_level_2: __ParaglideOptionalMessage<Thinking_Level_2Inputs>;
-/**
-* | output |
-* | --- |
-* | "Met" |
-*
-*/
-export const thinking_level_3: __ParaglideOptionalMessage<Thinking_Level_3Inputs>;
-/**
-* | output |
-* | --- |
-* | "States a rule that applies beyond this case and names the value it rests on." |
-*
-*/
-export const thinking_s1_criterion: __ParaglideOptionalMessage<Thinking_S1_CriterionInputs>;
-/**
-* | output |
-* | --- |
-* | "General principle" |
-*
-*/
-export const thinking_s1_name: __ParaglideOptionalMessage<Thinking_S1_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Gives reasons for the judgement that point to the consequences, duties or rights involved." |
-*
-*/
-export const thinking_s2_criterion: __ParaglideOptionalMessage<Thinking_S2_CriterionInputs>;
-/**
-* | output |
-* | --- |
-* | "Reasons" |
-*
-*/
-export const thinking_s2_name: __ParaglideOptionalMessage<Thinking_S2_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Thinking in this dialogue" |
-*
-*/
-export const thinking_title: __ParaglideOptionalMessage<Thinking_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit topic" |
-*
-*/
-export const topic_edit_action: __ParaglideOptionalMessage<Topic_Edit_ActionInputs>;
-/**
-* | output |
-* | --- |
-* | "Add prompt" |
-*
-*/
-export const topic_edit_add_prompt: __ParaglideOptionalMessage<Topic_Edit_Add_PromptInputs>;
-/**
-* | output |
-* | --- |
-* | "Detect automatically" |
-*
-*/
-export const topic_edit_auto_language: __ParaglideOptionalMessage<Topic_Edit_Auto_LanguageInputs>;
-/**
-* | output |
-* | --- |
-* | "Value axes (optional)" |
-*
-*/
-export const topic_edit_axes: __ParaglideOptionalMessage<Topic_Edit_AxesInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Stance_EmptyInputs = {};
+export type Stance_HintInputs = { max: NonNullable<unknown> };
+export type Stance_Not_On_AxisInputs = {};
+export type Stance_Partial_NoteInputs = {};
+export type Stance_Pick_AxesInputs = {};
+export type Stance_Reset_ViewInputs = {};
+export type Stance_Rotate_HintInputs = {};
+export type Stance_Select_HintInputs = {};
+export type Stance_SelectedInputs = {};
+export type Stance_Stage_LabelInputs = { n: NonNullable<unknown>, axes: NonNullable<unknown> };
+export type Stance_TitleInputs = {};
+export type Story_End_TitleInputs = {};
+export type Student_Profile_HintInputs = {};
 export type Term_Back_ToInputs = {};
 export type Term_HintInputs = {};
 export type Term_HistoryInputs = {};
@@ -371,16 +384,3 @@ export type Thinking_C2_CriterionInputs = {};
 export type Thinking_C2_NameInputs = {};
 export type Thinking_Chart_LabelInputs = { n: NonNullable<unknown> };
 export type Thinking_HintInputs = {};
-export type Thinking_Level_0Inputs = {};
-export type Thinking_Level_1Inputs = {};
-export type Thinking_Level_2Inputs = {};
-export type Thinking_Level_3Inputs = {};
-export type Thinking_S1_CriterionInputs = {};
-export type Thinking_S1_NameInputs = {};
-export type Thinking_S2_CriterionInputs = {};
-export type Thinking_S2_NameInputs = {};
-export type Thinking_TitleInputs = {};
-export type Topic_Edit_ActionInputs = {};
-export type Topic_Edit_Add_PromptInputs = {};
-export type Topic_Edit_Auto_LanguageInputs = {};
-export type Topic_Edit_AxesInputs = {};

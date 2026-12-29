@@ -12,6 +12,7 @@ import {
   Eye,
   GraduationCap,
   Home,
+  Library,
   LogIn,
   LogOut,
   Menu,
@@ -158,6 +159,7 @@ const HALFTONE_MATCH = [
   "/chat",
   "/try",
   "/classrooms",
+  "/library",
   "/dialogue",
   "/admin",
   "/t/",
@@ -475,6 +477,16 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             </Link>
           );
         })}
+        {me.data && (
+          <Link
+            to="/library"
+            data-rail="library"
+            className={cn(NAV_BTN, pathname.startsWith("/library") && NAV_ACTIVE)}
+          >
+            <Library className="size-[19px]" />
+            <span className="max-w-full text-center leading-tight wrap-anywhere">{t("nav_library")}</span>
+          </Link>
+        )}
         {me.data && (
           <Link
             to="/background-tasks"

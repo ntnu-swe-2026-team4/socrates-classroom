@@ -2,6 +2,90 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Expected to recover after {time}" |
+*
+*/
+export const live_health_retry: __ParaglideMessage<Live_Health_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "Your AI key ({providers}) is temporarily unavailable; conversations may fall back to another key or the platform pool." |
+*
+*/
+export const live_health_teacher_key: __ParaglideMessage<Live_Health_Teacher_KeyInputs>;
+/**
+* | output |
+* | --- |
+* | "Spoke at {time}" |
+*
+*/
+export const live_last_at: __ParaglideMessage<Live_Last_AtInputs>;
+/**
+* | output |
+* | --- |
+* | "Spoke just now" |
+*
+*/
+export const live_last_just_now: __ParaglideOptionalMessage<Live_Last_Just_NowInputs>;
+/**
+* | output |
+* | --- |
+* | "Spoke {n} min ago" |
+*
+*/
+export const live_last_minutes: __ParaglideMessage<Live_Last_MinutesInputs>;
+/**
+* | output |
+* | --- |
+* | "No messages yet" |
+*
+*/
+export const live_last_never: __ParaglideOptionalMessage<Live_Last_NeverInputs>;
+/**
+* | output |
+* | --- |
+* | "Sent a message in the last {minutes} minutes." |
+*
+*/
+export const live_legend_active: __ParaglideMessage<Live_Legend_ActiveInputs>;
+/**
+* | output |
+* | --- |
+* | "The student ended this discussion." |
+*
+*/
+export const live_legend_concluded: __ParaglideOptionalMessage<Live_Legend_ConcludedInputs>;
+/**
+* | output |
+* | --- |
+* | "Has spoken, but not in the last {minutes} minutes." |
+*
+*/
+export const live_legend_idle: __ParaglideMessage<Live_Legend_IdleInputs>;
+/**
+* | output |
+* | --- |
+* | "The dialogue proposed to end and is waiting for the student to confirm." |
+*
+*/
+export const live_legend_proposed: __ParaglideOptionalMessage<Live_Legend_ProposedInputs>;
+/**
+* | output |
+* | --- |
+* | "Joined but has not sent a message yet." |
+*
+*/
+export const live_legend_silent: __ParaglideOptionalMessage<Live_Legend_SilentInputs>;
+/**
+* | output |
+* | --- |
+* | "How is status decided?" |
+*
+*/
+export const live_legend_toggle: __ParaglideOptionalMessage<Live_Legend_ToggleInputs>;
+/**
+* | output |
+* | --- |
 * | "This student's data is still being prepared and will update shortly." |
 *
 */
@@ -251,91 +335,19 @@ export const live_slots_more: __ParaglideOptionalMessage<Live_Slots_MoreInputs>;
 *
 */
 export const live_slots_title: __ParaglideOptionalMessage<Live_Slots_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Updates unavailable. Showing the roster from {time}." |
-*
-*/
-export const live_stale: __ParaglideMessage<Live_StaleInputs>;
-/**
-* | output |
-* | --- |
-* | "Recently active" |
-*
-*/
-export const live_stat_active: __ParaglideOptionalMessage<Live_Stat_ActiveInputs>;
-/**
-* | output |
-* | --- |
-* | "Flagged" |
-*
-*/
-export const live_stat_flagged: __ParaglideOptionalMessage<Live_Stat_FlaggedInputs>;
-/**
-* | output |
-* | --- |
-* | "Idle" |
-*
-*/
-export const live_stat_idle: __ParaglideOptionalMessage<Live_Stat_IdleInputs>;
-/**
-* | output |
-* | --- |
-* | "Not started" |
-*
-*/
-export const live_stat_silent: __ParaglideOptionalMessage<Live_Stat_SilentInputs>;
-/**
-* | output |
-* | --- |
-* | "Students" |
-*
-*/
-export const live_stat_total: __ParaglideOptionalMessage<Live_Stat_TotalInputs>;
-/**
-* | output |
-* | --- |
-* | "Recently active" |
-*
-*/
-export const live_status_active: __ParaglideOptionalMessage<Live_Status_ActiveInputs>;
-/**
-* | output |
-* | --- |
-* | "Ended" |
-*
-*/
-export const live_status_concluded: __ParaglideOptionalMessage<Live_Status_ConcludedInputs>;
-/**
-* | output |
-* | --- |
-* | "Idle" |
-*
-*/
-export const live_status_idle: __ParaglideOptionalMessage<Live_Status_IdleInputs>;
-/**
-* | output |
-* | --- |
-* | "Proposed to end" |
-*
-*/
-export const live_status_proposed: __ParaglideOptionalMessage<Live_Status_ProposedInputs>;
-/**
-* | output |
-* | --- |
-* | "Not started" |
-*
-*/
-export const live_status_silent: __ParaglideOptionalMessage<Live_Status_SilentInputs>;
-/**
-* | output |
-* | --- |
-* | "Syncing" |
-*
-*/
-export const live_status_unknown: __ParaglideOptionalMessage<Live_Status_UnknownInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_Health_RetryInputs = { time: NonNullable<unknown> };
+export type Live_Health_Teacher_KeyInputs = { providers: NonNullable<unknown> };
+export type Live_Last_AtInputs = { time: NonNullable<unknown> };
+export type Live_Last_Just_NowInputs = {};
+export type Live_Last_MinutesInputs = { n: NonNullable<unknown> };
+export type Live_Last_NeverInputs = {};
+export type Live_Legend_ActiveInputs = { minutes: NonNullable<unknown> };
+export type Live_Legend_ConcludedInputs = {};
+export type Live_Legend_IdleInputs = { minutes: NonNullable<unknown> };
+export type Live_Legend_ProposedInputs = {};
+export type Live_Legend_SilentInputs = {};
+export type Live_Legend_ToggleInputs = {};
 export type Live_Legend_UnknownInputs = {};
 export type Live_Live_BadgeInputs = {};
 export type Live_Load_FailedInputs = {};
@@ -372,15 +384,3 @@ export type Live_Slots_FewerInputs = {};
 export type Live_Slots_FinishedInputs = {};
 export type Live_Slots_MoreInputs = {};
 export type Live_Slots_TitleInputs = {};
-export type Live_StaleInputs = { time: NonNullable<unknown> };
-export type Live_Stat_ActiveInputs = {};
-export type Live_Stat_FlaggedInputs = {};
-export type Live_Stat_IdleInputs = {};
-export type Live_Stat_SilentInputs = {};
-export type Live_Stat_TotalInputs = {};
-export type Live_Status_ActiveInputs = {};
-export type Live_Status_ConcludedInputs = {};
-export type Live_Status_IdleInputs = {};
-export type Live_Status_ProposedInputs = {};
-export type Live_Status_SilentInputs = {};
-export type Live_Status_UnknownInputs = {};

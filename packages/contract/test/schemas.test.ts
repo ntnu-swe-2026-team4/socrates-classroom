@@ -537,7 +537,15 @@ describe("Stored* codecs", () => {
 
 describe("lifecycle applied across the wire types", () => {
   it("InviteInfoSchema, ActivityInfoSchema, ActivityLiveSchema accept both states", () => {
-    const topic = { id: "t_1", classroomId: null, title: "t", statement: "s", prompts: [], axes: [] };
+    const topic = {
+      id: "t_1",
+      classroomId: null,
+      scope: "system",
+      title: "t",
+      statement: "s",
+      prompts: [],
+      axes: [],
+    };
     expect(
       InviteInfoSchema.safeParse({
         token: "k",

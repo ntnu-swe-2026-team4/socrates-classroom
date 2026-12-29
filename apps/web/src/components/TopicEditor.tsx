@@ -1,9 +1,16 @@
 import { useRef, useState } from "react";
-import { LangSchema, TopicUpdateInputSchema, type Lang, type Topic, type TopicUpdateInput } from "@socrates/contract";
+import {
+  LangSchema,
+  TopicUpdateInputSchema,
+  type Lang,
+  type Topic,
+  type TopicCreateInput,
+  type TopicUpdateInput,
+} from "@socrates/contract";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
-import { classroomTopicsScopeOptions } from "@/api/queries";
+import { classroomTopicsScopeOptions, topicsScopeOptions } from "@/api/queries";
 import { AxesEditor, axesOf, draftsOf, type AxisDraft } from "@/components/AxesEditor";
 import { Button, Field, FormDialog, Input } from "@/components/ui";
 import { apiLangOf, LANGS, useT } from "@/i18n";
@@ -46,36 +53,56 @@ function LanguageField({
   );
 }
 
+function createInputOf(input: TopicUpdateInput): TopicCreateInput {
+  return {
+    title: input.title,
+    statement: input.statement,
+    ...(input.summary ? { summary: input.summary } : {}),
+    prompts: input.prompts,
+    axes: input.axes ?? [],
+    ...(input.sourceLang ? { sourceLang: input.sourceLang } : {}),
+    ...(input.axesLang ? { axesLang: input.axesLang } : {}),
+  };
+}
+
 export function TopicEditorDialog({
   topic,
   classroomId,
   onClose,
   onSaved,
 }: {
-  topic: Topic;
-  classroomId: string;
+  topic?: Topic;
+  classroomId?: string | null;
   onClose: () => void;
   onSaved: (topic: Topic) => void;
 }) {
   const t = useT();
   const queryClient = useQueryClient();
-  const [title, setTitle] = useState(topic.sourceTitle ?? topic.title);
-  const [statement, setStatement] = useState(topic.sourceStatement ?? topic.statement);
-  const [summary, setSummary] = useState(topic.sourceSummary ?? topic.summary ?? "");
+  const [title, setTitle] = useState(topic?.sourceTitle ?? topic?.title ?? "");
+  const [statement, setStatement] = useState(topic?.sourceStatement ?? topic?.statement ?? "");
+  const [summary, setSummary] = useState(topic?.sourceSummary ?? topic?.summary ?? "");
   const [prompts, setPrompts] = useState<PromptDraft[]>(() =>
-    (topic.sourcePrompts ?? topic.prompts).map((text, id) => ({ id, text })),
+    (topic?.sourcePrompts ?? topic?.prompts ?? []).map((text, id) => ({ id, text })),
   );
   const nextPromptId = useRef(prompts.length);
   const [axes, setAxes] = useState<AxisDraft[]>(() => {
-    const sourceAxes = topic.sourceAxes ?? topic.axes;
+    const sourceAxes = topic?.sourceAxes ?? topic?.axes ?? [];
     return sourceAxes.length > 0 ? draftsOf(sourceAxes) : [];
   });
-  const [sourceLang, setSourceLang] = useState<Lang | null>(topic.sourceLang ?? null);
-  const [axesLang, setAxesLang] = useState<Lang | null>(topic.axesSourceLang ?? topic.sourceLang ?? null);
+  const [sourceLang, setSourceLang] = useState<Lang | null>(topic?.sourceLang ?? null);
+  const [axesLang, setAxesLang] = useState<Lang | null>(topic?.axesSourceLang ?? topic?.sourceLang ?? null);
   const save = useMutation({
-    mutationFn: (input: TopicUpdateInput) => client.topics.update({ id: topic.id, ...input }),
+    mutationFn: async (input: TopicUpdateInput): Promise<Topic> => {
+      if (topic) return client.topics.update({ id: topic.id, ...input });
+      const created = await client.topics.create(createInputOf(input));
+      return created.body;
+    },
     onSuccess: async (updated) => {
-      await queryClient.invalidateQueries({ queryKey: classroomTopicsScopeOptions(classroomId).queryKey });
+      if (classroomId) {
+        await queryClient.invalidateQueries({ queryKey: classroomTopicsScopeOptions(classroomId).queryKey });
+      } else {
+        await queryClient.invalidateQueries({ queryKey: topicsScopeOptions.queryKey });
+      }
       onSaved(updated);
     },
   });
@@ -92,8 +119,8 @@ export function TopicEditorDialog({
   return (
     <FormDialog
       open
-      title={t("topic_edit_title")}
-      submitLabel={t("topic_edit_save")}
+      title={t(topic ? "topic_edit_title" : "topic_create_title")}
+      submitLabel={t(topic ? "topic_edit_save" : "topic_create_save")}
       cancelLabel={t("common_cancel")}
       canSubmit={input.success && !save.isPending}
       submitting={save.isPending}

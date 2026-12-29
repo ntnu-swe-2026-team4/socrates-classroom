@@ -18,6 +18,7 @@ const topic = {
   prompts: [],
   axes: [],
   classroomId: "class-1",
+  scope: "classroom",
   translationStatus: "ready",
 };
 

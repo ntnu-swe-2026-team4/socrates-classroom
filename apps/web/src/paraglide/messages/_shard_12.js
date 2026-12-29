@@ -168,6 +168,126 @@ export { legal_read_before as "legal_read_before" };
 const legal_terms_link = /** @type {__ParaglideOptionalMessage<Legal_Terms_LinkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("legal_terms_link", () => /** @type {LocalizedString} */ (`服務條款`), () => /** @type {LocalizedString} */ (`Terms of Service`), () => /** @type {LocalizedString} */ (`Términos del servicio`), () => /** @type {LocalizedString} */ (`利用規約`)));
 export { legal_terms_link as "legal_terms_link" };
 
+/** @typedef {{ created: NonNullable<unknown>, existing: NonNullable<unknown> }} Library_Copy_DoneInputs */
+
+/**
+* | output |
+* | --- |
+* | "Imported {created}; {existing} already existed." |
+**/
+const library_copy_done = /** @type {__ParaglideMessage<Library_Copy_DoneInputs>} */ (/* @__PURE__ */ __paraglideMessage("library_copy_done", i => /** @type {LocalizedString} */ (`已帶入 ${i?.created} 題，${i?.existing} 題已存在。`), i => /** @type {LocalizedString} */ (`Imported ${i?.created}; ${i?.existing} already existed.`), i => /** @type {LocalizedString} */ (`Importados ${i?.created}; ${i?.existing} ya existían.`), i => /** @type {LocalizedString} */ (`${i?.created} 件を取り込みました（${i?.existing} 件は既存）。`)));
+export { library_copy_done as "library_copy_done" };
+
+/** @typedef {{}} Library_Copy_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add a single topic, or select several to bring them into this classroom at once." |
+**/
+const library_copy_hint = /** @type {__ParaglideOptionalMessage<Library_Copy_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("library_copy_hint", () => /** @type {LocalizedString} */ (`可單題加入，或勾選多題一次帶入這個教室。`), () => /** @type {LocalizedString} */ (`Add a single topic, or select several to bring them into this classroom at once.`), () => /** @type {LocalizedString} */ (`Añade un solo tema o selecciona varios para traerlos a esta clase de una vez.`), () => /** @type {LocalizedString} */ (`1件ずつ追加するか、複数選択してこのクラスにまとめて取り込めます。`)));
+export { library_copy_hint as "library_copy_hint" };
+
+/** @typedef {{}} Library_Copy_No_PersonalInputs */
+
+/**
+* | output |
+* | --- |
+* | "No topics in your personal library yet." |
+**/
+const library_copy_no_personal = /** @type {__ParaglideOptionalMessage<Library_Copy_No_PersonalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("library_copy_no_personal", () => /** @type {LocalizedString} */ (`個人題目庫還沒有題目。`), () => /** @type {LocalizedString} */ (`No topics in your personal library yet.`), () => /** @type {LocalizedString} */ (`Aún no hay temas en tu biblioteca personal.`), () => /** @type {LocalizedString} */ (`個人ライブラリにまだトピックがありません。`)));
+export { library_copy_no_personal as "library_copy_no_personal" };
+
+/** @typedef {{ title: NonNullable<unknown> }} Library_Copy_SelectInputs */
+
+/**
+* | output |
+* | --- |
+* | "Select topic \"{title}\"" |
+**/
+const library_copy_select = /** @type {__ParaglideMessage<Library_Copy_SelectInputs>} */ (/* @__PURE__ */ __paraglideMessage("library_copy_select", i => /** @type {LocalizedString} */ (`選取題目「${i?.title}」`), i => /** @type {LocalizedString} */ (`Select topic "${i?.title}"`), i => /** @type {LocalizedString} */ (`Seleccionar tema "${i?.title}"`), i => /** @type {LocalizedString} */ (`トピック「${i?.title}」を選択`)));
+export { library_copy_select as "library_copy_select" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Library_Copy_SelectedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Import selected ({n})" |
+**/
+const library_copy_selected = /** @type {__ParaglideMessage<Library_Copy_SelectedInputs>} */ (/* @__PURE__ */ __paraglideMessage("library_copy_selected", i => /** @type {LocalizedString} */ (`帶入所選（${i?.n}）`), i => /** @type {LocalizedString} */ (`Import selected (${i?.n})`), i => /** @type {LocalizedString} */ (`Importar seleccionados (${i?.n})`), i => /** @type {LocalizedString} */ (`選択したものを取り込む（${i?.n}）`)));
+export { library_copy_selected as "library_copy_selected" };
+
+/** @typedef {{}} Library_Copy_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Import from personal library" |
+**/
+const library_copy_title = /** @type {__ParaglideOptionalMessage<Library_Copy_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("library_copy_title", () => /** @type {LocalizedString} */ (`從個人題目庫帶入`), () => /** @type {LocalizedString} */ (`Import from personal library`), () => /** @type {LocalizedString} */ (`Importar desde la biblioteca personal`), () => /** @type {LocalizedString} */ (`個人ライブラリから取り込む`)));
+export { library_copy_title as "library_copy_title" };
+
+/** @typedef {{}} Library_DeletedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Topic deleted." |
+**/
+const library_deleted = /** @type {__ParaglideOptionalMessage<Library_DeletedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("library_deleted", () => /** @type {LocalizedString} */ (`已刪除題目。`), () => /** @type {LocalizedString} */ (`Topic deleted.`), () => /** @type {LocalizedString} */ (`Tema eliminado.`), () => /** @type {LocalizedString} */ (`トピックを削除しました。`)));
+export { library_deleted as "library_deleted" };
+
+/** @typedef {{}} Library_DescriptionInputs */
+
+/**
+* | output |
+* | --- |
+* | "Manage your own discussion topics and reuse them when creating a classroom or importing them into one." |
+**/
+const library_description = /** @type {__ParaglideOptionalMessage<Library_DescriptionInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("library_description", () => /** @type {LocalizedString} */ (`管理你自己的討論題目，開課或帶入教室時都能重複使用。`), () => /** @type {LocalizedString} */ (`Manage your own discussion topics and reuse them when creating a classroom or importing them into one.`), () => /** @type {LocalizedString} */ (`Gestiona tus propios temas de debate y reutilízalos al crear una clase o importarlos en ella.`), () => /** @type {LocalizedString} */ (`自分の討論トピックを管理し、クラス作成時やクラスへの取り込み時に再利用できます。`)));
+export { library_description as "library_description" };
+
+/** @typedef {{}} Library_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Your personal topic library is empty. Add a topic to reuse it in any classroom." |
+**/
+const library_empty = /** @type {__ParaglideOptionalMessage<Library_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("library_empty", () => /** @type {LocalizedString} */ (`個人題目庫還沒有題目。新增一個，之後就能帶入任何教室。`), () => /** @type {LocalizedString} */ (`Your personal topic library is empty. Add a topic to reuse it in any classroom.`), () => /** @type {LocalizedString} */ (`Tu biblioteca personal está vacía. Añade un tema para reutilizarlo en cualquier clase.`), () => /** @type {LocalizedString} */ (`個人トピックライブラリは空です。トピックを追加すると、どのクラスにも取り込めます。`)));
+export { library_empty as "library_empty" };
+
+/** @typedef {{}} Library_NewInputs */
+
+/**
+* | output |
+* | --- |
+* | "New topic" |
+**/
+const library_new = /** @type {__ParaglideOptionalMessage<Library_NewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("library_new", () => /** @type {LocalizedString} */ (`新增題目`), () => /** @type {LocalizedString} */ (`New topic`), () => /** @type {LocalizedString} */ (`Nuevo tema`), () => /** @type {LocalizedString} */ (`トピックを追加`)));
+export { library_new as "library_new" };
+
+/** @typedef {{}} Library_SavedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Topic saved." |
+**/
+const library_saved = /** @type {__ParaglideOptionalMessage<Library_SavedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("library_saved", () => /** @type {LocalizedString} */ (`已儲存題目。`), () => /** @type {LocalizedString} */ (`Topic saved.`), () => /** @type {LocalizedString} */ (`Tema guardado.`), () => /** @type {LocalizedString} */ (`トピックを保存しました。`)));
+export { library_saved as "library_saved" };
+
+/** @typedef {{}} Library_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Personal topic library" |
+**/
+const library_title = /** @type {__ParaglideOptionalMessage<Library_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("library_title", () => /** @type {LocalizedString} */ (`個人題目庫`), () => /** @type {LocalizedString} */ (`Personal topic library`), () => /** @type {LocalizedString} */ (`Biblioteca personal de temas`), () => /** @type {LocalizedString} */ (`個人トピックライブラリ`)));
+export { library_title as "library_title" };
+
 /** @typedef {{}} Live_Alert_DismissInputs */
 
 /**
@@ -407,123 +527,3 @@ export { live_health_byok_warning as "live_health_byok_warning" };
 **/
 const live_health_platform = /** @type {__ParaglideMessage<Live_Health_PlatformInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_health_platform", i => /** @type {LocalizedString} */ (`平台 AI 服務目前回應不穩定（${i?.providers}），學生的蘇格拉底回覆可能延遲或失敗。`), i => /** @type {LocalizedString} */ (`The platform AI service is responding unreliably (${i?.providers}); student replies may be delayed or fail.`), i => /** @type {LocalizedString} */ (`El servicio de IA de la plataforma está respondiendo de forma inestable (${i?.providers}); las respuestas de los estudiantes pueden retrasarse o fallar.`), i => /** @type {LocalizedString} */ (`プラットフォームの AI サービスが不安定な応答になっています（${i?.providers}）。学生のソクラテスからの返答が遅れたり失敗したりする可能性があります。`)));
 export { live_health_platform as "live_health_platform" };
-
-/** @typedef {{ time: NonNullable<unknown> }} Live_Health_RetryInputs */
-
-/**
-* | output |
-* | --- |
-* | "Expected to recover after {time}" |
-**/
-const live_health_retry = /** @type {__ParaglideMessage<Live_Health_RetryInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_health_retry", i => /** @type {LocalizedString} */ (`預計 ${i?.time} 起恢復`), i => /** @type {LocalizedString} */ (`Expected to recover after ${i?.time}`), i => /** @type {LocalizedString} */ (`Se espera recuperación después de ${i?.time}`), i => /** @type {LocalizedString} */ (`${i?.time} からの回復見込み`)));
-export { live_health_retry as "live_health_retry" };
-
-/** @typedef {{ providers: NonNullable<unknown> }} Live_Health_Teacher_KeyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your AI key ({providers}) is temporarily unavailable; conversations may fall back to another key or the platform pool." |
-**/
-const live_health_teacher_key = /** @type {__ParaglideMessage<Live_Health_Teacher_KeyInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_health_teacher_key", i => /** @type {LocalizedString} */ (`你設定的 AI 金鑰（${i?.providers}）暫時無法使用，對話可能改由其他金鑰或平台備援接手。`), i => /** @type {LocalizedString} */ (`Your AI key (${i?.providers}) is temporarily unavailable; conversations may fall back to another key or the platform pool.`), i => /** @type {LocalizedString} */ (`Tu clave de IA (${i?.providers}) no está disponible temporalmente; las conversaciones pueden usar otra clave o la reserva de la plataforma.`), i => /** @type {LocalizedString} */ (`設定した AI キー（${i?.providers}）が一時的に利用できません。会話は他のキーまたはプラットフォームの予備に切り替わることがあります。`)));
-export { live_health_teacher_key as "live_health_teacher_key" };
-
-/** @typedef {{ time: NonNullable<unknown> }} Live_Last_AtInputs */
-
-/**
-* | output |
-* | --- |
-* | "Spoke at {time}" |
-**/
-const live_last_at = /** @type {__ParaglideMessage<Live_Last_AtInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_last_at", i => /** @type {LocalizedString} */ (`${i?.time} 發言`), i => /** @type {LocalizedString} */ (`Spoke at ${i?.time}`), i => /** @type {LocalizedString} */ (`Habló a las ${i?.time}`), i => /** @type {LocalizedString} */ (`${i?.time} に発言`)));
-export { live_last_at as "live_last_at" };
-
-/** @typedef {{}} Live_Last_Just_NowInputs */
-
-/**
-* | output |
-* | --- |
-* | "Spoke just now" |
-**/
-const live_last_just_now = /** @type {__ParaglideOptionalMessage<Live_Last_Just_NowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_last_just_now", () => /** @type {LocalizedString} */ (`剛剛發言`), () => /** @type {LocalizedString} */ (`Spoke just now`), () => /** @type {LocalizedString} */ (`Habló hace un momento`), () => /** @type {LocalizedString} */ (`たった今発言`)));
-export { live_last_just_now as "live_last_just_now" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Live_Last_MinutesInputs */
-
-/**
-* | output |
-* | --- |
-* | "Spoke {n} min ago" |
-**/
-const live_last_minutes = /** @type {__ParaglideMessage<Live_Last_MinutesInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_last_minutes", i => /** @type {LocalizedString} */ (`${i?.n} 分鐘前發言`), i => /** @type {LocalizedString} */ (`Spoke ${i?.n} min ago`), i => /** @type {LocalizedString} */ (`Habló hace ${i?.n} min`), i => /** @type {LocalizedString} */ (`${i?.n} 分前に発言`)));
-export { live_last_minutes as "live_last_minutes" };
-
-/** @typedef {{}} Live_Last_NeverInputs */
-
-/**
-* | output |
-* | --- |
-* | "No messages yet" |
-**/
-const live_last_never = /** @type {__ParaglideOptionalMessage<Live_Last_NeverInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_last_never", () => /** @type {LocalizedString} */ (`尚未發言`), () => /** @type {LocalizedString} */ (`No messages yet`), () => /** @type {LocalizedString} */ (`Aún sin mensajes`), () => /** @type {LocalizedString} */ (`発言はまだありません`)));
-export { live_last_never as "live_last_never" };
-
-/** @typedef {{ minutes: NonNullable<unknown> }} Live_Legend_ActiveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Sent a message in the last {minutes} minutes." |
-**/
-const live_legend_active = /** @type {__ParaglideMessage<Live_Legend_ActiveInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_legend_active", i => /** @type {LocalizedString} */ (`最近 ${i?.minutes} 分鐘內有發言。`), i => /** @type {LocalizedString} */ (`Sent a message in the last ${i?.minutes} minutes.`), i => /** @type {LocalizedString} */ (`Envió un mensaje en los últimos ${i?.minutes} minutos.`), i => /** @type {LocalizedString} */ (`直近 ${i?.minutes} 分以内に発言しました。`)));
-export { live_legend_active as "live_legend_active" };
-
-/** @typedef {{}} Live_Legend_ConcludedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The student ended this discussion." |
-**/
-const live_legend_concluded = /** @type {__ParaglideOptionalMessage<Live_Legend_ConcludedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_concluded", () => /** @type {LocalizedString} */ (`學生已結束這場討論。`), () => /** @type {LocalizedString} */ (`The student ended this discussion.`), () => /** @type {LocalizedString} */ (`El estudiante terminó esta discusión.`), () => /** @type {LocalizedString} */ (`学生がこの議論を終了しました。`)));
-export { live_legend_concluded as "live_legend_concluded" };
-
-/** @typedef {{ minutes: NonNullable<unknown> }} Live_Legend_IdleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Has spoken, but not in the last {minutes} minutes." |
-**/
-const live_legend_idle = /** @type {__ParaglideMessage<Live_Legend_IdleInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_legend_idle", i => /** @type {LocalizedString} */ (`發過言，但已超過 ${i?.minutes} 分鐘沒有再發言。`), i => /** @type {LocalizedString} */ (`Has spoken, but not in the last ${i?.minutes} minutes.`), i => /** @type {LocalizedString} */ (`Ya habló, pero no en los últimos ${i?.minutes} minutos.`), i => /** @type {LocalizedString} */ (`発言はありましたが、直近 ${i?.minutes} 分以内にはありません。`)));
-export { live_legend_idle as "live_legend_idle" };
-
-/** @typedef {{}} Live_Legend_ProposedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The dialogue proposed to end and is waiting for the student to confirm." |
-**/
-const live_legend_proposed = /** @type {__ParaglideOptionalMessage<Live_Legend_ProposedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_proposed", () => /** @type {LocalizedString} */ (`對話已提議結束，等學生確認。`), () => /** @type {LocalizedString} */ (`The dialogue proposed to end and is waiting for the student to confirm.`), () => /** @type {LocalizedString} */ (`El diálogo propuso terminar y espera la confirmación del estudiante.`), () => /** @type {LocalizedString} */ (`対話側が終了を提案しており、学生の確認待ちです。`)));
-export { live_legend_proposed as "live_legend_proposed" };
-
-/** @typedef {{}} Live_Legend_SilentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Joined but has not sent a message yet." |
-**/
-const live_legend_silent = /** @type {__ParaglideOptionalMessage<Live_Legend_SilentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_silent", () => /** @type {LocalizedString} */ (`已加入，但還沒送出任何發言。`), () => /** @type {LocalizedString} */ (`Joined but has not sent a message yet.`), () => /** @type {LocalizedString} */ (`Se unió, pero aún no ha enviado ningún mensaje.`), () => /** @type {LocalizedString} */ (`参加済みですが、まだ発言していません。`)));
-export { live_legend_silent as "live_legend_silent" };
-
-/** @typedef {{}} Live_Legend_ToggleInputs */
-
-/**
-* | output |
-* | --- |
-* | "How is status decided?" |
-**/
-const live_legend_toggle = /** @type {__ParaglideOptionalMessage<Live_Legend_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_toggle", () => /** @type {LocalizedString} */ (`狀態怎麼判斷？`), () => /** @type {LocalizedString} */ (`How is status decided?`), () => /** @type {LocalizedString} */ (`¿Cómo se decide el estado?`), () => /** @type {LocalizedString} */ (`状態はどう判定されますか？`)));
-export { live_legend_toggle as "live_legend_toggle" };

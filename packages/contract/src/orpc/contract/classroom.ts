@@ -31,6 +31,8 @@ import {
   JoinResultSchema,
   ReportStatusResponseSchema,
   ReportRetryResultSchema,
+  TopicCopyBatchInputSchema,
+  TopicCopyBatchResultSchema,
   TopicCopyInputSchema,
   TopicCreateInputSchema,
   TopicGenerationBackgroundTaskSchema,
@@ -263,6 +265,16 @@ export const classroomContract = {
           z.object({ status: z.literal(200).describe("Existing identical topic"), body: TopicSchema }),
         ]),
       ),
+    copyBatch: userOc(noLimit("own topic write"))
+      .route({
+        method: "POST",
+        path: "/topics/copy-batch",
+        summary: "Copy multiple topics into a classroom",
+        tags: ["topic"],
+        successDescription: "Topics copied or already present",
+      })
+      .input(TopicCopyBatchInputSchema)
+      .output(TopicCopyBatchResultSchema),
     create: userOc(noLimit("own topic write"))
       .route({
         method: "POST",
@@ -288,6 +300,16 @@ export const classroomContract = {
       })
       .input(TopicUpdateInputSchema.extend({ id: z.string().min(1) }))
       .output(TopicSchema),
+    delete: userOc(noLimit("own topic write"))
+      .route({
+        method: "DELETE",
+        path: "/topics/{id}",
+        successStatus: 204,
+        summary: "Delete a topic owned by the caller or their classroom",
+        tags: ["topic"],
+      })
+      .input(z.object({ id: z.string().min(1) }))
+      .output(z.void()),
     generate: userOc(perIp("topics-generate", 10))
       .route({
         method: "POST",

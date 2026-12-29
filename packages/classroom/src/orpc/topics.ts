@@ -1,3 +1,4 @@
+import type { Axis, Lang, Topic } from "@socrates/contract";
 import { fail, newId } from "@socrates/lib";
 import { createTopicGenerationTask, runTopicGenerationTask, topicTaskById } from "../services/background-tasks";
 import {
@@ -7,10 +8,40 @@ import {
   localizedTopicOf,
   parsePrompts,
   serializeAxes,
+  type TopicRow,
 } from "../services/members";
-import { updateTopic } from "../services/topic-edit";
+import { deleteTopic, updateTopic } from "../services/topic-edit";
 import { copyableTopic, topicPoolSql } from "../services/topic-visibility";
-import { requireUserOf, translationContextOf, type ClassroomImplementer } from "./ports";
+import { requireUserOf, translationContextOf, type ClassroomContext, type ClassroomImplementer } from "./ports";
+
+async function copyIntoClassroom(
+  context: ClassroomContext,
+  userId: string,
+  classroomId: string,
+  source: TopicRow,
+  override: { axes?: Axis[]; axesLang?: Lang } = {},
+): Promise<{ created: boolean; topic: Topic }> {
+  const ports = context.classroomPorts;
+  const original = parsePrompts(source);
+  const axes = override.axes ?? original.axes;
+  const inheritAxes = serializeAxes(axes) === serializeAxes(original.axes);
+  const { row, created } = await createOrGetTopic(ports.db, {
+    id: newId("t_"),
+    ownerId: userId,
+    classroomId,
+    copiedFrom: source.id,
+    title: source.title,
+    statement: source.statement,
+    summary: source.summary,
+    prompts: original.prompts,
+    axes,
+    sourceLang: original.sourceLang,
+    axesLang: (inheritAxes ? undefined : override.axesLang) ?? original.axesSourceLang,
+    inheritAxes,
+  });
+  const topic = await localizedTopicOf(translationContextOf(context), row.id);
+  return { created, topic };
+}
 
 export function registerTopics(implementer: ClassroomImplementer) {
   const list = implementer.topics.list.handler(async ({ context }) => {
@@ -26,25 +57,31 @@ export function registerTopics(implementer: ClassroomImplementer) {
     const { classroom, isTeacher } = await classroomAccess(ports.db, rest.classroomId, user);
     if (!isTeacher) fail(403, "forbidden");
     const source = await copyableTopic(ports.db, id, user.id);
-    const original = parsePrompts(source);
-    const axes = rest.axes ?? original.axes;
-    const inheritAxes = serializeAxes(axes) === serializeAxes(original.axes);
-    const { row, created } = await createOrGetTopic(ports.db, {
-      id: newId("t_"),
-      ownerId: user.id,
-      classroomId: classroom.id,
-      copiedFrom: source.id,
-      title: source.title,
-      statement: source.statement,
-      summary: source.summary,
-      prompts: original.prompts,
-      axes,
-      sourceLang: original.sourceLang,
-      axesLang: (inheritAxes ? undefined : rest.axesLang) ?? original.axesSourceLang,
-      inheritAxes,
+    const { created, topic } = await copyIntoClassroom(context, user.id, classroom.id, source, {
+      axes: rest.axes,
+      axesLang: rest.axesLang,
     });
-    const topic = await localizedTopicOf(translationContextOf(context), row.id);
     return created ? { status: 201 as const, body: topic } : { status: 200 as const, body: topic };
+  });
+
+  const copyBatch = implementer.topics.copyBatch.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const user = requireUserOf(context);
+    const { classroom, isTeacher } = await classroomAccess(ports.db, input.classroomId, user);
+    if (!isTeacher) fail(403, "forbidden");
+    const sources = await Promise.all(input.topicIds.map((id) => copyableTopic(ports.db, id, user.id)));
+    const created: Topic[] = [];
+    const existing: Topic[] = [];
+    for (const source of sources) {
+      const result = await copyIntoClassroom(context, user.id, classroom.id, source);
+      (result.created ? created : existing).push(result.topic);
+    }
+    return { created, existing };
+  });
+
+  const remove = implementer.topics.delete.handler(async ({ input, context }) => {
+    const user = requireUserOf(context);
+    await deleteTopic(context.classroomPorts.db, input.id, user.id);
   });
 
   const create = implementer.topics.create.handler(async ({ input, context }) => {
@@ -85,5 +122,5 @@ export function registerTopics(implementer: ClassroomImplementer) {
     return (await topicTaskById(ports.db, user.id, task.id)) ?? task;
   });
 
-  return { list, copy, create, update, generate };
+  return { list, copy, copyBatch, create, update, delete: remove, generate };
 }

@@ -292,6 +292,7 @@ export const topicArb = fc
         summary: fc.option(textArb, { nil: undefined }),
         sourceLang: fc.option(langArb, { nil: undefined }),
         classroomId: fc.option(idArb, { nil: null }),
+        scope: fc.constantFrom("system", "personal", "classroom"),
         axesSourceLang: fc.option(langArb, { nil: undefined }),
         translationStatus: fc.option(fc.constantFrom("pending", "ready", "failed"), { nil: undefined }),
       })

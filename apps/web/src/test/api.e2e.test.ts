@@ -128,7 +128,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
         token: "t1",
         activityId: "a_1",
         classroomName: "班",
-        topic: { id: "t", title: "題", statement: "述", prompts: [], axes: [], classroomId: null },
+        topic: { id: "t", title: "題", statement: "述", prompts: [], axes: [], classroomId: null, scope: "system" },
         status: "active",
         finishedAt: null,
       });
@@ -179,9 +179,15 @@ describe("oRPC client contract (browser-side actual code)", () => {
       if (path === "/api/classrooms" && init.method === "POST")
         return json({ classroomId: "c_1", code: "abcdef", url: "https://x/join/abcdef" }, 201);
       if (path === "/api/classrooms/c_1/topics" && init.method === "POST")
-        return json({ id: "t_1", classroomId: "c_1", title: "題", statement: "述", prompts: [], axes: [] }, 201);
+        return json(
+          { id: "t_1", classroomId: "c_1", scope: "classroom", title: "題", statement: "述", prompts: [], axes: [] },
+          201,
+        );
       if (path === "/api/topics/t_1/copy")
-        return json({ id: "t_2", classroomId: "c_2", title: "題", statement: "述", prompts: [], axes: [] }, 201);
+        return json(
+          { id: "t_2", classroomId: "c_2", scope: "classroom", title: "題", statement: "述", prompts: [], axes: [] },
+          201,
+        );
       if (path === "/api/classrooms/c_1/activities")
         return json(
           { classroomId: "c_1", code: "abcdef", url: "https://x/join/abcdef", activityId: "a_1", mode: "live" },
@@ -224,6 +230,22 @@ describe("oRPC client contract (browser-side actual code)", () => {
       mode: "live",
       reportAxes: "teacher",
     });
+  });
+
+  test("personal topic library: batch copy and delete hit the right paths", async () => {
+    handler.mockImplementation((path, init) => {
+      if (path === "/api/topics/copy-batch" && init.method === "POST") return json({ created: [], existing: [] });
+      if (path === "/api/topics/t_1" && init.method === "DELETE") return new Response(null, { status: 204 });
+      throw new Error(`Unexpected request: ${init.method} ${path}`);
+    });
+    const result = await client.topics.copyBatch({ classroomId: "c_1", topicIds: ["t_1", "t_2"] });
+    expect(result).toEqual({ created: [], existing: [] });
+    expect(lastCallN(0)[0]).toBe("/api/topics/copy-batch");
+    expect(lastCallN(0)[1].method).toBe("POST");
+    expect(JSON.parse(String(lastCallN(0)[1].body))).toEqual({ classroomId: "c_1", topicIds: ["t_1", "t_2"] });
+    await client.topics.delete({ id: "t_1" });
+    expect(lastCallN(1)[0]).toBe("/api/topics/t_1");
+    expect(lastCallN(1)[1].method).toBe("DELETE");
   });
 
   test("finish: POST 202 with detailed status envelope", async () => {
@@ -361,7 +383,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
         participantId: null,
         participantKind: null,
         mode: "live",
-        topic: { id: "t_1", title: "T", statement: "S", prompts: [], axes: [], classroomId: null },
+        topic: { id: "t_1", title: "T", statement: "S", prompts: [], axes: [], classroomId: null, scope: "system" },
         status: "active",
         finishedAt: null,
       }),

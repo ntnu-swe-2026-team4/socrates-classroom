@@ -48,6 +48,136 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Report_No_DataInputs */
+
+/**
+* | output |
+* | --- |
+* | "No analysis available" |
+**/
+const report_no_data = /** @type {__ParaglideOptionalMessage<Report_No_DataInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_no_data", () => /** @type {LocalizedString} */ (`無分析資料`), () => /** @type {LocalizedString} */ (`No analysis available`), () => /** @type {LocalizedString} */ (`Sin análisis`), () => /** @type {LocalizedString} */ (`分析データなし`)));
+export { report_no_data as "report_no_data" };
+
+/** @typedef {{}} Report_Not_FinishedInputs */
+
+/**
+* | output |
+* | --- |
+* | "This discussion is still running. The report is created once it ends." |
+**/
+const report_not_finished = /** @type {__ParaglideOptionalMessage<Report_Not_FinishedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_not_finished", () => /** @type {LocalizedString} */ (`這場討論還在進行中，結束後才會產生報告。`), () => /** @type {LocalizedString} */ (`This discussion is still running. The report is created once it ends.`), () => /** @type {LocalizedString} */ (`Este debate sigue en curso. El informe se genera cuando termina.`), () => /** @type {LocalizedString} */ (`この議論はまだ進行中です。終了後にレポートが作成されます。`)));
+export { report_not_finished as "report_not_finished" };
+
+/** @typedef {{}} Report_OverviewInputs */
+
+/**
+* | output |
+* | --- |
+* | "Class overview" |
+**/
+const report_overview = /** @type {__ParaglideOptionalMessage<Report_OverviewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_overview", () => /** @type {LocalizedString} */ (`全班整理`), () => /** @type {LocalizedString} */ (`Class overview`), () => /** @type {LocalizedString} */ (`Resumen general`), () => /** @type {LocalizedString} */ (`クラス全体のまとめ`)));
+export { report_overview as "report_overview" };
+
+/** @typedef {{}} Report_PartialInputs */
+
+/**
+* | output |
+* | --- |
+* | "The class report failed to generate (retryable); the completed individual reports follow." |
+**/
+const report_partial = /** @type {__ParaglideOptionalMessage<Report_PartialInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_partial", () => /** @type {LocalizedString} */ (`全班報告生成失敗（可重試），以下為已完成的個別報告。`), () => /** @type {LocalizedString} */ (`The class report failed to generate (retryable); the completed individual reports follow.`), () => /** @type {LocalizedString} */ (`El informe de la clase no se pudo generar (reintentable); a continuación, los informes individuales completados.`), () => /** @type {LocalizedString} */ (`クラスレポートの生成に失敗しました（再試行可能）。完了した個人レポートを以下に表示します。`)));
+export { report_partial as "report_partial" };
+
+/** @typedef {{}} Report_Pdf_AllInputs */
+
+/**
+* | output |
+* | --- |
+* | "Download all student reports PDF" |
+**/
+const report_pdf_all = /** @type {__ParaglideOptionalMessage<Report_Pdf_AllInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_all", () => /** @type {LocalizedString} */ (`下載全班個人報告 PDF`), () => /** @type {LocalizedString} */ (`Download all student reports PDF`), () => /** @type {LocalizedString} */ (`Descargar PDF de todos los informes individuales`), () => /** @type {LocalizedString} */ (`全学生レポート PDF をダウンロード`)));
+export { report_pdf_all as "report_pdf_all" };
+
+/** @typedef {{}} Report_Pdf_ErrorInputs */
+
+/**
+* | output |
+* | --- |
+* | "Could not download the PDF. Try again." |
+**/
+const report_pdf_error = /** @type {__ParaglideOptionalMessage<Report_Pdf_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_error", () => /** @type {LocalizedString} */ (`PDF 下載失敗，請重試。`), () => /** @type {LocalizedString} */ (`Could not download the PDF. Try again.`), () => /** @type {LocalizedString} */ (`No se pudo descargar el PDF. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`PDF をダウンロードできませんでした。もう一度お試しください。`)));
+export { report_pdf_error as "report_pdf_error" };
+
+/** @typedef {{}} Report_Pdf_GeneratingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Preparing PDF…" |
+**/
+const report_pdf_generating = /** @type {__ParaglideOptionalMessage<Report_Pdf_GeneratingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_generating", () => /** @type {LocalizedString} */ (`正在產生 PDF…`), () => /** @type {LocalizedString} */ (`Preparing PDF…`), () => /** @type {LocalizedString} */ (`Preparando PDF…`), () => /** @type {LocalizedString} */ (`PDF を準備中…`)));
+export { report_pdf_generating as "report_pdf_generating" };
+
+/** @typedef {{}} Report_Pdf_GroupInputs */
+
+/**
+* | output |
+* | --- |
+* | "Download group report PDF" |
+**/
+const report_pdf_group = /** @type {__ParaglideOptionalMessage<Report_Pdf_GroupInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_group", () => /** @type {LocalizedString} */ (`下載全班報告 PDF`), () => /** @type {LocalizedString} */ (`Download group report PDF`), () => /** @type {LocalizedString} */ (`Descargar PDF del informe grupal`), () => /** @type {LocalizedString} */ (`全体レポート PDF をダウンロード`)));
+export { report_pdf_group as "report_pdf_group" };
+
+/** @typedef {{ page: NonNullable<unknown>, pages: NonNullable<unknown> }} Report_Pdf_PageInputs */
+
+/**
+* | output |
+* | --- |
+* | "Page {page} of {pages}" |
+**/
+const report_pdf_page = /** @type {__ParaglideMessage<Report_Pdf_PageInputs>} */ (/* @__PURE__ */ __paraglideMessage("report_pdf_page", i => /** @type {LocalizedString} */ (`第 ${i?.page} 頁／共 ${i?.pages} 頁`), i => /** @type {LocalizedString} */ (`Page ${i?.page} of ${i?.pages}`), i => /** @type {LocalizedString} */ (`Página ${i?.page} de ${i?.pages}`), i => /** @type {LocalizedString} */ (`${i?.pages} ページ中 ${i?.page} ページ`)));
+export { report_pdf_page as "report_pdf_page" };
+
+/** @typedef {{}} Report_Pdf_PersonInputs */
+
+/**
+* | output |
+* | --- |
+* | "Download student report PDF" |
+**/
+const report_pdf_person = /** @type {__ParaglideOptionalMessage<Report_Pdf_PersonInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_person", () => /** @type {LocalizedString} */ (`下載個人報告 PDF`), () => /** @type {LocalizedString} */ (`Download student report PDF`), () => /** @type {LocalizedString} */ (`Descargar PDF del informe individual`), () => /** @type {LocalizedString} */ (`学生レポート PDF をダウンロード`)));
+export { report_pdf_person as "report_pdf_person" };
+
+/** @typedef {{}} Report_Pdf_Title_AllInputs */
+
+/**
+* | output |
+* | --- |
+* | "All student reports" |
+**/
+const report_pdf_title_all = /** @type {__ParaglideOptionalMessage<Report_Pdf_Title_AllInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_title_all", () => /** @type {LocalizedString} */ (`全班個人報告`), () => /** @type {LocalizedString} */ (`All student reports`), () => /** @type {LocalizedString} */ (`Informes individuales de la clase`), () => /** @type {LocalizedString} */ (`全学生レポート`)));
+export { report_pdf_title_all as "report_pdf_title_all" };
+
+/** @typedef {{}} Report_Pdf_Title_GroupInputs */
+
+/**
+* | output |
+* | --- |
+* | "Class discussion report" |
+**/
+const report_pdf_title_group = /** @type {__ParaglideOptionalMessage<Report_Pdf_Title_GroupInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_title_group", () => /** @type {LocalizedString} */ (`全班討論報告`), () => /** @type {LocalizedString} */ (`Class discussion report`), () => /** @type {LocalizedString} */ (`Informe de discusión de la clase`), () => /** @type {LocalizedString} */ (`クラス討論レポート`)));
+export { report_pdf_title_group as "report_pdf_title_group" };
+
+/** @typedef {{}} Report_Pdf_Title_PersonInputs */
+
+/**
+* | output |
+* | --- |
+* | "Individual discussion report" |
+**/
+const report_pdf_title_person = /** @type {__ParaglideOptionalMessage<Report_Pdf_Title_PersonInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_pdf_title_person", () => /** @type {LocalizedString} */ (`個人討論報告`), () => /** @type {LocalizedString} */ (`Individual discussion report`), () => /** @type {LocalizedString} */ (`Informe de discusión individual`), () => /** @type {LocalizedString} */ (`個人討論レポート`)));
+export { report_pdf_title_person as "report_pdf_title_person" };
+
 /** @typedef {{ at: NonNullable<unknown> }} Report_PositionInputs */
 
 /**
@@ -397,133 +527,3 @@ export { room_board_replies as "room_board_replies" };
 **/
 const room_board_reply = /** @type {__ParaglideOptionalMessage<Room_Board_ReplyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_board_reply", () => /** @type {LocalizedString} */ (`回覆`), () => /** @type {LocalizedString} */ (`Reply`), () => /** @type {LocalizedString} */ (`Responder`), () => /** @type {LocalizedString} */ (`返信`)));
 export { room_board_reply as "room_board_reply" };
-
-/** @typedef {{}} Room_Board_Reply_PlaceholderInputs */
-
-/**
-* | output |
-* | --- |
-* | "Write a reply…" |
-**/
-const room_board_reply_placeholder = /** @type {__ParaglideOptionalMessage<Room_Board_Reply_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_board_reply_placeholder", () => /** @type {LocalizedString} */ (`寫下你的回覆…`), () => /** @type {LocalizedString} */ (`Write a reply…`), () => /** @type {LocalizedString} */ (`Escribe una respuesta…`), () => /** @type {LocalizedString} */ (`返信を書く…`)));
-export { room_board_reply_placeholder as "room_board_reply_placeholder" };
-
-/** @typedef {{}} Room_Copy_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Couldn’t copy the link. Select it above to copy it manually." |
-**/
-const room_copy_failed = /** @type {__ParaglideOptionalMessage<Room_Copy_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_copy_failed", () => /** @type {LocalizedString} */ (`無法複製，可以選取上方的連結。`), () => /** @type {LocalizedString} */ (`Couldn’t copy the link. Select it above to copy it manually.`), () => /** @type {LocalizedString} */ (`No se pudo copiar el enlace. Selecciónalo arriba para copiarlo.`), () => /** @type {LocalizedString} */ (`コピーできませんでした。上のリンクを選択して手動でコピーしてください。`)));
-export { room_copy_failed as "room_copy_failed" };
-
-/** @typedef {{}} Room_DeleteInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete" |
-**/
-const room_delete = /** @type {__ParaglideOptionalMessage<Room_DeleteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_delete", () => /** @type {LocalizedString} */ (`刪除`), () => /** @type {LocalizedString} */ (`Delete`), () => /** @type {LocalizedString} */ (`Eliminar`), () => /** @type {LocalizedString} */ (`削除`)));
-export { room_delete as "room_delete" };
-
-/** @typedef {{}} Room_Delete_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "This can't be undone." |
-**/
-const room_delete_body = /** @type {__ParaglideOptionalMessage<Room_Delete_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_delete_body", () => /** @type {LocalizedString} */ (`刪除後無法復原。`), () => /** @type {LocalizedString} */ (`This can't be undone.`), () => /** @type {LocalizedString} */ (`Esta acción no se puede deshacer.`), () => /** @type {LocalizedString} */ (`この操作は取り消せません。`)));
-export { room_delete_body as "room_delete_body" };
-
-/** @typedef {{}} Room_Invite_Accept_ClassroomInputs */
-
-/**
-* | output |
-* | --- |
-* | "Join classroom" |
-**/
-const room_invite_accept_classroom = /** @type {__ParaglideOptionalMessage<Room_Invite_Accept_ClassroomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_accept_classroom", () => /** @type {LocalizedString} */ (`加入班級`), () => /** @type {LocalizedString} */ (`Join classroom`), () => /** @type {LocalizedString} */ (`Unirme a la clase`), () => /** @type {LocalizedString} */ (`教室に参加`)));
-export { room_invite_accept_classroom as "room_invite_accept_classroom" };
-
-/** @typedef {{}} Room_Invite_Accept_CombinedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Join classroom and activity" |
-**/
-const room_invite_accept_combined = /** @type {__ParaglideOptionalMessage<Room_Invite_Accept_CombinedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_accept_combined", () => /** @type {LocalizedString} */ (`加入班級並參加活動`), () => /** @type {LocalizedString} */ (`Join classroom and activity`), () => /** @type {LocalizedString} */ (`Unirme a la clase y participar`), () => /** @type {LocalizedString} */ (`教室とアクティビティに参加`)));
-export { room_invite_accept_combined as "room_invite_accept_combined" };
-
-/** @typedef {{}} Room_Invite_ActivityInputs */
-
-/**
-* | output |
-* | --- |
-* | "Activity" |
-**/
-const room_invite_activity = /** @type {__ParaglideOptionalMessage<Room_Invite_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_activity", () => /** @type {LocalizedString} */ (`活動`), () => /** @type {LocalizedString} */ (`Activity`), () => /** @type {LocalizedString} */ (`Actividad`), () => /** @type {LocalizedString} */ (`アクティビティ`)));
-export { room_invite_activity as "room_invite_activity" };
-
-/** @typedef {{}} Room_Invite_ClassroomInputs */
-
-/**
-* | output |
-* | --- |
-* | "Join the classroom" |
-**/
-const room_invite_classroom = /** @type {__ParaglideOptionalMessage<Room_Invite_ClassroomInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_classroom", () => /** @type {LocalizedString} */ (`加入班級`), () => /** @type {LocalizedString} */ (`Join the classroom`), () => /** @type {LocalizedString} */ (`Unirse a la clase`), () => /** @type {LocalizedString} */ (`教室に参加`)));
-export { room_invite_classroom as "room_invite_classroom" };
-
-/** @typedef {{}} Room_Invite_Classroom_ActivityInputs */
-
-/**
-* | output |
-* | --- |
-* | "Join the classroom and activity" |
-**/
-const room_invite_classroom_activity = /** @type {__ParaglideOptionalMessage<Room_Invite_Classroom_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_classroom_activity", () => /** @type {LocalizedString} */ (`加入班級與活動`), () => /** @type {LocalizedString} */ (`Join the classroom and activity`), () => /** @type {LocalizedString} */ (`Unirse a la clase y a la actividad`), () => /** @type {LocalizedString} */ (`教室とアクティビティに参加`)));
-export { room_invite_classroom_activity as "room_invite_classroom_activity" };
-
-/** @typedef {{}} Room_Invite_ExpiredInputs */
-
-/**
-* | output |
-* | --- |
-* | "Expired" |
-**/
-const room_invite_expired = /** @type {__ParaglideOptionalMessage<Room_Invite_ExpiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_expired", () => /** @type {LocalizedString} */ (`已到期`), () => /** @type {LocalizedString} */ (`Expired`), () => /** @type {LocalizedString} */ (`Caducada`), () => /** @type {LocalizedString} */ (`期限切れ`)));
-export { room_invite_expired as "room_invite_expired" };
-
-/** @typedef {{ date: NonNullable<unknown> }} Room_Invite_ExpiresInputs */
-
-/**
-* | output |
-* | --- |
-* | "Expires {date}" |
-**/
-const room_invite_expires = /** @type {__ParaglideMessage<Room_Invite_ExpiresInputs>} */ (/* @__PURE__ */ __paraglideMessage("room_invite_expires", i => /** @type {LocalizedString} */ (`${i?.date} 到期`), i => /** @type {LocalizedString} */ (`Expires ${i?.date}`), i => /** @type {LocalizedString} */ (`Caduca el ${i?.date}`), i => /** @type {LocalizedString} */ (`${i?.date} に期限切れ`)));
-export { room_invite_expires as "room_invite_expires" };
-
-/** @typedef {{}} Room_Invite_GuestInputs */
-
-/**
-* | output |
-* | --- |
-* | "Join the activity as a guest" |
-**/
-const room_invite_guest = /** @type {__ParaglideOptionalMessage<Room_Invite_GuestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_guest", () => /** @type {LocalizedString} */ (`以訪客身分參加活動`), () => /** @type {LocalizedString} */ (`Join the activity as a guest`), () => /** @type {LocalizedString} */ (`Participar como invitado`), () => /** @type {LocalizedString} */ (`ゲストとしてアクティビティに参加`)));
-export { room_invite_guest as "room_invite_guest" };
-
-/** @typedef {{}} Room_Invite_No_ActivityInputs */
-
-/**
-* | output |
-* | --- |
-* | "Start a live activity to create an invitation for it." |
-**/
-const room_invite_no_activity = /** @type {__ParaglideOptionalMessage<Room_Invite_No_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_invite_no_activity", () => /** @type {LocalizedString} */ (`開始一場正式活動後即可發出活動邀請。`), () => /** @type {LocalizedString} */ (`Start a live activity to create an invitation for it.`), () => /** @type {LocalizedString} */ (`Inicia una actividad para crear una invitación.`), () => /** @type {LocalizedString} */ (`本番アクティビティを開始すると、そのアクティビティへの招待を作成できます。`)));
-export { room_invite_no_activity as "room_invite_no_activity" };

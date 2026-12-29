@@ -46,7 +46,7 @@ const activityBody = (topic: Record<string, unknown>) => ({
   participantId: null,
   participantKind: null,
   mode: "live",
-  topic: { id: "ethics", classroomId: "room", prompts: [], axes: [], ...topic },
+  topic: { id: "ethics", classroomId: "room", scope: "classroom", prompts: [], axes: [], ...topic },
   status: "active",
   finishedAt: null,
 });
@@ -84,6 +84,7 @@ function mount(
           topic: {
             id: "ethics",
             classroomId: "room",
+            scope: "classroom",
             title: "Privacy debate",
             statement: "Is tracking justified?",
             prompts: [],
@@ -300,6 +301,7 @@ test("#791: teachers can preview translations and identify fallback without chan
         {
           id: "phones",
           classroomId: "room",
+          scope: "classroom",
           sourceLang: "zh",
           prompts: [],
           axes: [],
@@ -468,6 +470,7 @@ test("a teacher schedules a topic and starts the scheduled discussion from its c
   const topic = {
     id: "ethics",
     classroomId: "room",
+    scope: "classroom",
     title: "Privacy debate",
     statement: "Is tracking justified?",
     prompts: [],
@@ -674,7 +677,15 @@ test("#459: invite code form routes pasted invitation URLs and spaced codes to t
         activities: [
           {
             activityId: "act-1",
-            topic: { id: "t", classroomId: "room", title: "T", statement: "S", prompts: [], axes: [] },
+            topic: {
+              id: "t",
+              classroomId: "room",
+              scope: "classroom",
+              title: "T",
+              statement: "S",
+              prompts: [],
+              axes: [],
+            },
           },
         ],
       });
@@ -1093,6 +1104,7 @@ test("#933: activity and topic management live in separate classroom tabs with r
   const topic = {
     id: "topic-a",
     classroomId: "room",
+    scope: "classroom",
     title: "Topic A",
     statement: "Statement A",
     prompts: [],

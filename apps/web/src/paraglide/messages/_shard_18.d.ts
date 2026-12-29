@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "No analysis available" |
+*
+*/
+export const report_no_data: __ParaglideOptionalMessage<Report_No_DataInputs>;
+/**
+* | output |
+* | --- |
+* | "This discussion is still running. The report is created once it ends." |
+*
+*/
+export const report_not_finished: __ParaglideOptionalMessage<Report_Not_FinishedInputs>;
+/**
+* | output |
+* | --- |
+* | "Class overview" |
+*
+*/
+export const report_overview: __ParaglideOptionalMessage<Report_OverviewInputs>;
+/**
+* | output |
+* | --- |
+* | "The class report failed to generate (retryable); the completed individual reports follow." |
+*
+*/
+export const report_partial: __ParaglideOptionalMessage<Report_PartialInputs>;
+/**
+* | output |
+* | --- |
+* | "Download all student reports PDF" |
+*
+*/
+export const report_pdf_all: __ParaglideOptionalMessage<Report_Pdf_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "Could not download the PDF. Try again." |
+*
+*/
+export const report_pdf_error: __ParaglideOptionalMessage<Report_Pdf_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Preparing PDF…" |
+*
+*/
+export const report_pdf_generating: __ParaglideOptionalMessage<Report_Pdf_GeneratingInputs>;
+/**
+* | output |
+* | --- |
+* | "Download group report PDF" |
+*
+*/
+export const report_pdf_group: __ParaglideOptionalMessage<Report_Pdf_GroupInputs>;
+/**
+* | output |
+* | --- |
+* | "Page {page} of {pages}" |
+*
+*/
+export const report_pdf_page: __ParaglideMessage<Report_Pdf_PageInputs>;
+/**
+* | output |
+* | --- |
+* | "Download student report PDF" |
+*
+*/
+export const report_pdf_person: __ParaglideOptionalMessage<Report_Pdf_PersonInputs>;
+/**
+* | output |
+* | --- |
+* | "All student reports" |
+*
+*/
+export const report_pdf_title_all: __ParaglideOptionalMessage<Report_Pdf_Title_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "Class discussion report" |
+*
+*/
+export const report_pdf_title_group: __ParaglideOptionalMessage<Report_Pdf_Title_GroupInputs>;
+/**
+* | output |
+* | --- |
+* | "Individual discussion report" |
+*
+*/
+export const report_pdf_title_person: __ParaglideOptionalMessage<Report_Pdf_Title_PersonInputs>;
+/**
+* | output |
+* | --- |
 * | "Position {at}" |
 *
 */
@@ -244,98 +335,20 @@ export const room_board_replies: __ParaglideMessage<Room_Board_RepliesInputs>;
 *
 */
 export const room_board_reply: __ParaglideOptionalMessage<Room_Board_ReplyInputs>;
-/**
-* | output |
-* | --- |
-* | "Write a reply…" |
-*
-*/
-export const room_board_reply_placeholder: __ParaglideOptionalMessage<Room_Board_Reply_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "Couldn’t copy the link. Select it above to copy it manually." |
-*
-*/
-export const room_copy_failed: __ParaglideOptionalMessage<Room_Copy_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete" |
-*
-*/
-export const room_delete: __ParaglideOptionalMessage<Room_DeleteInputs>;
-/**
-* | output |
-* | --- |
-* | "This can't be undone." |
-*
-*/
-export const room_delete_body: __ParaglideOptionalMessage<Room_Delete_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Join classroom" |
-*
-*/
-export const room_invite_accept_classroom: __ParaglideOptionalMessage<Room_Invite_Accept_ClassroomInputs>;
-/**
-* | output |
-* | --- |
-* | "Join classroom and activity" |
-*
-*/
-export const room_invite_accept_combined: __ParaglideOptionalMessage<Room_Invite_Accept_CombinedInputs>;
-/**
-* | output |
-* | --- |
-* | "Activity" |
-*
-*/
-export const room_invite_activity: __ParaglideOptionalMessage<Room_Invite_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "Join the classroom" |
-*
-*/
-export const room_invite_classroom: __ParaglideOptionalMessage<Room_Invite_ClassroomInputs>;
-/**
-* | output |
-* | --- |
-* | "Join the classroom and activity" |
-*
-*/
-export const room_invite_classroom_activity: __ParaglideOptionalMessage<Room_Invite_Classroom_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "Expired" |
-*
-*/
-export const room_invite_expired: __ParaglideOptionalMessage<Room_Invite_ExpiredInputs>;
-/**
-* | output |
-* | --- |
-* | "Expires {date}" |
-*
-*/
-export const room_invite_expires: __ParaglideMessage<Room_Invite_ExpiresInputs>;
-/**
-* | output |
-* | --- |
-* | "Join the activity as a guest" |
-*
-*/
-export const room_invite_guest: __ParaglideOptionalMessage<Room_Invite_GuestInputs>;
-/**
-* | output |
-* | --- |
-* | "Start a live activity to create an invitation for it." |
-*
-*/
-export const room_invite_no_activity: __ParaglideOptionalMessage<Room_Invite_No_ActivityInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Report_No_DataInputs = {};
+export type Report_Not_FinishedInputs = {};
+export type Report_OverviewInputs = {};
+export type Report_PartialInputs = {};
+export type Report_Pdf_AllInputs = {};
+export type Report_Pdf_ErrorInputs = {};
+export type Report_Pdf_GeneratingInputs = {};
+export type Report_Pdf_GroupInputs = {};
+export type Report_Pdf_PageInputs = { page: NonNullable<unknown>, pages: NonNullable<unknown> };
+export type Report_Pdf_PersonInputs = {};
+export type Report_Pdf_Title_AllInputs = {};
+export type Report_Pdf_Title_GroupInputs = {};
+export type Report_Pdf_Title_PersonInputs = {};
 export type Report_PositionInputs = { at: NonNullable<unknown> };
 export type Report_PositionsInputs = {};
 export type Report_ProgressInputs = { n: NonNullable<unknown> };
@@ -371,16 +384,3 @@ export type Room_Board_PlaceholderInputs = {};
 export type Room_Board_PostInputs = {};
 export type Room_Board_RepliesInputs = { n: NonNullable<unknown> };
 export type Room_Board_ReplyInputs = {};
-export type Room_Board_Reply_PlaceholderInputs = {};
-export type Room_Copy_FailedInputs = {};
-export type Room_DeleteInputs = {};
-export type Room_Delete_BodyInputs = {};
-export type Room_Invite_Accept_ClassroomInputs = {};
-export type Room_Invite_Accept_CombinedInputs = {};
-export type Room_Invite_ActivityInputs = {};
-export type Room_Invite_ClassroomInputs = {};
-export type Room_Invite_Classroom_ActivityInputs = {};
-export type Room_Invite_ExpiredInputs = {};
-export type Room_Invite_ExpiresInputs = { date: NonNullable<unknown> };
-export type Room_Invite_GuestInputs = {};
-export type Room_Invite_No_ActivityInputs = {};

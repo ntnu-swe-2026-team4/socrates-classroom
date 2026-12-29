@@ -54,6 +54,7 @@ const topic = {
   prompts: [],
   axes: [],
   classroomId: "class-1",
+  scope: "classroom",
 };
 const history = [
   {
@@ -334,7 +335,7 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
     prompts: ["Why?"],
     axes: [],
   };
-  const persisted = { ...generatedTopic, id: "topic-persisted", classroomId: "class-9" };
+  const persisted = { ...generatedTopic, id: "topic-persisted", classroomId: "class-9", scope: "classroom" };
   const generatedTask = {
     id: "bg_1",
     kind: "topic_generation",
@@ -506,14 +507,17 @@ test("#123: picking a generated candidate adds the resolved default topic withou
           ],
           "/api/classrooms/class-9/activities": { items: [], nextCursor: null },
           "/api/classrooms/class-9/topics": calls.some((call) => call.path === "/api/classrooms/class-9/topics")
-            ? [{ ...matched, id: "topic-persisted", classroomId: "class-9" }]
+            ? [{ ...matched, id: "topic-persisted", classroomId: "class-9", scope: "classroom" }]
             : [],
         };
         if (path === "/api/classrooms/class-9/topics" && init.method === "POST") {
-          return new Response(JSON.stringify({ ...matched, id: "topic-persisted", classroomId: "class-9" }), {
-            status: 201,
-            headers: { "Content-Type": "application/json" },
-          });
+          return new Response(
+            JSON.stringify({ ...matched, id: "topic-persisted", classroomId: "class-9", scope: "classroom" }),
+            {
+              status: 201,
+              headers: { "Content-Type": "application/json" },
+            },
+          );
         }
         if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
         const body = path === "/api/background-tasks" ? (generated ? [matchedTask] : []) : responses[path];
@@ -1444,6 +1448,7 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
   const topicA = {
     id: "topic-a",
     classroomId: "class-1",
+    scope: "classroom",
     title: "Topic A",
     statement: "Statement A",
     prompts: [],
@@ -1452,6 +1457,7 @@ function stubClassroomActivitySwitch(onInvite: (activityId: string) => Promise<R
   const topicB = {
     id: "topic-b",
     classroomId: "class-1",
+    scope: "classroom",
     title: "Topic B",
     statement: "Statement B",
     prompts: [],
@@ -2626,6 +2632,7 @@ test("#185: the console redirects non-admins away from /admin", async () => {
 const systemTopic = {
   id: "system-topic-1",
   classroomId: null,
+  scope: "system",
   title: "Fairness",
   statement: "Is it always fair to apply the same rules?",
   summary: "Equality and equity",
@@ -3595,5 +3602,106 @@ test("#679: an ended activity the student never joined says there is nothing to 
     expect(agent.options).toBeNull();
   } finally {
     dispose();
+  }
+});
+
+test("#978: the personal topic library lists only personal topics, creates one, and deletes one", async () => {
+  let topics: unknown[] = [
+    {
+      id: "t_sys",
+      classroomId: null,
+      scope: "system",
+      title: "System topic",
+      statement: "Platform statement",
+      prompts: [],
+      axes: [],
+      sourceLang: "en",
+      translationStatus: "ready",
+    },
+    {
+      id: "t_personal_old",
+      classroomId: null,
+      scope: "personal",
+      title: "Deletable personal topic",
+      statement: "Only mine",
+      prompts: [],
+      axes: [],
+      sourceLang: "en",
+      translationStatus: "ready",
+    },
+  ];
+  const writes: Array<{ method: string; path: string; body: unknown }> = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = fetchPath(input);
+        const req = await fetchInit(input, init);
+        if (path === "/api/me") {
+          return Response.json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true });
+        }
+        if (path === "/api/topics" && req.method === "GET") return Response.json(topics);
+        if (path === "/api/topics" && req.method === "POST") {
+          const body = req.json;
+          writes.push({ method: req.method, path, body });
+          const field = (key: string): unknown =>
+            typeof body === "object" && body !== null ? Reflect.get(body, key) : undefined;
+          const created = {
+            id: "t_personal_new",
+            classroomId: null,
+            scope: "personal",
+            title: field("title"),
+            statement: field("statement"),
+            summary: field("summary"),
+            prompts: field("prompts"),
+            axes: field("axes"),
+            sourceLang: field("sourceLang"),
+            translationStatus: "ready",
+          };
+          topics = [...topics, created];
+          return Response.json(created, { status: 201 });
+        }
+        if (path === "/api/topics/t_personal_old" && req.method === "DELETE") {
+          writes.push({ method: req.method, path, body: null });
+          topics = topics.filter((topic) => {
+            if (typeof topic !== "object" || topic === null) return true;
+            return Reflect.get(topic, "id") !== "t_personal_old";
+          });
+          return new Response(null, { status: 204 });
+        }
+        throw new Error(`Unexpected request: ${req.method} ${path}`);
+      }),
+    ),
+  );
+  const dispose = await mountRoute("/library");
+  try {
+    expect(await screen.findByRole("heading", { name: "Personal topic library" })).toBeTruthy();
+    expect(await screen.findByText("Deletable personal topic")).toBeTruthy();
+    expect(screen.queryByText("System topic")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "New topic" }));
+    const dialog = await screen.findByRole("dialog", { name: "New topic" });
+    fireEvent.change(within(dialog).getByLabelText("Topic title"), { target: { value: "Fresh personal topic" } });
+    fireEvent.change(within(dialog).getByLabelText("Statement under discussion"), {
+      target: { value: "A fresh dilemma" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create topic" }));
+    expect(await screen.findByText("Fresh personal topic")).toBeTruthy();
+    expect(writes[0]).toEqual({
+      method: "POST",
+      path: "/api/topics",
+      body: { title: "Fresh personal topic", statement: "A fresh dilemma", prompts: [], axes: [] },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: 'Delete topic "Deletable personal topic"' }));
+    const confirmation = await screen.findByRole("alertdialog", {
+      name: 'Delete "Deletable personal topic"?',
+    });
+    fireEvent.click(within(confirmation).getByRole("button", { name: "Delete topic" }));
+    await waitFor(() => expect(screen.queryByText("Deletable personal topic")).toBeNull());
+    expect(writes[1]).toEqual({ method: "DELETE", path: "/api/topics/t_personal_old", body: null });
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
   }
 });

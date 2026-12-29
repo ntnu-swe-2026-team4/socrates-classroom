@@ -49,6 +49,7 @@ vi.mock("@/api/client", async (importOriginal) => ({
 const withAxes: Topic = {
   id: "t_axes",
   classroomId: "c1",
+  scope: "classroom",
   title: "Topic with axes",
   statement: "s",
   prompts: [],
@@ -370,7 +371,7 @@ it("announces a failed add with an alert", async () => {
 
 it("confirms a copied topic and announces a failed copy", async () => {
   config.mockResolvedValue({ reportAxes: "teacher" });
-  listTopics.mockResolvedValue([withAxes]);
+  listTopics.mockResolvedValue([{ ...withAxes, id: "t_system", classroomId: null, scope: "system" }]);
   copyTopic.mockResolvedValueOnce(withAxes).mockRejectedValueOnce(new Error("boom"));
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

@@ -14,6 +14,7 @@ const topic = {
   prompts: [],
   axes: [],
   classroomId: "cls-own",
+  scope: "classroom",
 };
 
 const me = { id: "u_teacher", name: "林老師", isAdmin: false, emailVerified: true };

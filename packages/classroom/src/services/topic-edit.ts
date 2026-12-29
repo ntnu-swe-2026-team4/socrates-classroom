@@ -1,5 +1,5 @@
 import type { Axis, Lang } from "@socrates/contract";
-import { batch, fail, one, uniqueViolationColumns, type SqlEntry } from "@socrates/lib";
+import { batch, fail, nowIso, one, run, uniqueViolationColumns, type SqlEntry } from "@socrates/lib";
 import { localizedTopicOf, serializeAxes, type TopicRow } from "./members";
 import { invalidateTopicTranslations, enqueueTopicTranslations } from "./topic-translation-sql";
 import { topicScope } from "./topic-visibility";
@@ -120,4 +120,13 @@ export async function updateTopic(
   );
   if (!results[invalidations.length]?.meta.changes) fail(409, "conflict");
   return localizedTopicOf(ctx, id);
+}
+
+export async function deleteTopic(
+  db: NonNullable<Parameters<typeof one>[0]>,
+  id: string,
+  userId: string,
+): Promise<void> {
+  await authorizeTopicEdit(db, id, userId);
+  await run(db, "UPDATE topics SET deleted_at = $at WHERE id = $id", { id, at: nowIso() });
 }

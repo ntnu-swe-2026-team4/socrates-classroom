@@ -100,6 +100,7 @@ const joinInfo: JoinInfo = {
         prompts: [],
         axes: [],
         classroomId: "c1",
+        scope: "classroom",
       },
     },
   ],

@@ -48,6 +48,136 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Room_TabsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Classroom sections" |
+**/
+const room_tabs = /** @type {__ParaglideOptionalMessage<Room_TabsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_tabs", () => /** @type {LocalizedString} */ (`教室分頁`), () => /** @type {LocalizedString} */ (`Classroom sections`), () => /** @type {LocalizedString} */ (`Secciones del aula`), () => /** @type {LocalizedString} */ (`教室のセクション`)));
+export { room_tabs as "room_tabs" };
+
+/** @typedef {{}} Room_Teacher_BadgeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Teacher" |
+**/
+const room_teacher_badge = /** @type {__ParaglideOptionalMessage<Room_Teacher_BadgeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_teacher_badge", () => /** @type {LocalizedString} */ (`老師`), () => /** @type {LocalizedString} */ (`Teacher`), () => /** @type {LocalizedString} */ (`Docente`), () => /** @type {LocalizedString} */ (`教師`)));
+export { room_teacher_badge as "room_teacher_badge" };
+
+/** @typedef {{}} Settings_Changelog_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "Review the current version and what changed across releases." |
+**/
+const settings_changelog_desc = /** @type {__ParaglideOptionalMessage<Settings_Changelog_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_changelog_desc", () => /** @type {LocalizedString} */ (`檢視目前版本與歷次發佈的新功能、改進與修復。`), () => /** @type {LocalizedString} */ (`Review the current version and what changed across releases.`), () => /** @type {LocalizedString} */ (`Consulta la versión actual y los cambios de cada lanzamiento.`), () => /** @type {LocalizedString} */ (`現在のバージョンと各リリースの変更内容を確認できます。`)));
+export { settings_changelog_desc as "settings_changelog_desc" };
+
+/** @typedef {{}} Settings_Changelog_OpenInputs */
+
+/**
+* | output |
+* | --- |
+* | "View release notes" |
+**/
+const settings_changelog_open = /** @type {__ParaglideOptionalMessage<Settings_Changelog_OpenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_changelog_open", () => /** @type {LocalizedString} */ (`檢視更新紀錄`), () => /** @type {LocalizedString} */ (`View release notes`), () => /** @type {LocalizedString} */ (`Ver notas de la versión`), () => /** @type {LocalizedString} */ (`リリースノートを見る`)));
+export { settings_changelog_open as "settings_changelog_open" };
+
+/** @typedef {{}} Settings_Changelog_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Release notes" |
+**/
+const settings_changelog_title = /** @type {__ParaglideOptionalMessage<Settings_Changelog_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_changelog_title", () => /** @type {LocalizedString} */ (`更新紀錄`), () => /** @type {LocalizedString} */ (`Release notes`), () => /** @type {LocalizedString} */ (`Notas de la versión`), () => /** @type {LocalizedString} */ (`リリースノート`)));
+export { settings_changelog_title as "settings_changelog_title" };
+
+/** @typedef {{}} Settings_Keys_AddInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add a key or model" |
+**/
+const settings_keys_add = /** @type {__ParaglideOptionalMessage<Settings_Keys_AddInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add", () => /** @type {LocalizedString} */ (`新增金鑰或模型`), () => /** @type {LocalizedString} */ (`Add a key or model`), () => /** @type {LocalizedString} */ (`Añadir clave o modelo`), () => /** @type {LocalizedString} */ (`キーまたはモデルを追加`)));
+export { settings_keys_add as "settings_keys_add" };
+
+/** @typedef {{}} Settings_Keys_Add_ModelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add model entry" |
+**/
+const settings_keys_add_model = /** @type {__ParaglideOptionalMessage<Settings_Keys_Add_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add_model", () => /** @type {LocalizedString} */ (`新增模型腳位`), () => /** @type {LocalizedString} */ (`Add model entry`), () => /** @type {LocalizedString} */ (`Añadir modelo`), () => /** @type {LocalizedString} */ (`モデルエントリーを追加`)));
+export { settings_keys_add_model as "settings_keys_add_model" };
+
+/** @typedef {{}} Settings_Keys_Add_ProviderInputs */
+
+/**
+* | output |
+* | --- |
+* | "+ Add a provider" |
+**/
+const settings_keys_add_provider = /** @type {__ParaglideOptionalMessage<Settings_Keys_Add_ProviderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add_provider", () => /** @type {LocalizedString} */ (`＋ 新增 provider`), () => /** @type {LocalizedString} */ (`+ Add a provider`), () => /** @type {LocalizedString} */ (`+ Añadir proveedor`), () => /** @type {LocalizedString} */ (`+ プロバイダーを追加`)));
+export { settings_keys_add_provider as "settings_keys_add_provider" };
+
+/** @typedef {{}} Settings_Keys_Add_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add a provider" |
+**/
+const settings_keys_add_title = /** @type {__ParaglideOptionalMessage<Settings_Keys_Add_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_add_title", () => /** @type {LocalizedString} */ (`新增 provider`), () => /** @type {LocalizedString} */ (`Add a provider`), () => /** @type {LocalizedString} */ (`Añadir proveedor`), () => /** @type {LocalizedString} */ (`プロバイダーを追加`)));
+export { settings_keys_add_title as "settings_keys_add_title" };
+
+/** @typedef {{}} Settings_Keys_AddedInputs */
+
+/**
+* | output |
+* | --- |
+* | "key saved" |
+**/
+const settings_keys_added = /** @type {__ParaglideOptionalMessage<Settings_Keys_AddedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_added", () => /** @type {LocalizedString} */ (`已儲存金鑰`), () => /** @type {LocalizedString} */ (`key saved`), () => /** @type {LocalizedString} */ (`clave guardada`), () => /** @type {LocalizedString} */ (`キーを保存しました`)));
+export { settings_keys_added as "settings_keys_added" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Keys_Added_OpenInputs */
+
+/**
+* | output |
+* | --- |
+* | "{name} is already added — open it" |
+**/
+const settings_keys_added_open = /** @type {__ParaglideMessage<Settings_Keys_Added_OpenInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_added_open", i => /** @type {LocalizedString} */ (`${i?.name} 已加過——點一下開啟`), i => /** @type {LocalizedString} */ (`${i?.name} is already added — open it`), i => /** @type {LocalizedString} */ (`${i?.name} ya está añadido — ábrelo`), i => /** @type {LocalizedString} */ (`${i?.name} は追加済みです——開く`)));
+export { settings_keys_added_open as "settings_keys_added_open" };
+
+/** @typedef {{}} Settings_Keys_BackInputs */
+
+/**
+* | output |
+* | --- |
+* | "Back" |
+**/
+const settings_keys_back = /** @type {__ParaglideOptionalMessage<Settings_Keys_BackInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_back", () => /** @type {LocalizedString} */ (`返回`), () => /** @type {LocalizedString} */ (`Back`), () => /** @type {LocalizedString} */ (`Volver`), () => /** @type {LocalizedString} */ (`戻る`)));
+export { settings_keys_back as "settings_keys_back" };
+
+/** @typedef {{}} Settings_Keys_CancelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Cancel" |
+**/
+const settings_keys_cancel = /** @type {__ParaglideOptionalMessage<Settings_Keys_CancelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_cancel", () => /** @type {LocalizedString} */ (`取消`), () => /** @type {LocalizedString} */ (`Cancel`), () => /** @type {LocalizedString} */ (`Cancelar`), () => /** @type {LocalizedString} */ (`キャンセル`)));
+export { settings_keys_cancel as "settings_keys_cancel" };
+
 /** @typedef {{}} Settings_Keys_CloseInputs */
 
 /**
@@ -397,133 +527,3 @@ export { settings_keys_platform as "settings_keys_platform" };
 **/
 const settings_keys_priority = /** @type {__ParaglideOptionalMessage<Settings_Keys_PriorityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_priority", () => /** @type {LocalizedString} */ (`使用順序`), () => /** @type {LocalizedString} */ (`Priority order`), () => /** @type {LocalizedString} */ (`Orden de prioridad`), () => /** @type {LocalizedString} */ (`使用順序`)));
 export { settings_keys_priority as "settings_keys_priority" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Settings_Keys_Provider_LimitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Total limit {n}" |
-**/
-const settings_keys_provider_limit = /** @type {__ParaglideMessage<Settings_Keys_Provider_LimitInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_provider_limit", i => /** @type {LocalizedString} */ (`總上限 ${i?.n}`), i => /** @type {LocalizedString} */ (`Total limit ${i?.n}`), i => /** @type {LocalizedString} */ (`Límite total ${i?.n}`), i => /** @type {LocalizedString} */ (`合計上限 ${i?.n}`)));
-export { settings_keys_provider_limit as "settings_keys_provider_limit" };
-
-/** @typedef {{}} Settings_Keys_Provider_Limit_EditInputs */
-
-/**
-* | output |
-* | --- |
-* | "Edit the provider's total concurrency cap" |
-**/
-const settings_keys_provider_limit_edit = /** @type {__ParaglideOptionalMessage<Settings_Keys_Provider_Limit_EditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_provider_limit_edit", () => /** @type {LocalizedString} */ (`編輯 provider 總併發上限`), () => /** @type {LocalizedString} */ (`Edit the provider's total concurrency cap`), () => /** @type {LocalizedString} */ (`Editar el tope total de simultaneidad del proveedor`), () => /** @type {LocalizedString} */ (`プロバイダーの合計同時実行上限を編集`)));
-export { settings_keys_provider_limit_edit as "settings_keys_provider_limit_edit" };
-
-/** @typedef {{}} Settings_Keys_Provider_Limit_NoneInputs */
-
-/**
-* | output |
-* | --- |
-* | "No total limit" |
-**/
-const settings_keys_provider_limit_none = /** @type {__ParaglideOptionalMessage<Settings_Keys_Provider_Limit_NoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_provider_limit_none", () => /** @type {LocalizedString} */ (`無總上限`), () => /** @type {LocalizedString} */ (`No total limit`), () => /** @type {LocalizedString} */ (`Sin límite total`), () => /** @type {LocalizedString} */ (`合計上限なし`)));
-export { settings_keys_provider_limit_none as "settings_keys_provider_limit_none" };
-
-/** @typedef {{}} Settings_Keys_Provider_Limit_SaveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Save the total concurrency cap" |
-**/
-const settings_keys_provider_limit_save = /** @type {__ParaglideOptionalMessage<Settings_Keys_Provider_Limit_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_provider_limit_save", () => /** @type {LocalizedString} */ (`儲存總併發上限`), () => /** @type {LocalizedString} */ (`Save the total concurrency cap`), () => /** @type {LocalizedString} */ (`Guardar el tope total de simultaneidad`), () => /** @type {LocalizedString} */ (`合計同時実行上限を保存`)));
-export { settings_keys_provider_limit_save as "settings_keys_provider_limit_save" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Settings_Keys_QuotaInputs */
-
-/**
-* | output |
-* | --- |
-* | "Quota {n} USD" |
-**/
-const settings_keys_quota = /** @type {__ParaglideMessage<Settings_Keys_QuotaInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_keys_quota", i => /** @type {LocalizedString} */ (`額度 ${i?.n} USD`), i => /** @type {LocalizedString} */ (`Quota ${i?.n} USD`), i => /** @type {LocalizedString} */ (`Cuota ${i?.n} USD`), i => /** @type {LocalizedString} */ (`クォータ ${i?.n} USD`)));
-export { settings_keys_quota as "settings_keys_quota" };
-
-/** @typedef {{}} Settings_Keys_Quota_EditInputs */
-
-/**
-* | output |
-* | --- |
-* | "Edit the quota (USD)" |
-**/
-const settings_keys_quota_edit = /** @type {__ParaglideOptionalMessage<Settings_Keys_Quota_EditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_quota_edit", () => /** @type {LocalizedString} */ (`編輯額度（USD）`), () => /** @type {LocalizedString} */ (`Edit the quota (USD)`), () => /** @type {LocalizedString} */ (`Editar la cuota (USD)`), () => /** @type {LocalizedString} */ (`クォータ（USD）を編集`)));
-export { settings_keys_quota_edit as "settings_keys_quota_edit" };
-
-/** @typedef {{}} Settings_Keys_Quota_InvalidInputs */
-
-/**
-* | output |
-* | --- |
-* | "Enter a positive amount in USD, or leave it empty" |
-**/
-const settings_keys_quota_invalid = /** @type {__ParaglideOptionalMessage<Settings_Keys_Quota_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_quota_invalid", () => /** @type {LocalizedString} */ (`需為正數金額（USD），或留空`), () => /** @type {LocalizedString} */ (`Enter a positive amount in USD, or leave it empty`), () => /** @type {LocalizedString} */ (`Introduce un importe positivo en USD, o déjalo vacío`), () => /** @type {LocalizedString} */ (`正の金額（USD）を入力するか、空欄にしてください`)));
-export { settings_keys_quota_invalid as "settings_keys_quota_invalid" };
-
-/** @typedef {{}} Settings_Keys_Quota_NoneInputs */
-
-/**
-* | output |
-* | --- |
-* | "No quota" |
-**/
-const settings_keys_quota_none = /** @type {__ParaglideOptionalMessage<Settings_Keys_Quota_NoneInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_quota_none", () => /** @type {LocalizedString} */ (`無額度`), () => /** @type {LocalizedString} */ (`No quota`), () => /** @type {LocalizedString} */ (`Sin cuota`), () => /** @type {LocalizedString} */ (`クォータなし`)));
-export { settings_keys_quota_none as "settings_keys_quota_none" };
-
-/** @typedef {{}} Settings_Keys_Quota_SaveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Save the quota" |
-**/
-const settings_keys_quota_save = /** @type {__ParaglideOptionalMessage<Settings_Keys_Quota_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_quota_save", () => /** @type {LocalizedString} */ (`儲存額度`), () => /** @type {LocalizedString} */ (`Save the quota`), () => /** @type {LocalizedString} */ (`Guardar la cuota`), () => /** @type {LocalizedString} */ (`クォータを保存`)));
-export { settings_keys_quota_save as "settings_keys_quota_save" };
-
-/** @typedef {{}} Settings_Keys_Quota_WindowInputs */
-
-/**
-* | output |
-* | --- |
-* | "Quota window" |
-**/
-const settings_keys_quota_window = /** @type {__ParaglideOptionalMessage<Settings_Keys_Quota_WindowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_quota_window", () => /** @type {LocalizedString} */ (`額度窗口`), () => /** @type {LocalizedString} */ (`Quota window`), () => /** @type {LocalizedString} */ (`Ventana de cuota`), () => /** @type {LocalizedString} */ (`クォータウィンドウ`)));
-export { settings_keys_quota_window as "settings_keys_quota_window" };
-
-/** @typedef {{}} Settings_Keys_Remove_ModelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Remove model" |
-**/
-const settings_keys_remove_model = /** @type {__ParaglideOptionalMessage<Settings_Keys_Remove_ModelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_remove_model", () => /** @type {LocalizedString} */ (`移除模型`), () => /** @type {LocalizedString} */ (`Remove model`), () => /** @type {LocalizedString} */ (`Quitar modelo`), () => /** @type {LocalizedString} */ (`モデルを削除`)));
-export { settings_keys_remove_model as "settings_keys_remove_model" };
-
-/** @typedef {{}} Settings_Keys_ReplaceInputs */
-
-/**
-* | output |
-* | --- |
-* | "Replace key" |
-**/
-const settings_keys_replace = /** @type {__ParaglideOptionalMessage<Settings_Keys_ReplaceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_replace", () => /** @type {LocalizedString} */ (`更換金鑰`), () => /** @type {LocalizedString} */ (`Replace key`), () => /** @type {LocalizedString} */ (`Cambiar clave`), () => /** @type {LocalizedString} */ (`キーを変更`)));
-export { settings_keys_replace as "settings_keys_replace" };
-
-/** @typedef {{}} Settings_Keys_Replace_KeyInputs */
-
-/**
-* | output |
-* | --- |
-* | "Replace key" |
-**/
-const settings_keys_replace_key = /** @type {__ParaglideOptionalMessage<Settings_Keys_Replace_KeyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_replace_key", () => /** @type {LocalizedString} */ (`更換 key`), () => /** @type {LocalizedString} */ (`Replace key`), () => /** @type {LocalizedString} */ (`Reemplazar clave`), () => /** @type {LocalizedString} */ (`キーを変更`)));
-export { settings_keys_replace_key as "settings_keys_replace_key" };

@@ -60,8 +60,13 @@ export const LoginMethodSchema = z.enum(LOGIN_METHODS);
 export type LoginMethod = z.infer<typeof LoginMethodSchema>;
 export const REAUTH_TTL_SECONDS = 600;
 
+export const TOPIC_SCOPES = ["system", "personal", "classroom"] as const;
+export const TopicScopeSchema = z.enum(TOPIC_SCOPES);
+export type TopicScope = z.infer<typeof TopicScopeSchema>;
+
 export const TopicSchema = TopicDraftSchema.extend({
   classroomId: z.string().nullable(),
+  scope: TopicScopeSchema,
   axesSourceLang: LangSchema.nullable().optional(),
   sourceTitle: z.string().optional(),
   sourceStatement: z.string().optional(),
@@ -806,6 +811,20 @@ export const TopicCopyInputSchema = z.object({
   axes: TopicAxesInputSchema.optional(),
   axesLang: LangSchema.optional(),
 });
+export const TopicCopyBatchInputSchema = z.object({
+  classroomId: z.string().min(1),
+  topicIds: z
+    .array(z.string().min(1))
+    .min(1)
+    .max(100)
+    .refine((ids) => new Set(ids).size === ids.length, "topic ids must differ"),
+});
+export type TopicCopyBatchInput = z.input<typeof TopicCopyBatchInputSchema>;
+export const TopicCopyBatchResultSchema = z.object({
+  created: z.array(TopicSchema),
+  existing: z.array(TopicSchema),
+});
+export type TopicCopyBatchResult = z.infer<typeof TopicCopyBatchResultSchema>;
 export const ActivityStartInputSchema = z.object({
   topicId: z.string().min(1),
   mode: ActivityModeSchema.default("live"),

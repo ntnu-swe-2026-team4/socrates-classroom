@@ -5045,6 +5045,10 @@
             },
             "type": "array"
           },
+          "scope": {
+            "enum": ["system", "personal", "classroom"],
+            "type": "string"
+          },
           "sourceAxes": {
             "items": {
               "additionalProperties": false,
@@ -5110,7 +5114,7 @@
             "type": "string"
           }
         },
-        "required": ["id", "title", "statement", "prompts", "axes", "classroomId"],
+        "required": ["id", "title", "statement", "prompts", "axes", "classroomId", "scope"],
         "type": "object"
       },
       "TopicDraft": {
@@ -7163,6 +7167,10 @@
                         },
                         "type": "array"
                       },
+                      "scope": {
+                        "enum": ["system", "personal", "classroom"],
+                        "type": "string"
+                      },
                       "sourceAxes": {
                         "items": {
                           "additionalProperties": false,
@@ -7240,7 +7248,16 @@
                         "type": "object"
                       }
                     },
-                    "required": ["id", "title", "statement", "prompts", "axes", "classroomId", "translationStatuses"],
+                    "required": [
+                      "id",
+                      "title",
+                      "statement",
+                      "prompts",
+                      "axes",
+                      "classroomId",
+                      "scope",
+                      "translationStatuses"
+                    ],
                     "type": "object"
                   },
                   "type": "array"
@@ -7403,6 +7420,10 @@
                       },
                       "type": "array"
                     },
+                    "scope": {
+                      "enum": ["system", "personal", "classroom"],
+                      "type": "string"
+                    },
                     "sourceAxes": {
                       "items": {
                         "additionalProperties": false,
@@ -7480,7 +7501,16 @@
                       "type": "object"
                     }
                   },
-                  "required": ["id", "title", "statement", "prompts", "axes", "classroomId", "translationStatuses"],
+                  "required": [
+                    "id",
+                    "title",
+                    "statement",
+                    "prompts",
+                    "axes",
+                    "classroomId",
+                    "scope",
+                    "translationStatuses"
+                  ],
                   "type": "object"
                 }
               }
@@ -7745,6 +7775,10 @@
                       },
                       "type": "array"
                     },
+                    "scope": {
+                      "enum": ["system", "personal", "classroom"],
+                      "type": "string"
+                    },
                     "sourceAxes": {
                       "items": {
                         "additionalProperties": false,
@@ -7822,7 +7856,16 @@
                       "type": "object"
                     }
                   },
-                  "required": ["id", "title", "statement", "prompts", "axes", "classroomId", "translationStatuses"],
+                  "required": [
+                    "id",
+                    "title",
+                    "statement",
+                    "prompts",
+                    "axes",
+                    "classroomId",
+                    "scope",
+                    "translationStatuses"
+                  ],
                   "type": "object"
                 }
               }
@@ -14514,6 +14557,83 @@
         "x-socrates-auth": "user"
       }
     },
+    "/api/topics/copy-batch": {
+      "post": {
+        "operationId": "topics.copyBatch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "classroomId": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "topicIds": {
+                    "items": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 100,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": ["classroomId", "topicIds"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "created": {
+                      "items": {
+                        "$ref": "#/components/schemas/Topic"
+                      },
+                      "type": "array"
+                    },
+                    "existing": {
+                      "items": {
+                        "$ref": "#/components/schemas/Topic"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": ["created", "existing"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Topics copied or already present"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Copy multiple topics into a classroom",
+        "tags": ["topic"],
+        "x-socrates-auth": "user"
+      }
+    },
     "/api/topics/generate": {
       "post": {
         "operationId": "topics.generate",
@@ -14572,6 +14692,43 @@
       }
     },
     "/api/topics/{id}": {
+      "delete": {
+        "operationId": "topics.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Delete a topic owned by the caller or their classroom",
+        "tags": ["topic"],
+        "x-socrates-auth": "user"
+      },
       "patch": {
         "operationId": "topics.update",
         "parameters": [

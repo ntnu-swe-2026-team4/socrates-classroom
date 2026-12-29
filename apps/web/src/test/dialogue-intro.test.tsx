@@ -58,6 +58,7 @@ const topic = {
   prompts: ["你的直覺是拉還是不拉？為什麼？"],
   axes: [],
   classroomId: "cls-1",
+  scope: "classroom",
 };
 
 const GUIDANCE = {

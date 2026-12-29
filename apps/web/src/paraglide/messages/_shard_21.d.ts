@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Total limit {n}" |
+*
+*/
+export const settings_keys_provider_limit: __ParaglideMessage<Settings_Keys_Provider_LimitInputs>;
+/**
+* | output |
+* | --- |
+* | "Edit the provider's total concurrency cap" |
+*
+*/
+export const settings_keys_provider_limit_edit: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_EditInputs>;
+/**
+* | output |
+* | --- |
+* | "No total limit" |
+*
+*/
+export const settings_keys_provider_limit_none: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_NoneInputs>;
+/**
+* | output |
+* | --- |
+* | "Save the total concurrency cap" |
+*
+*/
+export const settings_keys_provider_limit_save: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "Quota {n} USD" |
+*
+*/
+export const settings_keys_quota: __ParaglideMessage<Settings_Keys_QuotaInputs>;
+/**
+* | output |
+* | --- |
+* | "Edit the quota (USD)" |
+*
+*/
+export const settings_keys_quota_edit: __ParaglideOptionalMessage<Settings_Keys_Quota_EditInputs>;
+/**
+* | output |
+* | --- |
+* | "Enter a positive amount in USD, or leave it empty" |
+*
+*/
+export const settings_keys_quota_invalid: __ParaglideOptionalMessage<Settings_Keys_Quota_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "No quota" |
+*
+*/
+export const settings_keys_quota_none: __ParaglideOptionalMessage<Settings_Keys_Quota_NoneInputs>;
+/**
+* | output |
+* | --- |
+* | "Save the quota" |
+*
+*/
+export const settings_keys_quota_save: __ParaglideOptionalMessage<Settings_Keys_Quota_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "Quota window" |
+*
+*/
+export const settings_keys_quota_window: __ParaglideOptionalMessage<Settings_Keys_Quota_WindowInputs>;
+/**
+* | output |
+* | --- |
+* | "Remove model" |
+*
+*/
+export const settings_keys_remove_model: __ParaglideOptionalMessage<Settings_Keys_Remove_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "Replace key" |
+*
+*/
+export const settings_keys_replace: __ParaglideOptionalMessage<Settings_Keys_ReplaceInputs>;
+/**
+* | output |
+* | --- |
+* | "Replace key" |
+*
+*/
+export const settings_keys_replace_key: __ParaglideOptionalMessage<Settings_Keys_Replace_KeyInputs>;
+/**
+* | output |
+* | --- |
 * | "You are responsible for the data practices (retention, training use) of the providers you choose; the platform guarantees zero data retention only on its own..." |
 *
 */
@@ -244,98 +335,20 @@ export const settings_profile_saved: __ParaglideOptionalMessage<Settings_Profile
 *
 */
 export const settings_routing_add_group: __ParaglideOptionalMessage<Settings_Routing_Add_GroupInputs>;
-/**
-* | output |
-* | --- |
-* | "Add member" |
-*
-*/
-export const settings_routing_add_member: __ParaglideOptionalMessage<Settings_Routing_Add_MemberInputs>;
-/**
-* | output |
-* | --- |
-* | "Default key order" |
-*
-*/
-export const settings_routing_binding_fallback: __ParaglideOptionalMessage<Settings_Routing_Binding_FallbackInputs>;
-/**
-* | output |
-* | --- |
-* | "Traffic class bindings" |
-*
-*/
-export const settings_routing_bindings: __ParaglideOptionalMessage<Settings_Routing_BindingsInputs>;
-/**
-* | output |
-* | --- |
-* | "Which group serves each traffic class; choose the default key order to leave a class unbound." |
-*
-*/
-export const settings_routing_bindings_desc: __ParaglideOptionalMessage<Settings_Routing_Bindings_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Batch" |
-*
-*/
-export const settings_routing_class_batch: __ParaglideOptionalMessage<Settings_Routing_Class_BatchInputs>;
-/**
-* | output |
-* | --- |
-* | "Interactive" |
-*
-*/
-export const settings_routing_class_interactive: __ParaglideOptionalMessage<Settings_Routing_Class_InteractiveInputs>;
-/**
-* | output |
-* | --- |
-* | "Judgment" |
-*
-*/
-export const settings_routing_class_judgment: __ParaglideOptionalMessage<Settings_Routing_Class_JudgmentInputs>;
-/**
-* | output |
-* | --- |
-* | "The group's members and traffic class bindings are removed too; affected traffic classes fall back to the key order on the API keys page." |
-*
-*/
-export const settings_routing_confirm_delete_message: __ParaglideOptionalMessage<Settings_Routing_Confirm_Delete_MessageInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete routing group \"{name}\"?" |
-*
-*/
-export const settings_routing_confirm_delete_title: __ParaglideMessage<Settings_Routing_Confirm_Delete_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete group" |
-*
-*/
-export const settings_routing_delete: __ParaglideOptionalMessage<Settings_Routing_DeleteInputs>;
-/**
-* | output |
-* | --- |
-* | "Group the model slots of your API keys and bind one group per traffic class (interactive / judgment / batch). Members are tried in order: the first one that ..." |
-*
-*/
-export const settings_routing_desc: __ParaglideOptionalMessage<Settings_Routing_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "No routing groups yet." |
-*
-*/
-export const settings_routing_empty: __ParaglideOptionalMessage<Settings_Routing_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Group name" |
-*
-*/
-export const settings_routing_group_name: __ParaglideOptionalMessage<Settings_Routing_Group_NameInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Provider_LimitInputs = { n: NonNullable<unknown> };
+export type Settings_Keys_Provider_Limit_EditInputs = {};
+export type Settings_Keys_Provider_Limit_NoneInputs = {};
+export type Settings_Keys_Provider_Limit_SaveInputs = {};
+export type Settings_Keys_QuotaInputs = { n: NonNullable<unknown> };
+export type Settings_Keys_Quota_EditInputs = {};
+export type Settings_Keys_Quota_InvalidInputs = {};
+export type Settings_Keys_Quota_NoneInputs = {};
+export type Settings_Keys_Quota_SaveInputs = {};
+export type Settings_Keys_Quota_WindowInputs = {};
+export type Settings_Keys_Remove_ModelInputs = {};
+export type Settings_Keys_ReplaceInputs = {};
+export type Settings_Keys_Replace_KeyInputs = {};
 export type Settings_Keys_ResponsibilityInputs = {};
 export type Settings_Keys_ReuseInputs = { last4: NonNullable<unknown>, model: NonNullable<unknown> };
 export type Settings_Keys_RpmInputs = { n: NonNullable<unknown> };
@@ -371,16 +384,3 @@ export type Settings_ProfileInputs = {};
 export type Settings_Profile_HintInputs = {};
 export type Settings_Profile_SavedInputs = {};
 export type Settings_Routing_Add_GroupInputs = {};
-export type Settings_Routing_Add_MemberInputs = {};
-export type Settings_Routing_Binding_FallbackInputs = {};
-export type Settings_Routing_BindingsInputs = {};
-export type Settings_Routing_Bindings_DescInputs = {};
-export type Settings_Routing_Class_BatchInputs = {};
-export type Settings_Routing_Class_InteractiveInputs = {};
-export type Settings_Routing_Class_JudgmentInputs = {};
-export type Settings_Routing_Confirm_Delete_MessageInputs = {};
-export type Settings_Routing_Confirm_Delete_TitleInputs = { name: NonNullable<unknown> };
-export type Settings_Routing_DeleteInputs = {};
-export type Settings_Routing_DescInputs = {};
-export type Settings_Routing_EmptyInputs = {};
-export type Settings_Routing_Group_NameInputs = {};

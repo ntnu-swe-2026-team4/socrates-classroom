@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Classroom sections" |
+*
+*/
+export const room_tabs: __ParaglideOptionalMessage<Room_TabsInputs>;
+/**
+* | output |
+* | --- |
+* | "Teacher" |
+*
+*/
+export const room_teacher_badge: __ParaglideOptionalMessage<Room_Teacher_BadgeInputs>;
+/**
+* | output |
+* | --- |
+* | "Review the current version and what changed across releases." |
+*
+*/
+export const settings_changelog_desc: __ParaglideOptionalMessage<Settings_Changelog_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "View release notes" |
+*
+*/
+export const settings_changelog_open: __ParaglideOptionalMessage<Settings_Changelog_OpenInputs>;
+/**
+* | output |
+* | --- |
+* | "Release notes" |
+*
+*/
+export const settings_changelog_title: __ParaglideOptionalMessage<Settings_Changelog_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Add a key or model" |
+*
+*/
+export const settings_keys_add: __ParaglideOptionalMessage<Settings_Keys_AddInputs>;
+/**
+* | output |
+* | --- |
+* | "Add model entry" |
+*
+*/
+export const settings_keys_add_model: __ParaglideOptionalMessage<Settings_Keys_Add_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "+ Add a provider" |
+*
+*/
+export const settings_keys_add_provider: __ParaglideOptionalMessage<Settings_Keys_Add_ProviderInputs>;
+/**
+* | output |
+* | --- |
+* | "Add a provider" |
+*
+*/
+export const settings_keys_add_title: __ParaglideOptionalMessage<Settings_Keys_Add_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "key saved" |
+*
+*/
+export const settings_keys_added: __ParaglideOptionalMessage<Settings_Keys_AddedInputs>;
+/**
+* | output |
+* | --- |
+* | "{name} is already added — open it" |
+*
+*/
+export const settings_keys_added_open: __ParaglideMessage<Settings_Keys_Added_OpenInputs>;
+/**
+* | output |
+* | --- |
+* | "Back" |
+*
+*/
+export const settings_keys_back: __ParaglideOptionalMessage<Settings_Keys_BackInputs>;
+/**
+* | output |
+* | --- |
+* | "Cancel" |
+*
+*/
+export const settings_keys_cancel: __ParaglideOptionalMessage<Settings_Keys_CancelInputs>;
+/**
+* | output |
+* | --- |
 * | "Close" |
 *
 */
@@ -244,98 +335,20 @@ export const settings_keys_platform: __ParaglideOptionalMessage<Settings_Keys_Pl
 *
 */
 export const settings_keys_priority: __ParaglideOptionalMessage<Settings_Keys_PriorityInputs>;
-/**
-* | output |
-* | --- |
-* | "Total limit {n}" |
-*
-*/
-export const settings_keys_provider_limit: __ParaglideMessage<Settings_Keys_Provider_LimitInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit the provider's total concurrency cap" |
-*
-*/
-export const settings_keys_provider_limit_edit: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_EditInputs>;
-/**
-* | output |
-* | --- |
-* | "No total limit" |
-*
-*/
-export const settings_keys_provider_limit_none: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_NoneInputs>;
-/**
-* | output |
-* | --- |
-* | "Save the total concurrency cap" |
-*
-*/
-export const settings_keys_provider_limit_save: __ParaglideOptionalMessage<Settings_Keys_Provider_Limit_SaveInputs>;
-/**
-* | output |
-* | --- |
-* | "Quota {n} USD" |
-*
-*/
-export const settings_keys_quota: __ParaglideMessage<Settings_Keys_QuotaInputs>;
-/**
-* | output |
-* | --- |
-* | "Edit the quota (USD)" |
-*
-*/
-export const settings_keys_quota_edit: __ParaglideOptionalMessage<Settings_Keys_Quota_EditInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter a positive amount in USD, or leave it empty" |
-*
-*/
-export const settings_keys_quota_invalid: __ParaglideOptionalMessage<Settings_Keys_Quota_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "No quota" |
-*
-*/
-export const settings_keys_quota_none: __ParaglideOptionalMessage<Settings_Keys_Quota_NoneInputs>;
-/**
-* | output |
-* | --- |
-* | "Save the quota" |
-*
-*/
-export const settings_keys_quota_save: __ParaglideOptionalMessage<Settings_Keys_Quota_SaveInputs>;
-/**
-* | output |
-* | --- |
-* | "Quota window" |
-*
-*/
-export const settings_keys_quota_window: __ParaglideOptionalMessage<Settings_Keys_Quota_WindowInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove model" |
-*
-*/
-export const settings_keys_remove_model: __ParaglideOptionalMessage<Settings_Keys_Remove_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "Replace key" |
-*
-*/
-export const settings_keys_replace: __ParaglideOptionalMessage<Settings_Keys_ReplaceInputs>;
-/**
-* | output |
-* | --- |
-* | "Replace key" |
-*
-*/
-export const settings_keys_replace_key: __ParaglideOptionalMessage<Settings_Keys_Replace_KeyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_TabsInputs = {};
+export type Room_Teacher_BadgeInputs = {};
+export type Settings_Changelog_DescInputs = {};
+export type Settings_Changelog_OpenInputs = {};
+export type Settings_Changelog_TitleInputs = {};
+export type Settings_Keys_AddInputs = {};
+export type Settings_Keys_Add_ModelInputs = {};
+export type Settings_Keys_Add_ProviderInputs = {};
+export type Settings_Keys_Add_TitleInputs = {};
+export type Settings_Keys_AddedInputs = {};
+export type Settings_Keys_Added_OpenInputs = { name: NonNullable<unknown> };
+export type Settings_Keys_BackInputs = {};
+export type Settings_Keys_CancelInputs = {};
 export type Settings_Keys_CloseInputs = {};
 export type Settings_Keys_ConcurrencyInputs = { n: NonNullable<unknown> };
 export type Settings_Keys_Concurrency_DefaultInputs = {};
@@ -371,16 +384,3 @@ export type Settings_Keys_One_ModelInputs = {};
 export type Settings_Keys_PlaceholderInputs = {};
 export type Settings_Keys_PlatformInputs = {};
 export type Settings_Keys_PriorityInputs = {};
-export type Settings_Keys_Provider_LimitInputs = { n: NonNullable<unknown> };
-export type Settings_Keys_Provider_Limit_EditInputs = {};
-export type Settings_Keys_Provider_Limit_NoneInputs = {};
-export type Settings_Keys_Provider_Limit_SaveInputs = {};
-export type Settings_Keys_QuotaInputs = { n: NonNullable<unknown> };
-export type Settings_Keys_Quota_EditInputs = {};
-export type Settings_Keys_Quota_InvalidInputs = {};
-export type Settings_Keys_Quota_NoneInputs = {};
-export type Settings_Keys_Quota_SaveInputs = {};
-export type Settings_Keys_Quota_WindowInputs = {};
-export type Settings_Keys_Remove_ModelInputs = {};
-export type Settings_Keys_ReplaceInputs = {};
-export type Settings_Keys_Replace_KeyInputs = {};

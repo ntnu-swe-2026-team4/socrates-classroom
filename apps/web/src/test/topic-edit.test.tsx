@@ -5,16 +5,20 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { TopicEditorDialog } from "@/components/TopicEditor";
 import { locales, setLocale, translate } from "@/i18n";
 
-const mocks = vi.hoisted(() => ({ update: vi.fn() }));
+const mocks = vi.hoisted(() => ({ update: vi.fn(), create: vi.fn() }));
 
 vi.mock("@/api/client", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/api/client")>();
-  return { ...real, client: { ...real.client, topics: { ...real.client.topics, update: mocks.update } } };
+  return {
+    ...real,
+    client: { ...real.client, topics: { ...real.client.topics, update: mocks.update, create: mocks.create } },
+  };
 });
 
 const topic: Topic = {
   id: "t_1",
   classroomId: "c_1",
+  scope: "classroom",
   title: "Localized title",
   statement: "Localized statement",
   summary: "Localized summary",
@@ -32,6 +36,7 @@ const topic: Topic = {
 beforeEach(() => {
   setLocale("en");
   mocks.update.mockReset();
+  mocks.create.mockReset();
 });
 afterEach(cleanup);
 
@@ -107,4 +112,29 @@ test("edit button label contains its visible action in every locale", () => {
   for (const locale of locales) {
     expect(translate(locale, "topic_edit_label", { title: "Topic" })).toContain(translate(locale, "topic_edit_action"));
   }
+});
+
+test("create mode posts a new personal topic and reports the created topic", async () => {
+  const created: Topic = { ...topic, id: "t_new", classroomId: null, scope: "personal", title: "New topic" };
+  mocks.create.mockResolvedValue({ status: 201, body: created });
+  const onSaved = vi.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <TopicEditorDialog onClose={vi.fn()} onSaved={onSaved} />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByRole("dialog", { name: "New topic" })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Topic title"), { target: { value: "New topic" } });
+  fireEvent.change(screen.getByLabelText("Statement under discussion"), { target: { value: "Fresh dilemma" } });
+  fireEvent.click(screen.getByRole("button", { name: "Create topic" }));
+  await waitFor(() =>
+    expect(mocks.create).toHaveBeenCalledWith({
+      title: "New topic",
+      statement: "Fresh dilemma",
+      prompts: [],
+      axes: [],
+    }),
+  );
+  await waitFor(() => expect(onSaved).toHaveBeenCalledWith(created));
 });

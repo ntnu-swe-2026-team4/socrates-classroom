@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "System emails (verification, password reset, quota alerts) are sent through Cloudflare Email Service." |
+*
+*/
+export const privacy_tp_email: __ParaglideOptionalMessage<Privacy_Tp_EmailInputs>;
+/**
+* | output |
+* | --- |
+* | "Google/Facebook: when you use third-party sign-in, those platforms process the sign-in data under their own privacy policies." |
+*
+*/
+export const privacy_tp_sso: __ParaglideOptionalMessage<Privacy_Tp_SsoInputs>;
+/**
+* | output |
+* | --- |
+* | "Providers with teacher-supplied keys: when a teacher configures Teacher keys, conversation content is sent to that provider per their configuration; its rete..." |
+*
+*/
+export const privacy_tp_teacher_keys: __ParaglideOptionalMessage<Privacy_Tp_Teacher_KeysInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice: speech recognition (Cloudflare Workers AI Whisper) and speech synthesis (the TTS model) receive the current audio or text; recordings are not retained..." |
+*
+*/
+export const privacy_tp_voice: __ParaglideOptionalMessage<Privacy_Tp_VoiceInputs>;
+/**
+* | output |
+* | --- |
+* | "Background colour" |
+*
+*/
+export const profile_avatar: __ParaglideOptionalMessage<Profile_AvatarInputs>;
+/**
+* | output |
+* | --- |
+* | "Apply crop" |
+*
+*/
+export const profile_avatar_apply: __ParaglideOptionalMessage<Profile_Avatar_ApplyInputs>;
+/**
+* | output |
+* | --- |
+* | "Discard image" |
+*
+*/
+export const profile_avatar_discard: __ParaglideOptionalMessage<Profile_Avatar_DiscardInputs>;
+/**
+* | output |
+* | --- |
+* | "This image could not be read. Try another one." |
+*
+*/
+export const profile_avatar_error: __ParaglideOptionalMessage<Profile_Avatar_ErrorInputs>;
+/**
+* | output |
+* | --- |
+* | "Graphite" |
+*
+*/
+export const profile_avatar_graphite: __ParaglideOptionalMessage<Profile_Avatar_GraphiteInputs>;
+/**
+* | output |
+* | --- |
+* | "Ink black" |
+*
+*/
+export const profile_avatar_ink: __ParaglideOptionalMessage<Profile_Avatar_InkInputs>;
+/**
+* | output |
+* | --- |
+* | "Moss green" |
+*
+*/
+export const profile_avatar_moss: __ParaglideOptionalMessage<Profile_Avatar_MossInputs>;
+/**
+* | output |
+* | --- |
+* | "Ochre" |
+*
+*/
+export const profile_avatar_ochre: __ParaglideOptionalMessage<Profile_Avatar_OchreInputs>;
+/**
+* | output |
+* | --- |
+* | "Avatar crop preview" |
+*
+*/
+export const profile_avatar_preview: __ParaglideOptionalMessage<Profile_Avatar_PreviewInputs>;
+/**
+* | output |
+* | --- |
 * | "Remove image" |
 *
 */
@@ -244,98 +335,20 @@ export const report_group: __ParaglideOptionalMessage<Report_GroupInputs>;
 *
 */
 export const report_individual: __ParaglideOptionalMessage<Report_IndividualInputs>;
-/**
-* | output |
-* | --- |
-* | "No analysis available" |
-*
-*/
-export const report_no_data: __ParaglideOptionalMessage<Report_No_DataInputs>;
-/**
-* | output |
-* | --- |
-* | "This discussion is still running. The report is created once it ends." |
-*
-*/
-export const report_not_finished: __ParaglideOptionalMessage<Report_Not_FinishedInputs>;
-/**
-* | output |
-* | --- |
-* | "Class overview" |
-*
-*/
-export const report_overview: __ParaglideOptionalMessage<Report_OverviewInputs>;
-/**
-* | output |
-* | --- |
-* | "The class report failed to generate (retryable); the completed individual reports follow." |
-*
-*/
-export const report_partial: __ParaglideOptionalMessage<Report_PartialInputs>;
-/**
-* | output |
-* | --- |
-* | "Download all student reports PDF" |
-*
-*/
-export const report_pdf_all: __ParaglideOptionalMessage<Report_Pdf_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "Could not download the PDF. Try again." |
-*
-*/
-export const report_pdf_error: __ParaglideOptionalMessage<Report_Pdf_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Preparing PDF…" |
-*
-*/
-export const report_pdf_generating: __ParaglideOptionalMessage<Report_Pdf_GeneratingInputs>;
-/**
-* | output |
-* | --- |
-* | "Download group report PDF" |
-*
-*/
-export const report_pdf_group: __ParaglideOptionalMessage<Report_Pdf_GroupInputs>;
-/**
-* | output |
-* | --- |
-* | "Page {page} of {pages}" |
-*
-*/
-export const report_pdf_page: __ParaglideMessage<Report_Pdf_PageInputs>;
-/**
-* | output |
-* | --- |
-* | "Download student report PDF" |
-*
-*/
-export const report_pdf_person: __ParaglideOptionalMessage<Report_Pdf_PersonInputs>;
-/**
-* | output |
-* | --- |
-* | "All student reports" |
-*
-*/
-export const report_pdf_title_all: __ParaglideOptionalMessage<Report_Pdf_Title_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "Class discussion report" |
-*
-*/
-export const report_pdf_title_group: __ParaglideOptionalMessage<Report_Pdf_Title_GroupInputs>;
-/**
-* | output |
-* | --- |
-* | "Individual discussion report" |
-*
-*/
-export const report_pdf_title_person: __ParaglideOptionalMessage<Report_Pdf_Title_PersonInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Privacy_Tp_EmailInputs = {};
+export type Privacy_Tp_SsoInputs = {};
+export type Privacy_Tp_Teacher_KeysInputs = {};
+export type Privacy_Tp_VoiceInputs = {};
+export type Profile_AvatarInputs = {};
+export type Profile_Avatar_ApplyInputs = {};
+export type Profile_Avatar_DiscardInputs = {};
+export type Profile_Avatar_ErrorInputs = {};
+export type Profile_Avatar_GraphiteInputs = {};
+export type Profile_Avatar_InkInputs = {};
+export type Profile_Avatar_MossInputs = {};
+export type Profile_Avatar_OchreInputs = {};
+export type Profile_Avatar_PreviewInputs = {};
 export type Profile_Avatar_RemoveInputs = {};
 export type Profile_Avatar_UploadInputs = {};
 export type Profile_Avatar_VermilionInputs = {};
@@ -371,16 +384,3 @@ export type Report_Failed_TimeoutInputs = {};
 export type Report_GeneratingInputs = {};
 export type Report_GroupInputs = {};
 export type Report_IndividualInputs = {};
-export type Report_No_DataInputs = {};
-export type Report_Not_FinishedInputs = {};
-export type Report_OverviewInputs = {};
-export type Report_PartialInputs = {};
-export type Report_Pdf_AllInputs = {};
-export type Report_Pdf_ErrorInputs = {};
-export type Report_Pdf_GeneratingInputs = {};
-export type Report_Pdf_GroupInputs = {};
-export type Report_Pdf_PageInputs = { page: NonNullable<unknown>, pages: NonNullable<unknown> };
-export type Report_Pdf_PersonInputs = {};
-export type Report_Pdf_Title_AllInputs = {};
-export type Report_Pdf_Title_GroupInputs = {};
-export type Report_Pdf_Title_PersonInputs = {};

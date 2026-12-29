@@ -18,6 +18,7 @@ const topic = {
   prompts: [],
   axes: [],
   classroomId: null,
+  scope: "system",
 };
 
 const activity = {

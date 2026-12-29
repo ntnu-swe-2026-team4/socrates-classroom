@@ -2,6 +2,146 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Not observed" |
+*
+*/
+export const thinking_level_0: __ParaglideOptionalMessage<Thinking_Level_0Inputs>;
+/**
+* | output |
+* | --- |
+* | "Emerging" |
+*
+*/
+export const thinking_level_1: __ParaglideOptionalMessage<Thinking_Level_1Inputs>;
+/**
+* | output |
+* | --- |
+* | "Partly" |
+*
+*/
+export const thinking_level_2: __ParaglideOptionalMessage<Thinking_Level_2Inputs>;
+/**
+* | output |
+* | --- |
+* | "Met" |
+*
+*/
+export const thinking_level_3: __ParaglideOptionalMessage<Thinking_Level_3Inputs>;
+/**
+* | output |
+* | --- |
+* | "States a rule that applies beyond this case and names the value it rests on." |
+*
+*/
+export const thinking_s1_criterion: __ParaglideOptionalMessage<Thinking_S1_CriterionInputs>;
+/**
+* | output |
+* | --- |
+* | "General principle" |
+*
+*/
+export const thinking_s1_name: __ParaglideOptionalMessage<Thinking_S1_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Gives reasons for the judgement that point to the consequences, duties or rights involved." |
+*
+*/
+export const thinking_s2_criterion: __ParaglideOptionalMessage<Thinking_S2_CriterionInputs>;
+/**
+* | output |
+* | --- |
+* | "Reasons" |
+*
+*/
+export const thinking_s2_name: __ParaglideOptionalMessage<Thinking_S2_NameInputs>;
+/**
+* | output |
+* | --- |
+* | "Thinking in this dialogue" |
+*
+*/
+export const thinking_title: __ParaglideOptionalMessage<Thinking_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Create topic" |
+*
+*/
+export const topic_create_save: __ParaglideOptionalMessage<Topic_Create_SaveInputs>;
+/**
+* | output |
+* | --- |
+* | "New topic" |
+*
+*/
+export const topic_create_title: __ParaglideOptionalMessage<Topic_Create_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete" |
+*
+*/
+export const topic_delete_action: __ParaglideOptionalMessage<Topic_Delete_ActionInputs>;
+/**
+* | output |
+* | --- |
+* | "The topic is removed from your personal library; copies already imported into classrooms and existing activities are unaffected." |
+*
+*/
+export const topic_delete_body: __ParaglideOptionalMessage<Topic_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete topic" |
+*
+*/
+export const topic_delete_confirm: __ParaglideOptionalMessage<Topic_Delete_ConfirmInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete topic \"{title}\"" |
+*
+*/
+export const topic_delete_label: __ParaglideMessage<Topic_Delete_LabelInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete \"{title}\"?" |
+*
+*/
+export const topic_delete_title: __ParaglideMessage<Topic_Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Edit topic" |
+*
+*/
+export const topic_edit_action: __ParaglideOptionalMessage<Topic_Edit_ActionInputs>;
+/**
+* | output |
+* | --- |
+* | "Add prompt" |
+*
+*/
+export const topic_edit_add_prompt: __ParaglideOptionalMessage<Topic_Edit_Add_PromptInputs>;
+/**
+* | output |
+* | --- |
+* | "Detect automatically" |
+*
+*/
+export const topic_edit_auto_language: __ParaglideOptionalMessage<Topic_Edit_Auto_LanguageInputs>;
+/**
+* | output |
+* | --- |
+* | "Value axes (optional)" |
+*
+*/
+export const topic_edit_axes: __ParaglideOptionalMessage<Topic_Edit_AxesInputs>;
+/**
+* | output |
+* | --- |
 * | "Could not save the topic. Try again." |
 *
 */
@@ -195,147 +335,27 @@ export const tour_skip: __ParaglideOptionalMessage<Tour_SkipInputs>;
 *
 */
 export const tour_theme_body: __ParaglideOptionalMessage<Tour_Theme_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Light and dark" |
-*
-*/
-export const tour_theme_title: __ParaglideOptionalMessage<Tour_Theme_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "When usage reaches 60%, 80% and 100% of the quota, you and the administrators get an email. Each level is sent once a month." |
-*
-*/
-export const usage_alert_hint: __ParaglideOptionalMessage<Usage_Alert_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "{time} UTC: {tokens} tokens, {requests} requests, {cost}" |
-*
-*/
-export const usage_bar_aria: __ParaglideMessage<Usage_Bar_AriaInputs>;
-/**
-* | output |
-* | --- |
-* | "Daily" |
-*
-*/
-export const usage_bucket_day: __ParaglideOptionalMessage<Usage_Bucket_DayInputs>;
-/**
-* | output |
-* | --- |
-* | "No usage at {time} UTC" |
-*
-*/
-export const usage_bucket_empty: __ParaglideMessage<Usage_Bucket_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Hourly" |
-*
-*/
-export const usage_bucket_hour: __ParaglideOptionalMessage<Usage_Bucket_HourInputs>;
-/**
-* | output |
-* | --- |
-* | "Bucket size" |
-*
-*/
-export const usage_bucket_label: __ParaglideOptionalMessage<Usage_Bucket_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Weekly" |
-*
-*/
-export const usage_bucket_week: __ParaglideOptionalMessage<Usage_Bucket_WeekInputs>;
-/**
-* | output |
-* | --- |
-* | "Click a bar to inspect the requests inside that bucket; buckets are UTC-aligned." |
-*
-*/
-export const usage_chart_hint: __ParaglideOptionalMessage<Usage_Chart_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Usage time series" |
-*
-*/
-export const usage_chart_label: __ParaglideOptionalMessage<Usage_Chart_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Tokens your own keys spend in dialogues. The count restarts on the 1st of each month (UTC)." |
-*
-*/
-export const usage_desc: __ParaglideOptionalMessage<Usage_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Clear selection" |
-*
-*/
-export const usage_detail_clear: __ParaglideOptionalMessage<Usage_Detail_ClearInputs>;
-/**
-* | output |
-* | --- |
-* | "No requests in this bucket." |
-*
-*/
-export const usage_detail_empty: __ParaglideOptionalMessage<Usage_Detail_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Request detail" |
-*
-*/
-export const usage_detail_title: __ParaglideOptionalMessage<Usage_Detail_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "{input} in · {output} out · {total} tokens" |
-*
-*/
-export const usage_detail_tokens: __ParaglideMessage<Usage_Detail_TokensInputs>;
-/**
-* | output |
-* | --- |
-* | "Owner" |
-*
-*/
-export const usage_dimension_credential: __ParaglideOptionalMessage<Usage_Dimension_CredentialInputs>;
-/**
-* | output |
-* | --- |
-* | "Breakdown" |
-*
-*/
-export const usage_dimension_label: __ParaglideOptionalMessage<Usage_Dimension_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Model" |
-*
-*/
-export const usage_dimension_model: __ParaglideOptionalMessage<Usage_Dimension_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "Provider" |
-*
-*/
-export const usage_dimension_provider: __ParaglideOptionalMessage<Usage_Dimension_ProviderInputs>;
-/**
-* | output |
-* | --- |
-* | "Email delivery is not switched on yet, so alerts only show here and in the admin console for now." |
-*
-*/
-export const usage_email_off: __ParaglideOptionalMessage<Usage_Email_OffInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Thinking_Level_0Inputs = {};
+export type Thinking_Level_1Inputs = {};
+export type Thinking_Level_2Inputs = {};
+export type Thinking_Level_3Inputs = {};
+export type Thinking_S1_CriterionInputs = {};
+export type Thinking_S1_NameInputs = {};
+export type Thinking_S2_CriterionInputs = {};
+export type Thinking_S2_NameInputs = {};
+export type Thinking_TitleInputs = {};
+export type Topic_Create_SaveInputs = {};
+export type Topic_Create_TitleInputs = {};
+export type Topic_Delete_ActionInputs = {};
+export type Topic_Delete_BodyInputs = {};
+export type Topic_Delete_ConfirmInputs = {};
+export type Topic_Delete_LabelInputs = { title: NonNullable<unknown> };
+export type Topic_Delete_TitleInputs = { title: NonNullable<unknown> };
+export type Topic_Edit_ActionInputs = {};
+export type Topic_Edit_Add_PromptInputs = {};
+export type Topic_Edit_Auto_LanguageInputs = {};
+export type Topic_Edit_AxesInputs = {};
 export type Topic_Edit_FailedInputs = {};
 export type Topic_Edit_LabelInputs = { title: NonNullable<unknown> };
 export type Topic_Edit_PromptInputs = { number: NonNullable<unknown> };
@@ -364,23 +384,3 @@ export type Tour_Notifications_BodyInputs = {};
 export type Tour_Notifications_TitleInputs = {};
 export type Tour_SkipInputs = {};
 export type Tour_Theme_BodyInputs = {};
-export type Tour_Theme_TitleInputs = {};
-export type Usage_Alert_HintInputs = {};
-export type Usage_Bar_AriaInputs = { time: NonNullable<unknown>, tokens: NonNullable<unknown>, requests: NonNullable<unknown>, cost: NonNullable<unknown> };
-export type Usage_Bucket_DayInputs = {};
-export type Usage_Bucket_EmptyInputs = { time: NonNullable<unknown> };
-export type Usage_Bucket_HourInputs = {};
-export type Usage_Bucket_LabelInputs = {};
-export type Usage_Bucket_WeekInputs = {};
-export type Usage_Chart_HintInputs = {};
-export type Usage_Chart_LabelInputs = {};
-export type Usage_DescInputs = {};
-export type Usage_Detail_ClearInputs = {};
-export type Usage_Detail_EmptyInputs = {};
-export type Usage_Detail_TitleInputs = {};
-export type Usage_Detail_TokensInputs = { input: NonNullable<unknown>, output: NonNullable<unknown>, total: NonNullable<unknown> };
-export type Usage_Dimension_CredentialInputs = {};
-export type Usage_Dimension_LabelInputs = {};
-export type Usage_Dimension_ModelInputs = {};
-export type Usage_Dimension_ProviderInputs = {};
-export type Usage_Email_OffInputs = {};

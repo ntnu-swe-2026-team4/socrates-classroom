@@ -31,7 +31,7 @@ import {
   type TopicTranslationContext,
   type TopicTranslationRequest,
 } from "./topic-translation-jobs";
-import { topicPoolSql, topicVisibleTo } from "./topic-visibility";
+import { topicPoolSql, topicScope, topicVisibleTo } from "./topic-visibility";
 
 export interface ActivityRow {
   id: string;
@@ -114,6 +114,7 @@ export function parsePrompts(row: TopicRow): Topic {
   return {
     id: row.id,
     classroomId: row.classroom_id,
+    scope: topicScope(row),
     title: row.title,
     statement: row.statement,
     ...(row.summary ? { summary: row.summary } : {}),

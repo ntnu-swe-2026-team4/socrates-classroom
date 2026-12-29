@@ -70,13 +70,15 @@ export function TopicLanguageSelect({
   );
 }
 
+type TopicChoice = Pick<Topic, "id" | "title" | "statement" | "translationStatus">;
+
 export function TopicPicker({
   topics,
   picked,
   onPick,
   disabled,
 }: {
-  topics: Topic[];
+  topics: TopicChoice[];
   picked: string | null;
   onPick: (topicId: string) => void;
   disabled?: boolean;
@@ -114,7 +116,7 @@ export function SystemTopicList({
   onPick,
   disabled,
 }: {
-  topics: Topic[];
+  topics: TopicChoice[];
   picked: string | null;
   onPick: (topicId: string) => void;
   disabled?: boolean;
@@ -291,7 +293,7 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
           ) : null}
           {drafts.length > 0 && (
             <TopicPicker
-              topics={drafts.map((draft) => ({ ...draft, classroomId: null }))}
+              topics={drafts}
               picked={candidateId}
               disabled={create.isPending}
               onPick={(id) => {
@@ -337,16 +339,36 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
   const lang = apiLangOf(locale);
   const queryClient = useQueryClient();
   const [sourceClassroom, setSourceClassroom] = useState("");
-  const system = useQuery(topicsOptions(lang));
+  const [selected, setSelected] = useState<string[]>([]);
+  const [notice, setNotice] = useState<
+    { kind: "single" } | { kind: "batch"; created: number; existing: number } | null
+  >(null);
+  const topics = useQuery(topicsOptions(lang));
   const rooms = useQuery(classroomsOptions(lang));
   const others = (rooms.data ?? []).filter((room) => room.role === "teacher" && room.id !== classroomId);
   const otherTopics = useQuery(classroomTopicsOptions(sourceClassroom || null, lang));
+  const systemTopics = (topics.data ?? []).filter((topic) => topic.scope === "system");
+  const personalTopics = (topics.data ?? []).filter((topic) => topic.scope === "personal");
   const copy = useMutation({
     mutationFn: (topicId: string) => client.topics.copy({ id: topicId, classroomId }),
     onSuccess: async () => {
+      setNotice({ kind: "single" });
       await invalidateTopics(queryClient, classroomId);
     },
   });
+  const copyBatch = useMutation({
+    mutationFn: (topicIds: string[]) => client.topics.copyBatch({ classroomId, topicIds }),
+    onSuccess: async (result) => {
+      setSelected([]);
+      setNotice({ kind: "batch", created: result.created.length, existing: result.existing.length });
+      await invalidateTopics(queryClient, classroomId);
+    },
+  });
+  const busy = copy.isPending || copyBatch.isPending;
+  const toggle = (topicId: string) =>
+    setSelected((current) =>
+      current.includes(topicId) ? current.filter((id) => id !== topicId) : [...current, topicId],
+    );
 
   return (
     <details className="group mt-4 rounded-2xl border border-line px-4 py-3">
@@ -354,11 +376,11 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
         {t("classroom_copy_from")}
       </summary>
       <div className="mt-4 flex flex-col gap-4">
-        {(system.data ?? []).length > 0 && (
+        {systemTopics.length > 0 && (
           <div className="flex flex-col gap-2">
             <p className="px-1 text-xs text-ink-soft">{t("setup_topic_system")}</p>
             <div className="flex flex-col gap-1">
-              {(system.data ?? []).map((topic) => (
+              {systemTopics.map((topic) => (
                 <div key={topic.id} className="flex items-center gap-3 rounded-xl bg-paper-deep px-3 py-2">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-serif text-[14px] text-ink">
@@ -366,7 +388,15 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
                     </p>
                     <TopicTranslationNotice status={topic.translationStatus} />
                   </div>
-                  <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => {
+                      setNotice(null);
+                      copy.mutate(topic.id);
+                    }}
+                  >
                     {t("setup_topic_add")}
                   </Button>
                 </div>
@@ -374,6 +404,59 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
             </div>
           </div>
         )}
+        <div className="flex flex-col gap-2">
+          <p className="px-1 text-xs text-ink-soft">{t("library_copy_title")}</p>
+          <p className="px-1 text-[12.5px] leading-relaxed text-ink-faint">{t("library_copy_hint")}</p>
+          {personalTopics.length === 0 ? (
+            <p className="px-1 text-[13px] text-ink-faint">{t("library_copy_no_personal")}</p>
+          ) : (
+            <div className="flex flex-col gap-1">
+              <ul className="flex flex-col gap-1">
+                {personalTopics.map((topic) => (
+                  <li key={topic.id} className="flex items-start gap-3 rounded-xl bg-paper-deep px-3 py-2">
+                    <input
+                      type="checkbox"
+                      aria-label={t("library_copy_select", { title: topic.title })}
+                      checked={selected.includes(topic.id)}
+                      disabled={busy}
+                      onChange={() => toggle(topic.id)}
+                      className="mt-1 size-4 shrink-0 accent-ember"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-serif text-[14px] text-ink">
+                        <Truncate text={topic.title} kind="title" />
+                      </p>
+                      <TopicTranslationNotice status={topic.translationStatus} />
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => {
+                        setNotice(null);
+                        copy.mutate(topic.id);
+                      }}
+                    >
+                      {t("setup_topic_add")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              <Button
+                className="self-start"
+                size="sm"
+                variant="outline"
+                disabled={selected.length === 0 || busy}
+                onClick={() => {
+                  setNotice(null);
+                  copyBatch.mutate(selected);
+                }}
+              >
+                {copyBatch.isPending ? <Spinner /> : t("library_copy_selected", { n: selected.length })}
+              </Button>
+            </div>
+          )}
+        </div>
         <div className="flex flex-col gap-2">
           <p className="px-1 text-xs text-ink-soft">{t("classroom_copy_other_class")}</p>
           {others.length === 0 ? (
@@ -401,7 +484,15 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
                     </p>
                     <TopicTranslationNotice status={topic.translationStatus} />
                   </div>
-                  <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copy.mutate(topic.id)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => {
+                      setNotice(null);
+                      copy.mutate(topic.id);
+                    }}
+                  >
                     {t("setup_topic_add")}
                   </Button>
                 </div>
@@ -409,14 +500,16 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
             </>
           )}
         </div>
-        {copy.isError && (
+        {(copy.isError || copyBatch.isError) && (
           <p role="alert" className="text-[13px] text-flag">
             {t("common_error")}
           </p>
         )}
-        {copy.isSuccess && (
+        {notice && (
           <p role="status" className="text-[13px] text-moss">
-            {t("setup_topic_added")}
+            {notice.kind === "batch"
+              ? t("library_copy_done", { created: notice.created, existing: notice.existing })
+              : t("setup_topic_added")}
           </p>
         )}
       </div>

@@ -24,6 +24,7 @@ import {
   ReportStatusResponseSchema,
   SoloThreadSchema,
   type Topic,
+  TopicCopyBatchResultSchema,
   TopicSchema,
   UsageTotalsSchema,
 } from "@socrates/contract";
@@ -91,6 +92,32 @@ export async function createTopic(
 export async function deleteTopic(request: APIRequestContext, classroomId: string, topicId: string): Promise<void> {
   const response = await request.delete(`/api/classrooms/${classroomId}/topics/${topicId}`);
   expect(response.status(), "delete topic").toBe(204);
+}
+
+export async function createPersonalTopic(
+  request: APIRequestContext,
+  input: { title: string; statement: string; prompts?: string[]; axes?: typeof DEFAULT_AXES },
+): Promise<Topic> {
+  const body = await pageOf(
+    await request.post("/api/topics", { data: { axes: [], prompts: [], ...input } }),
+    [200, 201],
+    "create personal topic",
+  );
+  return TopicSchema.parse(body);
+}
+
+export async function deletePersonalTopic(request: APIRequestContext, topicId: string): Promise<void> {
+  const response = await request.delete(`/api/topics/${topicId}`);
+  expect(response.status(), "delete personal topic").toBe(204);
+}
+
+export async function copyTopicsBatch(request: APIRequestContext, classroomId: string, topicIds: string[]) {
+  const body = await pageOf(
+    await request.post("/api/topics/copy-batch", { data: { classroomId, topicIds } }),
+    [200],
+    "copy topics in batch",
+  );
+  return TopicCopyBatchResultSchema.parse(body);
 }
 
 export async function generateTopics(request: APIRequestContext, direction: string): Promise<Topic[]> {

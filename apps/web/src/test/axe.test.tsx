@@ -29,6 +29,7 @@ const topic = {
   prompts: [],
   axes: [],
   classroomId: "class-1",
+  scope: "classroom",
 };
 
 const responses: Record<string, unknown> = {

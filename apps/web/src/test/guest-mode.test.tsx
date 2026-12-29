@@ -59,6 +59,7 @@ const topic = {
   prompts: [],
   axes: [],
   classroomId: "cls-1",
+  scope: "classroom",
 };
 
 function stubBrowserApis() {

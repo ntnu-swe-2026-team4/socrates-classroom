@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Add member" |
+*
+*/
+export const settings_routing_add_member: __ParaglideOptionalMessage<Settings_Routing_Add_MemberInputs>;
+/**
+* | output |
+* | --- |
+* | "Default key order" |
+*
+*/
+export const settings_routing_binding_fallback: __ParaglideOptionalMessage<Settings_Routing_Binding_FallbackInputs>;
+/**
+* | output |
+* | --- |
+* | "Traffic class bindings" |
+*
+*/
+export const settings_routing_bindings: __ParaglideOptionalMessage<Settings_Routing_BindingsInputs>;
+/**
+* | output |
+* | --- |
+* | "Which group serves each traffic class; choose the default key order to leave a class unbound." |
+*
+*/
+export const settings_routing_bindings_desc: __ParaglideOptionalMessage<Settings_Routing_Bindings_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Batch" |
+*
+*/
+export const settings_routing_class_batch: __ParaglideOptionalMessage<Settings_Routing_Class_BatchInputs>;
+/**
+* | output |
+* | --- |
+* | "Interactive" |
+*
+*/
+export const settings_routing_class_interactive: __ParaglideOptionalMessage<Settings_Routing_Class_InteractiveInputs>;
+/**
+* | output |
+* | --- |
+* | "Judgment" |
+*
+*/
+export const settings_routing_class_judgment: __ParaglideOptionalMessage<Settings_Routing_Class_JudgmentInputs>;
+/**
+* | output |
+* | --- |
+* | "The group's members and traffic class bindings are removed too; affected traffic classes fall back to the key order on the API keys page." |
+*
+*/
+export const settings_routing_confirm_delete_message: __ParaglideOptionalMessage<Settings_Routing_Confirm_Delete_MessageInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete routing group \"{name}\"?" |
+*
+*/
+export const settings_routing_confirm_delete_title: __ParaglideMessage<Settings_Routing_Confirm_Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete group" |
+*
+*/
+export const settings_routing_delete: __ParaglideOptionalMessage<Settings_Routing_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "Group the model slots of your API keys and bind one group per traffic class (interactive / judgment / batch). Members are tried in order: the first one that ..." |
+*
+*/
+export const settings_routing_desc: __ParaglideOptionalMessage<Settings_Routing_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "No routing groups yet." |
+*
+*/
+export const settings_routing_empty: __ParaglideOptionalMessage<Settings_Routing_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Group name" |
+*
+*/
+export const settings_routing_group_name: __ParaglideOptionalMessage<Settings_Routing_Group_NameInputs>;
+/**
+* | output |
+* | --- |
 * | "e.g. Primary chain" |
 *
 */
@@ -244,98 +335,20 @@ export const settings_voice_style: __ParaglideOptionalMessage<Settings_Voice_Sty
 *
 */
 export const settings_voice_toggle: __ParaglideOptionalMessage<Settings_Voice_ToggleInputs>;
-/**
-* | output |
-* | --- |
-* | "Volume" |
-*
-*/
-export const settings_voice_volume: __ParaglideOptionalMessage<Settings_Voice_VolumeInputs>;
-/**
-* | output |
-* | --- |
-* | "Pick a topic to start this classroom's dialogue." |
-*
-*/
-export const setup_activity_hint: __ParaglideOptionalMessage<Setup_Activity_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Start activity" |
-*
-*/
-export const setup_activity_start: __ParaglideOptionalMessage<Setup_Activity_StartInputs>;
-/**
-* | output |
-* | --- |
-* | "The report places every student on these axes. Write what each one asks, and the position at each end." |
-*
-*/
-export const setup_axes_hint: __ParaglideOptionalMessage<Setup_Axes_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Value axes (1–3)" |
-*
-*/
-export const setup_axes_label: __ParaglideOptionalMessage<Setup_Axes_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Value axes language" |
-*
-*/
-export const setup_axes_language: __ParaglideOptionalMessage<Setup_Axes_LanguageInputs>;
-/**
-* | output |
-* | --- |
-* | "Who sets the value axes" |
-*
-*/
-export const setup_axes_mode: __ParaglideOptionalMessage<Setup_Axes_ModeInputs>;
-/**
-* | output |
-* | --- |
-* | "AI, from the class's dialogues" |
-*
-*/
-export const setup_axes_mode_ai: __ParaglideOptionalMessage<Setup_Axes_Mode_AiInputs>;
-/**
-* | output |
-* | --- |
-* | "Set by me" |
-*
-*/
-export const setup_axes_mode_teacher: __ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "This topic has no value axes yet. Add 1–3 axes in the topic editor first." |
-*
-*/
-export const setup_axes_needed: __ParaglideOptionalMessage<Setup_Axes_NeededInputs>;
-/**
-* | output |
-* | --- |
-* | "The value-axis setting changed. Review the current mode before starting again." |
-*
-*/
-export const setup_axes_policy_changed: __ParaglideOptionalMessage<Setup_Axes_Policy_ChangedInputs>;
-/**
-* | output |
-* | --- |
-* | "Add an axis" |
-*
-*/
-export const setup_axis_add: __ParaglideOptionalMessage<Setup_Axis_AddInputs>;
-/**
-* | output |
-* | --- |
-* | "Axis names must differ." |
-*
-*/
-export const setup_axis_duplicate: __ParaglideOptionalMessage<Setup_Axis_DuplicateInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Routing_Add_MemberInputs = {};
+export type Settings_Routing_Binding_FallbackInputs = {};
+export type Settings_Routing_BindingsInputs = {};
+export type Settings_Routing_Bindings_DescInputs = {};
+export type Settings_Routing_Class_BatchInputs = {};
+export type Settings_Routing_Class_InteractiveInputs = {};
+export type Settings_Routing_Class_JudgmentInputs = {};
+export type Settings_Routing_Confirm_Delete_MessageInputs = {};
+export type Settings_Routing_Confirm_Delete_TitleInputs = { name: NonNullable<unknown> };
+export type Settings_Routing_DeleteInputs = {};
+export type Settings_Routing_DescInputs = {};
+export type Settings_Routing_EmptyInputs = {};
+export type Settings_Routing_Group_NameInputs = {};
 export type Settings_Routing_Group_Name_PlaceholderInputs = {};
 export type Settings_Routing_Member_ModelInputs = {};
 export type Settings_Routing_Member_ProviderInputs = {};
@@ -371,16 +384,3 @@ export type Settings_Voice_Preview_LoadingInputs = {};
 export type Settings_Voice_Preview_StopInputs = {};
 export type Settings_Voice_StyleInputs = {};
 export type Settings_Voice_ToggleInputs = {};
-export type Settings_Voice_VolumeInputs = {};
-export type Setup_Activity_HintInputs = {};
-export type Setup_Activity_StartInputs = {};
-export type Setup_Axes_HintInputs = {};
-export type Setup_Axes_LabelInputs = {};
-export type Setup_Axes_LanguageInputs = {};
-export type Setup_Axes_ModeInputs = {};
-export type Setup_Axes_Mode_AiInputs = {};
-export type Setup_Axes_Mode_TeacherInputs = {};
-export type Setup_Axes_NeededInputs = {};
-export type Setup_Axes_Policy_ChangedInputs = {};
-export type Setup_Axis_AddInputs = {};
-export type Setup_Axis_DuplicateInputs = {};

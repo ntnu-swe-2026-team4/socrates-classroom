@@ -18,6 +18,7 @@ const topic = {
   prompts: [],
   axes: [],
   classroomId: null,
+  scope: "system",
 };
 
 const member = { id: "u_1", name: "Member", isAdmin: false, emailVerified: true };

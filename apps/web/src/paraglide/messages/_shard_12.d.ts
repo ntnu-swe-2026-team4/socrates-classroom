@@ -86,6 +86,90 @@ export const legal_terms_link: __ParaglideOptionalMessage<Legal_Terms_LinkInputs
 /**
 * | output |
 * | --- |
+* | "Imported {created}; {existing} already existed." |
+*
+*/
+export const library_copy_done: __ParaglideMessage<Library_Copy_DoneInputs>;
+/**
+* | output |
+* | --- |
+* | "Add a single topic, or select several to bring them into this classroom at once." |
+*
+*/
+export const library_copy_hint: __ParaglideOptionalMessage<Library_Copy_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "No topics in your personal library yet." |
+*
+*/
+export const library_copy_no_personal: __ParaglideOptionalMessage<Library_Copy_No_PersonalInputs>;
+/**
+* | output |
+* | --- |
+* | "Select topic \"{title}\"" |
+*
+*/
+export const library_copy_select: __ParaglideMessage<Library_Copy_SelectInputs>;
+/**
+* | output |
+* | --- |
+* | "Import selected ({n})" |
+*
+*/
+export const library_copy_selected: __ParaglideMessage<Library_Copy_SelectedInputs>;
+/**
+* | output |
+* | --- |
+* | "Import from personal library" |
+*
+*/
+export const library_copy_title: __ParaglideOptionalMessage<Library_Copy_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Topic deleted." |
+*
+*/
+export const library_deleted: __ParaglideOptionalMessage<Library_DeletedInputs>;
+/**
+* | output |
+* | --- |
+* | "Manage your own discussion topics and reuse them when creating a classroom or importing them into one." |
+*
+*/
+export const library_description: __ParaglideOptionalMessage<Library_DescriptionInputs>;
+/**
+* | output |
+* | --- |
+* | "Your personal topic library is empty. Add a topic to reuse it in any classroom." |
+*
+*/
+export const library_empty: __ParaglideOptionalMessage<Library_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "New topic" |
+*
+*/
+export const library_new: __ParaglideOptionalMessage<Library_NewInputs>;
+/**
+* | output |
+* | --- |
+* | "Topic saved." |
+*
+*/
+export const library_saved: __ParaglideOptionalMessage<Library_SavedInputs>;
+/**
+* | output |
+* | --- |
+* | "Personal topic library" |
+*
+*/
+export const library_title: __ParaglideOptionalMessage<Library_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Dismiss" |
 *
 */
@@ -251,90 +335,6 @@ export const live_health_byok_warning: __ParaglideMessage<Live_Health_Byok_Warni
 *
 */
 export const live_health_platform: __ParaglideMessage<Live_Health_PlatformInputs>;
-/**
-* | output |
-* | --- |
-* | "Expected to recover after {time}" |
-*
-*/
-export const live_health_retry: __ParaglideMessage<Live_Health_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "Your AI key ({providers}) is temporarily unavailable; conversations may fall back to another key or the platform pool." |
-*
-*/
-export const live_health_teacher_key: __ParaglideMessage<Live_Health_Teacher_KeyInputs>;
-/**
-* | output |
-* | --- |
-* | "Spoke at {time}" |
-*
-*/
-export const live_last_at: __ParaglideMessage<Live_Last_AtInputs>;
-/**
-* | output |
-* | --- |
-* | "Spoke just now" |
-*
-*/
-export const live_last_just_now: __ParaglideOptionalMessage<Live_Last_Just_NowInputs>;
-/**
-* | output |
-* | --- |
-* | "Spoke {n} min ago" |
-*
-*/
-export const live_last_minutes: __ParaglideMessage<Live_Last_MinutesInputs>;
-/**
-* | output |
-* | --- |
-* | "No messages yet" |
-*
-*/
-export const live_last_never: __ParaglideOptionalMessage<Live_Last_NeverInputs>;
-/**
-* | output |
-* | --- |
-* | "Sent a message in the last {minutes} minutes." |
-*
-*/
-export const live_legend_active: __ParaglideMessage<Live_Legend_ActiveInputs>;
-/**
-* | output |
-* | --- |
-* | "The student ended this discussion." |
-*
-*/
-export const live_legend_concluded: __ParaglideOptionalMessage<Live_Legend_ConcludedInputs>;
-/**
-* | output |
-* | --- |
-* | "Has spoken, but not in the last {minutes} minutes." |
-*
-*/
-export const live_legend_idle: __ParaglideMessage<Live_Legend_IdleInputs>;
-/**
-* | output |
-* | --- |
-* | "The dialogue proposed to end and is waiting for the student to confirm." |
-*
-*/
-export const live_legend_proposed: __ParaglideOptionalMessage<Live_Legend_ProposedInputs>;
-/**
-* | output |
-* | --- |
-* | "Joined but has not sent a message yet." |
-*
-*/
-export const live_legend_silent: __ParaglideOptionalMessage<Live_Legend_SilentInputs>;
-/**
-* | output |
-* | --- |
-* | "How is status decided?" |
-*
-*/
-export const live_legend_toggle: __ParaglideOptionalMessage<Live_Legend_ToggleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type Join_TosInputs = {};
 export type Join_Unavailable_TitleInputs = {};
@@ -348,6 +348,18 @@ export type Legal_Read_AfterInputs = {};
 export type Legal_Read_AndInputs = {};
 export type Legal_Read_BeforeInputs = {};
 export type Legal_Terms_LinkInputs = {};
+export type Library_Copy_DoneInputs = { created: NonNullable<unknown>, existing: NonNullable<unknown> };
+export type Library_Copy_HintInputs = {};
+export type Library_Copy_No_PersonalInputs = {};
+export type Library_Copy_SelectInputs = { title: NonNullable<unknown> };
+export type Library_Copy_SelectedInputs = { n: NonNullable<unknown> };
+export type Library_Copy_TitleInputs = {};
+export type Library_DeletedInputs = {};
+export type Library_DescriptionInputs = {};
+export type Library_EmptyInputs = {};
+export type Library_NewInputs = {};
+export type Library_SavedInputs = {};
+export type Library_TitleInputs = {};
 export type Live_Alert_DismissInputs = {};
 export type Live_Alert_FlagInputs = { name: NonNullable<unknown> };
 export type Live_All_StatusesInputs = {};
@@ -372,15 +384,3 @@ export type Live_Flag_OtherInputs = {};
 export type Live_Health_Byok_ExhaustedInputs = { providers: NonNullable<unknown> };
 export type Live_Health_Byok_WarningInputs = { providers: NonNullable<unknown> };
 export type Live_Health_PlatformInputs = { providers: NonNullable<unknown> };
-export type Live_Health_RetryInputs = { time: NonNullable<unknown> };
-export type Live_Health_Teacher_KeyInputs = { providers: NonNullable<unknown> };
-export type Live_Last_AtInputs = { time: NonNullable<unknown> };
-export type Live_Last_Just_NowInputs = {};
-export type Live_Last_MinutesInputs = { n: NonNullable<unknown> };
-export type Live_Last_NeverInputs = {};
-export type Live_Legend_ActiveInputs = { minutes: NonNullable<unknown> };
-export type Live_Legend_ConcludedInputs = {};
-export type Live_Legend_IdleInputs = { minutes: NonNullable<unknown> };
-export type Live_Legend_ProposedInputs = {};
-export type Live_Legend_SilentInputs = {};
-export type Live_Legend_ToggleInputs = {};

@@ -2,6 +2,90 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Enji · A classroom for Socratic questioning" |
+*
+*/
+export const login_hero_tagline: __ParaglideOptionalMessage<Login_Hero_TaglineInputs>;
+/**
+* | output |
+* | --- |
+* | "Welcome back to the stoa." |
+*
+*/
+export const login_hero_title: __ParaglideOptionalMessage<Login_Hero_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Guests don't need an account — enter from the invite link." |
+*
+*/
+export const login_hint: __ParaglideOptionalMessage<Login_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Email or student username" |
+*
+*/
+export const login_identifier: __ParaglideOptionalMessage<Login_IdentifierInputs>;
+/**
+* | output |
+* | --- |
+* | "you@example.com or abc123-01" |
+*
+*/
+export const login_identifier_placeholder: __ParaglideOptionalMessage<Login_Identifier_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "All" |
+*
+*/
+export const login_notice_all: __ParaglideOptionalMessage<Login_Notice_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "Close announcements" |
+*
+*/
+export const login_notice_close: __ParaglideOptionalMessage<Login_Notice_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "Less" |
+*
+*/
+export const login_notice_less: __ParaglideOptionalMessage<Login_Notice_LessInputs>;
+/**
+* | output |
+* | --- |
+* | "System announcements" |
+*
+*/
+export const login_notice_megaphone: __ParaglideOptionalMessage<Login_Notice_MegaphoneInputs>;
+/**
+* | output |
+* | --- |
+* | "or" |
+*
+*/
+export const login_or: __ParaglideOptionalMessage<Login_OrInputs>;
+/**
+* | output |
+* | --- |
+* | "Password" |
+*
+*/
+export const login_password: __ParaglideOptionalMessage<Login_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "Not configured" |
+*
+*/
+export const login_provider_off: __ParaglideOptionalMessage<Login_Provider_OffInputs>;
+/**
+* | output |
+* | --- |
 * | "Sign out and switch account" |
 *
 */
@@ -111,6 +195,13 @@ export const nav_home: __ParaglideOptionalMessage<Nav_HomeInputs>;
 *
 */
 export const nav_learning: __ParaglideOptionalMessage<Nav_LearningInputs>;
+/**
+* | output |
+* | --- |
+* | "Topic library" |
+*
+*/
+export const nav_library: __ParaglideOptionalMessage<Nav_LibraryInputs>;
 /**
 * | output |
 * | --- |
@@ -244,98 +335,19 @@ export const password_desc: __ParaglideOptionalMessage<Password_DescInputs>;
 *
 */
 export const password_err_current: __ParaglideOptionalMessage<Password_Err_CurrentInputs>;
-/**
-* | output |
-* | --- |
-* | "This password has appeared in large data breaches. Choose another one." |
-*
-*/
-export const password_err_pwned: __ParaglideOptionalMessage<Password_Err_PwnedInputs>;
-/**
-* | output |
-* | --- |
-* | "This password is too easy to guess (a common password, keyboard pattern, or repetition). Choose another one." |
-*
-*/
-export const password_err_weak: __ParaglideOptionalMessage<Password_Err_WeakInputs>;
-/**
-* | output |
-* | --- |
-* | "Hide" |
-*
-*/
-export const password_hide: __ParaglideOptionalMessage<Password_HideInputs>;
-/**
-* | output |
-* | --- |
-* | "Password must be {min}–{max} characters" |
-*
-*/
-export const password_length_hint: __ParaglideMessage<Password_Length_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "New password" |
-*
-*/
-export const password_new: __ParaglideOptionalMessage<Password_NewInputs>;
-/**
-* | output |
-* | --- |
-* | "Show" |
-*
-*/
-export const password_show: __ParaglideOptionalMessage<Password_ShowInputs>;
-/**
-* | output |
-* | --- |
-* | "Password" |
-*
-*/
-export const password_title: __ParaglideOptionalMessage<Password_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Administrators: when needed for operation, security and abuse prevention." |
-*
-*/
-export const privacy_access_admin: __ParaglideOptionalMessage<Privacy_Access_AdminInputs>;
-/**
-* | output |
-* | --- |
-* | "Who can see your data:" |
-*
-*/
-export const privacy_access_intro: __ParaglideOptionalMessage<Privacy_Access_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "Other students: only display names within the classroom and the de-identified (pseudonymous) class report." |
-*
-*/
-export const privacy_access_students: __ParaglideOptionalMessage<Privacy_Access_StudentsInputs>;
-/**
-* | output |
-* | --- |
-* | "Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-stud..." |
-*
-*/
-export const privacy_access_teacher: __ParaglideOptionalMessage<Privacy_Access_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Pleas..." |
-*
-*/
-export const privacy_changes_body: __ParaglideOptionalMessage<Privacy_Changes_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Updates to this policy" |
-*
-*/
-export const privacy_changes_title: __ParaglideOptionalMessage<Privacy_Changes_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Login_Hero_TaglineInputs = {};
+export type Login_Hero_TitleInputs = {};
+export type Login_HintInputs = {};
+export type Login_IdentifierInputs = {};
+export type Login_Identifier_PlaceholderInputs = {};
+export type Login_Notice_AllInputs = {};
+export type Login_Notice_CloseInputs = {};
+export type Login_Notice_LessInputs = {};
+export type Login_Notice_MegaphoneInputs = {};
+export type Login_OrInputs = {};
+export type Login_PasswordInputs = {};
+export type Login_Provider_OffInputs = {};
 export type Login_Switch_AccountInputs = {};
 export type Login_Switch_To_LoginInputs = {};
 export type Login_Switch_To_RegisterInputs = {};
@@ -352,6 +364,7 @@ export type Nav_Classrooms_EnrolledInputs = {};
 export type Nav_Classrooms_ManageInputs = {};
 export type Nav_HomeInputs = {};
 export type Nav_LearningInputs = {};
+export type Nav_LibraryInputs = {};
 export type Nav_LiveInputs = {};
 export type Nav_Manage_SiteInputs = {};
 export type Nav_SetupInputs = {};
@@ -371,16 +384,3 @@ export type Password_ChangedInputs = {};
 export type Password_CurrentInputs = {};
 export type Password_DescInputs = {};
 export type Password_Err_CurrentInputs = {};
-export type Password_Err_PwnedInputs = {};
-export type Password_Err_WeakInputs = {};
-export type Password_HideInputs = {};
-export type Password_Length_HintInputs = { min: NonNullable<unknown>, max: NonNullable<unknown> };
-export type Password_NewInputs = {};
-export type Password_ShowInputs = {};
-export type Password_TitleInputs = {};
-export type Privacy_Access_AdminInputs = {};
-export type Privacy_Access_IntroInputs = {};
-export type Privacy_Access_StudentsInputs = {};
-export type Privacy_Access_TeacherInputs = {};
-export type Privacy_Changes_BodyInputs = {};
-export type Privacy_Changes_TitleInputs = {};

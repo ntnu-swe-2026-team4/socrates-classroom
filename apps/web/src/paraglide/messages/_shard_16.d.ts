@@ -2,6 +2,97 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This password has appeared in large data breaches. Choose another one." |
+*
+*/
+export const password_err_pwned: __ParaglideOptionalMessage<Password_Err_PwnedInputs>;
+/**
+* | output |
+* | --- |
+* | "This password is too easy to guess (a common password, keyboard pattern, or repetition). Choose another one." |
+*
+*/
+export const password_err_weak: __ParaglideOptionalMessage<Password_Err_WeakInputs>;
+/**
+* | output |
+* | --- |
+* | "Hide" |
+*
+*/
+export const password_hide: __ParaglideOptionalMessage<Password_HideInputs>;
+/**
+* | output |
+* | --- |
+* | "Password must be {min}–{max} characters" |
+*
+*/
+export const password_length_hint: __ParaglideMessage<Password_Length_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "New password" |
+*
+*/
+export const password_new: __ParaglideOptionalMessage<Password_NewInputs>;
+/**
+* | output |
+* | --- |
+* | "Show" |
+*
+*/
+export const password_show: __ParaglideOptionalMessage<Password_ShowInputs>;
+/**
+* | output |
+* | --- |
+* | "Password" |
+*
+*/
+export const password_title: __ParaglideOptionalMessage<Password_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Administrators: when needed for operation, security and abuse prevention." |
+*
+*/
+export const privacy_access_admin: __ParaglideOptionalMessage<Privacy_Access_AdminInputs>;
+/**
+* | output |
+* | --- |
+* | "Who can see your data:" |
+*
+*/
+export const privacy_access_intro: __ParaglideOptionalMessage<Privacy_Access_IntroInputs>;
+/**
+* | output |
+* | --- |
+* | "Other students: only display names within the classroom and the de-identified (pseudonymous) class report." |
+*
+*/
+export const privacy_access_students: __ParaglideOptionalMessage<Privacy_Access_StudentsInputs>;
+/**
+* | output |
+* | --- |
+* | "Teachers of your classroom: the member list, conversation records and reports of their classroom; class reports show pseudonyms, while the teacher's per-stud..." |
+*
+*/
+export const privacy_access_teacher: __ParaglideOptionalMessage<Privacy_Access_TeacherInputs>;
+/**
+* | output |
+* | --- |
+* | "When this policy changes, we will update this page and revise the effective date; material changes will also be announced through system announcements. Pleas..." |
+*
+*/
+export const privacy_changes_body: __ParaglideOptionalMessage<Privacy_Changes_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Updates to this policy" |
+*
+*/
+export const privacy_changes_title: __ParaglideOptionalMessage<Privacy_Changes_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Account data: display name, email, password (stored as a one-way hash only), interface language, and the avatar image you optionally upload." |
 *
 */
@@ -244,98 +335,20 @@ export const privacy_tp_ai: __ParaglideOptionalMessage<Privacy_Tp_AiInputs>;
 *
 */
 export const privacy_tp_cloudflare: __ParaglideOptionalMessage<Privacy_Tp_CloudflareInputs>;
-/**
-* | output |
-* | --- |
-* | "System emails (verification, password reset, quota alerts) are sent through Cloudflare Email Service." |
-*
-*/
-export const privacy_tp_email: __ParaglideOptionalMessage<Privacy_Tp_EmailInputs>;
-/**
-* | output |
-* | --- |
-* | "Google/Facebook: when you use third-party sign-in, those platforms process the sign-in data under their own privacy policies." |
-*
-*/
-export const privacy_tp_sso: __ParaglideOptionalMessage<Privacy_Tp_SsoInputs>;
-/**
-* | output |
-* | --- |
-* | "Providers with teacher-supplied keys: when a teacher configures Teacher keys, conversation content is sent to that provider per their configuration; its rete..." |
-*
-*/
-export const privacy_tp_teacher_keys: __ParaglideOptionalMessage<Privacy_Tp_Teacher_KeysInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice: speech recognition (Cloudflare Workers AI Whisper) and speech synthesis (the TTS model) receive the current audio or text; recordings are not retained..." |
-*
-*/
-export const privacy_tp_voice: __ParaglideOptionalMessage<Privacy_Tp_VoiceInputs>;
-/**
-* | output |
-* | --- |
-* | "Background colour" |
-*
-*/
-export const profile_avatar: __ParaglideOptionalMessage<Profile_AvatarInputs>;
-/**
-* | output |
-* | --- |
-* | "Apply crop" |
-*
-*/
-export const profile_avatar_apply: __ParaglideOptionalMessage<Profile_Avatar_ApplyInputs>;
-/**
-* | output |
-* | --- |
-* | "Discard image" |
-*
-*/
-export const profile_avatar_discard: __ParaglideOptionalMessage<Profile_Avatar_DiscardInputs>;
-/**
-* | output |
-* | --- |
-* | "This image could not be read. Try another one." |
-*
-*/
-export const profile_avatar_error: __ParaglideOptionalMessage<Profile_Avatar_ErrorInputs>;
-/**
-* | output |
-* | --- |
-* | "Graphite" |
-*
-*/
-export const profile_avatar_graphite: __ParaglideOptionalMessage<Profile_Avatar_GraphiteInputs>;
-/**
-* | output |
-* | --- |
-* | "Ink black" |
-*
-*/
-export const profile_avatar_ink: __ParaglideOptionalMessage<Profile_Avatar_InkInputs>;
-/**
-* | output |
-* | --- |
-* | "Moss green" |
-*
-*/
-export const profile_avatar_moss: __ParaglideOptionalMessage<Profile_Avatar_MossInputs>;
-/**
-* | output |
-* | --- |
-* | "Ochre" |
-*
-*/
-export const profile_avatar_ochre: __ParaglideOptionalMessage<Profile_Avatar_OchreInputs>;
-/**
-* | output |
-* | --- |
-* | "Avatar crop preview" |
-*
-*/
-export const profile_avatar_preview: __ParaglideOptionalMessage<Profile_Avatar_PreviewInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Password_Err_PwnedInputs = {};
+export type Password_Err_WeakInputs = {};
+export type Password_HideInputs = {};
+export type Password_Length_HintInputs = { min: NonNullable<unknown>, max: NonNullable<unknown> };
+export type Password_NewInputs = {};
+export type Password_ShowInputs = {};
+export type Password_TitleInputs = {};
+export type Privacy_Access_AdminInputs = {};
+export type Privacy_Access_IntroInputs = {};
+export type Privacy_Access_StudentsInputs = {};
+export type Privacy_Access_TeacherInputs = {};
+export type Privacy_Changes_BodyInputs = {};
+export type Privacy_Changes_TitleInputs = {};
 export type Privacy_Collect_AccountInputs = {};
 export type Privacy_Collect_CookiesInputs = {};
 export type Privacy_Collect_DialogueInputs = {};
@@ -371,16 +384,3 @@ export type Privacy_Rights_TitleInputs = {};
 export type Privacy_Thirdparty_IntroInputs = {};
 export type Privacy_Tp_AiInputs = {};
 export type Privacy_Tp_CloudflareInputs = {};
-export type Privacy_Tp_EmailInputs = {};
-export type Privacy_Tp_SsoInputs = {};
-export type Privacy_Tp_Teacher_KeysInputs = {};
-export type Privacy_Tp_VoiceInputs = {};
-export type Profile_AvatarInputs = {};
-export type Profile_Avatar_ApplyInputs = {};
-export type Profile_Avatar_DiscardInputs = {};
-export type Profile_Avatar_ErrorInputs = {};
-export type Profile_Avatar_GraphiteInputs = {};
-export type Profile_Avatar_InkInputs = {};
-export type Profile_Avatar_MossInputs = {};
-export type Profile_Avatar_OchreInputs = {};
-export type Profile_Avatar_PreviewInputs = {};
