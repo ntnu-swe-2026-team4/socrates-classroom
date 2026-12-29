@@ -104,7 +104,7 @@ function SoloSidebar({ userId }: { userId: string }) {
             to="/chat"
             aria-label={t("chat_new")}
             title={t("chat_new")}
-            className="flex size-8 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink"
+            className="touch-target flex size-8 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink"
           >
             <SquarePen className="size-[17px]" />
           </Link>
@@ -239,7 +239,7 @@ function ChatRow({
             type="submit"
             aria-label={t("common_save")}
             disabled={!title.trim() || rename.isPending}
-            className="flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-soft hover:text-ink"
+            className="touch-target flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-soft hover:text-ink"
           >
             <Check className="size-3.5" />
           </button>
@@ -248,7 +248,7 @@ function ChatRow({
             disabled={rename.isPending}
             aria-label={t("common_cancel")}
             onClick={() => stopEditing(chat)}
-            className="flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-soft hover:text-ink"
+            className="touch-target flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-soft hover:text-ink"
           >
             <X className="size-3.5" />
           </button>
@@ -294,7 +294,7 @@ function ChatRow({
             setTitle(chat.title);
             setEditing(true);
           }}
-          className="flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-faint hover:text-ink"
+          className="touch-target flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-faint hover:text-ink"
         >
           <Pencil className="size-3.5" />
         </button>
@@ -304,7 +304,7 @@ function ChatRow({
           title={t("chat_delete")}
           disabled={deleting}
           onClick={() => setConfirming(true)}
-          className="flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-faint hover:text-flag"
+          className="touch-target flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-faint hover:text-flag"
         >
           <Trash2 className="size-3.5" />
         </button>

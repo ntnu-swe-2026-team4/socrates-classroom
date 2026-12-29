@@ -59,20 +59,44 @@ test("header join-code entry navigates to the join page without scrolling (#746)
 test("header join entry hands over to the trial and login links once the hero scrolls away (#746)", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
   await goto(page, "/");
+  const nav = page.getByRole("navigation");
+  const language = nav.getByRole("button", { name: new RegExp(uiText("settings_lang")) });
+  const tabTo = async (control: Locator) => {
+    await page.keyboard.press("Tab");
+    await expectVisibleFocus(page, control);
+    const outerEdge = await control.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
+    });
+    expect(outerEdge).toBeLessThanOrEqual(0);
+  };
   const headerInput = page.getByRole("textbox", { name: uiText("landing_code_label") });
   const headerTry = page.locator("[data-header-cta]").getByRole("link", { name: uiText("guest_try_short") });
   await expect(headerInput).toBeVisible();
   await expect(headerTry).toBeHidden();
+  await language.focus();
+  await page.keyboard.press("Enter");
+  await tabTo(nav.getByRole("group").getByRole("button").first());
+  await page.keyboard.press("Escape");
+  await expect(language).toBeFocused();
+  await tabTo(headerInput);
+  await headerInput.fill("demo-phil");
+  await tabTo(nav.getByRole("button", { name: uiText("login_code_go") }));
 
   await page.mouse.move(320, 400);
   await page.mouse.wheel(0, 2000);
   await expect(headerInput).toBeHidden();
   await expect(headerTry).toBeVisible();
+  await language.focus();
+  await tabTo(headerTry);
+  await tabTo(nav.getByRole("link", { name: uiText("login_title") }));
 
   await page.mouse.wheel(0, -2000);
   await expect(headerTry).toBeHidden();
   await expect(headerInput).toBeVisible();
+  await expect(headerInput).toHaveValue("demo-phil");
 });
 
 test("browser language order respects Traditional Chinese before Japanese (#786)", async ({ page }) => {
@@ -215,7 +239,7 @@ async function expectVisibleFocus(page: Page, control: Locator): Promise<void> {
         if (!(el instanceof HTMLElement)) return null;
         const ring = rgb(getComputedStyle(el).outlineColor);
         if (!ring) return null;
-        let node = el.parentElement;
+        let node = Number.parseFloat(getComputedStyle(el).outlineOffset) < 0 ? el : el.parentElement;
         let surface: [number, number, number] | null = null;
         while (node instanceof HTMLElement && !surface) {
           surface = rgb(getComputedStyle(node).backgroundColor);

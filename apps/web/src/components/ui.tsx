@@ -4,18 +4,22 @@ import { createPortal } from "react-dom";
 import { cva } from "class-variance-authority";
 import { clsx } from "clsx";
 import { ArrowLeft } from "lucide-react";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
 import { useDomEvent, useTimeout } from "@/hooks/useSubscription";
 import { useI18n } from "@/i18n";
 import { type EllipsisKind, observeEllipsis } from "@/lib/ellipsis";
 import { playSound } from "@/lib/sound";
+
+const twMerge = extendTailwindMerge({
+  extend: { theme: { spacing: ["gutter", "section", "card", "stack", "inline"], container: ["page"] } },
+});
 
 export function cn(...inputs: Parameters<typeof clsx>) {
   return twMerge(clsx(inputs));
 }
 
 export const buttonStyles = cva(
-  "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ember/50 disabled:pointer-events-none disabled:opacity-50 select-none",
+  "touch-target inline-flex max-w-full cursor-pointer items-center justify-center gap-inline rounded-lg py-1.5 text-center font-medium wrap-anywhere transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ember/50 disabled:pointer-events-none disabled:opacity-50 select-none [&>svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -26,9 +30,9 @@ export const buttonStyles = cva(
         ghost: "text-ink-soft hover:bg-paper-deep hover:text-ink",
       },
       size: {
-        md: "h-9 px-4 text-sm",
-        sm: "h-8 px-3 text-xs",
-        lg: "h-11 px-6 text-[15px]",
+        md: "min-h-9 px-4 text-sm",
+        sm: "min-h-8 px-3 text-xs",
+        lg: "min-h-11 px-6 text-[15px]",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },
@@ -76,7 +80,7 @@ export function Input({ className, ...props }: React.ComponentProps<"input">) {
   return (
     <input
       className={cn(
-        "h-9 w-full rounded-lg border border-line-strong bg-paper px-3 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-ink disabled:opacity-60",
+        "touch-target h-9 w-full min-w-0 rounded-lg border border-line-strong bg-paper px-3 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-ink disabled:opacity-60",
         className,
       )}
       {...props}
@@ -99,9 +103,9 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
       ? cloneElement(children, { "aria-describedby": hintId })
       : children;
   return (
-    <span className="flex flex-col gap-1">
+    <span className="flex min-w-0 max-w-full flex-col gap-1">
       {/* biome-ignore lint/a11y/noLabelWithoutControl: children always contain the form control — the wrapping label is the WCAG-preferred implicit association */}
-      <label className="flex flex-col gap-1">
+      <label className="flex min-w-0 flex-col gap-1">
         <span className="text-xs text-ink-soft">{label}</span>
         {control}
       </label>
@@ -127,7 +131,12 @@ export function HalftoneFade({ className }: { className?: string }) {
 }
 
 export function Card({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("rounded-xl border border-line bg-paper shadow-sm", className)} {...props} />;
+  return (
+    <div
+      className={cn("min-w-0 rounded-xl border border-line bg-paper p-card wrap-anywhere shadow-sm", className)}
+      {...props}
+    />
+  );
 }
 
 export function Checkbox({
@@ -140,14 +149,14 @@ export function Checkbox({
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 text-left">
+    <label className="touch-target flex cursor-pointer items-center gap-inline text-left">
       <input
         type="checkbox"
         checked={checked}
         onChange={(event) => onCheckedChange(event.target.checked)}
         className="peer sr-only"
       />
-      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line-strong bg-paper-deep transition-colors peer-checked:border-ink peer-checked:bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ember peer-checked:[&>svg]:opacity-100">
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-md border border-line-strong bg-paper-deep transition-colors peer-checked:border-ink peer-checked:bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ember peer-checked:[&>svg]:opacity-100">
         <svg
           aria-hidden
           viewBox="0 0 16 16"
@@ -178,7 +187,7 @@ export function Segmented<T extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className="inline-flex gap-0.5 rounded-lg border border-line-strong bg-card p-0.5"
+      className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-line-strong bg-card p-0.5"
     >
       {items.map((item) => (
         <button
@@ -188,7 +197,7 @@ export function Segmented<T extends string>({
           aria-selected={value === item.value}
           onClick={() => onChange(item.value)}
           className={cn(
-            "cursor-pointer whitespace-nowrap rounded-md px-3.5 py-1.5 text-[13px] transition-colors",
+            "touch-target max-w-full grow cursor-pointer rounded-md px-3.5 py-1.5 text-[13px] wrap-anywhere transition-colors",
             value === item.value ? "bg-ink font-semibold text-paper" : "text-ink-soft hover:text-ink",
           )}
         >
@@ -224,18 +233,22 @@ export function Switch({
           playSound("toggleOn", 0.5, { survivesStopAll: true });
         }
       }}
-      className={cn(
-        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember",
-        checked ? "bg-ember" : "bg-paper-shade",
-      )}
+      className="touch-target inline-flex w-11 shrink-0 cursor-pointer items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
     >
       <span
         aria-hidden
         className={cn(
-          "inline-block size-5 rounded-full bg-paper shadow transition-transform",
-          checked ? "translate-x-5.5" : "translate-x-0.5",
+          "inline-flex h-6 w-full items-center rounded-full transition-colors",
+          checked ? "bg-ember" : "bg-paper-shade",
         )}
-      />
+      >
+        <span
+          className={cn(
+            "size-5 rounded-full bg-paper shadow transition-transform",
+            checked ? "translate-x-5.5" : "translate-x-0.5",
+          )}
+        />
+      </span>
     </button>
   );
 }
@@ -309,30 +322,39 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
   );
 }
 
+export function PageShell({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-page-shell
+      className={cn(
+        "mx-auto flex min-h-full w-full min-w-0 max-w-page flex-col gap-section px-gutter pt-inline pb-section wrap-anywhere md:pt-section",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 export function PageHeader({
   eyebrow,
   title,
   description,
   actions,
-  width = "max-w-5xl",
-  className,
 }: {
   eyebrow?: React.ReactNode;
   title: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
-  width?: string;
-  className?: string;
 }) {
   return (
-    <header className={cn("mx-auto w-full px-4 pt-16 md:px-6 md:pt-6", width, className)}>
+    <header>
       {eyebrow && <div className="mb-1 text-[12.5px] text-ink-faint">{eyebrow}</div>}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
-        <div className="min-w-0 sm:flex-1">
+      <div className="flex flex-wrap items-end justify-between gap-stack">
+        <div className="min-w-0 flex-[1_1_18rem]">
           <h1 className="text-[22px] leading-tight font-semibold tracking-tight text-ink md:text-[26px]">{title}</h1>
           {description && <p className="mt-1 max-w-[62ch] text-sm leading-relaxed text-ink-soft">{description}</p>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>}
+        {actions && <div className="flex max-w-full flex-wrap items-center gap-inline max-sm:w-full">{actions}</div>}
       </div>
     </header>
   );
@@ -360,7 +382,7 @@ export function TopBar({
 
 export function SectionTitle({ step, children }: { step?: number; children: React.ReactNode }) {
   return (
-    <h2 className="mb-2 flex items-center gap-2 font-serif text-[15px] text-ink">
+    <h2 className="mb-stack flex items-center gap-inline font-serif text-[15px] text-ink">
       {step !== undefined && (
         <span className="flex size-6 items-center justify-center rounded-full bg-ember-wash font-sans text-[11.5px] font-semibold text-ember">
           {step}
@@ -458,7 +480,7 @@ export function ConfirmDialog({
   const confirmBodyId = useId();
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-gutter">
       <Backdrop className="anim-fade absolute inset-0 bg-black/40" onClick={onCancel} />
       <div
         ref={trapDialogFocus}
@@ -473,7 +495,10 @@ export function ConfirmDialog({
             onCancel();
           }
         }}
-        className={cn(POPUP_SURFACE, "anim-rise relative w-full max-w-sm border border-line bg-paper p-5")}
+        className={cn(
+          POPUP_SURFACE,
+          "anim-rise relative max-h-full w-full max-w-sm overflow-y-auto overscroll-contain border border-line bg-paper p-card wrap-anywhere",
+        )}
       >
         <h2 id={confirmTitleId} className="font-serif text-[17px] text-ink">
           {title}
@@ -483,7 +508,7 @@ export function ConfirmDialog({
             {body}
           </div>
         )}
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <div className="mt-stack flex flex-wrap justify-end gap-inline">
           <Button variant="ghost" onClick={onCancel} disabled={busy}>
             {cancelLabel}
           </Button>
@@ -531,7 +556,7 @@ export function FormDialog({
   const formTitleId = useId();
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-gutter">
       <Backdrop className="anim-fade absolute inset-0 bg-black/40" onClick={onCancel} />
       <form
         ref={trapDialogFocus}
@@ -550,7 +575,7 @@ export function FormDialog({
         }}
         className={cn(
           POPUP_SURFACE,
-          "anim-rise relative flex w-full max-w-md flex-col gap-4 border border-line bg-paper p-5",
+          "anim-rise relative grid max-h-full w-full max-w-md grid-cols-1 gap-stack overflow-y-auto overscroll-contain border border-line bg-paper p-card wrap-anywhere",
         )}
       >
         <div>
@@ -560,7 +585,7 @@ export function FormDialog({
           {description && <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">{description}</p>}
         </div>
         {children}
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-inline">
           <Button variant="ghost" onClick={onCancel}>
             {cancelLabel}
           </Button>

@@ -1,5 +1,12 @@
 import type { Message } from "@earendil-works/pi-ai";
-import { SOCRATIC_MODES, type Lang, type SocraticMode } from "@socrates/contract";
+import type { EntryRecord } from "@earendil-works/pi-durable";
+import {
+  DEFAULT_INITIAL_MODE,
+  SOCRATES_MODE_KIND,
+  SOCRATIC_MODES,
+  type Lang,
+  type SocraticMode,
+} from "@socrates/contract";
 import CHALLENGING_EN from "../../prompts/socrates-modes/challenging.en.md?raw";
 import CHALLENGING_JA from "../../prompts/socrates-modes/challenging.ja.md?raw";
 import CHALLENGING_ES from "../../prompts/socrates-modes/challenging.es.md?raw";
@@ -29,7 +36,7 @@ import THINKING_JA from "../../prompts/socrates-modes/thinking.ja.md?raw";
 import THINKING_ES from "../../prompts/socrates-modes/thinking.es.md?raw";
 import THINKING from "../../prompts/socrates-modes/thinking.md?raw";
 
-export { SOCRATIC_MODES };
+export { DEFAULT_INITIAL_MODE, SOCRATIC_MODES };
 export type { SocraticMode };
 
 export const SET_MODE_TOOL_NAME = "set_mode";
@@ -135,7 +142,6 @@ export function currentModeOf(messages: readonly Message[]): SocraticMode | null
   const failed = new Set<string>();
   for (let at = messages.length - 1; at >= 0; at -= 1) {
     const message = messages[at];
-    if (message?.role === "user") break;
     if (message?.role === "toolResult" && message.toolName === SET_MODE_TOOL_NAME && message.isError) {
       failed.add(message.toolCallId);
     }
@@ -149,6 +155,22 @@ export function currentModeOf(messages: readonly Message[]): SocraticMode | null
   return null;
 }
 
+export function activeModeOf(messages: readonly Message[]): SocraticMode {
+  return currentModeOf(messages) ?? DEFAULT_INITIAL_MODE;
+}
+
+export function modeOfEntries(entries: readonly EntryRecord[]): SocraticMode | null {
+  let latest: { id: EntryRecord["id"]; mode: SocraticMode } | null = null;
+  for (const entry of entries) {
+    if (entry.kind !== SOCRATES_MODE_KIND) continue;
+    const data = entry.data;
+    const mode = typeof data === "object" && data !== null && !Array.isArray(data) ? Reflect.get(data, "mode") : null;
+    if (!isSocraticMode(mode)) continue;
+    if (latest === null || entry.id > latest.id) latest = { id: entry.id, mode };
+  }
+  return latest?.mode ?? null;
+}
+
 const SKILL_WITHDRAWN_LINES: Record<Lang, (title: string) => string> = {
   zh: (title) => `〔${title} 的指示已抽離〕`,
   en: (title) => `[Instructions for ${title} have been withdrawn.]`,
@@ -156,34 +178,92 @@ const SKILL_WITHDRAWN_LINES: Record<Lang, (title: string) => string> = {
   ja: (title) => `〔${title} の指示は取り下げられました〕`,
 };
 
+export const MODE_SWITCH_HINTS: Record<Lang, (title: string) => string> = {
+  zh: (title) => `目前模式為 ${title}，若本輪需要轉換教學姿態，請呼叫 \`set_mode\` 更換。`,
+  en: (title) =>
+    `The current mode is ${title}. If this reply needs a different teaching posture, call \`set_mode\` to switch.`,
+  es: (title) =>
+    `El modo actual es ${title}. Si esta respuesta necesita otra postura de enseñanza, llama a \`set_mode\` para cambiarlo.`,
+  ja: (title) =>
+    `現在のモードは ${title} です。この返答で別の教え方に変える必要があるときは、\`set_mode\` を呼び出して切り替えてください。`,
+};
+
+export function modeSwitchHint(mode: SocraticMode, lang: Lang): string {
+  if (!isSocraticMode(mode)) throw new TypeError(`unknown socratic mode: ${mode}`);
+  return MODE_SWITCH_HINTS[lang](MODE_TITLES[mode][lang]);
+}
+
+function latestUserIndex(messages: readonly Message[]): number {
+  for (let at = messages.length - 1; at >= 0; at -= 1) {
+    if (messages[at]?.role === "user") return at;
+  }
+  return -1;
+}
+
 export function extractModeSkillHistory(messages: readonly Message[], lang: Lang): readonly Message[] {
+  const latestUser = latestUserIndex(messages);
   const calls = new Map<string, SocraticMode>();
   const request = [...messages];
-  let active: { at: number; mode: SocraticMode } | undefined;
   for (const [at, message] of messages.entries()) {
-    if (message.role === "user") {
-      calls.clear();
-      active = undefined;
-    } else if (message.role === "assistant") {
+    if (message.role === "assistant") {
       for (const part of message.content) {
         if (part.type === "toolCall" && part.name === SET_MODE_TOOL_NAME && isSocraticMode(part.arguments.mode)) {
           calls.set(part.id, part.arguments.mode);
         }
       }
     } else if (message.role === "toolResult" && message.toolName === SET_MODE_TOOL_NAME) {
-      const mode = calls.get(message.toolCallId);
-      calls.delete(message.toolCallId);
       if (message.isError) continue;
-      if (mode) active = { at, mode };
+      const mode = calls.get(message.toolCallId);
       const title = mode ? MODE_TITLES[mode][lang] : "?";
-      request[at] = { ...message, content: [{ type: "text", text: SKILL_WITHDRAWN_LINES[lang](title) }] };
-    }
-  }
-  if (active) {
-    const result = messages[active.at];
-    if (result?.role === "toolResult") {
-      request[active.at] = { ...result, content: [{ type: "text", text: MODE_SKILLS[active.mode][lang] }] };
+      if (at < latestUser) {
+        request[at] = { ...message, content: [{ type: "text", text: SKILL_WITHDRAWN_LINES[lang](title) }] };
+      } else if (mode) {
+        request[at] = { ...message, content: [{ type: "text", text: MODE_SKILLS[mode][lang] }] };
+      } else {
+        request[at] = { ...message, content: [{ type: "text", text: SKILL_WITHDRAWN_LINES[lang](title) }] };
+      }
     }
   }
   return request;
+}
+
+function toolResultText(message: Extract<Message, { role: "toolResult" }>): string {
+  if (typeof message.content === "string") return message.content;
+  return message.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("");
+}
+
+function hasCurrentRoundSkill(messages: readonly Message[], mode: SocraticMode, lang: Lang): boolean {
+  const latestUser = latestUserIndex(messages);
+  const skill = MODE_SKILLS[mode][lang];
+  for (let at = messages.length - 1; at > latestUser; at -= 1) {
+    const message = messages[at];
+    if (message?.role !== "toolResult" || message.toolName !== SET_MODE_TOOL_NAME || message.isError) continue;
+    if (toolResultText(message) === skill) return true;
+  }
+  return false;
+}
+
+export function withActiveModeSkill(
+  messages: readonly Message[],
+  lang: Lang,
+  active: SocraticMode = activeModeOf(messages),
+): readonly Message[] {
+  const hint = modeSwitchHint(active, lang);
+  const content = hasCurrentRoundSkill(messages, active, lang) ? hint : [MODE_SKILLS[active][lang], hint].join("\n\n");
+  return [
+    ...messages,
+    {
+      role: "system",
+      content,
+      timestamp: messages.at(-1)?.timestamp ?? 0,
+    },
+  ];
+}
+
+export function modeSkillRequestMessages(
+  messages: readonly Message[],
+  lang: Lang,
+  active: SocraticMode = activeModeOf(messages),
+): readonly Message[] {
+  return withActiveModeSkill(extractModeSkillHistory(messages, lang), lang, active);
 }

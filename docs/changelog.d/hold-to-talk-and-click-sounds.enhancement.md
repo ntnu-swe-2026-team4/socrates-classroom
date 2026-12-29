@@ -1,0 +1,1 @@
+- 按住說話新增壓下／放開提示音；全域點擊音效改以 capture 階段監聽，modal 內 stopPropagation 不再吞音、點 SVG 圖示也會發聲，教室切換按鈕改播 select 音效（#957）

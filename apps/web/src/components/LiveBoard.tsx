@@ -83,7 +83,7 @@ function HealthNotice({ snapshot }: { snapshot: ActivityLive }) {
   const { systemHealth, byokQuota } = snapshot;
   const system =
     systemHealth.kind === "degraded" ? (
-      <p role="alert" className="flex items-start gap-2">
+      <p role="alert" className="flex items-start gap-inline">
         <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
         <span>
           {t(systemHealth.scope === "teacher" ? "live_health_teacher_key" : "live_health_platform", {
@@ -104,7 +104,7 @@ function HealthNotice({ snapshot }: { snapshot: ActivityLive }) {
     ) : null;
   const quota =
     byokQuota.kind === "warning" || byokQuota.kind === "exhausted" ? (
-      <p role="alert" className="flex items-start gap-2">
+      <p role="alert" className="flex items-start gap-inline">
         <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
         <span>
           {t(byokQuota.kind === "exhausted" ? "live_health_byok_exhausted" : "live_health_byok_warning", {
@@ -115,7 +115,7 @@ function HealthNotice({ snapshot }: { snapshot: ActivityLive }) {
     ) : null;
   if (!system && !quota) return null;
   return (
-    <div className="flex flex-col gap-1.5 border-y border-line bg-flag-wash px-4 py-3 text-[13px] text-flag sm:px-5">
+    <div className="flex flex-col gap-1.5 border-y border-line bg-flag-wash px-card py-stack text-[13px] text-flag">
       {system}
       {quota}
     </div>
@@ -180,8 +180,8 @@ export function LiveBoard({
   ] as const;
 
   return (
-    <Card className="min-w-0 overflow-hidden">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4 sm:px-5">
+    <Card className="overflow-hidden p-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-inline px-card pt-card">
         <h2 ref={heading} tabIndex={-1} className="font-serif text-lg text-ink">
           {t("live_roster_title")}
         </h2>
@@ -201,7 +201,7 @@ export function LiveBoard({
         )}
       </div>
 
-      <dl className="grid grid-cols-3 gap-3 p-4 sm:grid-cols-5 sm:px-5">
+      <dl className="grid grid-cols-3 gap-stack p-card sm:grid-cols-5">
         {statItems.map(([label, count]) => (
           <div key={label} className="min-w-0 border-l border-line-strong pl-3">
             <dt className="text-xs text-ink-soft">{t(label)}</dt>
@@ -217,8 +217,8 @@ export function LiveBoard({
         ))}
       </dl>
 
-      <details className="px-4 pb-3 sm:px-5">
-        <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded text-xs text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ink [&::-webkit-details-marker]:hidden">
+      <details className="px-card pb-stack">
+        <summary className="touch-target inline-flex cursor-pointer list-none items-center gap-1.5 rounded text-xs text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ink [&::-webkit-details-marker]:hidden">
           <CircleHelp className="size-3.5" aria-hidden />
           {t("live_legend_toggle")}
         </summary>
@@ -234,7 +234,7 @@ export function LiveBoard({
 
       <HealthNotice snapshot={snapshot} />
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 px-card">
         <p role="status" className={cn("text-sm font-medium text-flag", alerts.count > 0 && "py-2")}>
           {alerts.count > 0 ? t("live_new_flags", { n: alerts.count }) : ""}
         </p>
@@ -253,10 +253,10 @@ export function LiveBoard({
       </div>
 
       {students.length === 0 ? (
-        <p className="border-t border-line p-5 text-sm text-ink-soft">{t("live_empty")}</p>
+        <p className="border-t border-line p-card text-sm text-ink-soft">{t("live_empty")}</p>
       ) : (
         <>
-          <div className="flex flex-wrap items-end gap-3 border-y border-line bg-paper-deep p-4 sm:px-5">
+          <div className="flex flex-wrap items-end gap-stack border-y border-line bg-paper-deep p-card">
             <div className="min-w-0 basis-full sm:max-w-xs sm:flex-1 sm:basis-auto">
               <Field label={t("live_search")}>
                 <Input
@@ -271,7 +271,7 @@ export function LiveBoard({
             </div>
             <Field label={t("live_col_status")}>
               <select
-                className="h-9 max-w-full rounded-lg border border-line-strong bg-paper px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-ink"
+                className="touch-target h-9 max-w-full rounded-lg border border-line-strong bg-paper px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-ink"
                 value={status}
                 onChange={(event) => {
                   setStatus(event.currentTarget.value);
@@ -299,20 +299,20 @@ export function LiveBoard({
               {t("live_filter_flagged")}
             </Button>
           </div>
-          <table className="w-full table-fixed text-left text-xs sm:text-sm">
+          <table className="w-full table-fixed text-left wrap-anywhere text-xs sm:text-sm">
             <caption className="sr-only">{t("live_roster_title")}</caption>
             <thead className="bg-paper-deep text-ink-soft">
               <tr>
-                <th scope="col" className="w-[31%] px-2 py-2.5 sm:px-5">
+                <th scope="col" className="w-[29%] px-2 py-2.5 sm:px-card">
                   {t("live_col_name")}
                 </th>
-                <th scope="col" className="w-[28%] px-2 py-2.5 sm:px-5">
+                <th scope="col" className="w-[28%] px-2 py-2.5 sm:px-card">
                   {t("live_col_status")}
                 </th>
-                <th scope="col" className="w-[14%] px-1 py-2.5 text-right sm:px-3">
+                <th scope="col" className="w-[16%] px-1 py-2.5 text-right sm:px-3">
                   {t("live_col_rounds")}
                 </th>
-                <th scope="col" className="w-[27%] px-2 py-2.5 sm:px-5">
+                <th scope="col" className="w-[27%] px-2 py-2.5 sm:px-card">
                   {t("live_col_flags")}
                 </th>
               </tr>
@@ -323,7 +323,7 @@ export function LiveBoard({
                   key={student.id}
                   className={cn("border-t border-line", Boolean(student.flags?.length) && "bg-flag-wash")}
                 >
-                  <th scope="row" className="px-2 py-3 font-medium text-ink wrap-anywhere sm:px-5">
+                  <th scope="row" className="px-2 py-3 font-medium text-ink wrap-anywhere sm:px-card">
                     <span>{student.name}</span>
                     {student.kind === "guest" && (
                       <span className="ml-1.5 inline-block border border-line-strong bg-ember-wash px-1.5 py-0.5 text-[11px] font-medium text-ink">
@@ -331,7 +331,7 @@ export function LiveBoard({
                       </span>
                     )}
                   </th>
-                  <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-5">
+                  <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-card">
                     {t(statusLabel[student.status])}
                     {student.conclusionProposed && student.status !== "concluded" && (
                       <span className="block">{t("live_status_proposed")}</span>
@@ -365,7 +365,7 @@ export function LiveBoard({
                   <td className="px-1 py-3 text-right tabular-nums text-ink wrap-anywhere sm:px-3">
                     {student.rounds?.toLocaleString(locale) ?? "—"}
                   </td>
-                  <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-5">
+                  <td className="px-2 py-3 text-ink-soft wrap-anywhere sm:px-card">
                     {student.flags?.length ? (
                       <ul className="flex flex-wrap gap-x-2 gap-y-1 text-ink">
                         {student.flags.map((flag) => (
@@ -381,17 +381,17 @@ export function LiveBoard({
             </tbody>
           </table>
           {visibleStudents.length === 0 && (
-            <p className="border-t border-line p-5 text-sm text-ink-soft">{t("live_no_matches")}</p>
+            <p className="border-t border-line p-card text-sm text-ink-soft">{t("live_no_matches")}</p>
           )}
           {pageCount > 1 && (
             <nav
               aria-label={t("live_pagination")}
-              className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 sm:px-5"
+              className="flex flex-wrap items-center justify-between gap-inline border-t border-line px-card py-stack"
             >
               <span className="text-sm tabular-nums text-ink-soft">
                 {t("live_page", { page: visiblePage + 1, total: pageCount })}
               </span>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-inline">
                 <Button
                   variant="outline"
                   size="sm"

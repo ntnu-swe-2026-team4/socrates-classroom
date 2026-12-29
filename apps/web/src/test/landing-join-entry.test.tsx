@@ -163,11 +163,13 @@ test("the header entry hands over to the login and trial links once the hero scr
 
   await screen.findByRole("textbox", { name: "Enter an invite code to join a classroom" });
   const heroCta = must(document.querySelector("[data-hero-cta]"), "hero CTA");
+  fireEvent.change(within(joinCell()).getByRole("textbox"), { target: { value: "demo-phil" } });
   emit(heroCta, false);
 
   const cell = joinCell();
   expect(cell.getAttribute("data-header-join")).toBe("hidden");
   expect(cell.getAttribute("aria-hidden")).toBe("true");
+  expect(cell.hasAttribute("inert")).toBe(true);
   expect(within(cell).getByRole("textbox", { hidden: true }).getAttribute("tabindex")).toBe("-1");
 
   const tryLink = screen.getByRole("link", { name: "Try" });
@@ -177,6 +179,9 @@ test("the header entry hands over to the login and trial links once the hero scr
   expect(tryLink.getAttribute("href")).toBe("/try");
 
   emit(heroCta, true);
+  expect(tryLink.closest("[data-header-cta]")?.hasAttribute("inert")).toBe(true);
+  expect(joinCell().hasAttribute("inert")).toBe(false);
+  expect(within(joinCell()).getByRole("textbox")).toHaveProperty("value", "demo-phil");
   expect(joinCell().getAttribute("data-header-join")).toBe("shown");
   expect(within(joinCell()).getByRole("textbox").getAttribute("tabindex")).toBeNull();
 });

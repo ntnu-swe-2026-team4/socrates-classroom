@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { ApiError, devLogin, type DevAccount } from "@/api";
 import { meQueryOptions } from "@/api/me";
 import { DotField } from "@/components/DotField";
-import { Button, Card, PageHeader, cn, Truncate } from "@/components/ui";
+import { Button, Card, PageHeader, PageShell, cn, Truncate } from "@/components/ui";
 import { useT, type MessageKey } from "@/i18n";
 
 export const Route = createFileRoute("/dev/accounts")({ component: DevAccountsPage });
@@ -38,36 +38,35 @@ function DevAccountsPage() {
   const nothingSeeded = accounts.isSuccess && accounts.data.accounts.length === 0;
 
   return (
-    <div className="relative isolate min-h-full pb-16">
+    <div className="relative isolate min-h-full">
       <DotField className="-z-10" />
-      <PageHeader
-        width="max-w-4xl"
-        eyebrow={t("dev_eyebrow")}
-        title={t("dev_title")}
-        description={t("dev_intro")}
-        actions={
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1 border-b border-transparent text-xs text-ember hover:border-current"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden />
-            {t("common_back")}
-          </Link>
-        }
-      />
-      <div className="mx-auto w-full max-w-4xl space-y-4 px-6 pt-8">
+      <PageShell>
+        <PageHeader
+          eyebrow={t("dev_eyebrow")}
+          title={t("dev_title")}
+          description={t("dev_intro")}
+          actions={
+            <Link
+              to="/"
+              className="touch-target inline-flex items-center gap-inline border-b border-transparent text-xs text-ember hover:border-current"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden />
+              {t("common_back")}
+            </Link>
+          }
+        />
         {unavailable && (
-          <Card className="p-6 text-sm text-ink-soft">
+          <Card className="text-sm text-ink-soft">
             <p>{t("dev_unavailable")}</p>
           </Card>
         )}
         {failed && (
-          <Card className="p-6 text-sm text-ink-soft">
+          <Card className="text-sm text-ink-soft">
             <p>{t("common_error")}</p>
           </Card>
         )}
         {nothingSeeded && (
-          <Card className="p-6 text-sm text-ink-soft">
+          <Card className="text-sm text-ink-soft">
             <p>{t("dev_not_seeded")}</p>
             <code className="mt-2 inline-block rounded-lg bg-paper-deep px-3 py-1.5 font-mono text-xs">pnpm seed</code>
           </Card>
@@ -80,14 +79,14 @@ function DevAccountsPage() {
                 {t("common_error")}
               </p>
             )}
-            <div className="space-y-3">
+            <div className="space-y-stack">
               {accounts.data.accounts.map((account) => {
                 const busy = login.isPending && login.variables?.email === account.email;
                 return (
-                  <Card key={account.id} className="p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
+                  <Card key={account.id}>
+                    <div className="flex flex-wrap items-start justify-between gap-stack">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-inline">
                           <b className="font-serif text-[15.5px]">{account.name}</b>
                           <span
                             className={cn(
@@ -107,7 +106,7 @@ function DevAccountsPage() {
                       </Button>
                     </div>
 
-                    <div className="mt-4 border-t border-line pt-3">
+                    <div className="mt-stack border-t border-line pt-3">
                       <p className="mb-1.5 text-[11.5px] text-ink-faint">{t("dev_classrooms")}</p>
                       {account.classrooms.length === 0 ? (
                         <p className="text-xs text-ink-faint">{t("dev_no_classrooms")}</p>
@@ -118,7 +117,7 @@ function DevAccountsPage() {
                               <Link
                                 to="/classrooms/$classroomId"
                                 params={{ classroomId: room.id }}
-                                className="text-ember hover:underline"
+                                className="touch-target inline-flex items-center text-ember hover:underline"
                               >
                                 {room.name}
                               </Link>
@@ -129,7 +128,7 @@ function DevAccountsPage() {
                                 <Link
                                   to="/join/$code"
                                   params={{ code: room.code }}
-                                  className="text-[11.5px] text-ink-faint hover:text-ember"
+                                  className="touch-target inline-flex items-center text-[11.5px] text-ink-faint hover:text-ember"
                                 >
                                   {t("dev_join_link")} · {room.code}
                                 </Link>
@@ -146,7 +145,7 @@ function DevAccountsPage() {
             <p className="text-xs text-ink-faint">{t("dev_admin_hint")}</p>
           </>
         )}
-      </div>
+      </PageShell>
     </div>
   );
 }

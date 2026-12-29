@@ -241,7 +241,7 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
 
   return (
     <section aria-labelledby={titleId} className={cn(PANEL, "flex flex-col overflow-hidden")}>
-      <header className="flex flex-wrap items-start justify-between gap-3 p-5">
+      <header className="flex flex-wrap items-start justify-between gap-stack p-card">
         <div className="min-w-0">
           <h2 id={titleId} className="font-serif text-lg font-semibold text-ink">
             {t("stance_title")}
@@ -264,7 +264,7 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
         />
       </header>
 
-      <fieldset className={cn(DIVIDER, "grid min-w-0 gap-2 px-5 py-4 sm:grid-cols-3")}>
+      <fieldset className={cn(DIVIDER, "grid min-w-0 gap-inline p-card sm:grid-cols-3")}>
         <legend className="sr-only">{t("stance_pick_axes")}</legend>
         {axes.map((axis) => {
           const on = picked.includes(axis.name);
@@ -276,7 +276,7 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
               onClick={() => toggleAxis(axis.name)}
               className={cn(TILE, on ? "border-ink bg-paper" : "border-line bg-transparent hover:border-line-strong")}
             >
-              <span className="flex items-center gap-2 text-[13.5px] font-medium text-ink">
+              <span className="flex flex-wrap items-center gap-inline text-[13.5px] font-medium text-ink">
                 <span
                   aria-hidden
                   className={cn("size-2.5 shrink-0 rounded-full border border-ink", on ? "bg-ink" : "bg-transparent")}
@@ -444,7 +444,7 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
               onClick={() => setOrbit({ yaw: DEFAULT_YAW, pitch: DEFAULT_PITCH })}
               className={cn(
                 CONTROL,
-                "absolute right-3 top-3 flex cursor-pointer items-center gap-1.5 px-2.5 py-1 text-[12px] text-ink-soft transition-colors hover:text-ink",
+                "touch-target absolute right-3 top-3 flex cursor-pointer items-center gap-1.5 px-2.5 py-1 text-[12px] text-ink-soft transition-colors hover:text-ink",
               )}
             >
               <RotateCcw className="size-3.5" aria-hidden />
@@ -460,7 +460,7 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
 
         <aside className="flex min-w-0 flex-col border-t border-line lg:border-l lg:border-t-0">
           {clusters.status !== "off" && (
-            <div className="p-4">
+            <div className="p-card">
               <h3 className={LABEL}>{t("stance_clusters")}</h3>
               {clusters.status === "few" && <p className={NOTE}>{t("stance_cluster_few")}</p>}
               {clusters.status === "many" && <p className={NOTE}>{t("stance_cluster_many")}</p>}
@@ -471,7 +471,7 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
                 <ul className="mt-2 flex flex-col gap-3">
                   {clusters.groups.map((group, index) => (
                     <li key={group.ids.join("|")} data-stance-group={index}>
-                      <p className="flex items-center gap-2 text-[13.5px] font-medium text-ink">
+                      <p className="flex flex-wrap items-center gap-inline text-[13.5px] font-medium text-ink">
                         <svg viewBox="-9 -9 18 18" className="size-4 shrink-0" aria-hidden>
                           <Marker shape={index} radius={6} className={CLUSTER_FILL[index % CLUSTER_FILL.length]} />
                         </svg>
@@ -494,7 +494,7 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
               )}
             </div>
           )}
-          <div aria-live="polite" className={cn("flex-1 p-4", clusters.status !== "off" && "border-t border-line")}>
+          <div aria-live="polite" className={cn("flex-1 p-card", clusters.status !== "off" && "border-t border-line")}>
             <h3 className={LABEL}>{t("stance_selected")}</h3>
             {detail ? (
               <div className="mt-2 flex flex-col gap-2">
@@ -521,7 +521,7 @@ export function StanceConstellation({ axes }: { axes: readonly StanceAxis[] }) {
       </div>
 
       {hasPartial && (
-        <p className={cn(DIVIDER, "px-5 py-3 text-[12.5px] leading-relaxed text-ink-faint")}>
+        <p className={cn(DIVIDER, "px-card py-stack text-[12.5px] leading-relaxed text-ink-faint")}>
           {t("stance_partial_note")}
         </p>
       )}

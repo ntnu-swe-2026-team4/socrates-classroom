@@ -2,6 +2,7 @@ import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   useCallback,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -34,14 +35,20 @@ const DRAG_SLOP = 4;
 const KEY_STEP = 0.05;
 const DOCK_SETTLE_FRAMES = 3;
 const DOCK_TRANSITION_HOLD_MS = 1500;
-const OPEN_HEIGHT = "calc(2.25rem + 3px + min(196px, 26dvh))";
 
 const unit = (value: number) => Math.min(1, Math.max(0, value));
+
+function measureOpenHeight(node: HTMLElement | null, header: HTMLElement | null, body: HTMLElement | null): number {
+  if (!node || !header || !body) return 0;
+  const style = getComputedStyle(node);
+  const borders = (Number.parseFloat(style.borderTopWidth) || 0) + (Number.parseFloat(style.borderBottomWidth) || 0);
+  return header.offsetHeight + body.offsetHeight + borders;
+}
 
 export function SocratesWindow({ bottomInset = 0 }: { bottomInset?: number }) {
   const t = useT();
   const { visible } = useCompanion();
-  const wide = typeof window === "undefined" || !window.matchMedia?.("(max-width: 767px)").matches;
+  const wide = typeof window === "undefined" || !window.matchMedia?.("(max-width: 1023px)").matches;
   const [open, setOpen] = usePreferenceFlag("companionPanelOpen", wide);
   const [settled, setSettled] = useState(true);
   const storedHeight = parsePanelY(useLocalSetting(COMPANION_PANEL_Y_KEY)) ?? 0;
@@ -52,7 +59,26 @@ export function SocratesWindow({ bottomInset = 0 }: { bottomInset?: number }) {
     setHeight(storedHeight);
   }
   const rootRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [openHeight, setOpenHeight] = useState(0);
   const dragged = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!visible) return;
+    const node = rootRef.current;
+    const header = headerRef.current;
+    const body = bodyRef.current;
+    if (!node || !header || !body) return;
+    const sync = () => setOpenHeight(measureOpenHeight(node, header, body));
+    sync();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(sync);
+    observer.observe(header);
+    observer.observe(body);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible]);
 
   if (!visible) return null;
 
@@ -62,10 +88,10 @@ export function SocratesWindow({ bottomInset = 0 }: { bottomInset?: number }) {
   const startDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const node = rootRef.current;
     const frame = node?.offsetParent?.getBoundingClientRect();
-    if (!node || !frame) return;
+    if (!node || !frame || getComputedStyle(node).position === "static") return;
     const startY = event.clientY;
     const grab = startY - node.getBoundingClientRect().top;
-    const full = 39 + Math.min(196, window.innerHeight * 0.26);
+    const full = measureOpenHeight(rootRef.current, headerRef.current, bodyRef.current);
     const span = frame.height - bottomInset - EDGE_GAP * 2 - full;
     dragged.current = false;
     let committed = 0;
@@ -114,14 +140,14 @@ export function SocratesWindow({ bottomInset = 0 }: { bottomInset?: number }) {
         if (event.target === event.currentTarget) setSettled(true);
       }}
       className={cn(
-        "absolute right-0 z-10 w-[min(247px,64vw)] border border-r-0 border-line-strong bg-paper shadow-sm transition-transform duration-200 motion-reduce:transition-none",
-        !open && "translate-x-[calc(100%-2.25rem)]",
+        "z-10 shrink-0 self-end overflow-hidden border border-r-0 border-line-strong bg-paper shadow-sm transition-[width] duration-200 motion-reduce:transition-none @2xl/chat:relative @2xl/chat:self-start",
+        open ? "w-62 max-w-full" : "w-11.5",
       )}
       style={{
-        top: `calc(${EDGE_GAP}px + ${height} * (100% - ${bottomInset + EDGE_GAP * 2}px - ${OPEN_HEIGHT}))`,
+        top: `calc(${EDGE_GAP}px + ${height} * (100% - ${bottomInset + EDGE_GAP * 2}px - ${openHeight}px))`,
       }}
     >
-      <div className="flex h-9 items-stretch">
+      <div ref={headerRef} className="flex h-11 items-stretch">
         <button
           type="button"
           data-companion-toggle
@@ -130,31 +156,41 @@ export function SocratesWindow({ bottomInset = 0 }: { bottomInset?: number }) {
           aria-expanded={open}
           aria-label={label}
           title={label}
-          className="flex w-9 shrink-0 cursor-pointer touch-none items-center justify-center border-r border-line text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink"
+          className="flex w-11 shrink-0 cursor-pointer @2xl/chat:touch-none items-center justify-center border-r border-line text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink"
         >
           <Icon className="size-4" aria-hidden />
         </button>
-        <button
-          type="button"
-          data-companion-drag
-          tabIndex={open ? 0 : -1}
-          onPointerDown={startDrag}
-          onKeyDown={nudge}
-          aria-label={t("companion_move")}
-          title={t("companion_move")}
-          className="flex min-w-0 flex-1 cursor-ns-resize touch-none items-center gap-1.5 px-2 text-[12.5px] text-ink-soft outline-none transition-colors hover:text-ink focus-visible:bg-paper-deep"
-        >
-          <span className="min-w-0 flex-1 truncate text-left">
-            <Truncate text={t("dlg_socrates")} kind="title" />
+        {open && (
+          <span className="flex min-w-0 items-center px-stack text-[12.5px] text-ink-soft @2xl/chat:hidden">
+            {t("dlg_socrates")}
           </span>
-          <GripHorizontal className="size-3.5 shrink-0 text-ink-faint" aria-hidden />
-        </button>
+        )}
+        {open && (
+          <button
+            type="button"
+            data-companion-drag
+            onPointerDown={startDrag}
+            onKeyDown={nudge}
+            aria-label={t("companion_move")}
+            title={t("companion_move")}
+            className="hidden min-w-0 flex-1 cursor-ns-resize touch-none items-center gap-inline px-2 text-[12.5px] text-ink-soft outline-none transition-colors hover:text-ink focus-visible:bg-paper-deep @2xl/chat:flex"
+          >
+            <span className="min-w-0 flex-1 truncate text-left">
+              <Truncate text={t("dlg_socrates")} kind="title" />
+            </span>
+            <GripHorizontal className="size-3.5 shrink-0 text-ink-faint" aria-hidden />
+          </button>
+        )}
       </div>
-      {open && (
-        <div className="flex h-[min(196px,26dvh)] items-end justify-center overflow-hidden border-t border-line">
-          {settled && <div {...{ [COMPANION_DOCK_ATTR]: "" }} className="aspect-square h-full" />}
-        </div>
-      )}
+      <div
+        ref={bodyRef}
+        className={cn(
+          "flex h-[min(8rem,16dvh)] items-end @2xl/chat:h-[min(196px,26dvh)] justify-center overflow-hidden border-t border-line",
+          !open && "pointer-events-none invisible absolute inset-x-0 top-0",
+        )}
+      >
+        {settled && open && <div {...{ [COMPANION_DOCK_ATTR]: "" }} className="aspect-square h-full" />}
+      </div>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { COMPANION_DOCK_ATTR, SocratesCompanion } from "@/components/SocratesCompanion";
+import { COMPANION_DOCK_ATTR, SocratesCompanion, SocratesWindow } from "@/components/SocratesCompanion";
 import { setLocale } from "@/i18n";
 import { companion, getCompanion, onExpression } from "@/lib/companion";
 
@@ -91,6 +91,20 @@ describe("companion store", () => {
     const blocked = await import("@/lib/companion");
     expect(blocked.getCompanion()).toMatchObject({ muted: false, visible: true });
     spy.mockRestore();
+  });
+});
+
+describe("SocratesWindow", () => {
+  it("sizes the panel position from its rendered header and body", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      if (this.querySelector("[data-companion-toggle]")) return 44;
+      if (this.querySelector(`[${COMPANION_DOCK_ATTR}]`)) return 196;
+      return 0;
+    });
+    const { container } = render(<SocratesWindow />);
+    const panel = container.querySelector("[data-companion-panel]");
+    if (!(panel instanceof HTMLElement)) throw new Error("panel not rendered");
+    expect(panel.style.top).toContain("240px");
   });
 });
 

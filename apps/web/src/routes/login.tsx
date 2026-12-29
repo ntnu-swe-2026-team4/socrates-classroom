@@ -1,3 +1,4 @@
+import { SoundToggleButton } from "@/components/SoundToggleButton";
 import { rememberClassroomInvite } from "@/lib/classroomInvite";
 import { parseJoinTarget } from "@/lib/joinCode";
 import { meOf, meQueryOptions } from "@/api/me";
@@ -76,8 +77,8 @@ const RIGHT_COLUMN_PX = 680;
 const FLIP_HALF_MS = 260;
 const BOX = "border-[1.5px] border-comic-ink";
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember";
-const INPUT_HEIGHT = "h-[42px] lg:short:h-9";
-const FORM_GAP = "flex flex-col gap-3.5 lg:short:gap-2.5";
+const INPUT_HEIGHT = "h-11 lg:short:h-9";
+const FORM_GAP = "flex flex-col gap-stack";
 const TOS = "flex cursor-pointer items-start gap-2.5 text-[12.5px] leading-relaxed";
 const INPUT = cn(
   BOX,
@@ -129,7 +130,7 @@ function NoticeCenter({ open, onToggle }: NoticeToggle) {
         className={cn(
           BOX,
           "absolute top-0 right-0 z-30 overflow-hidden bg-comic-paper transition-[width,height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:hidden",
-          open ? "h-[calc(50dvh-1.5rem)] w-full" : "size-10",
+          open ? "h-[calc(50dvh-1.5rem)] w-full" : "size-12",
         )}
       >
         <button
@@ -144,7 +145,7 @@ function NoticeCenter({ open, onToggle }: NoticeToggle) {
             if (open && event.key === "Escape") onToggle();
           }}
           className={cn(
-            "absolute top-0 right-0 z-10 flex size-[37px] cursor-pointer items-center justify-center hover:bg-comic-ink hover:text-comic-paper",
+            "absolute top-0 right-0 z-10 flex size-11 cursor-pointer items-center justify-center hover:bg-comic-ink hover:text-comic-paper",
             FOCUS,
           )}
         >
@@ -163,7 +164,7 @@ function NoticeCenter({ open, onToggle }: NoticeToggle) {
             aria-label={label}
             className="flex h-full flex-col transition-opacity delay-200 duration-200 ease-[cubic-bezier(0.45,0,0.55,1)] starting:opacity-0 motion-reduce:transition-none"
           >
-            <h2 className="flex h-[37px] shrink-0 items-center border-b-2 border-dotted border-comic-ink px-3.5 pr-12 font-dot text-[13px]">
+            <h2 className="flex h-11 shrink-0 items-center border-b-2 border-dotted border-comic-ink px-3.5 pr-12 font-dot text-[13px]">
               <Truncate text={label} kind="title" className="min-w-0" />
             </h2>
             {items.length ? (
@@ -336,22 +337,22 @@ function LoginPage() {
     <div className="relative flex min-h-dvh flex-col overflow-x-hidden bg-comic-ground font-sans text-comic-ink [color-scheme:light] lg:grid lg:min-h-[max(100dvh,640px)] lg:grid-cols-[minmax(0,1fr)_minmax(600px,58%)] lg:overflow-clip">
       <StoaField reserve={RIGHT_COLUMN_PX} className="opacity-35 max-lg:hidden" />
 
-      <section className="relative flex flex-col gap-6 px-4 pt-6 sm:px-8 lg:gap-10 lg:sticky lg:top-0 lg:h-dvh lg:min-h-[640px] lg:self-start lg:px-16 lg:pt-14">
-        <div className="relative flex flex-wrap items-center gap-3 max-lg:has-[[data-notice-center]]:pr-13">
+      <section className="relative flex min-w-0 flex-col gap-section px-gutter pt-section lg:gap-10 lg:sticky lg:top-0 lg:h-dvh lg:min-h-[640px] lg:self-start lg:px-16 lg:pt-14">
+        <div className="relative flex flex-wrap items-center gap-inline max-lg:has-[[data-notice-center]]:pr-14">
           <Link
             to="/"
             aria-label={`${t("app_mark")} ${t("brand_name")} · ${t("login_back_to_story")}`}
             title={t("login_back_to_story")}
-            className={cn(BOX, "inline-flex h-10 items-center bg-comic-paper", FOCUS)}
+            className={cn(BOX, "inline-flex h-11 items-center bg-comic-paper", FOCUS)}
           >
             <span className="flex h-full w-10 items-center justify-center bg-comic-ink font-serif text-[20px] leading-none text-comic-paper">
               {t("app_mark")}
             </span>
-            <span className="pr-3.5 pl-3 text-[13px] font-bold tracking-[0.3em] uppercase max-[376px]:hidden">
+            <span className="pr-3.5 pl-3 text-[13px] font-bold tracking-[0.3em] uppercase max-sm:hidden">
               {t("brand_name")}
             </span>
           </Link>
-          <fieldset className={cn(BOX, "m-0 flex h-10 p-0")}>
+          <fieldset className={cn(BOX, "m-0 flex min-w-0 flex-wrap p-0")}>
             <legend className="sr-only">{t("settings_lang")}</legend>
             {LANGS.map(({ code, short }) => (
               <button
@@ -362,7 +363,7 @@ function LoginPage() {
                 aria-pressed={locale === code}
                 onClick={() => chooseLocale(code)}
                 className={cn(
-                  "cursor-pointer px-3 text-[12.5px] [button+&]:border-l-[1.5px] [button+&]:border-comic-ink",
+                  "touch-target h-10 cursor-pointer px-2 text-[12.5px] [button+&]:border-l-[1.5px] [button+&]:border-comic-ink",
                   locale === code ? "bg-comic-ink font-bold text-comic-paper" : "bg-comic-paper hover:bg-comic-ground",
                   FOCUS,
                 )}
@@ -371,7 +372,7 @@ function LoginPage() {
               </button>
             ))}
           </fieldset>
-          <span className="flex-1" />
+          <SoundToggleButton />
           <NoticeCenter open={centerOpen} onToggle={() => setCenterOpen((value) => !value)} />
           {me.data && (
             <button
@@ -389,7 +390,7 @@ function LoginPage() {
           )}
         </div>
 
-        <div className="flex w-full max-w-[calc(560px-2rem)] flex-col gap-4 max-lg:mx-auto sm:max-w-[calc(560px-4rem)] lg:mt-auto lg:mb-16 lg:min-h-0 lg:max-w-[520px]">
+        <div className="flex w-full max-w-[calc(35rem-2*var(--spacing-gutter))] flex-col gap-stack max-lg:mx-auto lg:mt-auto lg:mb-16 lg:min-h-0 lg:max-w-[520px]">
           <NoticeBar open={noticeOpen} onToggle={toggleNotice} />
           <div className="shrink-0 py-2 lg:border-[1.5px] lg:border-comic-ink lg:bg-comic-paper/85 lg:px-7 lg:py-6">
             <h1 className="font-serif text-[32px] leading-[1.2] font-black tracking-[-0.01em] whitespace-pre-line lg:text-[44px]">
@@ -403,13 +404,8 @@ function LoginPage() {
         </div>
       </section>
 
-      <section className="relative mx-auto flex w-full max-w-[560px] flex-col justify-center gap-5 px-4 py-8 sm:px-8 lg:mx-0 lg:max-w-none lg:px-12 lg:py-12 lg:short:gap-3 lg:short:py-3 lg:*:mx-auto lg:*:w-full lg:*:max-w-[460px]">
-        <div
-          className={cn(
-            BOX,
-            "flex flex-wrap items-center justify-between gap-3 bg-comic-paper px-5 py-3.5 lg:short:py-2.5",
-          )}
-        >
+      <section className="relative mx-auto flex w-full max-w-[560px] flex-col justify-center gap-section px-gutter py-section lg:mx-0 lg:max-w-none lg:px-12 lg:py-12 lg:short:py-stack lg:*:mx-auto lg:*:w-full lg:*:max-w-[460px]">
+        <div className={cn(BOX, "flex flex-wrap items-center justify-between gap-stack bg-comic-paper p-card")}>
           <div className="min-w-0 flex-[1_1_7rem]">
             <p className="text-[13px] font-bold text-comic-ink">{t("guest_login_alt")}</p>
             <p className="text-[12px] text-comic-soft">{t("guest_try_sub")}</p>
@@ -418,7 +414,7 @@ function LoginPage() {
             to="/try"
             className={cn(
               BOX,
-              "comic-sink min-w-0 bg-vermilion px-4 py-2 text-center text-[13px] font-bold text-comic-paper wrap-anywhere",
+              "comic-sink touch-target inline-flex max-w-full items-center justify-center bg-vermilion px-4 py-2 text-center text-[13px] font-bold text-comic-paper wrap-anywhere",
               FOCUS,
             )}
           >
@@ -427,8 +423,8 @@ function LoginPage() {
         </div>
 
         <div className="[perspective:1600px]">
-          <div ref={cardRef} className={cn(BOX, "bg-comic-paper p-5 sm:p-7 lg:short:p-5")}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <div ref={cardRef} className={cn(BOX, "bg-comic-paper p-card")}>
+            <div className="flex flex-wrap items-center justify-between gap-stack">
               <h2 className="grid min-w-0 font-serif text-[28px] leading-tight font-black lg:short:text-[24px]">
                 {(["login", "register"] as const).map((value) => (
                   <span
@@ -447,16 +443,16 @@ function LoginPage() {
                 onClick={flipMode}
                 className={cn(
                   BOX,
-                  "min-w-0 cursor-pointer bg-comic-paper px-3.5 py-1.5 text-center text-[13px] wrap-anywhere hover:bg-ht-accent",
+                  "touch-target max-w-full cursor-pointer bg-comic-paper px-3.5 py-1.5 text-center text-[13px] wrap-anywhere hover:bg-ht-accent",
                   FOCUS,
                 )}
               >
                 {mode === "login" ? t("login_switch_to_register") : t("login_switch_to_login")}
               </button>
             </div>
-            <p className="mt-1.5 mb-5 text-[13px] text-comic-soft lg:short:mb-3">{t("login_hint")}</p>
+            <p className="mt-1.5 mb-stack text-[13px] text-comic-soft">{t("login_hint")}</p>
 
-            <div className="grid grid-cols-1 gap-2 lg:short:grid-cols-2">
+            <div className="grid grid-cols-1 gap-inline lg:short:grid-cols-2">
               {OAUTH_PROVIDERS.map((id) => {
                 const enabled = providers.data?.providers.includes(id) ?? false;
                 const label = t(PROVIDER_LABELS[id]);
@@ -470,7 +466,7 @@ function LoginPage() {
                 );
                 const base = cn(
                   BOX,
-                  "flex h-10 min-w-0 items-center gap-3 bg-comic-paper px-3.5 text-[13.5px] lg:short:gap-2 lg:short:px-2.5 lg:short:text-[12.5px]",
+                  "touch-target flex h-10 min-w-0 items-center gap-inline bg-comic-paper px-3.5 text-[13.5px] lg:short:px-2.5 lg:short:text-[12.5px]",
                 );
                 return enabled ? (
                   <a
@@ -497,7 +493,7 @@ function LoginPage() {
               })}
             </div>
 
-            <div className="my-4.5 flex items-center gap-3 text-[12px] text-comic-soft lg:short:my-2">
+            <div className="my-stack flex items-center gap-inline text-[12px] text-comic-soft">
               <span className="flex-1 border-t-2 border-dotted border-comic-ink" />
               {t("login_or")}
               <span className="flex-1 border-t-2 border-dotted border-comic-ink" />
@@ -562,7 +558,7 @@ function LoginPage() {
                   aria-pressed={showPassword}
                   aria-controls="login-password"
                   onClick={() => setShowPassword((value) => !value)}
-                  className={cn("absolute inset-y-1.5 right-1.5 cursor-pointer px-2 text-[12px] underline", FOCUS)}
+                  className={cn("absolute inset-y-0 right-0 min-w-11 cursor-pointer px-2 text-[12px] underline", FOCUS)}
                 >
                   {showPassword ? t("password_hide") : t("password_show")}
                 </button>
@@ -596,7 +592,10 @@ function LoginPage() {
                   </div>
                   <Link
                     to="/forgot-password"
-                    className={cn("absolute top-0 right-0 text-[12.5px] underline underline-offset-4", FOCUS)}
+                    className={cn(
+                      "touch-target absolute top-0 right-0 inline-flex items-center text-[12.5px] underline underline-offset-4",
+                      FOCUS,
+                    )}
                   >
                     {t("login_forgot")}
                   </Link>
@@ -635,7 +634,7 @@ function LoginPage() {
         </div>
 
         <form
-          className="border-[1.5px] border-dashed border-comic-ink bg-comic-paper/75 px-5 py-4 lg:short:py-2.5"
+          className="border-[1.5px] border-dashed border-comic-ink bg-comic-paper/75 p-card"
           onSubmit={(event) => {
             event.preventDefault();
             const target = parseJoinTarget(joinCode);
@@ -645,7 +644,7 @@ function LoginPage() {
           <label htmlFor="join-code" className="block text-[13px] font-bold">
             {t("login_have_code")}
           </label>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-inline flex gap-inline">
             <input
               id="join-code"
               value={joinCode}

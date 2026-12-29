@@ -108,7 +108,7 @@ function SystemTopicEditor({
         if (!save.isPending) onCancel();
       }}
     >
-      <div className="flex max-h-[55dvh] min-w-0 flex-col gap-4 overflow-y-auto px-1" aria-busy={save.isPending}>
+      <div className="flex max-h-[55dvh] min-w-0 flex-col gap-stack overflow-y-auto px-1" aria-busy={save.isPending}>
         <Field label={t("admin_topic_title")}>
           <Input
             required
@@ -146,7 +146,7 @@ function SystemTopicEditor({
             onChange={(event) => setSummary(event.target.value)}
           />
         </Field>
-        <fieldset disabled={save.isPending} className="flex min-w-0 flex-col gap-2 border-t border-line pt-3">
+        <fieldset disabled={save.isPending} className="flex min-w-0 flex-col gap-inline border-t border-line pt-3">
           <legend className="text-[13px] font-medium text-ink">{t("admin_topic_prompts")}</legend>
           {prompts.map(({ id, text }, index) => (
             <div key={id} className="flex min-w-0 flex-col gap-1">
@@ -229,7 +229,7 @@ function SystemTopicRow({
   const locale = topic.sourceLang ? LOCALE_OF_LANG[topic.sourceLang] : undefined;
   return (
     <li>
-      <Card className="grid min-w-0 gap-4 px-4 py-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_auto]">
+      <Card className="grid gap-stack md:grid-cols-[minmax(0,1fr)_auto]">
         <div className="min-w-0">
           <div lang={locale} className="wrap-break-word">
             <h3 className="font-serif text-base font-semibold text-ink">{topic.title}</h3>
@@ -251,7 +251,7 @@ function SystemTopicRow({
             })}
           </ul>
         </div>
-        <div className="flex flex-wrap items-start gap-2">
+        <div className="flex flex-wrap items-start gap-inline">
           <Button
             size="sm"
             variant="outline"
@@ -320,8 +320,8 @@ export function AdminSystemTopics() {
   });
 
   return (
-    <section aria-labelledby={heading} className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section aria-labelledby={heading} className="space-y-stack">
+      <div className="flex flex-wrap items-center justify-between gap-stack">
         <h2 id={heading} className="font-serif text-lg text-ink">
           {t("admin_tab_topics")}
         </h2>
@@ -342,16 +342,16 @@ export function AdminSystemTopics() {
           <Spinner className="size-6" />
         </div>
       ) : topics.isError ? (
-        <Card className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-ink-soft">
+        <Card className="flex flex-wrap items-center justify-between gap-stack text-sm text-ink-soft">
           <p role="alert">{t("common_error")}</p>
           <Button size="sm" variant="outline" onClick={() => void topics.refetch()}>
             {t("room_retry")}
           </Button>
         </Card>
       ) : topics.data.length === 0 ? (
-        <Card className="p-4 text-sm text-ink-soft">{t("admin_topic_empty")}</Card>
+        <Card className="text-sm text-ink-soft">{t("admin_topic_empty")}</Card>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-stack">
           {topics.data.map((topic) => (
             <SystemTopicRow
               key={topic.id}

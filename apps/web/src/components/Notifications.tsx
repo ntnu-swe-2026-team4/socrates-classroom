@@ -31,11 +31,11 @@ export function NotificationComposer() {
     },
   });
   return (
-    <Card className="p-6">
+    <Card>
       <h2 className="mb-1 font-serif text-lg">{t("notify_title")}</h2>
-      <p className="mb-4 text-[13px] leading-relaxed text-ink-soft">{t("notify_admin_desc")}</p>
+      <p className="mb-stack text-[13px] leading-relaxed text-ink-soft">{t("notify_admin_desc")}</p>
       <form
-        className="grid gap-4"
+        className="grid gap-stack"
         onSubmit={(event) => {
           event.preventDefault();
           if (!post.isPending && title.trim()) post.mutate();
@@ -53,7 +53,7 @@ export function NotificationComposer() {
             className="w-full rounded-lg border border-line-strong bg-paper px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-ink"
           />
         </Field>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-stack">
           <Button type="submit" disabled={post.isPending || !title.trim()}>
             {post.isPending ? <Spinner /> : null}
             {t("notify_send")}
@@ -118,14 +118,14 @@ export function NotificationBell({ userId, className }: { userId: string; classN
           "anim-rise absolute bottom-3 left-3 max-h-[min(70dvh,460px)] w-[calc(100%-1.5rem)] max-w-[340px] overflow-y-auto border border-line-strong bg-paper text-ink md:left-24",
         )}
       >
-        <div className="sticky top-0 flex items-center justify-between gap-3 border-b border-line bg-paper px-4 py-2">
+        <div className="sticky top-0 flex items-center justify-between gap-stack border-b border-line bg-paper px-card py-inline">
           <h2 id={titleId} className="font-serif text-[15px]">
             {t("notify_title")}
           </h2>
           <button
             type="button"
             aria-label={t("notify_close")}
-            className="flex size-8 shrink-0 cursor-pointer items-center justify-center text-ink-soft hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-ember"
+            className="touch-target flex size-8 shrink-0 cursor-pointer items-center justify-center text-ink-soft hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-ember"
             onClick={popover.close}
           >
             <X className="size-4" aria-hidden />
@@ -133,14 +133,14 @@ export function NotificationBell({ userId, className }: { userId: string; classN
         </div>
         <div aria-busy={feed.isPending}>
           {feed.isPending && (
-            <div className="flex justify-center p-4">
+            <div className="flex justify-center p-card">
               <Spinner />
             </div>
           )}
           {feed.data && feed.data.items.length > 0 && (
             <ul>
               {feed.data.items.map((item) => (
-                <li key={item.id} className="border-b border-line px-4 py-3 wrap-anywhere last:border-b-0">
+                <li key={item.id} className="border-b border-line px-card py-stack wrap-anywhere last:border-b-0">
                   <p className="text-[13.5px] font-medium">{item.title}</p>
                   {item.body && (
                     <p className="mt-1 text-[13px] leading-relaxed whitespace-pre-wrap text-ink-soft">{item.body}</p>
@@ -153,11 +153,11 @@ export function NotificationBell({ userId, className }: { userId: string; classN
             </ul>
           )}
           {feed.isSuccess && feed.data.items.length === 0 && (
-            <p className="px-4 py-8 text-center text-[13px] text-ink-faint">{t("notify_empty")}</p>
+            <p className="px-card py-8 text-center text-[13px] text-ink-faint">{t("notify_empty")}</p>
           )}
         </div>
         {(feed.isError || seen.isError) && (
-          <p role="alert" className="px-4 py-3 text-center text-[13px] text-flag">
+          <p role="alert" className="px-card py-stack text-center text-[13px] text-flag">
             {t("common_error")}
           </p>
         )}

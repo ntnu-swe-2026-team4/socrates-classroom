@@ -51,7 +51,7 @@ function ResetPasswordPage() {
     <AuthPage>
       <h1 className="font-serif text-[28px] leading-tight font-black">{t("reset_title")}</h1>
       {state.kind === "done" ? (
-        <div className="mt-3 flex flex-col items-start gap-4">
+        <div className="mt-stack flex flex-col items-start gap-stack">
           <p role="status" className="text-[13px] leading-relaxed text-comic-soft">
             {t("reset_done")}
           </p>
@@ -60,7 +60,7 @@ function ResetPasswordPage() {
           </Link>
         </div>
       ) : !token || state.kind === "invalid" ? (
-        <div className="mt-3 flex flex-col items-start gap-4">
+        <div className="mt-stack flex flex-col items-start gap-stack">
           <p role="alert" className="text-[13px] leading-relaxed text-ember">
             {t("reset_invalid")}
           </p>
@@ -70,7 +70,7 @@ function ResetPasswordPage() {
         </div>
       ) : (
         <form
-          className="mt-3 flex flex-col gap-3"
+          className="mt-stack flex flex-col gap-stack"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();

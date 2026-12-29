@@ -43,8 +43,8 @@ export function DeleteAccountCard() {
   };
 
   return (
-    <Card className="flex flex-col gap-3 border-flag/40 p-5">
-      <div className="flex items-center gap-2">
+    <Card className="flex flex-col gap-stack border-flag/40">
+      <div className="flex items-center gap-inline">
         <AlertTriangle className="size-4 shrink-0 text-flag" aria-hidden />
         <h3 className="font-serif text-[17px] font-semibold text-ink">{t("delete_title")}</h3>
       </div>
@@ -58,7 +58,7 @@ export function DeleteAccountCard() {
         </a>
         .
       </p>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-stack">
         <Button variant="outline" className="border-flag/60 text-flag" onClick={() => setConfirmOpen(true)}>
           {t("delete_submit")}
         </Button>
