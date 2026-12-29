@@ -174,14 +174,14 @@ test("/try starts a guest solo session with zero sign-up, shows guest trial bann
     return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
 
-  await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: "guest:g_abc:solo_initial" }));
+  await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: "g_abc:solo_initial" }));
   expect(screen.getByRole("status").textContent).toContain("Guest trial");
-  expect(screen.getByRole("link", { name: /Sign in to save/i }).getAttribute("href")).toBe("/login");
+  expect(screen.getByRole("link", { name: "Claim account" }).getAttribute("href")).toBe("/settings?section=account");
 
   const restartButton = screen.getByRole("button", { name: "New chat" });
   fireEvent.click(restartButton);
 
-  await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: "guest:g_abc:solo_fresh_2" }));
+  await waitFor(() => expect(socket.options).toMatchObject({ agent: "solo-chat", name: "g_abc:solo_fresh_2" }));
   const guestCalls = fetchMock.mock.calls.filter(([input]) => fetchUrl(input) === "/api/solo/guest");
   expect(guestCalls.length).toBeGreaterThanOrEqual(2);
 });
@@ -189,7 +189,7 @@ test("/try starts a guest solo session with zero sign-up, shows guest trial bann
 test("/try redirects signed-in users straight to /chat", async () => {
   const { router } = mount("/try", (pathname) => {
     if (pathname === "/api/me") {
-      return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true });
+      return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true, isAnonymous: false });
     }
     if (pathname === "/api/solo/threads") return Response.json([]);
     if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
@@ -222,12 +222,16 @@ test("/dialogue shows the guest mode banner for classroom guests and hides it fo
   });
   expect(guestMount).toBeDefined();
 
-  expect(await screen.findByText("Participating as a guest — no account required.")).toBeTruthy();
+  expect(
+    await screen.findByText(
+      "Participating as a guest — your progress is kept; claim your account to save it permanently.",
+    ),
+  ).toBeTruthy();
   cleanup();
 
   mount("/dialogue?activityId=act-1", (pathname) => {
     if (pathname === "/api/me") {
-      return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true });
+      return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true, isAnonymous: false });
     }
     if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
     if (pathname === "/api/activities/act-1") {
@@ -250,12 +254,14 @@ test("/dialogue shows the guest mode banner for classroom guests and hides it fo
   });
 
   await waitFor(() => expect(socket.options).toMatchObject({ agent: "chat", name: "act-1:p_member" }));
-  expect(screen.queryByText("Participating as a guest — no account required.")).toBeNull();
+  expect(
+    screen.queryByText("Participating as a guest — your progress is kept; claim your account to save it permanently."),
+  ).toBeNull();
 });
 
 test("teacher live board and teacher report mark guest participants distinctly from formal members", async () => {
   const asOf = "2026-12-08T01:00:00.000Z";
-  const teacher = { id: "t_1", name: "Teacher", isAdmin: false, emailVerified: true };
+  const teacher = { id: "t_1", name: "Teacher", isAdmin: false, emailVerified: true, isAnonymous: false };
 
   mount("/t/live/act-1", (pathname) => {
     if (pathname === "/api/me") return Response.json(teacher);

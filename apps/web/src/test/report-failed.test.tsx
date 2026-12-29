@@ -80,7 +80,7 @@ test("the teacher failed screen names the timeout reason and offers regeneration
       contractFetch(async (input: RequestInfo | URL) => {
         const path = fetchPath(input);
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true, isAnonymous: false },
           "/api/activities/activity-1": activity,
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/report": failedReport("generation_timeout"),
@@ -108,7 +108,7 @@ test("non-timeout failures show the generic reason", async () => {
       contractFetch(async (input: RequestInfo | URL) => {
         const path = fetchPath(input);
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true, isAnonymous: false },
           "/api/activities/activity-1": activity,
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/report": failedReport("generation_failed"),
@@ -146,7 +146,7 @@ test("regenerating reports one-click, switches straight to generating and never 
           });
         }
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true, isAnonymous: false },
           "/api/activities/activity-1": activity,
           "/api/classrooms": [roomSummary("teacher")],
         };
@@ -186,7 +186,7 @@ test("a rejected retry keeps the failed screen and surfaces the server message",
           );
         }
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true, isAnonymous: false },
           "/api/activities/activity-1": activity,
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/report": failedReport("generation_failed"),
@@ -210,7 +210,7 @@ test("students keep the notify-the-teacher copy with no retry control", async ()
       contractFetch(async (input: RequestInfo | URL) => {
         const path = fetchPath(input);
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: true },
+          "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: true, isAnonymous: false },
           "/api/activities/activity-1": activity,
           "/api/classrooms": [roomSummary("student")],
           "/api/activities/activity-1/report": failedReport("generation_failed"),
@@ -234,7 +234,13 @@ test("students reopening a failed report see the teacher's new result and keep i
     contractFetch(async (input: RequestInfo | URL) => {
       const path = fetchPath(input);
       if (path === "/api/me")
-        return Response.json({ id: "student-1", name: "Student", isAdmin: false, emailVerified: true });
+        return Response.json({
+          id: "student-1",
+          name: "Student",
+          isAdmin: false,
+          emailVerified: true,
+          isAnonymous: false,
+        });
       if (path === "/api/activities/activity-1") return Response.json(activity);
       if (path === "/api/classrooms") return Response.json([roomSummary("student")]);
       if (path === "/api/activities/activity-1/report") {

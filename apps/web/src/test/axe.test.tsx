@@ -32,7 +32,7 @@ const topic = {
 };
 
 const responses: Record<string, unknown> = {
-  "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: true },
+  "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: true, isAnonymous: false },
   "/api/me/classrooms": [
     {
       id: "class-1",

@@ -88,7 +88,7 @@ vi.mock("@/lib/socrates/scene", () => ({
 
 const profileIn = (lang: string) => ({ name: "Teacher", email: "t@example.com", lang, avatar: null });
 
-const teacher: User = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true };
+const teacher: User = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true, isAnonymous: false };
 
 function mountShell(user: User | null = teacher, pathname = calls.pathname, page: ReactNode = <p>page</p>) {
   calls.pathname = pathname;
@@ -240,7 +240,13 @@ test("a re-check that changes identity reloads the page", async () => {
   Reflect.deleteProperty(window, "location");
   stubWindowLocation({ ...original, reload });
   try {
-    calls.me.mockResolvedValue({ id: "u2", name: "Someone Else", isAdmin: false, emailVerified: true });
+    calls.me.mockResolvedValue({
+      id: "u2",
+      name: "Someone Else",
+      isAdmin: false,
+      emailVerified: true,
+      isAnonymous: false,
+    });
     const client = mountShell();
     window.dispatchEvent(new StorageEvent("storage", { key: SESSION_SIGNAL_KEY }));
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
@@ -252,7 +258,7 @@ test("a re-check that changes identity reloads the page", async () => {
 });
 
 test("a re-check that only changes admin rights updates the cache without reloading", async () => {
-  calls.me.mockResolvedValue({ id: "u1", name: "Teacher", isAdmin: true, emailVerified: true });
+  calls.me.mockResolvedValue({ id: "u1", name: "Teacher", isAdmin: true, emailVerified: true, isAnonymous: false });
   const client = mountShell();
   try {
     window.dispatchEvent(new StorageEvent("storage", { key: SESSION_SIGNAL_KEY }));
@@ -264,7 +270,7 @@ test("a re-check that only changes admin rights updates the cache without reload
 
 test("the rail derives the role from the route, lists section links, and keeps topics with the teacher menu", () => {
   calls.pathname = "/classrooms";
-  const admin: User = { id: "u1", name: "Admin", isAdmin: true, emailVerified: true };
+  const admin: User = { id: "u1", name: "Admin", isAdmin: true, emailVerified: true, isAnonymous: false };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(meQueryOptions.queryKey, admin);
   const shell = (page: string) => (
@@ -839,7 +845,10 @@ test("#437: an unverified account is gated out of the shell with resend and logo
         : Response.json(url.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 });
     }),
   );
-  const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, "/home");
+  const client = mountShell(
+    { id: "u9", name: "Newbie", isAdmin: false, emailVerified: false, isAnonymous: false },
+    "/home",
+  );
   try {
     expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
     expect(screen.queryByText("page")).toBeNull();
@@ -877,7 +886,10 @@ test("#779: the gate hides the email block when the account has no sign-in email
         : Response.json(url.endsWith("/api/me/profile") ? profileIn("en") : { items: [], unread: 0 });
     }),
   );
-  const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, "/home");
+  const client = mountShell(
+    { id: "u9", name: "Newbie", isAdmin: false, emailVerified: false, isAnonymous: false },
+    "/home",
+  );
   try {
     expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
     await waitFor(() => expect(screen.getByText(/Open the link in the email to finish verifying/)).toBeTruthy());
@@ -895,8 +907,12 @@ test("#779: a re-check that only flips emailVerified lifts the gate without relo
     isAdmin: false,
     email: "newbie@example.com",
     emailVerified: true,
+    isAnonymous: false,
   });
-  const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, "/home");
+  const client = mountShell(
+    { id: "u9", name: "Newbie", isAdmin: false, emailVerified: false, isAnonymous: false },
+    "/home",
+  );
   try {
     expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
     window.dispatchEvent(new StorageEvent("storage", { key: SESSION_SIGNAL_KEY }));
@@ -909,8 +925,8 @@ test("#779: a re-check that only flips emailVerified lifts the gate without relo
 });
 
 test("#779: me polls every five seconds only while the account is unverified", () => {
-  const unverified: User = { id: "u9", name: "Newbie", isAdmin: false, emailVerified: false };
-  const verified: User = { ...unverified, emailVerified: true };
+  const unverified: User = { id: "u9", name: "Newbie", isAdmin: false, emailVerified: false, isAnonymous: false };
+  const verified: User = { ...unverified, emailVerified: true, isAnonymous: false };
   expect(meQueryOptions.refetchInterval).toBe(mePollInterval);
   expect(mePollInterval({ state: { data: unverified } })).toBe(ME_VERIFY_POLL_MS);
   expect(mePollInterval({ state: { data: verified } })).toBe(false);
@@ -919,7 +935,13 @@ test("#779: me polls every five seconds only while the account is unverified", (
 });
 
 test("#779: a re-check that only changes the display name updates the cache without reloading", async () => {
-  calls.me.mockResolvedValue({ id: "u1", name: "Teacher Two", isAdmin: false, emailVerified: true });
+  calls.me.mockResolvedValue({
+    id: "u1",
+    name: "Teacher Two",
+    isAdmin: false,
+    emailVerified: true,
+    isAnonymous: false,
+  });
   const client = mountShell(teacher, "/home");
   try {
     window.dispatchEvent(new StorageEvent("storage", { key: SESSION_SIGNAL_KEY }));
@@ -932,7 +954,10 @@ test("#779: a re-check that only changes the display name updates the cache with
 test.each(["/verify-email", "/forgot-password", "/reset-password"])(
   "#779: %s stays bare for an unverified session — no rail, no tour",
   (pathname) => {
-    const client = mountShell({ id: "u9", name: "Newbie", isAdmin: false, emailVerified: false }, pathname);
+    const client = mountShell(
+      { id: "u9", name: "Newbie", isAdmin: false, emailVerified: false, isAnonymous: false },
+      pathname,
+    );
     try {
       expect(screen.getByText("page")).toBeTruthy();
       expect(screen.queryByRole("navigation")).toBeNull();
@@ -945,7 +970,7 @@ test.each(["/verify-email", "/forgot-password", "/reset-password"])(
 );
 
 test("#779: the tour never starts while the account is unverified", async () => {
-  mountShell({ id: "gated", name: "Newcomer", isAdmin: false, emailVerified: false }, "/home");
+  mountShell({ id: "gated", name: "Newcomer", isAdmin: false, emailVerified: false, isAnonymous: false }, "/home");
   expect(await screen.findByRole("heading", { name: "Verify your email first" })).toBeTruthy();
   expect(document.querySelector("[data-tour-spot]")).toBeNull();
   expect(localStorage.getItem("tour-seen:gated")).toBeNull();
@@ -964,7 +989,7 @@ test("#664: a tour already finished on another browser is not shown again on thi
       return Response.json({ items: [], unread: 0 });
     }),
   );
-  mountShell({ id: "elsewhere", name: "Returning", isAdmin: false, emailVerified: true }, "/classrooms");
+  mountShell({ id: "elsewhere", name: "Returning", isAdmin: false, emailVerified: true, isAnonymous: false }, "/classrooms");
   await waitFor(() => expect(localStorage.getItem("tour-seen:elsewhere")).toBe("1"));
   expect(requested).toContain("/api/me/preferences");
   expect(document.documentElement.dataset.theme).toBe("dark");
@@ -984,7 +1009,7 @@ test("#678: when the account has no tour record yet, the tour follows this brows
       return Response.json({ items: [], unread: 0 });
     }),
   );
-  mountShell({ id: "unsynced", name: "Newcomer", isAdmin: false, emailVerified: true }, "/classrooms");
+  mountShell({ id: "unsynced", name: "Newcomer", isAdmin: false, emailVerified: true, isAnonymous: false }, "/classrooms");
   expect(await screen.findByRole("dialog", { name: "My courses" })).toBeTruthy();
   expect(requested).toContain("/api/me/preferences");
 });
@@ -1000,7 +1025,7 @@ test("#664: replaying the tour from settings works even when the account has alr
       return Response.json({ items: [], unread: 0 });
     }),
   );
-  mountShell({ id: "replayer", name: "Replayer", isAdmin: false, emailVerified: true }, "/classrooms");
+  mountShell({ id: "replayer", name: "Replayer", isAdmin: false, emailVerified: true, isAnonymous: false }, "/classrooms");
   await waitFor(() => expect(localStorage.getItem("tour-seen:replayer")).toBe("1"));
   expect(screen.queryByRole("dialog", { name: "My courses" })).toBeNull();
   act(() => {
@@ -1011,7 +1036,7 @@ test("#664: replaying the tour from settings works even when the account has alr
 
 test("#487: a first-time account gets the rail tour", async () => {
   const user = userEvent.setup();
-  mountShell({ id: "fresh", name: "Newcomer", isAdmin: false, emailVerified: true }, "/classrooms");
+  mountShell({ id: "fresh", name: "Newcomer", isAdmin: false, emailVerified: true, isAnonymous: false }, "/classrooms");
   expect(await screen.findByRole("dialog", { name: "My courses" })).toBeTruthy();
   const rail = document.querySelector("[data-tour-rail]");
   expect(rail?.querySelector('[data-tour="account"]')).not.toBeNull();

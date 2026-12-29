@@ -23,7 +23,8 @@ beforeEach(() => {
     vi.fn(
       contractFetch(async (input: RequestInfo | URL) => {
         const path = fetchUrl(input).split("?")[0];
-        if (path === "/api/me") return json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true });
+        if (path === "/api/me")
+          return json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true, isAnonymous: false });
         if (path === "/api/classrooms") return json([]);
         throw new Error(`Unexpected request: ${path}`);
       }),

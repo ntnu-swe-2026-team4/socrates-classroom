@@ -20,7 +20,7 @@ const topic = {
   classroomId: null,
 };
 
-const member = { id: "u_1", name: "Member", isAdmin: false, emailVerified: true };
+const member = { id: "u_1", name: "Member", isAdmin: false, emailVerified: true, isAnonymous: false };
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 

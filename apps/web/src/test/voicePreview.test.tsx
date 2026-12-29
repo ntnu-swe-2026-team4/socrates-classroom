@@ -153,6 +153,7 @@ beforeEach(() => {
               canManageClasses: true,
               isAdmin: false,
               emailVerified: true,
+              isAnonymous: false,
             }),
             { headers: { "Content-Type": "application/json" } },
           );

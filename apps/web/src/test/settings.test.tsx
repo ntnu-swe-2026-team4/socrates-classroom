@@ -35,6 +35,7 @@ beforeEach(() => {
               canManageClasses: true,
               isAdmin: false,
               emailVerified: true,
+              isAnonymous: false,
             }),
             {
               headers: { "Content-Type": "application/json" },
@@ -108,7 +109,8 @@ function stubRoutes(routes: Record<string, () => Response>): void {
   );
 }
 
-const teacher = () => json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false });
+const teacher = () =>
+  json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false, isAnonymous: false });
 const teacherProfile = () => json({ name: "Teacher", email: "teacher@example.com", lang: "en", avatar: null });
 const providers = () => json({ providers: ["google"] });
 

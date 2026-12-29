@@ -49,7 +49,8 @@ beforeEach(() => {
     "fetch",
     contractFetch(async (input: RequestInfo | URL) => {
       const path = fetchPath(input);
-      if (path === "/api/me") return Response.json({ id: "u1", name: "User", isAdmin: false, emailVerified: true });
+      if (path === "/api/me")
+        return Response.json({ id: "u1", name: "User", isAdmin: false, emailVerified: true, isAnonymous: false });
       if (path === "/api/me/profile") {
         return Response.json({ name: "User", email: null, lang: "en", avatar: null });
       }
