@@ -1,11 +1,13 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Message } from "@earendil-works/pi-ai";
-import type { EntryId, GenerationHooks, HookApi, RunSummary } from "@earendil-works/pi-durable";
+import { getCurrentSystemPrompt, getCurrentTools } from "@earendil-works/pi-ai/utils/transcript";
+import type { EntryRecord, GenerationHooks, HookApi } from "@earendil-works/pi-durable";
 import { LANGUAGES } from "@socrates/contract";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { SOCRATES_PROMPTS } from "../src/extensions/socrates";
-import { modeSkillExtractionHook } from "../src/extensions/socrates-mode";
+import { SET_MODE_TOOL, createSetModeTool, modeSkillExtractionHook } from "../src/extensions/socrates-mode";
 import {
+  DEFAULT_INITIAL_MODE,
   MODE_DESCRIPTIONS,
   MODE_ROOTS,
   MODE_SKILLS,
@@ -13,13 +15,15 @@ import {
   SOCRATES_MODE_NAMES,
   SET_MODE_TOOL_NAME,
   SOCRATIC_MODES,
+  activeModeOf,
   currentModeOf,
   extractModeSkillHistory,
   isSocraticMode,
   modeMenu,
+  modeOfEntries,
   modeSkillReply,
+  modeSwitchHint,
 } from "../src/extensions/socrates-mode/modes";
-import { createSetModeTool } from "../src/extensions/socrates-mode";
 
 const LANGS = LANGUAGES.map(({ lang }) => lang);
 
@@ -60,9 +64,59 @@ function student(text: string): Message {
   return { role: "user", content: text, timestamp: 0 } as unknown as Message;
 }
 
+function assistantText(text: string, timestamp: number): Message {
+  return {
+    role: "assistant",
+    content: [{ type: "text", text }],
+    api: "openai-responses",
+    provider: "test",
+    model: "test-model",
+    timestamp,
+  } as unknown as Message;
+}
+
+function systemWithTools(): Message {
+  const tools = [
+    { name: SET_MODE_TOOL_NAME, description: "switch mode", parameters: { type: "object", properties: {} } },
+    { name: "report_violation", description: "report", parameters: { type: "object", properties: {} } },
+  ];
+  return { role: "system", content: "root", toolsAdded: tools, timestamp: 0 } as unknown as Message;
+}
+
+function hookApiOf(entries: readonly EntryRecord[] = []): HookApi {
+  return {
+    entries: async () => ({ items: entries }),
+  } as unknown as HookApi;
+}
+
+function modeEntry(id: number, mode: string): EntryRecord {
+  return { id, conversationId: 1, kind: "app.socrates_mode", data: { mode } } as unknown as EntryRecord;
+}
+
+async function runModeHook(
+  messages: readonly Message[],
+  lang: (typeof LANGS)[number],
+  entries: readonly EntryRecord[] = [],
+): Promise<readonly Message[]> {
+  const hooks = modeSkillExtractionHook(() => lang).handlers as Partial<GenerationHooks>;
+  const result = await hooks.beforeRequest?.({ messages }, hookApiOf(entries), BACKGROUND_CONTEXT);
+  return result?.messages ?? [];
+}
+
+function allTextOf(messages: readonly Message[]): string {
+  return messages
+    .map((message) => {
+      const content = message.content;
+      if (typeof content === "string") return content;
+      return content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("");
+    })
+    .join("\n");
+}
+
 describe("socratic mode registry", () => {
   it("six postures: probing, challenging, confirming, thinking, summarizing, lookup", () => {
     expect([...SOCRATIC_MODES]).toEqual(["probing", "challenging", "confirming", "thinking", "summarizing", "lookup"]);
+    expect(DEFAULT_INITIAL_MODE).toBe("probing");
   });
 
   for (const lang of LANGS) {
@@ -240,10 +294,11 @@ describe("supportive challenges and safe diagrams (#824, #844)", () => {
 });
 
 describe("Japanese mode instructions", () => {
-  it("recognizes platform markers, renews the mode each turn and prioritizes student safety", () => {
+  it("recognizes platform markers, uses the sticky current mode and prioritizes student safety", () => {
     expect(MODE_ROOTS.ja).toContain("〔回答言語：…〕");
     expect(MODE_ROOTS.ja).toContain("## Topic:");
-    expect(MODE_ROOTS.ja).toMatch(/返答のたびに.*`set_mode`/);
+    expect(MODE_ROOTS.ja).toMatch(/現在のモード.*`set_mode`/s);
+    expect(MODE_ROOTS.ja).not.toMatch(/返答のたびに[^\n]*`set_mode`/);
     expect(MODE_ROOTS.ja).toMatch(/自分を傷つけたい.*反論も問いかけも止めます.*いのちの電話/s);
     expect(MODE_ROOTS.ja).toContain("日本以外");
   });
@@ -297,9 +352,15 @@ describe("current mode is a fact of the transcript, not a stored machine", () =>
     expect(currentModeOf([student("hi"), assistantWithOtherTool(1)])).toBeNull();
   });
 
-  it("never reuses the previous mode if this turn omitted the declaration", () => {
-    const messages = [student("hi"), assistantWithSetMode("probing", 1), student("why?"), assistantWithOtherTool(2)];
-    expect(currentModeOf(messages)).toBeNull();
+  it("persists across user messages until another set_mode call", () => {
+    const messages = [
+      student("hi"),
+      assistantWithSetMode("probing", 1),
+      setModeToolResult("call-1", modeSkillReply("probing", "zh"), 2),
+      student("why?"),
+      assistantWithOtherTool(3),
+    ];
+    expect(currentModeOf(messages)).toBe("probing");
   });
 
   it("derives from the last set_mode call", () => {
@@ -363,7 +424,7 @@ describe("skill extraction: injected before the reply, withdrawn after (#717)", 
   });
 
   it("withdraws in the reader's language too", () => {
-    const messages = [student("hi"), ...turn("probing", 1), ...turn("challenging", 3)];
+    const messages = [student("hi"), ...turn("probing", 1), student("next"), ...turn("challenging", 3)];
     expect(traceOf(extractModeSkillHistory(messages, "en"), "call-1")).toContain("have been withdrawn");
     expect(traceOf(extractModeSkillHistory(messages, "es"), "call-1")).toContain("se han retirado");
     expect(traceOf(extractModeSkillHistory(messages, "ja"), "call-1")).toContain("指示は取り下げられました");
@@ -428,27 +489,155 @@ describe("advertise menu comes from the registry, not the md assets", () => {
   });
 });
 
-describe("missing mode telemetry", () => {
-  it("warns once without logging student content or marking a previous declaration as current", async () => {
-    const hooks = modeSkillExtractionHook(() => "en").handlers as Partial<GenerationHooks>;
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    try {
-      const entries = vi.fn().mockResolvedValue({
-        items: [{ model: [student("sensitive"), assistantWithSetMode("thinking", 1), student("private")] }],
-      });
-      const api = { entries } as unknown as HookApi;
-      const summary: RunSummary = { reason: "answer", first: 1 as EntryId, last: 3 as EntryId, answer: 3 as EntryId };
-      await hooks.afterRun?.(summary, api, BACKGROUND_CONTEXT);
-      expect(warn).toHaveBeenCalledExactlyOnceWith("[socrates-mode] answer without set_mode");
-      const valid = [student("next"), assistantWithSetMode("lookup", 2), setModeToolResult("call-2", "lookup", 3)];
-      entries.mockResolvedValue({ items: [{ model: valid }] });
-      await hooks.afterRun?.(summary, api, BACKGROUND_CONTEXT);
-      await hooks.afterRun?.({ ...summary, reason: "terminate" }, api, BACKGROUND_CONTEXT);
-      expect(entries).toHaveBeenCalledTimes(2);
-      expect(warn).toHaveBeenCalledTimes(1);
-    } finally {
-      warn.mockRestore();
+describe("sticky skill + hook lifecycle (#951, #961)", () => {
+  it("defaults Turn 1 to probing via the hook and keeps every tool available", async () => {
+    for (const lang of LANGS) {
+      const messages = [systemWithTools(), student("hi")];
+      const result = await runModeHook(messages, lang);
+      const prompt = getCurrentSystemPrompt(result);
+      expect(prompt).toContain(MODE_SKILLS[DEFAULT_INITIAL_MODE][lang]);
+      expect(prompt).toContain(modeSwitchHint(DEFAULT_INITIAL_MODE, lang));
+      expect(getCurrentTools(result).map((tool) => tool.name)).toEqual([SET_MODE_TOOL_NAME, "report_violation"]);
     }
+  });
+
+  it("localizes the switch hint in all four languages", () => {
+    const patterns = {
+      zh: /目前模式為 .*請呼叫 `set_mode` 更換。/,
+      en: /current mode is .*call `set_mode` to switch/i,
+      es: /modo actual es .*llama a `set_mode` para cambiarlo/i,
+      ja: /現在のモードは .*`set_mode` を呼び出して切り替えてください/,
+    };
+    for (const lang of LANGS) {
+      for (const mode of SOCRATIC_MODES) {
+        const hint = modeSwitchHint(mode, lang);
+        expect(hint).toContain(MODE_TITLES[mode][lang]);
+        expect(hint).toContain("set_mode");
+        expect(hint).toMatch(patterns[lang]);
+      }
+    }
+  });
+
+  it("withdraws Turn 1's result and injects the persisted probing skill on Turn 2", async () => {
+    const messages = [
+      systemWithTools(),
+      student("hi"),
+      assistantWithSetMode("probing", 1),
+      setModeToolResult("call-1", modeSkillReply("probing", "zh"), 2),
+      assistantText("為什麼？", 3),
+      student("因為公平"),
+    ];
+    const result = await runModeHook(messages, "zh");
+    const trace = JSON.stringify(
+      result.find((message) => (message as { toolCallId?: string }).toolCallId === "call-1"),
+    );
+    expect(trace).toContain("已抽離");
+    expect(trace).toContain("probing");
+    expect(trace).not.toContain(MODE_SKILLS.probing.zh.slice(0, 20));
+    const prompt = getCurrentSystemPrompt(result);
+    expect(prompt).toContain(MODE_SKILLS.probing.zh);
+    expect(prompt).toContain(modeSwitchHint("probing", "zh"));
+    expect(getCurrentTools(result).map((tool) => tool.name)).toEqual([SET_MODE_TOOL_NAME, "report_violation"]);
+  });
+
+  it("loads a mid-turn switch in the same round without duplicating the skill body", async () => {
+    const messages = [
+      systemWithTools(),
+      student("hi"),
+      assistantWithSetMode("probing", 1),
+      setModeToolResult("call-1", modeSkillReply("probing", "zh"), 2),
+      assistantText("為什麼？", 3),
+      student("因為公平"),
+      assistantWithSetMode("challenging", 4),
+      setModeToolResult("call-4", modeSkillReply("challenging", "zh"), 5),
+    ];
+    const extracted = extractModeSkillHistory(messages, "zh");
+    expect(
+      extracted.find((message) => (message as { toolCallId?: string }).toolCallId === "call-4")?.content,
+    ).toMatchObject([{ type: "text", text: MODE_SKILLS.challenging.zh }]);
+    const result = await runModeHook(messages, "zh");
+    const prompt = getCurrentSystemPrompt(result);
+    expect(prompt).toContain(modeSwitchHint("challenging", "zh"));
+    expect(prompt).not.toContain(MODE_SKILLS.challenging.zh);
+    expect(
+      result.find((message) => (message as { toolCallId?: string }).toolCallId === "call-4")?.content,
+    ).toMatchObject([{ type: "text", text: MODE_SKILLS.challenging.zh }]);
+    expect(allTextOf(result).split(MODE_SKILLS.challenging.zh)).toHaveLength(2);
+  });
+
+  it("withdraws both past results and injects challenging after Turn 2 switched", async () => {
+    const messages = [
+      systemWithTools(),
+      student("one"),
+      assistantWithSetMode("probing", 1),
+      setModeToolResult("call-1", modeSkillReply("probing", "zh"), 2),
+      assistantText("reply one", 3),
+      student("two"),
+      assistantWithSetMode("challenging", 4),
+      setModeToolResult("call-4", modeSkillReply("challenging", "zh"), 5),
+      assistantText("reply two", 6),
+      student("three"),
+    ];
+    const extracted = extractModeSkillHistory(messages, "zh");
+    const trace1 = JSON.stringify(
+      extracted.find((message) => (message as { toolCallId?: string }).toolCallId === "call-1"),
+    );
+    const trace4 = JSON.stringify(
+      extracted.find((message) => (message as { toolCallId?: string }).toolCallId === "call-4"),
+    );
+    expect(trace1).toContain("已抽離");
+    expect(trace1).toContain("probing");
+    expect(trace4).toContain("已抽離");
+    expect(trace4).toContain("challenging");
+    expect(trace1).not.toContain(MODE_SKILLS.probing.zh.slice(0, 20));
+    expect(trace4).not.toContain(MODE_SKILLS.challenging.zh.slice(0, 20));
+    const result = await runModeHook(messages, "zh");
+    const prompt = getCurrentSystemPrompt(result);
+    expect(prompt).toContain(MODE_SKILLS.challenging.zh);
+    expect(prompt).toContain(modeSwitchHint("challenging", "zh"));
+    expect(prompt).not.toContain(MODE_SKILLS.probing.zh);
+    expect(allTextOf(result).split(MODE_SKILLS.challenging.zh)).toHaveLength(2);
+  });
+
+  it("keeps currentModeOf across user messages and ignores failed switches", () => {
+    const messages = [
+      student("hi"),
+      assistantWithSetMode("probing", 1),
+      setModeToolResult("call-1", modeSkillReply("probing", "zh"), 2),
+      student("next"),
+      assistantWithOtherTool(3),
+    ];
+    expect(currentModeOf(messages)).toBe("probing");
+    expect(activeModeOf(messages)).toBe("probing");
+    const failed = { ...setModeToolResult("call-4", "invalid", 5), isError: true };
+    const rejected = [...messages, assistantWithSetMode("challenging", 4), failed];
+    expect(currentModeOf(rejected)).toBe("probing");
+    const succeeded = [
+      ...messages,
+      assistantWithSetMode("challenging", 4),
+      setModeToolResult("call-4", modeSkillReply("challenging", "zh"), 5),
+    ];
+    expect(currentModeOf(succeeded)).toBe("challenging");
+  });
+
+  it("recovers the persisted mode from durable entries after compaction drops the tool call", async () => {
+    const messages = [systemWithTools(), student("compact summary"), assistantText("剛才的爭論是關於公平。", 1)];
+    const result = await runModeHook(messages, "zh", [modeEntry(2, "probing"), modeEntry(5, "challenging")]);
+    const prompt = getCurrentSystemPrompt(result);
+    expect(prompt).toContain(MODE_SKILLS.challenging.zh);
+    expect(prompt).toContain(modeSwitchHint("challenging", "zh"));
+    expect(prompt).not.toContain(MODE_SKILLS.probing.zh);
+    expect(modeOfEntries([modeEntry(5, "challenging"), modeEntry(2, "probing")])).toBe("challenging");
+    expect(modeOfEntries([modeEntry(2, "vibes")])).toBeNull();
+    expect(modeOfEntries([])).toBeNull();
+  });
+
+  it("describes sticky skill behavior in the set_mode tool and hooks only beforeRequest", () => {
+    expect(SET_MODE_TOOL.description).toContain("current mode");
+    expect(SET_MODE_TOOL.description).toContain("switch");
+    expect(SET_MODE_TOOL.description).not.toContain("There is no persistent current mode");
+    expect(SET_MODE_TOOL.description).not.toContain("fresh declaration");
+    expect(Object.keys(modeSkillExtractionHook(() => "en").handlers)).toEqual(["beforeRequest"]);
   });
 });
 
