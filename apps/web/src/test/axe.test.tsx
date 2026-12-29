@@ -47,7 +47,12 @@ const responses: Record<string, unknown> = {
     },
   ],
   "/api/me/preferences": {},
-  "/api/join/abcdef": { code: "abcdef", classroomName: "Class", activities: [{ activityId: "activity-1", topic }] },
+  "/api/join/abcdef": {
+    scope: "classroom",
+    code: "abcdef",
+    classroomName: "Class",
+    activities: [{ activityId: "activity-1", topic }],
+  },
   "/api/topics": [topic],
 };
 

@@ -48,6 +48,96 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Identity_EmailInputs */
+
+/**
+* | output |
+* | --- |
+* | "Email and password" |
+**/
+const identity_email = /** @type {__ParaglideOptionalMessage<Identity_EmailInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_email", () => /** @type {LocalizedString} */ (`Email 與密碼`), () => /** @type {LocalizedString} */ (`Email and password`), () => /** @type {LocalizedString} */ (`Email y contraseña`), () => /** @type {LocalizedString} */ (`メールとパスワード`)));
+export { identity_email as "identity_email" };
+
+/** @typedef {{}} Identity_Email_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Email" |
+**/
+const identity_email_label = /** @type {__ParaglideOptionalMessage<Identity_Email_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_email_label", () => /** @type {LocalizedString} */ (`Email`), () => /** @type {LocalizedString} */ (`Email`), () => /** @type {LocalizedString} */ (`Email`), () => /** @type {LocalizedString} */ (`Email`)));
+export { identity_email_label as "identity_email_label" };
+
+/** @typedef {{}} Identity_Err_GenericInputs */
+
+/**
+* | output |
+* | --- |
+* | "That did not work. Please try again." |
+**/
+const identity_err_generic = /** @type {__ParaglideOptionalMessage<Identity_Err_GenericInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_err_generic", () => /** @type {LocalizedString} */ (`無法完成這個動作，請再試一次。`), () => /** @type {LocalizedString} */ (`That did not work. Please try again.`), () => /** @type {LocalizedString} */ (`No se pudo completar. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`完了できませんでした。もう一度お試しください。`)));
+export { identity_err_generic as "identity_err_generic" };
+
+/** @typedef {{}} Identity_Err_Identity_TakenInputs */
+
+/**
+* | output |
+* | --- |
+* | "That account is already linked to another user." |
+**/
+const identity_err_identity_taken = /** @type {__ParaglideOptionalMessage<Identity_Err_Identity_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_err_identity_taken", () => /** @type {LocalizedString} */ (`這個帳號已經綁在另一個使用者身上了。`), () => /** @type {LocalizedString} */ (`That account is already linked to another user.`), () => /** @type {LocalizedString} */ (`Esa cuenta ya está vinculada a otro usuario.`), () => /** @type {LocalizedString} */ (`そのアカウントは既に別のユーザーに紐付いています。`)));
+export { identity_err_identity_taken as "identity_err_identity_taken" };
+
+/** @typedef {{}} Identity_Err_Provider_Already_LinkedInputs */
+
+/**
+* | output |
+* | --- |
+* | "You have already linked this sign-in method." |
+**/
+const identity_err_provider_already_linked = /** @type {__ParaglideOptionalMessage<Identity_Err_Provider_Already_LinkedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_err_provider_already_linked", () => /** @type {LocalizedString} */ (`你已經綁定這個登入方式了。`), () => /** @type {LocalizedString} */ (`You have already linked this sign-in method.`), () => /** @type {LocalizedString} */ (`Ya has vinculado este método de acceso.`), () => /** @type {LocalizedString} */ (`このサインイン方法は既に紐付けています。`)));
+export { identity_err_provider_already_linked as "identity_err_provider_already_linked" };
+
+/** @typedef {{}} Identity_Err_Reauth_Identity_MismatchInputs */
+
+/**
+* | output |
+* | --- |
+* | "The account you verified with is not the account that is signed in." |
+**/
+const identity_err_reauth_identity_mismatch = /** @type {__ParaglideOptionalMessage<Identity_Err_Reauth_Identity_MismatchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_err_reauth_identity_mismatch", () => /** @type {LocalizedString} */ (`驗證回來的帳號和目前登入的帳號不同，請再試一次。`), () => /** @type {LocalizedString} */ (`The account you verified with is not the account that is signed in.`), () => /** @type {LocalizedString} */ (`La cuenta con la que te verificaste no es la cuenta actual.`), () => /** @type {LocalizedString} */ (`本人確認で確認されたアカウントが、サインイン中のアカウントと異なります。`)));
+export { identity_err_reauth_identity_mismatch as "identity_err_reauth_identity_mismatch" };
+
+/** @typedef {{}} Identity_Err_Reauth_RequiredInputs */
+
+/**
+* | output |
+* | --- |
+* | "Confirm your identity again first." |
+**/
+const identity_err_reauth_required = /** @type {__ParaglideOptionalMessage<Identity_Err_Reauth_RequiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_err_reauth_required", () => /** @type {LocalizedString} */ (`請先再驗證一次身分。`), () => /** @type {LocalizedString} */ (`Confirm your identity again first.`), () => /** @type {LocalizedString} */ (`Confirma tu identidad de nuevo primero.`), () => /** @type {LocalizedString} */ (`先に本人確認をもう一度行ってください。`)));
+export { identity_err_reauth_required as "identity_err_reauth_required" };
+
+/** @typedef {{}} Identity_Last_Method_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "This is your only sign-in method right now — at least one must remain." |
+**/
+const identity_last_method_hint = /** @type {__ParaglideOptionalMessage<Identity_Last_Method_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_last_method_hint", () => /** @type {LocalizedString} */ (`這是你目前唯一的一種登入方式，至少要保留一種。`), () => /** @type {LocalizedString} */ (`This is your only sign-in method right now — at least one must remain.`), () => /** @type {LocalizedString} */ (`Es tu único método de acceso ahora mismo; al menos uno debe quedar.`), () => /** @type {LocalizedString} */ (`これは現在前から1つだけのサインイン方法です。少なくとも1つは残す必要があります。`)));
+export { identity_last_method_hint as "identity_last_method_hint" };
+
+/** @typedef {{ date: NonNullable<unknown> }} Identity_Linked_AtInputs */
+
+/**
+* | output |
+* | --- |
+* | "Linked {date}" |
+**/
+const identity_linked_at = /** @type {__ParaglideMessage<Identity_Linked_AtInputs>} */ (/* @__PURE__ */ __paraglideMessage("identity_linked_at", i => /** @type {LocalizedString} */ (`連結於 ${i?.date}`), i => /** @type {LocalizedString} */ (`Linked ${i?.date}`), i => /** @type {LocalizedString} */ (`Vinculado el ${i?.date}`), i => /** @type {LocalizedString} */ (`${i?.date} に紐付け`)));
+export { identity_linked_at as "identity_linked_at" };
+
 /** @typedef {{}} Identity_LoadingInputs */
 
 /**
@@ -428,102 +518,12 @@ export { join_failed as "join_failed" };
 const join_invalid = /** @type {__ParaglideOptionalMessage<Join_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_invalid", () => /** @type {LocalizedString} */ (`邀請碼無效或已過期`), () => /** @type {LocalizedString} */ (`Invalid or expired join code`), () => /** @type {LocalizedString} */ (`Código inválido o caducado`), () => /** @type {LocalizedString} */ (`招待コードが無効か、有効期限が切れています`)));
 export { join_invalid as "join_invalid" };
 
-/** @typedef {{}} Join_Name_LabelInputs */
+/** @typedef {{}} Join_Link_CopyInputs */
 
 /**
 * | output |
 * | --- |
-* | "Your name" |
+* | "Copy join link" |
 **/
-const join_name_label = /** @type {__ParaglideOptionalMessage<Join_Name_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_name_label", () => /** @type {LocalizedString} */ (`你的名字`), () => /** @type {LocalizedString} */ (`Your name`), () => /** @type {LocalizedString} */ (`Tu nombre`), () => /** @type {LocalizedString} */ (`あなたの名前`)));
-export { join_name_label as "join_name_label" };
-
-/** @typedef {{}} Join_Name_PlaceholderInputs */
-
-/**
-* | output |
-* | --- |
-* | "Shown to your teacher" |
-**/
-const join_name_placeholder = /** @type {__ParaglideOptionalMessage<Join_Name_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_name_placeholder", () => /** @type {LocalizedString} */ (`課堂中顯示給老師看`), () => /** @type {LocalizedString} */ (`Shown to your teacher`), () => /** @type {LocalizedString} */ (`Visible para tu docente`), () => /** @type {LocalizedString} */ (`教師に表示されます`)));
-export { join_name_placeholder as "join_name_placeholder" };
-
-/** @typedef {{}} Join_Option_AccountInputs */
-
-/**
-* | output |
-* | --- |
-* | "Use my account" |
-**/
-const join_option_account = /** @type {__ParaglideOptionalMessage<Join_Option_AccountInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_option_account", () => /** @type {LocalizedString} */ (`使用我的帳號`), () => /** @type {LocalizedString} */ (`Use my account`), () => /** @type {LocalizedString} */ (`Usar mi cuenta`), () => /** @type {LocalizedString} */ (`自分のアカウントを使う`)));
-export { join_option_account as "join_option_account" };
-
-/** @typedef {{}} Join_Option_Account_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Sign in or register (email or Google) — your history stays with your account" |
-**/
-const join_option_account_hint = /** @type {__ParaglideOptionalMessage<Join_Option_Account_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_option_account_hint", () => /** @type {LocalizedString} */ (`登入或註冊（Email 或 Google），紀錄跟著帳號走`), () => /** @type {LocalizedString} */ (`Sign in or register (email or Google) — your history stays with your account`), () => /** @type {LocalizedString} */ (`Inicia sesión o regístrate (correo o Google); tu historial queda en tu cuenta`), () => /** @type {LocalizedString} */ (`サインインまたは登録（メールか Google）——履歴はアカウントに紐付きます`)));
-export { join_option_account_hint as "join_option_account_hint" };
-
-/** @typedef {{}} Join_Option_GuestInputs */
-
-/**
-* | output |
-* | --- |
-* | "Join as a guest" |
-**/
-const join_option_guest = /** @type {__ParaglideOptionalMessage<Join_Option_GuestInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_option_guest", () => /** @type {LocalizedString} */ (`以訪客身分加入`), () => /** @type {LocalizedString} */ (`Join as a guest`), () => /** @type {LocalizedString} */ (`Unirme como invitado`), () => /** @type {LocalizedString} */ (`ゲストとして参加`)));
-export { join_option_guest as "join_option_guest" };
-
-/** @typedef {{}} Join_Option_Guest_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Join just this activity, no sign-up. Expires 24 hours after the activity ends." |
-**/
-const join_option_guest_hint = /** @type {__ParaglideOptionalMessage<Join_Option_Guest_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_option_guest_hint", () => /** @type {LocalizedString} */ (`只參加這一場活動，不需註冊；活動結束 24 小時後失效。`), () => /** @type {LocalizedString} */ (`Join just this activity, no sign-up. Expires 24 hours after the activity ends.`), () => /** @type {LocalizedString} */ (`Solo esta actividad, sin registro. Caduca 24 horas después de que termine.`), () => /** @type {LocalizedString} */ (`このアクティビティのみ参加。登録は不要で、アクティビティ終了から24時間後に無効になります。`)));
-export { join_option_guest_hint as "join_option_guest_hint" };
-
-/** @typedef {{}} Join_Pick_ActivityInputs */
-
-/**
-* | output |
-* | --- |
-* | "Choose an activity to join" |
-**/
-const join_pick_activity = /** @type {__ParaglideOptionalMessage<Join_Pick_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_pick_activity", () => /** @type {LocalizedString} */ (`選擇要加入的活動`), () => /** @type {LocalizedString} */ (`Choose an activity to join`), () => /** @type {LocalizedString} */ (`Elige la actividad a la que unirte`), () => /** @type {LocalizedString} */ (`参加するアクティビティを選択`)));
-export { join_pick_activity as "join_pick_activity" };
-
-/** @typedef {{}} Join_Pick_Activity_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "This classroom has several active activities. Choose which one to join first." |
-**/
-const join_pick_activity_hint = /** @type {__ParaglideOptionalMessage<Join_Pick_Activity_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_pick_activity_hint", () => /** @type {LocalizedString} */ (`這個班級有多個進行中的活動，請先選擇要加入哪一個。`), () => /** @type {LocalizedString} */ (`This classroom has several active activities. Choose which one to join first.`), () => /** @type {LocalizedString} */ (`Esta aula tiene varias actividades activas. Elige primero a cuál unirte.`), () => /** @type {LocalizedString} */ (`このクラスには進行中のアクティビティが複数あります。先に参加するものを選んでください。`)));
-export { join_pick_activity_hint as "join_pick_activity_hint" };
-
-/** @typedef {{}} Join_StartInputs */
-
-/**
-* | output |
-* | --- |
-* | "Start the dialogue" |
-**/
-const join_start = /** @type {__ParaglideOptionalMessage<Join_StartInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_start", () => /** @type {LocalizedString} */ (`開始對話`), () => /** @type {LocalizedString} */ (`Start the dialogue`), () => /** @type {LocalizedString} */ (`Comenzar el diálogo`), () => /** @type {LocalizedString} */ (`対話を開始`)));
-export { join_start as "join_start" };
-
-/** @typedef {{}} Join_Teacher_GotoInputs */
-
-/**
-* | output |
-* | --- |
-* | "Go to your classroom" |
-**/
-const join_teacher_goto = /** @type {__ParaglideOptionalMessage<Join_Teacher_GotoInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_teacher_goto", () => /** @type {LocalizedString} */ (`前往教室`), () => /** @type {LocalizedString} */ (`Go to your classroom`), () => /** @type {LocalizedString} */ (`Ir a tu clase`), () => /** @type {LocalizedString} */ (`教室へ移動`)));
-export { join_teacher_goto as "join_teacher_goto" };
+const join_link_copy = /** @type {__ParaglideOptionalMessage<Join_Link_CopyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_link_copy", () => /** @type {LocalizedString} */ (`複製加入連結`), () => /** @type {LocalizedString} */ (`Copy join link`), () => /** @type {LocalizedString} */ (`Copiar enlace de acceso`), () => /** @type {LocalizedString} */ (`参加リンクをコピー`)));
+export { join_link_copy as "join_link_copy" };

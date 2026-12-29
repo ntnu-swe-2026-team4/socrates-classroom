@@ -11,6 +11,28 @@ import { getLocale, experimentalStaticLocale } from '../runtime.js';
  * @param {(i: I) => LocalizedString} locale1
  * @param {(i: I) => LocalizedString} locale2
  * @param {(i: I) => LocalizedString} locale3
+ * @returns {__ParaglideMessage<I>}
+ */
+function __paraglideMessage(name, locale0, locale1, locale2, locale3) {
+  /** @type {(inputs: I, options?: __ParaglideOptions) => LocalizedString} */
+  const message = (i, options = {}) => {
+    const locale = experimentalStaticLocale ?? options.locale ?? getLocale();
+    if (locale === "en") return locale1(i);
+    if (locale === "es") return locale2(i);
+    if (locale === "ja") return locale3(i);
+    return locale0(i);
+  };
+  Object.defineProperty(message, "name", { value: name });
+  return message;
+}
+
+/**
+ * @template I
+ * @param {string} name
+ * @param {(i: I) => LocalizedString} locale0
+ * @param {(i: I) => LocalizedString} locale1
+ * @param {(i: I) => LocalizedString} locale2
+ * @param {(i: I) => LocalizedString} locale3
  * @returns {__ParaglideOptionalMessage<I>}
  */
 function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
@@ -25,6 +47,186 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   Object.defineProperty(message, "name", { value: name });
   return message;
 }
+
+/** @typedef {{}} Settings_Nav_DialogueInputs */
+
+/**
+* | output |
+* | --- |
+* | "Dialogue" |
+**/
+const settings_nav_dialogue = /** @type {__ParaglideOptionalMessage<Settings_Nav_DialogueInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_nav_dialogue", () => /** @type {LocalizedString} */ (`對話體驗`), () => /** @type {LocalizedString} */ (`Dialogue`), () => /** @type {LocalizedString} */ (`Diálogo`), () => /** @type {LocalizedString} */ (`対話`)));
+export { settings_nav_dialogue as "settings_nav_dialogue" };
+
+/** @typedef {{}} Settings_Nav_GeneralInputs */
+
+/**
+* | output |
+* | --- |
+* | "General" |
+**/
+const settings_nav_general = /** @type {__ParaglideOptionalMessage<Settings_Nav_GeneralInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_nav_general", () => /** @type {LocalizedString} */ (`一般`), () => /** @type {LocalizedString} */ (`General`), () => /** @type {LocalizedString} */ (`General`), () => /** @type {LocalizedString} */ (`一般`)));
+export { settings_nav_general as "settings_nav_general" };
+
+/** @typedef {{}} Settings_Nav_KeysInputs */
+
+/**
+* | output |
+* | --- |
+* | "API keys" |
+**/
+const settings_nav_keys = /** @type {__ParaglideOptionalMessage<Settings_Nav_KeysInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_nav_keys", () => /** @type {LocalizedString} */ (`API keys`), () => /** @type {LocalizedString} */ (`API keys`), () => /** @type {LocalizedString} */ (`Claves API`), () => /** @type {LocalizedString} */ (`API キー`)));
+export { settings_nav_keys as "settings_nav_keys" };
+
+/** @typedef {{}} Settings_Nav_RoutingInputs */
+
+/**
+* | output |
+* | --- |
+* | "Routing" |
+**/
+const settings_nav_routing = /** @type {__ParaglideOptionalMessage<Settings_Nav_RoutingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_nav_routing", () => /** @type {LocalizedString} */ (`模型路由`), () => /** @type {LocalizedString} */ (`Routing`), () => /** @type {LocalizedString} */ (`Enrutamiento`), () => /** @type {LocalizedString} */ (`ルーティング`)));
+export { settings_nav_routing as "settings_nav_routing" };
+
+/** @typedef {{}} Settings_Nav_TeacherInputs */
+
+/**
+* | output |
+* | --- |
+* | "Teacher mode" |
+**/
+const settings_nav_teacher = /** @type {__ParaglideOptionalMessage<Settings_Nav_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_nav_teacher", () => /** @type {LocalizedString} */ (`教師模式`), () => /** @type {LocalizedString} */ (`Teacher mode`), () => /** @type {LocalizedString} */ (`Modo docente`), () => /** @type {LocalizedString} */ (`教師モード`)));
+export { settings_nav_teacher as "settings_nav_teacher" };
+
+/** @typedef {{}} Settings_ProfileInputs */
+
+/**
+* | output |
+* | --- |
+* | "Profile" |
+**/
+const settings_profile = /** @type {__ParaglideOptionalMessage<Settings_ProfileInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_profile", () => /** @type {LocalizedString} */ (`個人資料`), () => /** @type {LocalizedString} */ (`Profile`), () => /** @type {LocalizedString} */ (`Perfil`), () => /** @type {LocalizedString} */ (`プロフィール`)));
+export { settings_profile as "settings_profile" };
+
+/** @typedef {{}} Settings_Profile_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Your display name appears in the sidebar and in classes you join from now on." |
+**/
+const settings_profile_hint = /** @type {__ParaglideOptionalMessage<Settings_Profile_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_profile_hint", () => /** @type {LocalizedString} */ (`顯示名稱會出現在左下角與你之後加入的教室。`), () => /** @type {LocalizedString} */ (`Your display name appears in the sidebar and in classes you join from now on.`), () => /** @type {LocalizedString} */ (`Tu nombre visible aparece en la barra lateral y en las clases a las que te unas.`), () => /** @type {LocalizedString} */ (`表示名はサイドバーと、これから参加する授業に表示されます。`)));
+export { settings_profile_hint as "settings_profile_hint" };
+
+/** @typedef {{}} Settings_Profile_SavedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Saved." |
+**/
+const settings_profile_saved = /** @type {__ParaglideOptionalMessage<Settings_Profile_SavedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_profile_saved", () => /** @type {LocalizedString} */ (`已儲存。`), () => /** @type {LocalizedString} */ (`Saved.`), () => /** @type {LocalizedString} */ (`Guardado.`), () => /** @type {LocalizedString} */ (`保存しました。`)));
+export { settings_profile_saved as "settings_profile_saved" };
+
+/** @typedef {{}} Settings_Routing_Add_GroupInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add group" |
+**/
+const settings_routing_add_group = /** @type {__ParaglideOptionalMessage<Settings_Routing_Add_GroupInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_add_group", () => /** @type {LocalizedString} */ (`新增群組`), () => /** @type {LocalizedString} */ (`Add group`), () => /** @type {LocalizedString} */ (`Añadir grupo`), () => /** @type {LocalizedString} */ (`グループを追加`)));
+export { settings_routing_add_group as "settings_routing_add_group" };
+
+/** @typedef {{}} Settings_Routing_Add_MemberInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add member" |
+**/
+const settings_routing_add_member = /** @type {__ParaglideOptionalMessage<Settings_Routing_Add_MemberInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_add_member", () => /** @type {LocalizedString} */ (`加入成員`), () => /** @type {LocalizedString} */ (`Add member`), () => /** @type {LocalizedString} */ (`Añadir miembro`), () => /** @type {LocalizedString} */ (`メンバーを追加`)));
+export { settings_routing_add_member as "settings_routing_add_member" };
+
+/** @typedef {{}} Settings_Routing_Binding_FallbackInputs */
+
+/**
+* | output |
+* | --- |
+* | "Default key order" |
+**/
+const settings_routing_binding_fallback = /** @type {__ParaglideOptionalMessage<Settings_Routing_Binding_FallbackInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_binding_fallback", () => /** @type {LocalizedString} */ (`預設 key 順序`), () => /** @type {LocalizedString} */ (`Default key order`), () => /** @type {LocalizedString} */ (`Orden de claves predeterminado`), () => /** @type {LocalizedString} */ (`デフォルトのキー順`)));
+export { settings_routing_binding_fallback as "settings_routing_binding_fallback" };
+
+/** @typedef {{}} Settings_Routing_BindingsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Traffic class bindings" |
+**/
+const settings_routing_bindings = /** @type {__ParaglideOptionalMessage<Settings_Routing_BindingsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_bindings", () => /** @type {LocalizedString} */ (`Traffic class 綁定`), () => /** @type {LocalizedString} */ (`Traffic class bindings`), () => /** @type {LocalizedString} */ (`Vínculos de clase de tráfico`), () => /** @type {LocalizedString} */ (`トラフィッククラスの割り当て`)));
+export { settings_routing_bindings as "settings_routing_bindings" };
+
+/** @typedef {{}} Settings_Routing_Bindings_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "Which group serves each traffic class; choose the default key order to leave a class unbound." |
+**/
+const settings_routing_bindings_desc = /** @type {__ParaglideOptionalMessage<Settings_Routing_Bindings_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_bindings_desc", () => /** @type {LocalizedString} */ (`各流量類別要使用哪個群組；選「預設 key 順序」表示不綁定。`), () => /** @type {LocalizedString} */ (`Which group serves each traffic class; choose the default key order to leave a class unbound.`), () => /** @type {LocalizedString} */ (`Qué grupo atiende cada clase de tráfico; elige el orden de claves predeterminado para no vincular.`), () => /** @type {LocalizedString} */ (`各トラフィッククラスが使うグループを選びます。「デフォルトのキー順」を選ぶと割り当てなしになります。`)));
+export { settings_routing_bindings_desc as "settings_routing_bindings_desc" };
+
+/** @typedef {{}} Settings_Routing_Class_BatchInputs */
+
+/**
+* | output |
+* | --- |
+* | "Batch" |
+**/
+const settings_routing_class_batch = /** @type {__ParaglideOptionalMessage<Settings_Routing_Class_BatchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_class_batch", () => /** @type {LocalizedString} */ (`批次（batch）`), () => /** @type {LocalizedString} */ (`Batch`), () => /** @type {LocalizedString} */ (`Lote`), () => /** @type {LocalizedString} */ (`バッチ（batch）`)));
+export { settings_routing_class_batch as "settings_routing_class_batch" };
+
+/** @typedef {{}} Settings_Routing_Class_InteractiveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Interactive" |
+**/
+const settings_routing_class_interactive = /** @type {__ParaglideOptionalMessage<Settings_Routing_Class_InteractiveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_class_interactive", () => /** @type {LocalizedString} */ (`互動（interactive）`), () => /** @type {LocalizedString} */ (`Interactive`), () => /** @type {LocalizedString} */ (`Interactiva`), () => /** @type {LocalizedString} */ (`インタラクティブ（interactive）`)));
+export { settings_routing_class_interactive as "settings_routing_class_interactive" };
+
+/** @typedef {{}} Settings_Routing_Class_JudgmentInputs */
+
+/**
+* | output |
+* | --- |
+* | "Judgment" |
+**/
+const settings_routing_class_judgment = /** @type {__ParaglideOptionalMessage<Settings_Routing_Class_JudgmentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_class_judgment", () => /** @type {LocalizedString} */ (`判斷（judgment）`), () => /** @type {LocalizedString} */ (`Judgment`), () => /** @type {LocalizedString} */ (`Juicio`), () => /** @type {LocalizedString} */ (`判定（judgment）`)));
+export { settings_routing_class_judgment as "settings_routing_class_judgment" };
+
+/** @typedef {{}} Settings_Routing_Confirm_Delete_MessageInputs */
+
+/**
+* | output |
+* | --- |
+* | "The group's members and traffic class bindings are removed too; affected traffic classes fall back to the key order on the API keys page." |
+**/
+const settings_routing_confirm_delete_message = /** @type {__ParaglideOptionalMessage<Settings_Routing_Confirm_Delete_MessageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_confirm_delete_message", () => /** @type {LocalizedString} */ (`群組成員與其 traffic class 綁定會一併移除；受影響的流量類別將改用 API keys 頁的 key 順序。`), () => /** @type {LocalizedString} */ (`The group's members and traffic class bindings are removed too; affected traffic classes fall back to the key order on the API keys page.`), () => /** @type {LocalizedString} */ (`Los miembros del grupo y sus vínculos de clase de tráfico también se eliminan; las clases afectadas vuelven al orden de claves de la página de claves API.`), () => /** @type {LocalizedString} */ (`グループのメンバーとトラフィッククラスの割り当ても削除されます。影響を受けるトラフィッククラスは API keys ページのキー順に戻ります。`)));
+export { settings_routing_confirm_delete_message as "settings_routing_confirm_delete_message" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Routing_Confirm_Delete_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete routing group \"{name}\"?" |
+**/
+const settings_routing_confirm_delete_title = /** @type {__ParaglideMessage<Settings_Routing_Confirm_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_routing_confirm_delete_title", i => /** @type {LocalizedString} */ (`刪除路由群組「${i?.name}」？`), i => /** @type {LocalizedString} */ (`Delete routing group "${i?.name}"?`), i => /** @type {LocalizedString} */ (`¿Eliminar el grupo de enrutamiento «${i?.name}»?`), i => /** @type {LocalizedString} */ (`ルーティンググループ「${i?.name}」を削除しますか？`)));
+export { settings_routing_confirm_delete_title as "settings_routing_confirm_delete_title" };
 
 /** @typedef {{}} Settings_Routing_DeleteInputs */
 
@@ -325,183 +527,3 @@ export { settings_voice_hint as "settings_voice_hint" };
 **/
 const settings_voice_natural = /** @type {__ParaglideOptionalMessage<Settings_Voice_NaturalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_natural", () => /** @type {LocalizedString} */ (`原聲`), () => /** @type {LocalizedString} */ (`Original`), () => /** @type {LocalizedString} */ (`Original`), () => /** @type {LocalizedString} */ (`原音`)));
 export { settings_voice_natural as "settings_voice_natural" };
-
-/** @typedef {{}} Settings_Voice_OffInputs */
-
-/**
-* | output |
-* | --- |
-* | "Off" |
-**/
-const settings_voice_off = /** @type {__ParaglideOptionalMessage<Settings_Voice_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_off", () => /** @type {LocalizedString} */ (`關閉`), () => /** @type {LocalizedString} */ (`Off`), () => /** @type {LocalizedString} */ (`Desactivada`), () => /** @type {LocalizedString} */ (`オフ`)));
-export { settings_voice_off as "settings_voice_off" };
-
-/** @typedef {{}} Settings_Voice_OnInputs */
-
-/**
-* | output |
-* | --- |
-* | "On" |
-**/
-const settings_voice_on = /** @type {__ParaglideOptionalMessage<Settings_Voice_OnInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_on", () => /** @type {LocalizedString} */ (`開啟`), () => /** @type {LocalizedString} */ (`On`), () => /** @type {LocalizedString} */ (`Activada`), () => /** @type {LocalizedString} */ (`オン`)));
-export { settings_voice_on as "settings_voice_on" };
-
-/** @typedef {{}} Settings_Voice_PreviewInputs */
-
-/**
-* | output |
-* | --- |
-* | "Preview" |
-**/
-const settings_voice_preview = /** @type {__ParaglideOptionalMessage<Settings_Voice_PreviewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview", () => /** @type {LocalizedString} */ (`試聽`), () => /** @type {LocalizedString} */ (`Preview`), () => /** @type {LocalizedString} */ (`Escuchar`), () => /** @type {LocalizedString} */ (`試聴`)));
-export { settings_voice_preview as "settings_voice_preview" };
-
-/** @typedef {{}} Settings_Voice_Preview_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Preview failed. Please try again later." |
-**/
-const settings_voice_preview_failed = /** @type {__ParaglideOptionalMessage<Settings_Voice_Preview_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview_failed", () => /** @type {LocalizedString} */ (`試聽失敗，請稍後再試。`), () => /** @type {LocalizedString} */ (`Preview failed. Please try again later.`), () => /** @type {LocalizedString} */ (`No se pudo reproducir la muestra. Inténtalo más tarde.`), () => /** @type {LocalizedString} */ (`試聴に失敗しました。しばらくしてからもう一度お試しください。`)));
-export { settings_voice_preview_failed as "settings_voice_preview_failed" };
-
-/** @typedef {{}} Settings_Voice_Preview_LineInputs */
-
-/**
-* | output |
-* | --- |
-* | "What is justice? Let us think about this question together." |
-**/
-const settings_voice_preview_line = /** @type {__ParaglideOptionalMessage<Settings_Voice_Preview_LineInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview_line", () => /** @type {LocalizedString} */ (`正義是什麼？讓我們一起思考這個問題。`), () => /** @type {LocalizedString} */ (`What is justice? Let us think about this question together.`), () => /** @type {LocalizedString} */ (`¿Qué es la justicia? Pensemos juntos en esta pregunta.`), () => /** @type {LocalizedString} */ (`正義とは何か？一緒にこの問いについて考えてみましょう。`)));
-export { settings_voice_preview_line as "settings_voice_preview_line" };
-
-/** @typedef {{}} Settings_Voice_Preview_LoadingInputs */
-
-/**
-* | output |
-* | --- |
-* | "Loading preview" |
-**/
-const settings_voice_preview_loading = /** @type {__ParaglideOptionalMessage<Settings_Voice_Preview_LoadingInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview_loading", () => /** @type {LocalizedString} */ (`載入試聽…`), () => /** @type {LocalizedString} */ (`Loading preview`), () => /** @type {LocalizedString} */ (`Preparando la muestra`), () => /** @type {LocalizedString} */ (`試聴を読み込み中…`)));
-export { settings_voice_preview_loading as "settings_voice_preview_loading" };
-
-/** @typedef {{}} Settings_Voice_Preview_StopInputs */
-
-/**
-* | output |
-* | --- |
-* | "Stop preview" |
-**/
-const settings_voice_preview_stop = /** @type {__ParaglideOptionalMessage<Settings_Voice_Preview_StopInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_preview_stop", () => /** @type {LocalizedString} */ (`停止試聽`), () => /** @type {LocalizedString} */ (`Stop preview`), () => /** @type {LocalizedString} */ (`Detener`), () => /** @type {LocalizedString} */ (`試聴を停止`)));
-export { settings_voice_preview_stop as "settings_voice_preview_stop" };
-
-/** @typedef {{}} Settings_Voice_StyleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Voice" |
-**/
-const settings_voice_style = /** @type {__ParaglideOptionalMessage<Settings_Voice_StyleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_style", () => /** @type {LocalizedString} */ (`聲線`), () => /** @type {LocalizedString} */ (`Voice`), () => /** @type {LocalizedString} */ (`Voz`), () => /** @type {LocalizedString} */ (`声`)));
-export { settings_voice_style as "settings_voice_style" };
-
-/** @typedef {{}} Settings_Voice_ToggleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Read Socrates’ replies aloud" |
-**/
-const settings_voice_toggle = /** @type {__ParaglideOptionalMessage<Settings_Voice_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_toggle", () => /** @type {LocalizedString} */ (`朗讀蘇格拉底的回覆`), () => /** @type {LocalizedString} */ (`Read Socrates’ replies aloud`), () => /** @type {LocalizedString} */ (`Leer en voz alta las respuestas de Sócrates`), () => /** @type {LocalizedString} */ (`ソクラテスの返答を読み上げる`)));
-export { settings_voice_toggle as "settings_voice_toggle" };
-
-/** @typedef {{}} Settings_Voice_VolumeInputs */
-
-/**
-* | output |
-* | --- |
-* | "Volume" |
-**/
-const settings_voice_volume = /** @type {__ParaglideOptionalMessage<Settings_Voice_VolumeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_volume", () => /** @type {LocalizedString} */ (`音量`), () => /** @type {LocalizedString} */ (`Volume`), () => /** @type {LocalizedString} */ (`Volumen`), () => /** @type {LocalizedString} */ (`音量`)));
-export { settings_voice_volume as "settings_voice_volume" };
-
-/** @typedef {{}} Setup_Activity_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Pick a topic to start this classroom's dialogue." |
-**/
-const setup_activity_hint = /** @type {__ParaglideOptionalMessage<Setup_Activity_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_activity_hint", () => /** @type {LocalizedString} */ (`選一個議題，開始這個班級的對話。`), () => /** @type {LocalizedString} */ (`Pick a topic to start this classroom's dialogue.`), () => /** @type {LocalizedString} */ (`Elige un tema para iniciar el diálogo de esta aula.`), () => /** @type {LocalizedString} */ (`題材を選んで、この教室の対話を始めましょう。`)));
-export { setup_activity_hint as "setup_activity_hint" };
-
-/** @typedef {{}} Setup_Activity_StartInputs */
-
-/**
-* | output |
-* | --- |
-* | "Start activity" |
-**/
-const setup_activity_start = /** @type {__ParaglideOptionalMessage<Setup_Activity_StartInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_activity_start", () => /** @type {LocalizedString} */ (`開始活動`), () => /** @type {LocalizedString} */ (`Start activity`), () => /** @type {LocalizedString} */ (`Iniciar actividad`), () => /** @type {LocalizedString} */ (`アクティビティを開始`)));
-export { setup_activity_start as "setup_activity_start" };
-
-/** @typedef {{}} Setup_Axes_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "The report places every student on these axes. Write what each one asks, and the position at each end." |
-**/
-const setup_axes_hint = /** @type {__ParaglideOptionalMessage<Setup_Axes_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_hint", () => /** @type {LocalizedString} */ (`報告會把每位學生放到這些軸上。每條寫它在問什麼，以及左右兩端各是什麼立場。`), () => /** @type {LocalizedString} */ (`The report places every student on these axes. Write what each one asks, and the position at each end.`), () => /** @type {LocalizedString} */ (`El informe sitúa a cada estudiante en estos ejes. Escribe qué pregunta cada uno y la postura de cada extremo.`), () => /** @type {LocalizedString} */ (`レポートはすべての学生をこれらの軸の上に置きます。各軸が何を問うか、両端にどんな立場があるかを書いてください。`)));
-export { setup_axes_hint as "setup_axes_hint" };
-
-/** @typedef {{}} Setup_Axes_LabelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Value axes (1–3)" |
-**/
-const setup_axes_label = /** @type {__ParaglideOptionalMessage<Setup_Axes_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_label", () => /** @type {LocalizedString} */ (`價值軸（1–3 條）`), () => /** @type {LocalizedString} */ (`Value axes (1–3)`), () => /** @type {LocalizedString} */ (`Ejes de valor (1–3)`), () => /** @type {LocalizedString} */ (`価値軸（1〜3）`)));
-export { setup_axes_label as "setup_axes_label" };
-
-/** @typedef {{}} Setup_Axes_LanguageInputs */
-
-/**
-* | output |
-* | --- |
-* | "Value axes language" |
-**/
-const setup_axes_language = /** @type {__ParaglideOptionalMessage<Setup_Axes_LanguageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_language", () => /** @type {LocalizedString} */ (`價值軸語言`), () => /** @type {LocalizedString} */ (`Value axes language`), () => /** @type {LocalizedString} */ (`Idioma de los ejes de valores`), () => /** @type {LocalizedString} */ (`価値軸の言語`)));
-export { setup_axes_language as "setup_axes_language" };
-
-/** @typedef {{}} Setup_Axes_ModeInputs */
-
-/**
-* | output |
-* | --- |
-* | "Who sets the value axes" |
-**/
-const setup_axes_mode = /** @type {__ParaglideOptionalMessage<Setup_Axes_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode", () => /** @type {LocalizedString} */ (`價值軸由誰設定`), () => /** @type {LocalizedString} */ (`Who sets the value axes`), () => /** @type {LocalizedString} */ (`Quién define los ejes de valor`), () => /** @type {LocalizedString} */ (`価値軸を誰が設定するか`)));
-export { setup_axes_mode as "setup_axes_mode" };
-
-/** @typedef {{}} Setup_Axes_Mode_AiInputs */
-
-/**
-* | output |
-* | --- |
-* | "AI, from the class's dialogues" |
-**/
-const setup_axes_mode_ai = /** @type {__ParaglideOptionalMessage<Setup_Axes_Mode_AiInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode_ai", () => /** @type {LocalizedString} */ (`AI 依全班對話生成`), () => /** @type {LocalizedString} */ (`AI, from the class's dialogues`), () => /** @type {LocalizedString} */ (`IA, a partir de los diálogos de la clase`), () => /** @type {LocalizedString} */ (`AI がクラスの対話から生成`)));
-export { setup_axes_mode_ai as "setup_axes_mode_ai" };
-
-/** @typedef {{}} Setup_Axes_Mode_TeacherInputs */
-
-/**
-* | output |
-* | --- |
-* | "Set by me" |
-**/
-const setup_axes_mode_teacher = /** @type {__ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode_teacher", () => /** @type {LocalizedString} */ (`老師設定`), () => /** @type {LocalizedString} */ (`Set by me`), () => /** @type {LocalizedString} */ (`Los defino yo`), () => /** @type {LocalizedString} */ (`自分で設定`)));
-export { setup_axes_mode_teacher as "setup_axes_mode_teacher" };

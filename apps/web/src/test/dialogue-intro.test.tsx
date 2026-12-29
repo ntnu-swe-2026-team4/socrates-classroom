@@ -116,6 +116,8 @@ function dialogueHandler(pathname: string): Response {
       classroomName: "Ethics",
       participantId: "p_member",
       participantKind: "member",
+      joinCode: null,
+      joinUrl: null,
       mode: "live",
       topic,
       status: "active",

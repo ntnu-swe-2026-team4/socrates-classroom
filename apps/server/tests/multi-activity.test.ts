@@ -55,6 +55,19 @@ async function start(classroomId: string, topicId: string, mode: "live" | "test"
   return str(await res.json(), "activityId");
 }
 
+async function startWithJoinCode(
+  classroomId: string,
+  topicId: string,
+): Promise<{ activityId: string; joinCode: string }> {
+  const res = await call(
+    `/api/classrooms/${classroomId}/activities`,
+    jsonInit(teacher, { topicId, mode: "live", reportAxes: "ai" }),
+  );
+  expect(res.status).toBe(201);
+  const body: unknown = await res.json();
+  return { activityId: str(body, "activityId"), joinCode: str(body, "joinCode") };
+}
+
 async function classroomSummaries(cookie: string) {
   const res = await call("/api/classrooms", { headers: { Cookie: cookie } });
   expect(res.status).toBe(200);
@@ -121,7 +134,39 @@ describe("multiple concurrent activities per classroom (#931)", () => {
     expect(studentRoom?.currentActivities.map((activity) => activity.activityId)).toEqual([live]);
 
     const info = JoinInfoSchema.parse(await (await call(`/api/join/${room.code}`)).json());
+    expect(info.scope).toBe("classroom");
+    if (info.scope !== "classroom") throw new Error("expected classroom scope");
     expect(info.activities.map((activity) => activity.activityId)).toEqual([live]);
+  });
+
+  it("routes an activity code straight into that exact activity when multiple live activities run", async () => {
+    const room = await createClassroom(teacher, "活動碼班");
+    const topicA = await createTopic(room.classroomId, "活動碼甲題");
+    const topicB = await createTopic(room.classroomId, "活動碼乙題");
+    const startedA = await startWithJoinCode(room.classroomId, topicA);
+    const startedB = await startWithJoinCode(room.classroomId, topicB);
+    expect(startedB.joinCode).toMatch(/^[a-z2-9]{6}$/);
+    expect(startedB.joinCode).not.toBe(room.code);
+    expect(startedB.joinCode).not.toBe(startedA.joinCode);
+
+    const preview = JoinInfoSchema.parse(await (await call(`/api/join/${startedB.joinCode}`)).json());
+    expect(preview.scope).toBe("activity");
+    if (preview.scope !== "activity") throw new Error("expected activity scope");
+    expect(preview.activity.activityId).toBe(startedB.activityId);
+    expect(preview.activity.topic.title).toBe("活動碼乙題");
+
+    const guest = await call(
+      "/api/join",
+      jsonInit(undefined, { code: startedB.joinCode, name: "活動碼訪客", tosAccepted: true }),
+    );
+    expect(guest.status).toBe(200);
+    expect(await guest.json()).toMatchObject({ kind: "guest", activityId: startedB.activityId });
+
+    const participants = await all<{ activity_id: string; display_name: string }>(
+      env.DB,
+      "SELECT activity_id, display_name FROM activity_participants WHERE display_name = '活動碼訪客'",
+    );
+    expect(participants).toEqual([{ activity_id: startedB.activityId, display_name: "活動碼訪客" }]);
   });
 
   it("requires an explicit activity when a classroom code has multiple active live activities", async () => {
@@ -134,6 +179,8 @@ describe("multiple concurrent activities per classroom (#931)", () => {
     const infoRes = await call(`/api/join/${room.code}`);
     expect(infoRes.status).toBe(200);
     const info = JoinInfoSchema.parse(await infoRes.json());
+    expect(info.scope).toBe("classroom");
+    if (info.scope !== "classroom") throw new Error("expected classroom scope");
     expect(info.activities.map((activity) => activity.activityId)).toEqual([activityA, activityB]);
 
     const ambiguous = await call(

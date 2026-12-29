@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Delete this chat?" |
+*
+*/
+export const chat_delete_confirm: __ParaglideOptionalMessage<Chat_Delete_ConfirmInputs>;
+/**
+* | output |
+* | --- |
+* | "No chats yet — ask a question to begin." |
+*
+*/
+export const chat_empty: __ParaglideOptionalMessage<Chat_EmptyInputs>;
+/**
+* | output |
+* | --- |
 * | "Older" |
 *
 */
@@ -177,6 +191,13 @@ export const classroom_back_to_room: __ParaglideOptionalMessage<Classroom_Back_T
 /**
 * | output |
 * | --- |
+* | "Before any live activity starts, signed-in students can join the class with this code." |
+*
+*/
+export const classroom_code_before_activity: __ParaglideOptionalMessage<Classroom_Code_Before_ActivityInputs>;
+/**
+* | output |
+* | --- |
 * | "Copy code" |
 *
 */
@@ -191,7 +212,28 @@ export const classroom_code_copy_failed: __ParaglideOptionalMessage<Classroom_Co
 /**
 * | output |
 * | --- |
-* | "Students can enter this code or scan the QR code to join the current activity." |
+* | "Turn off code" |
+*
+*/
+export const classroom_code_disable: __ParaglideOptionalMessage<Classroom_Code_DisableInputs>;
+/**
+* | output |
+* | --- |
+* | "The class code is turned off. Turn it on to let students join the class with a code again." |
+*
+*/
+export const classroom_code_disabled: __ParaglideOptionalMessage<Classroom_Code_DisabledInputs>;
+/**
+* | output |
+* | --- |
+* | "Turn on code" |
+*
+*/
+export const classroom_code_enable: __ParaglideOptionalMessage<Classroom_Code_EnableInputs>;
+/**
+* | output |
+* | --- |
+* | "Students enter this class code or scan the QR code to join the class. With exactly one live activity running they enter it directly; otherwise they land on t..." |
 *
 */
 export const classroom_code_hint: __ParaglideOptionalMessage<Classroom_Code_HintInputs>;
@@ -205,6 +247,13 @@ export const classroom_code_label: __ParaglideOptionalMessage<Classroom_Code_Lab
 /**
 * | output |
 * | --- |
+* | "Projection mode" |
+*
+*/
+export const classroom_code_project: __ParaglideOptionalMessage<Classroom_Code_ProjectInputs>;
+/**
+* | output |
+* | --- |
 * | "QR & links" |
 *
 */
@@ -212,17 +261,31 @@ export const classroom_code_qr: __ParaglideOptionalMessage<Classroom_Code_QrInpu
 /**
 * | output |
 * | --- |
-* | "Classroom invite code" |
+* | "Reset code" |
 *
 */
-export const classroom_code_title: __ParaglideOptionalMessage<Classroom_Code_TitleInputs>;
+export const classroom_code_reset: __ParaglideOptionalMessage<Classroom_Code_ResetInputs>;
 /**
 * | output |
 * | --- |
-* | "To invite students into the classroom before starting a topic, use an invitation link below." |
+* | "The old code stops working immediately. Anyone who noted it down will need the new code." |
 *
 */
-export const classroom_code_use_link_hint: __ParaglideOptionalMessage<Classroom_Code_Use_Link_HintInputs>;
+export const classroom_code_reset_body: __ParaglideOptionalMessage<Classroom_Code_Reset_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Reset the class join code?" |
+*
+*/
+export const classroom_code_reset_title: __ParaglideOptionalMessage<Classroom_Code_Reset_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Class join code" |
+*
+*/
+export const classroom_code_title: __ParaglideOptionalMessage<Classroom_Code_TitleInputs>;
 /**
 * | output |
 * | --- |
@@ -272,70 +335,9 @@ export const classroom_delete_body: __ParaglideMessage<Classroom_Delete_BodyInpu
 *
 */
 export const classroom_delete_title: __ParaglideOptionalMessage<Classroom_Delete_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Join the discussion" |
-*
-*/
-export const classroom_enter: __ParaglideOptionalMessage<Classroom_EnterInputs>;
-/**
-* | output |
-* | --- |
-* | "Ended" |
-*
-*/
-export const classroom_finished: __ParaglideOptionalMessage<Classroom_FinishedInputs>;
-/**
-* | output |
-* | --- |
-* | "Choose the first topic" |
-*
-*/
-export const classroom_first_topic: __ParaglideOptionalMessage<Classroom_First_TopicInputs>;
-/**
-* | output |
-* | --- |
-* | "Pick one from the library, write your own, or let AI generate one — students can join with the invite code once it starts." |
-*
-*/
-export const classroom_first_topic_hint: __ParaglideOptionalMessage<Classroom_First_Topic_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "No topic has started yet, so students can’t join with the code." |
-*
-*/
-export const classroom_invite_needs_topic: __ParaglideOptionalMessage<Classroom_Invite_Needs_TopicInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} students" |
-*
-*/
-export const classroom_members: __ParaglideMessage<Classroom_MembersInputs>;
-/**
-* | output |
-* | --- |
-* | "Members" |
-*
-*/
-export const classroom_members_label: __ParaglideOptionalMessage<Classroom_Members_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "This classroom doesn't exist or you're not a member." |
-*
-*/
-export const classroom_missing: __ParaglideOptionalMessage<Classroom_MissingInputs>;
-/**
-* | output |
-* | --- |
-* | "Test mode (only you can see this activity)" |
-*
-*/
-export const classroom_mode_test: __ParaglideOptionalMessage<Classroom_Mode_TestInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Chat_Delete_ConfirmInputs = {};
+export type Chat_EmptyInputs = {};
 export type Chat_Group_OlderInputs = {};
 export type Chat_Group_TodayInputs = {};
 export type Chat_Group_WeekInputs = {};
@@ -361,13 +363,20 @@ export type Classroom_Activity_Invite_TitleInputs = {};
 export type Classroom_Add_TopicInputs = {};
 export type Classroom_BackInputs = {};
 export type Classroom_Back_To_RoomInputs = {};
+export type Classroom_Code_Before_ActivityInputs = {};
 export type Classroom_Code_CopyInputs = {};
 export type Classroom_Code_Copy_FailedInputs = {};
+export type Classroom_Code_DisableInputs = {};
+export type Classroom_Code_DisabledInputs = {};
+export type Classroom_Code_EnableInputs = {};
 export type Classroom_Code_HintInputs = {};
 export type Classroom_Code_LabelInputs = {};
+export type Classroom_Code_ProjectInputs = {};
 export type Classroom_Code_QrInputs = {};
+export type Classroom_Code_ResetInputs = {};
+export type Classroom_Code_Reset_BodyInputs = {};
+export type Classroom_Code_Reset_TitleInputs = {};
 export type Classroom_Code_TitleInputs = {};
-export type Classroom_Code_Use_Link_HintInputs = {};
 export type Classroom_Copy_FromInputs = {};
 export type Classroom_Copy_Other_ClassInputs = {};
 export type Classroom_Created_LabelInputs = {};
@@ -375,12 +384,3 @@ export type Classroom_CurrentInputs = {};
 export type Classroom_DeleteInputs = {};
 export type Classroom_Delete_BodyInputs = { name: NonNullable<unknown> };
 export type Classroom_Delete_TitleInputs = {};
-export type Classroom_EnterInputs = {};
-export type Classroom_FinishedInputs = {};
-export type Classroom_First_TopicInputs = {};
-export type Classroom_First_Topic_HintInputs = {};
-export type Classroom_Invite_Needs_TopicInputs = {};
-export type Classroom_MembersInputs = { n: NonNullable<unknown> };
-export type Classroom_Members_LabelInputs = {};
-export type Classroom_MissingInputs = {};
-export type Classroom_Mode_TestInputs = {};

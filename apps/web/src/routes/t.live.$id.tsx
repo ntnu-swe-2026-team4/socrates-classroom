@@ -11,7 +11,7 @@ import {
 } from "@/api/queries";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, QrCode } from "lucide-react";
 import { ACTIVITY_SLOT_MAX } from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { meOf } from "@/api/me";
@@ -31,6 +31,7 @@ import {
   Truncate,
 } from "@/components/ui";
 import { apiLangOf, localeSnapshot, useI18n, useT } from "@/i18n";
+import { JoinCodeModal } from "@/components/JoinCodeModal";
 import { LiveHiveWall } from "@/components/LiveHiveWall";
 import { LiveBoard } from "@/components/LiveBoard";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
@@ -65,6 +66,7 @@ function LivePage() {
   const report = useQuery({ ...reportOptions(id, apiLangOf(locale)), enabled: finished });
   const reportProgress = report.data?.status === "generating" ? report.data.progress : 0;
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const finish = useMutation({
     mutationFn: () => client.activity.finish({ id }),
     onSuccess: () =>
@@ -102,6 +104,12 @@ function LivePage() {
                 {t("classroom_back_to_room")}
               </Link>
             )}
+            {!finished && activity.data?.mode === "live" && activity.data.joinCode && activity.data.joinUrl && (
+              <Button variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setInviteOpen(true)}>
+                <QrCode className="size-3.5" aria-hidden />
+                {t("live_invite_students")}
+              </Button>
+            )}
             {finished ? (
               <Link to="/report/$id" params={{ id }} className={buttonStyles({ variant: "outline", size: "sm" })}>
                 {t("live_view_report")}
@@ -131,6 +139,17 @@ function LivePage() {
         onConfirm={() => void finishAndReport()}
         onCancel={() => setConfirming(null)}
       />
+      {inviteOpen && !finished && activity.data?.joinCode && activity.data.joinUrl && (
+        <JoinCodeModal
+          onClose={() => setInviteOpen(false)}
+          label={t("activity_code_title")}
+          title={t("live_invite_title")}
+          subtitle={topic?.title}
+          code={activity.data.joinCode}
+          url={activity.data.joinUrl}
+          hint={t("activity_code_hint")}
+        />
+      )}
       {finished && (report.data?.status === "pending" || report.data?.status === "generating") && (
         <Card>
           <p className="mb-3 text-[13px] text-ink-soft">{t("report_generating")}</p>

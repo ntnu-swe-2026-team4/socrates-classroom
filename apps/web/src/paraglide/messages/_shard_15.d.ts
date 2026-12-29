@@ -2,6 +2,132 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "The email on this third-party account is not verified. Verify it, then sign in again." |
+*
+*/
+export const login_err_oauth_unverified: __ParaglideOptionalMessage<Login_Err_Oauth_UnverifiedInputs>;
+/**
+* | output |
+* | --- |
+* | "Too many attempts. Please try again later." |
+*
+*/
+export const login_err_rate_limited: __ParaglideOptionalMessage<Login_Err_Rate_LimitedInputs>;
+/**
+* | output |
+* | --- |
+* | "Check the email format; passwords need at least 8 characters." |
+*
+*/
+export const login_err_validation: __ParaglideOptionalMessage<Login_Err_ValidationInputs>;
+/**
+* | output |
+* | --- |
+* | "This password is too easy to guess. Choose another one." |
+*
+*/
+export const login_err_weak_password: __ParaglideOptionalMessage<Login_Err_Weak_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in with Facebook" |
+*
+*/
+export const login_facebook: __ParaglideOptionalMessage<Login_FacebookInputs>;
+/**
+* | output |
+* | --- |
+* | "Forgot password?" |
+*
+*/
+export const login_forgot: __ParaglideOptionalMessage<Login_ForgotInputs>;
+/**
+* | output |
+* | --- |
+* | "Sign in with Google" |
+*
+*/
+export const login_google: __ParaglideOptionalMessage<Login_GoogleInputs>;
+/**
+* | output |
+* | --- |
+* | "No account? Use an invite code to join one activity as a guest — the guest pass ends with the activity." |
+*
+*/
+export const login_guest_hint: __ParaglideOptionalMessage<Login_Guest_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Have an invite code?" |
+*
+*/
+export const login_have_code: __ParaglideOptionalMessage<Login_Have_CodeInputs>;
+/**
+* | output |
+* | --- |
+* | "Enji · A classroom for Socratic questioning" |
+*
+*/
+export const login_hero_tagline: __ParaglideOptionalMessage<Login_Hero_TaglineInputs>;
+/**
+* | output |
+* | --- |
+* | "Welcome back to the stoa." |
+*
+*/
+export const login_hero_title: __ParaglideOptionalMessage<Login_Hero_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Guests don't need an account — enter from the invite link." |
+*
+*/
+export const login_hint: __ParaglideOptionalMessage<Login_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Email or student username" |
+*
+*/
+export const login_identifier: __ParaglideOptionalMessage<Login_IdentifierInputs>;
+/**
+* | output |
+* | --- |
+* | "you@example.com or abc123-01" |
+*
+*/
+export const login_identifier_placeholder: __ParaglideOptionalMessage<Login_Identifier_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "All" |
+*
+*/
+export const login_notice_all: __ParaglideOptionalMessage<Login_Notice_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "Close announcements" |
+*
+*/
+export const login_notice_close: __ParaglideOptionalMessage<Login_Notice_CloseInputs>;
+/**
+* | output |
+* | --- |
+* | "Less" |
+*
+*/
+export const login_notice_less: __ParaglideOptionalMessage<Login_Notice_LessInputs>;
+/**
+* | output |
+* | --- |
+* | "System announcements" |
+*
+*/
+export const login_notice_megaphone: __ParaglideOptionalMessage<Login_Notice_MegaphoneInputs>;
+/**
+* | output |
+* | --- |
 * | "or" |
 *
 */
@@ -209,133 +335,25 @@ export const notify_empty: __ParaglideOptionalMessage<Notify_EmptyInputs>;
 *
 */
 export const notify_field_body: __ParaglideOptionalMessage<Notify_Field_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Title" |
-*
-*/
-export const notify_field_title: __ParaglideOptionalMessage<Notify_Field_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Send notice" |
-*
-*/
-export const notify_send: __ParaglideOptionalMessage<Notify_SendInputs>;
-/**
-* | output |
-* | --- |
-* | "System notices" |
-*
-*/
-export const notify_title: __ParaglideOptionalMessage<Notify_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Collapse panel" |
-*
-*/
-export const panel_collapse: __ParaglideOptionalMessage<Panel_CollapseInputs>;
-/**
-* | output |
-* | --- |
-* | "Expand panel" |
-*
-*/
-export const panel_expand: __ParaglideOptionalMessage<Panel_ExpandInputs>;
-/**
-* | output |
-* | --- |
-* | "Password updated." |
-*
-*/
-export const password_changed: __ParaglideOptionalMessage<Password_ChangedInputs>;
-/**
-* | output |
-* | --- |
-* | "Old password" |
-*
-*/
-export const password_current: __ParaglideOptionalMessage<Password_CurrentInputs>;
-/**
-* | output |
-* | --- |
-* | "Changing the password signs out every other device; this one stays signed in." |
-*
-*/
-export const password_desc: __ParaglideOptionalMessage<Password_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "The current password is not correct." |
-*
-*/
-export const password_err_current: __ParaglideOptionalMessage<Password_Err_CurrentInputs>;
-/**
-* | output |
-* | --- |
-* | "This password has appeared in large data breaches. Choose another one." |
-*
-*/
-export const password_err_pwned: __ParaglideOptionalMessage<Password_Err_PwnedInputs>;
-/**
-* | output |
-* | --- |
-* | "This password is too easy to guess (a common password, keyboard pattern, or repetition). Choose another one." |
-*
-*/
-export const password_err_weak: __ParaglideOptionalMessage<Password_Err_WeakInputs>;
-/**
-* | output |
-* | --- |
-* | "Hide" |
-*
-*/
-export const password_hide: __ParaglideOptionalMessage<Password_HideInputs>;
-/**
-* | output |
-* | --- |
-* | "Password must be {min}–{max} characters" |
-*
-*/
-export const password_length_hint: __ParaglideMessage<Password_Length_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "New password" |
-*
-*/
-export const password_new: __ParaglideOptionalMessage<Password_NewInputs>;
-/**
-* | output |
-* | --- |
-* | "Show" |
-*
-*/
-export const password_show: __ParaglideOptionalMessage<Password_ShowInputs>;
-/**
-* | output |
-* | --- |
-* | "Password" |
-*
-*/
-export const password_title: __ParaglideOptionalMessage<Password_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Administrators: when needed for operation, security and abuse prevention." |
-*
-*/
-export const privacy_access_admin: __ParaglideOptionalMessage<Privacy_Access_AdminInputs>;
-/**
-* | output |
-* | --- |
-* | "Who can see your data:" |
-*
-*/
-export const privacy_access_intro: __ParaglideOptionalMessage<Privacy_Access_IntroInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Login_Err_Oauth_UnverifiedInputs = {};
+export type Login_Err_Rate_LimitedInputs = {};
+export type Login_Err_ValidationInputs = {};
+export type Login_Err_Weak_PasswordInputs = {};
+export type Login_FacebookInputs = {};
+export type Login_ForgotInputs = {};
+export type Login_GoogleInputs = {};
+export type Login_Guest_HintInputs = {};
+export type Login_Have_CodeInputs = {};
+export type Login_Hero_TaglineInputs = {};
+export type Login_Hero_TitleInputs = {};
+export type Login_HintInputs = {};
+export type Login_IdentifierInputs = {};
+export type Login_Identifier_PlaceholderInputs = {};
+export type Login_Notice_AllInputs = {};
+export type Login_Notice_CloseInputs = {};
+export type Login_Notice_LessInputs = {};
+export type Login_Notice_MegaphoneInputs = {};
 export type Login_OrInputs = {};
 export type Login_PasswordInputs = {};
 export type Login_Provider_OffInputs = {};
@@ -366,21 +384,3 @@ export type Notify_BoardInputs = {};
 export type Notify_CloseInputs = {};
 export type Notify_EmptyInputs = {};
 export type Notify_Field_BodyInputs = {};
-export type Notify_Field_TitleInputs = {};
-export type Notify_SendInputs = {};
-export type Notify_TitleInputs = {};
-export type Panel_CollapseInputs = {};
-export type Panel_ExpandInputs = {};
-export type Password_ChangedInputs = {};
-export type Password_CurrentInputs = {};
-export type Password_DescInputs = {};
-export type Password_Err_CurrentInputs = {};
-export type Password_Err_PwnedInputs = {};
-export type Password_Err_WeakInputs = {};
-export type Password_HideInputs = {};
-export type Password_Length_HintInputs = { min: NonNullable<unknown>, max: NonNullable<unknown> };
-export type Password_NewInputs = {};
-export type Password_ShowInputs = {};
-export type Password_TitleInputs = {};
-export type Privacy_Access_AdminInputs = {};
-export type Privacy_Access_IntroInputs = {};

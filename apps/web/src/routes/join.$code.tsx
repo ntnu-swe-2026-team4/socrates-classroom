@@ -3,9 +3,8 @@ import { classroomsScopeOptions, joinOptions } from "@/api/queries";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, Ghost, UserRound } from "lucide-react";
-import { client, logout, persistActivityId } from "@/api";
+import { ApiError, client, logout, persistActivityId } from "@/api";
 import { meQueryOptions } from "@/api/me";
-import { ApiError } from "@/api";
 import { JoinBackButton } from "@/components/JoinBack";
 import { LegalLinks } from "@/components/Legal";
 import {
@@ -62,25 +61,37 @@ function JoinPage() {
     }
   }
 
-  const activities = info.data?.activities ?? [];
+  const scope = info.data?.scope ?? null;
+  const activityScope = scope === "activity";
+  const activities = info.data ? (info.data.scope === "activity" ? [info.data.activity] : info.data.activities) : [];
+  const empty = info.isSuccess && activities.length === 0;
+  const multi = activities.length > 1;
+  const guest = asGuest && !empty && !signedIn;
   const selected =
     activities.find((activity) => activity.activityId === pickedActivityId) ??
     (activities.length === 1 ? activities[0] : undefined);
   const topic = selected?.topic;
-  const ready = Boolean(selected) && (signedIn || name.trim().length > 0) && tos && !submitting;
+  const canJoin = signedIn || (guest && selected !== undefined && name.trim().length > 0);
+  const ready = canJoin && tos && !submitting;
+  const joinLabel = activityScope
+    ? t("join_start")
+    : empty || (signedIn && multi)
+      ? t("room_invite_accept_classroom")
+      : t("join_start");
 
   async function start() {
-    if (!selected) return;
+    if (!info.data || !ready) return;
     setSubmitting(true);
     setFailed(null);
     try {
       const joined = await client.join.join({
         code,
-        activityId: selected.activityId,
+        activityId: selected?.activityId,
         name: signedIn ? undefined : name.trim(),
         tosAccepted: tos,
       });
-      persistActivityId(joined.activityId);
+      const activityId = joined.activityId;
+      if (activityId !== null) persistActivityId(activityId);
       if (joined.kind === "guest") {
         queryClient.setQueryData(meQueryOptions.queryKey, null);
         await navigate({ to: "/dialogue", search: { activityId: joined.activityId, ...(draft ? { q: draft } : {}) } });
@@ -93,22 +104,37 @@ function JoinPage() {
       }
       queryClient.setQueryData(meQueryOptions.queryKey, joined.user);
       await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
-      if (joined.kind === "member" && draft) {
-        await navigate({ to: "/dialogue", search: { activityId: joined.activityId, q: draft } });
+      if (joined.kind === "classroom_only" && joined.activityId === null) {
+        await navigate({ to: "/classrooms/$classroomId", params: { classroomId: joined.classroomId } });
         return;
       }
-      const activity = await client.activity.info({ id: joined.activityId }).catch(() => null);
+      const enrolledActivityId = joined.activityId;
+      if (enrolledActivityId === null) return;
+      if (activityScope || (joined.kind === "member" && draft)) {
+        await navigate({
+          to: "/dialogue",
+          search: { activityId: enrolledActivityId, ...(draft ? { q: draft } : {}) },
+        });
+        return;
+      }
+      const activity = await client.activity.info({ id: enrolledActivityId }).catch(() => null);
       await navigate(
         activity ? { to: "/classrooms/$classroomId", params: { classroomId: activity.classroomId } } : { to: "/home" },
       );
     } catch (error) {
-      const code = error instanceof ApiError ? error.code : null;
+      const errorCode = error instanceof ApiError ? error.code : null;
+      if (errorCode === "unauthorized") {
+        setAsGuest(false);
+        setTos(false);
+        await Promise.all([me.refetch(), info.refetch()]);
+        return;
+      }
       setFailed(
-        code === "name_taken"
+        errorCode === "name_taken"
           ? signedIn
             ? t("join_err_name_taken_account")
             : t("join_err_name_taken")
-          : code === "activity_finished"
+          : errorCode === "activity_finished"
             ? t("join_err_finished")
             : t("join_failed"),
       );
@@ -120,28 +146,35 @@ function JoinPage() {
   return (
     <PageShell className="max-w-xl">
       <PageHeader
-        eyebrow={t("hero_chip_join")}
-        title={
-          info.isPending || activities.length
-            ? (info.data?.classroomName ?? t("join_title"))
-            : t("join_unavailable_title")
+        eyebrow={
+          info.data
+            ? t(info.data.scope === "activity" ? "join_scope_activity" : "join_scope_classroom")
+            : t("hero_chip_join")
         }
+        title={!info.isError ? (info.data?.classroomName ?? t("join_title")) : t("join_unavailable_title")}
       />
       <Card>
-        {info.isPending ? (
+        {info.isPending || (me.isPending && !info.isError) ? (
           <Pending label={t("common_loading")} />
-        ) : info.isError || !activities.length ? (
+        ) : info.isError ? (
           <div className="flex flex-col items-start gap-stack">
             <p className="text-[15px] text-ink-soft">
               {info.error instanceof ApiError && info.error.code === "rate_limited"
                 ? t("join_failed")
-                : t("join_invalid")}
+                : info.error instanceof ApiError && info.error.code === "activity_finished"
+                  ? t("join_err_finished")
+                  : t("join_invalid")}
             </p>
             <JoinBackButton />
           </div>
         ) : (
           <div className="flex flex-col gap-stack">
-            {activities.length > 1 && (
+            {scope && (
+              <p className="text-[13px] leading-relaxed text-ink-soft">
+                {t(activityScope ? "join_scope_activity_hint" : "join_scope_classroom_hint")}
+              </p>
+            )}
+            {multi && !signedIn && (
               <Field label={t("join_pick_activity")}>
                 <select
                   className="h-10 w-full rounded-lg border border-line-strong bg-paper px-3 text-sm text-ink outline-none focus:border-ink"
@@ -167,6 +200,14 @@ function JoinPage() {
                 </p>
                 <TopicTranslationNotice status={topic.translationStatus} />
               </div>
+            ) : empty ? (
+              <p role="status" className="text-[15px] text-ink-soft">
+                {t("join_no_activity")}
+              </p>
+            ) : multi && signedIn ? (
+              <p role="status" className="text-[14px] leading-relaxed text-ink-soft">
+                {t("join_multiple_activities")}
+              </p>
             ) : (
               <p className="text-[14px] leading-relaxed text-ink-soft">{t("join_pick_activity_hint")}</p>
             )}
@@ -207,9 +248,9 @@ function JoinPage() {
                   {t("login_switch_account")}
                 </button>
               </div>
-            ) : !asGuest ? (
+            ) : !guest ? (
               <div className="flex flex-col gap-inline">
-                <p className="text-[13px] text-ink-soft">{t("join_choose")}</p>
+                {!empty && <p className="text-[13px] text-ink-soft">{t("join_choose")}</p>}
                 <Link
                   to="/login"
                   search={{ next: returnPath }}
@@ -217,23 +258,27 @@ function JoinPage() {
                 >
                   <UserRound className="size-5 shrink-0 text-ember" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] text-ink">{t("join_option_account")}</span>
+                    <span className="block text-[14px] text-ink">
+                      {t(empty ? "login_title" : "join_option_account")}
+                    </span>
                     <span className="block text-[12px] text-ink-faint">{t("join_option_account_hint")}</span>
                   </span>
                   <ChevronRight className="size-4 text-ink-faint" />
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => setAsGuest(true)}
-                  className="flex cursor-pointer items-center gap-stack rounded-xl border border-line-strong bg-paper px-3 py-3 text-left transition-colors hover:border-ember"
-                >
-                  <Ghost className="size-5 shrink-0 text-ink-soft" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] text-ink">{t("join_option_guest")}</span>
-                    <span className="block text-[12px] text-ink-faint">{t("join_option_guest_hint")}</span>
-                  </span>
-                  <ChevronRight className="size-4 text-ink-faint" />
-                </button>
+                {!empty && (
+                  <button
+                    type="button"
+                    onClick={() => setAsGuest(true)}
+                    className="flex cursor-pointer items-center gap-stack rounded-xl border border-line-strong bg-paper px-3 py-3 text-left transition-colors hover:border-ember"
+                  >
+                    <Ghost className="size-5 shrink-0 text-ink-soft" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] text-ink">{t("join_option_guest")}</span>
+                      <span className="block text-[12px] text-ink-faint">{t("join_option_guest_hint")}</span>
+                    </span>
+                    <ChevronRight className="size-4 text-ink-faint" />
+                  </button>
+                )}
               </div>
             ) : (
               <>
@@ -255,7 +300,7 @@ function JoinPage() {
                 </Field>
               </>
             )}
-            {(account || asGuest) && !teacherNotice && (
+            {(account || guest) && !teacherNotice && (
               <>
                 <Checkbox label={t("join_tos")} checked={tos} onCheckedChange={setTos} />
                 <LegalLinks
@@ -263,7 +308,7 @@ function JoinPage() {
                   linkClassName="underline underline-offset-2 hover:text-ink"
                 />
                 <Button size="lg" disabled={!ready} onClick={() => void start()}>
-                  {submitting ? <Spinner /> : t("join_start")}
+                  {submitting ? <Spinner /> : joinLabel}
                 </Button>
               </>
             )}

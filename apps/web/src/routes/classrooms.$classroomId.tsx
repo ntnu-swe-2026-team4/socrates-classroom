@@ -26,6 +26,7 @@ import {
 import { ClassroomCalendar } from "@/components/ClassroomCalendar";
 import { ClassroomFeed, EmptyPanel, LoadMore, PanelState } from "@/components/ClassroomCommunity";
 import { ClassroomPeople } from "@/components/ClassroomPeople";
+import { JoinCodeModal } from "@/components/JoinCodeModal";
 import {
   AddTopic,
   CopyTopic,
@@ -156,9 +157,7 @@ function ClassroomView({
               </p>
             </div>
           </div>
-          {teacher && room.code && room.url && (
-            <HeaderInviteCode classroomId={room.id} code={room.code} showQrLink={tab !== "members"} />
-          )}
+          {teacher && room.code && room.url && <HeaderInviteCode code={room.code} url={room.url} />}
         </div>
       </header>
       <div className="grid min-w-0 grid-cols-1 items-start gap-section md:grid-cols-[12rem_minmax(0,1fr)]">
@@ -257,7 +256,7 @@ function ClassroomView({
               teacher={teacher}
               code={room.code}
               url={room.url}
-              hasCurrentActivity={room.currentActivities.length > 0}
+              hasLiveActivity={room.currentActivities.some((activity) => activity.mode === "live")}
               onLeave={() => void navigate({ to: "/classrooms" })}
             />
           )}
@@ -267,18 +266,11 @@ function ClassroomView({
   );
 }
 
-function HeaderInviteCode({
-  classroomId,
-  code,
-  showQrLink,
-}: {
-  classroomId: string;
-  code: string;
-  showQrLink: boolean;
-}) {
+function HeaderInviteCode({ code, url }: { code: string; url: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [projecting, setProjecting] = useState(false);
 
   async function copyCode() {
     try {
@@ -292,32 +284,44 @@ function HeaderInviteCode({
   }
 
   return (
-    <div className="flex max-w-full flex-wrap items-center gap-inline rounded-xl border border-line bg-card px-3 py-2">
-      <div className="flex items-baseline gap-inline pr-1">
-        <span className="text-xs text-ink-soft">{t("classroom_code_label")}</span>
-        <span className="font-mono text-base font-semibold tracking-[0.2em] text-ink">{code}</span>
-      </div>
-      <Button variant="outline" size="sm" onClick={() => void copyCode()}>
-        <Copy className="size-3.5" aria-hidden />
-        {copied ? t("setup_copied") : t("classroom_code_copy")}
-      </Button>
-      {showQrLink && (
-        <Link
-          to="/classrooms/$classroomId"
-          params={{ classroomId }}
-          search={{ tab: "members" }}
-          className={buttonStyles({ variant: "ghost", size: "sm" })}
-        >
+    <>
+      <div className="flex max-w-full flex-wrap items-center gap-inline rounded-xl border border-line bg-card px-3 py-2">
+        <div className="flex items-baseline gap-inline pr-1">
+          <span className="text-xs text-ink-soft">{t("classroom_code_label")}</span>
+          <button
+            type="button"
+            onClick={() => setProjecting(true)}
+            aria-haspopup="dialog"
+            className="cursor-pointer font-mono text-base font-semibold tracking-[0.2em] text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
+          >
+            {code}
+          </button>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => void copyCode()}>
+          <Copy className="size-3.5" aria-hidden />
+          {copied ? t("setup_copied") : t("classroom_code_copy")}
+        </Button>
+        <Button variant="outline" size="sm" aria-haspopup="dialog" onClick={() => setProjecting(true)}>
           <QrCode className="size-3.5" aria-hidden />
-          {t("classroom_code_qr")}
-        </Link>
+          {t("classroom_code_project")}
+        </Button>
+        {copyFailed && (
+          <p role="alert" className="w-full text-xs text-flag">
+            {t("classroom_code_copy_failed")}
+          </p>
+        )}
+      </div>
+      {projecting && (
+        <JoinCodeModal
+          onClose={() => setProjecting(false)}
+          label={t("classroom_code_title")}
+          title={t("classroom_code_title")}
+          code={code}
+          url={url}
+          hint={t("classroom_code_hint")}
+        />
       )}
-      {copyFailed && (
-        <p role="alert" className="w-full text-xs text-flag">
-          {t("classroom_code_copy_failed")}
-        </p>
-      )}
-    </div>
+    </>
   );
 }
 

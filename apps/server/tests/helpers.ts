@@ -308,9 +308,13 @@ export async function registerStudent(
   const infoRes = await call(`/api/join/${code}`);
   if (infoRes.status === 200) {
     const info: unknown = await infoRes.json();
-    const activities = field(info, "activities");
-    if (Array.isArray(activities) && activities[0] !== undefined) {
-      activityId = str(activities[0], "activityId");
+    if (field(info, "scope") === "activity") {
+      activityId = str(field(info, "activity"), "activityId");
+    } else {
+      const activities = field(info, "activities");
+      if (Array.isArray(activities) && activities[0] !== undefined) {
+        activityId = str(activities[0], "activityId");
+      }
     }
   }
   const res = await call("/api/auth/register", {
@@ -342,6 +346,8 @@ export interface StartedActivity {
   code: string;
   activityId: string;
   mode: ActivityMode;
+  joinCode: string | null;
+  joinUrl: string | null;
 }
 
 function parseActivityMode(value: string): ActivityMode {
@@ -389,6 +395,8 @@ export async function startActivity(
     code: str(started, "code"),
     activityId: str(started, "activityId"),
     mode: parseActivityMode(str(started, "mode")),
+    joinCode: optStr(started, "joinCode"),
+    joinUrl: optStr(started, "joinUrl"),
   };
 }
 
