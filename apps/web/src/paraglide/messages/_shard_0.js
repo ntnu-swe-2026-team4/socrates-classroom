@@ -108,6 +108,66 @@ export { activity_code_hint as "activity_code_hint" };
 const activity_code_title = /** @type {__ParaglideOptionalMessage<Activity_Code_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("activity_code_title", () => /** @type {LocalizedString} */ (`活動邀請碼`), () => /** @type {LocalizedString} */ (`Activity invite code`), () => /** @type {LocalizedString} */ (`Código de actividad`), () => /** @type {LocalizedString} */ (`活動の招待コード`)));
 export { activity_code_title as "activity_code_title" };
 
+/** @typedef {{ minutes: NonNullable<unknown> }} Activity_Idle_Timeout_CurrentInputs */
+
+/**
+* | output |
+* | --- |
+* | "Idle threshold: {minutes} min" |
+**/
+const activity_idle_timeout_current = /** @type {__ParaglideMessage<Activity_Idle_Timeout_CurrentInputs>} */ (/* @__PURE__ */ __paraglideMessage("activity_idle_timeout_current", i => /** @type {LocalizedString} */ (`閒置門檻：${i?.minutes} 分鐘`), i => /** @type {LocalizedString} */ (`Idle threshold: ${i?.minutes} min`), i => /** @type {LocalizedString} */ (`Umbral de inactividad: ${i?.minutes} min`), i => /** @type {LocalizedString} */ (`アイドルしきい値：${i?.minutes} 分`)));
+export { activity_idle_timeout_current as "activity_idle_timeout_current" };
+
+/** @typedef {{}} Activity_Idle_Timeout_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "Defaults to 5 minutes; enter a whole number from 1 to 120." |
+**/
+const activity_idle_timeout_hint = /** @type {__ParaglideOptionalMessage<Activity_Idle_Timeout_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("activity_idle_timeout_hint", () => /** @type {LocalizedString} */ (`預設 5 分鐘，可設定 1–120 分鐘。`), () => /** @type {LocalizedString} */ (`Defaults to 5 minutes; enter a whole number from 1 to 120.`), () => /** @type {LocalizedString} */ (`Predeterminado: 5 minutos; introduce un número entero del 1 al 120.`), () => /** @type {LocalizedString} */ (`既定は5分です。1〜120の整数を入力してください。`)));
+export { activity_idle_timeout_hint as "activity_idle_timeout_hint" };
+
+/** @typedef {{}} Activity_Idle_Timeout_InvalidInputs */
+
+/**
+* | output |
+* | --- |
+* | "Enter a whole number from 1 to 120." |
+**/
+const activity_idle_timeout_invalid = /** @type {__ParaglideOptionalMessage<Activity_Idle_Timeout_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("activity_idle_timeout_invalid", () => /** @type {LocalizedString} */ (`請輸入 1 到 120 的整數。`), () => /** @type {LocalizedString} */ (`Enter a whole number from 1 to 120.`), () => /** @type {LocalizedString} */ (`Introduce un número entero del 1 al 120.`), () => /** @type {LocalizedString} */ (`1〜120の整数を入力してください。`)));
+export { activity_idle_timeout_invalid as "activity_idle_timeout_invalid" };
+
+/** @typedef {{}} Activity_Idle_Timeout_LabelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Student idle threshold (minutes)" |
+**/
+const activity_idle_timeout_label = /** @type {__ParaglideOptionalMessage<Activity_Idle_Timeout_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("activity_idle_timeout_label", () => /** @type {LocalizedString} */ (`學生閒置門檻（分鐘）`), () => /** @type {LocalizedString} */ (`Student idle threshold (minutes)`), () => /** @type {LocalizedString} */ (`Umbral de inactividad del estudiante (minutos)`), () => /** @type {LocalizedString} */ (`生徒のアイドル判定（分）`)));
+export { activity_idle_timeout_label as "activity_idle_timeout_label" };
+
+/** @typedef {{}} Activity_Idle_Timeout_SaveInputs */
+
+/**
+* | output |
+* | --- |
+* | "Save threshold" |
+**/
+const activity_idle_timeout_save = /** @type {__ParaglideOptionalMessage<Activity_Idle_Timeout_SaveInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("activity_idle_timeout_save", () => /** @type {LocalizedString} */ (`儲存門檻`), () => /** @type {LocalizedString} */ (`Save threshold`), () => /** @type {LocalizedString} */ (`Guardar umbral`), () => /** @type {LocalizedString} */ (`しきい値を保存`)));
+export { activity_idle_timeout_save as "activity_idle_timeout_save" };
+
+/** @typedef {{}} Activity_Idle_Timeout_SavedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Idle threshold saved" |
+**/
+const activity_idle_timeout_saved = /** @type {__ParaglideOptionalMessage<Activity_Idle_Timeout_SavedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("activity_idle_timeout_saved", () => /** @type {LocalizedString} */ (`已儲存閒置門檻`), () => /** @type {LocalizedString} */ (`Idle threshold saved`), () => /** @type {LocalizedString} */ (`Umbral de inactividad guardado`), () => /** @type {LocalizedString} */ (`アイドルしきい値を保存しました`)));
+export { activity_idle_timeout_saved as "activity_idle_timeout_saved" };
+
 /** @typedef {{}} Admin_Audit_ActorInputs */
 
 /**
@@ -467,63 +527,3 @@ export { admin_create_title as "admin_create_title" };
 **/
 const admin_created_at = /** @type {__ParaglideMessage<Admin_Created_AtInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_created_at", i => /** @type {LocalizedString} */ (`建立於 ${i?.date}`), i => /** @type {LocalizedString} */ (`Created ${i?.date}`), i => /** @type {LocalizedString} */ (`Creada ${i?.date}`), i => /** @type {LocalizedString} */ (`${i?.date} に作成`)));
 export { admin_created_at as "admin_created_at" };
-
-/** @typedef {{}} Admin_DisableInputs */
-
-/**
-* | output |
-* | --- |
-* | "Disable" |
-**/
-const admin_disable = /** @type {__ParaglideOptionalMessage<Admin_DisableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_disable", () => /** @type {LocalizedString} */ (`停用`), () => /** @type {LocalizedString} */ (`Disable`), () => /** @type {LocalizedString} */ (`Deshabilitar`), () => /** @type {LocalizedString} */ (`停止`)));
-export { admin_disable as "admin_disable" };
-
-/** @typedef {{}} Admin_Disable_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "They are signed out at once and cannot sign in again. Their data is kept and the account can be restored later." |
-**/
-const admin_disable_body = /** @type {__ParaglideOptionalMessage<Admin_Disable_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_disable_body", () => /** @type {LocalizedString} */ (`對方會立刻被登出，而且無法再登入；資料會保留，之後可以恢復。`), () => /** @type {LocalizedString} */ (`They are signed out at once and cannot sign in again. Their data is kept and the account can be restored later.`), () => /** @type {LocalizedString} */ (`Se cerrará su sesión de inmediato y no podrá volver a entrar. Sus datos se conservan y la cuenta se puede restaurar.`), () => /** @type {LocalizedString} */ (`直ちにサインアウトされ、再度サインインできなくなります。データは保持され、後で復元できます。`)));
-export { admin_disable_body as "admin_disable_body" };
-
-/** @typedef {{ name: NonNullable<unknown> }} Admin_Disable_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Disable the account of “{name}”?" |
-**/
-const admin_disable_title = /** @type {__ParaglideMessage<Admin_Disable_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("admin_disable_title", i => /** @type {LocalizedString} */ (`停用「${i?.name}」的帳號？`), i => /** @type {LocalizedString} */ (`Disable the account of “${i?.name}”?`), i => /** @type {LocalizedString} */ (`¿Desactivar la cuenta de «${i?.name}»?`), i => /** @type {LocalizedString} */ (`「${i?.name}」のアカウントを停止しますか？`)));
-export { admin_disable_title as "admin_disable_title" };
-
-/** @typedef {{}} Admin_EnableInputs */
-
-/**
-* | output |
-* | --- |
-* | "Restore" |
-**/
-const admin_enable = /** @type {__ParaglideOptionalMessage<Admin_EnableInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_enable", () => /** @type {LocalizedString} */ (`恢復`), () => /** @type {LocalizedString} */ (`Restore`), () => /** @type {LocalizedString} */ (`Restaurar`), () => /** @type {LocalizedString} */ (`復元`)));
-export { admin_enable as "admin_enable" };
-
-/** @typedef {{}} Admin_EyebrowInputs */
-
-/**
-* | output |
-* | --- |
-* | "Administration" |
-**/
-const admin_eyebrow = /** @type {__ParaglideOptionalMessage<Admin_EyebrowInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_eyebrow", () => /** @type {LocalizedString} */ (`系統管理`), () => /** @type {LocalizedString} */ (`Administration`), () => /** @type {LocalizedString} */ (`Administración`), () => /** @type {LocalizedString} */ (`システム管理`)));
-export { admin_eyebrow as "admin_eyebrow" };
-
-/** @typedef {{}} Admin_List_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "All accounts" |
-**/
-const admin_list_title = /** @type {__ParaglideOptionalMessage<Admin_List_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_list_title", () => /** @type {LocalizedString} */ (`所有帳號`), () => /** @type {LocalizedString} */ (`All accounts`), () => /** @type {LocalizedString} */ (`Todas las cuentas`), () => /** @type {LocalizedString} */ (`すべてのアカウント`)));
-export { admin_list_title as "admin_list_title" };

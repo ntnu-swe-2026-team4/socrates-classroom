@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Done" |
+*
+*/
+export const bg_task_status_ready: __ParaglideOptionalMessage<Bg_Task_Status_ReadyInputs>;
+/**
+* | output |
+* | --- |
+* | "Generating" |
+*
+*/
+export const bg_task_status_running: __ParaglideOptionalMessage<Bg_Task_Status_RunningInputs>;
+/**
+* | output |
+* | --- |
+* | "AI topic generation" |
+*
+*/
+export const bg_task_topic: __ParaglideOptionalMessage<Bg_Task_TopicInputs>;
+/**
+* | output |
+* | --- |
+* | "View generated drafts" |
+*
+*/
+export const bg_task_view_drafts: __ParaglideOptionalMessage<Bg_Task_View_DraftsInputs>;
+/**
+* | output |
+* | --- |
+* | "No background tasks yet." |
+*
+*/
+export const bg_tasks_empty: __ParaglideOptionalMessage<Bg_Tasks_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Generation in progress" |
+*
+*/
+export const bg_tasks_running: __ParaglideOptionalMessage<Bg_Tasks_RunningInputs>;
+/**
+* | output |
+* | --- |
 * | "Running in background" |
 *
 */
@@ -293,49 +335,13 @@ export const changelog_history_subtitle: __ParaglideOptionalMessage<Changelog_Hi
 *
 */
 export const changelog_history_title: __ParaglideOptionalMessage<Changelog_History_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "View full history" |
-*
-*/
-export const changelog_show_all: __ParaglideOptionalMessage<Changelog_Show_AllInputs>;
-/**
-* | output |
-* | --- |
-* | "View on GitHub" |
-*
-*/
-export const changelog_view_github: __ParaglideOptionalMessage<Changelog_View_GithubInputs>;
-/**
-* | output |
-* | --- |
-* | "Highlights and changes since your last visit." |
-*
-*/
-export const changelog_whats_new_subtitle: __ParaglideOptionalMessage<Changelog_Whats_New_SubtitleInputs>;
-/**
-* | output |
-* | --- |
-* | "What's new" |
-*
-*/
-export const changelog_whats_new_title: __ParaglideOptionalMessage<Changelog_Whats_New_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete chat" |
-*
-*/
-export const chat_delete: __ParaglideOptionalMessage<Chat_DeleteInputs>;
-/**
-* | output |
-* | --- |
-* | "“{title}” will be removed from your chat list." |
-*
-*/
-export const chat_delete_body: __ParaglideMessage<Chat_Delete_BodyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Bg_Task_Status_ReadyInputs = {};
+export type Bg_Task_Status_RunningInputs = {};
+export type Bg_Task_TopicInputs = {};
+export type Bg_Task_View_DraftsInputs = {};
+export type Bg_Tasks_EmptyInputs = {};
+export type Bg_Tasks_RunningInputs = {};
 export type Bg_Tasks_TitleInputs = {};
 export type Bg_Tasks_UnseenInputs = {};
 export type Brand_NameInputs = {};
@@ -378,9 +384,3 @@ export type Changelog_DismissInputs = {};
 export type Changelog_EmptyInputs = {};
 export type Changelog_History_SubtitleInputs = {};
 export type Changelog_History_TitleInputs = {};
-export type Changelog_Show_AllInputs = {};
-export type Changelog_View_GithubInputs = {};
-export type Changelog_Whats_New_SubtitleInputs = {};
-export type Changelog_Whats_New_TitleInputs = {};
-export type Chat_DeleteInputs = {};
-export type Chat_Delete_BodyInputs = { title: NonNullable<unknown> };

@@ -29,6 +29,7 @@ const activity = {
   joinCode: null,
   joinUrl: null,
   mode: "live",
+  idleTimeoutMinutes: 5,
   topic,
   status: "finished",
   finishedAt: "2026-01-01T01:00:00.000Z",

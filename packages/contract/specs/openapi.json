@@ -18,6 +18,11 @@
               "id": {
                 "type": "string"
               },
+              "idleTimeoutMinutes": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
+              },
               "joinCode": {
                 "type": ["string", "null"]
               },
@@ -59,6 +64,7 @@
               "mode",
               "joinCode",
               "joinUrl",
+              "idleTimeoutMinutes",
               "topic",
               "status",
               "finishedAt"
@@ -81,6 +87,11 @@
               },
               "id": {
                 "type": "string"
+              },
+              "idleTimeoutMinutes": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
               },
               "joinCode": {
                 "type": ["string", "null"]
@@ -123,6 +134,7 @@
               "mode",
               "joinCode",
               "joinUrl",
+              "idleTimeoutMinutes",
               "topic",
               "status",
               "finishedAt"
@@ -231,6 +243,11 @@
               "finishedAt": {
                 "type": "null"
               },
+              "idleTimeoutMinutes": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
+              },
               "joinCode": {
                 "type": ["string", "null"]
               },
@@ -414,6 +431,7 @@
             },
             "required": [
               "activityId",
+              "idleTimeoutMinutes",
               "asOf",
               "joinCode",
               "joinUrl",
@@ -502,6 +520,11 @@
                 "format": "date-time",
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
                 "type": "string"
+              },
+              "idleTimeoutMinutes": {
+                "maximum": 120,
+                "minimum": 1,
+                "type": "integer"
               },
               "joinCode": {
                 "type": ["string", "null"]
@@ -686,6 +709,7 @@
             },
             "required": [
               "activityId",
+              "idleTimeoutMinutes",
               "asOf",
               "joinCode",
               "joinUrl",
@@ -766,6 +790,11 @@
           "code": {
             "type": "string"
           },
+          "idleTimeoutMinutes": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer"
+          },
           "joinCode": {
             "type": ["string", "null"]
           },
@@ -780,7 +809,7 @@
             "type": "string"
           }
         },
-        "required": ["classroomId", "code", "url", "activityId", "mode", "joinCode", "joinUrl"],
+        "required": ["classroomId", "code", "url", "activityId", "mode", "joinCode", "joinUrl", "idleTimeoutMinutes"],
         "type": "object"
       },
       "AdminAction": {
@@ -1409,6 +1438,11 @@
           "createdAt": {
             "type": "string"
           },
+          "idleTimeoutMinutes": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer"
+          },
           "mode": {
             "enum": ["live", "test"],
             "type": "string"
@@ -1427,7 +1461,15 @@
             "type": "string"
           }
         },
-        "required": ["activityId", "topicId", "topicTitle", "topicStatement", "mode", "createdAt"],
+        "required": [
+          "activityId",
+          "topicId",
+          "topicTitle",
+          "topicStatement",
+          "mode",
+          "idleTimeoutMinutes",
+          "createdAt"
+        ],
         "type": "object"
       },
       "ClassroomCreated": {
@@ -2217,6 +2259,11 @@
           "id": {
             "type": "string"
           },
+          "idleTimeoutMinutes": {
+            "maximum": 120,
+            "minimum": 1,
+            "type": "integer"
+          },
           "mode": {
             "enum": ["live", "test"],
             "type": "string"
@@ -2235,7 +2282,7 @@
             "type": "string"
           }
         },
-        "required": ["id", "mode", "topicTitle", "createdAt", "finishedAt"],
+        "required": ["id", "mode", "topicTitle", "idleTimeoutMinutes", "createdAt", "finishedAt"],
         "type": "object"
       },
       "ListedActivityPage": {
@@ -5694,6 +5741,78 @@
         ],
         "summary": "Finish the activity and start async report generation",
         "tags": ["report"],
+        "x-socrates-auth": "user"
+      }
+    },
+    "/api/activities/{id}/idle-timeout": {
+      "put": {
+        "operationId": "activity.setIdleTimeout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "idleTimeoutMinutes": {
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": ["idleTimeoutMinutes"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "idleTimeoutMinutes": {
+                      "maximum": 120,
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "required": ["idleTimeoutMinutes"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Updated idle threshold"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope — `message` is localized, `code` is a shared ErrorCode literal"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Update the student idle threshold of an active activity (classroom owner)",
+        "tags": ["activity"],
         "x-socrates-auth": "user"
       }
     },
@@ -10115,6 +10234,12 @@
                   "calendarEventId": {
                     "minLength": 1,
                     "type": "string"
+                  },
+                  "idleTimeoutMinutes": {
+                    "default": 5,
+                    "maximum": 120,
+                    "minimum": 1,
+                    "type": "integer"
                   },
                   "mode": {
                     "default": "live",

@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Identity_CancelInputs */
+
+/**
+* | output |
+* | --- |
+* | "Cancel" |
+**/
+const identity_cancel = /** @type {__ParaglideOptionalMessage<Identity_CancelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_cancel", () => /** @type {LocalizedString} */ (`取消`), () => /** @type {LocalizedString} */ (`Cancel`), () => /** @type {LocalizedString} */ (`Cancelar`), () => /** @type {LocalizedString} */ (`キャンセル`)));
+export { identity_cancel as "identity_cancel" };
+
+/** @typedef {{}} Identity_ChangeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Change" |
+**/
+const identity_change = /** @type {__ParaglideOptionalMessage<Identity_ChangeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change", () => /** @type {LocalizedString} */ (`變更`), () => /** @type {LocalizedString} */ (`Change`), () => /** @type {LocalizedString} */ (`Cambiar`), () => /** @type {LocalizedString} */ (`変更`)));
+export { identity_change as "identity_change" };
+
+/** @typedef {{}} Identity_Change_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "The new address receives a verification email; until it is confirmed, sign-in and password recovery on the current address keep working." |
+**/
+const identity_change_hint = /** @type {__ParaglideOptionalMessage<Identity_Change_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change_hint", () => /** @type {LocalizedString} */ (`新信箱會收到驗證信；完成驗證前，目前信箱的登入與密碼找回不受影響。`), () => /** @type {LocalizedString} */ (`The new address receives a verification email; until it is confirmed, sign-in and password recovery on the current address keep working.`), () => /** @type {LocalizedString} */ (`La nueva dirección recibirá un correo de verificación; hasta confirmarlo, el acceso y la recuperación de contraseña del correo actual siguen funcionando.`), () => /** @type {LocalizedString} */ (`新しいアドレスに確認メールを送ります。確認が完了するまで、現在のアドレスでのサインインとパスワード復旧は通常どおり使えます。`)));
+export { identity_change_hint as "identity_change_hint" };
+
+/** @typedef {{}} Identity_Change_SentInputs */
+
+/**
+* | output |
+* | --- |
+* | "Verification email sent. The change takes effect once the link in the new inbox is opened." |
+**/
+const identity_change_sent = /** @type {__ParaglideOptionalMessage<Identity_Change_SentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change_sent", () => /** @type {LocalizedString} */ (`驗證信已寄出，到新信箱點連結才會生效。`), () => /** @type {LocalizedString} */ (`Verification email sent. The change takes effect once the link in the new inbox is opened.`), () => /** @type {LocalizedString} */ (`Correo de verificación enviado. El cambio surte efecto al abrir el enlace en la nueva bandeja.`), () => /** @type {LocalizedString} */ (`確認メールを送信しました。新しい受信箱でリンクを開くと有効になります。`)));
+export { identity_change_sent as "identity_change_sent" };
+
+/** @typedef {{}} Identity_Change_SubmitInputs */
+
+/**
+* | output |
+* | --- |
+* | "Send verification email" |
+**/
+const identity_change_submit = /** @type {__ParaglideOptionalMessage<Identity_Change_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change_submit", () => /** @type {LocalizedString} */ (`寄送驗證信`), () => /** @type {LocalizedString} */ (`Send verification email`), () => /** @type {LocalizedString} */ (`Enviar correo de verificación`), () => /** @type {LocalizedString} */ (`確認メールを送信`)));
+export { identity_change_submit as "identity_change_submit" };
+
+/** @typedef {{}} Identity_Change_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Change sign-in email" |
+**/
+const identity_change_title = /** @type {__ParaglideOptionalMessage<Identity_Change_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change_title", () => /** @type {LocalizedString} */ (`變更登入信箱`), () => /** @type {LocalizedString} */ (`Change sign-in email`), () => /** @type {LocalizedString} */ (`Cambiar el correo de acceso`), () => /** @type {LocalizedString} */ (`サインイン用メールアドレスを変更`)));
+export { identity_change_title as "identity_change_title" };
+
 /** @typedef {{}} Identity_DescInputs */
 
 /**
@@ -467,63 +527,3 @@ export { join_code_go as "join_code_go" };
 **/
 const join_code_label = /** @type {__ParaglideOptionalMessage<Join_Code_LabelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_code_label", () => /** @type {LocalizedString} */ (`輸入邀請碼`), () => /** @type {LocalizedString} */ (`Enter your invite code`), () => /** @type {LocalizedString} */ (`Introduce tu código de invitación`), () => /** @type {LocalizedString} */ (`招待コードを入力`)));
 export { join_code_label as "join_code_label" };
-
-/** @typedef {{}} Join_Code_PlaceholderInputs */
-
-/**
-* | output |
-* | --- |
-* | "Invite code" |
-**/
-const join_code_placeholder = /** @type {__ParaglideOptionalMessage<Join_Code_PlaceholderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_code_placeholder", () => /** @type {LocalizedString} */ (`邀請碼`), () => /** @type {LocalizedString} */ (`Invite code`), () => /** @type {LocalizedString} */ (`Código de invitación`), () => /** @type {LocalizedString} */ (`招待コード`)));
-export { join_code_placeholder as "join_code_placeholder" };
-
-/** @typedef {{}} Join_Err_FinishedInputs */
-
-/**
-* | output |
-* | --- |
-* | "This classroom’s activity has ended and can no longer be joined." |
-**/
-const join_err_finished = /** @type {__ParaglideOptionalMessage<Join_Err_FinishedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_err_finished", () => /** @type {LocalizedString} */ (`這間教室的活動已結束，無法再加入。`), () => /** @type {LocalizedString} */ (`This classroom’s activity has ended and can no longer be joined.`), () => /** @type {LocalizedString} */ (`La actividad de esta clase ya terminó y no se puede unir.`), () => /** @type {LocalizedString} */ (`この教室のアクティビティは終了したため、参加できません。`)));
-export { join_err_finished as "join_err_finished" };
-
-/** @typedef {{}} Join_Err_Name_TakenInputs */
-
-/**
-* | output |
-* | --- |
-* | "That name is already taken — pick another and join again." |
-**/
-const join_err_name_taken = /** @type {__ParaglideOptionalMessage<Join_Err_Name_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_err_name_taken", () => /** @type {LocalizedString} */ (`這個名字已被使用，換一個名字再加入。`), () => /** @type {LocalizedString} */ (`That name is already taken — pick another and join again.`), () => /** @type {LocalizedString} */ (`Ese nombre ya está en uso — elige otro y vuelve a unirte.`), () => /** @type {LocalizedString} */ (`その名前は既に使われています——別の名前を選んで再度参加してください。`)));
-export { join_err_name_taken as "join_err_name_taken" };
-
-/** @typedef {{}} Join_Err_Name_Taken_AccountInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your account name is already taken in this classroom — switch accounts or contact your teacher." |
-**/
-const join_err_name_taken_account = /** @type {__ParaglideOptionalMessage<Join_Err_Name_Taken_AccountInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_err_name_taken_account", () => /** @type {LocalizedString} */ (`你的帳號名字已在此班級被使用——請切換帳號或聯絡老師。`), () => /** @type {LocalizedString} */ (`Your account name is already taken in this classroom — switch accounts or contact your teacher.`), () => /** @type {LocalizedString} */ (`El nombre de tu cuenta ya está en uso en esta clase — cambia de cuenta o avisa al profesor.`), () => /** @type {LocalizedString} */ (`あなたのアカウント名はこの教室で既に使われています——アカウントを切り替えるか教師に連絡してください。`)));
-export { join_err_name_taken_account as "join_err_name_taken_account" };
-
-/** @typedef {{}} Join_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Failed to join. Please try again later." |
-**/
-const join_failed = /** @type {__ParaglideOptionalMessage<Join_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_failed", () => /** @type {LocalizedString} */ (`加入失敗，請稍後再試。`), () => /** @type {LocalizedString} */ (`Failed to join. Please try again later.`), () => /** @type {LocalizedString} */ (`No se pudo unir. Inténtalo más tarde.`), () => /** @type {LocalizedString} */ (`参加できませんでした。後ほどお試しください。`)));
-export { join_failed as "join_failed" };
-
-/** @typedef {{}} Join_InvalidInputs */
-
-/**
-* | output |
-* | --- |
-* | "Invalid or expired join code" |
-**/
-const join_invalid = /** @type {__ParaglideOptionalMessage<Join_InvalidInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_invalid", () => /** @type {LocalizedString} */ (`邀請碼無效或已過期`), () => /** @type {LocalizedString} */ (`Invalid or expired join code`), () => /** @type {LocalizedString} */ (`Código inválido o caducado`), () => /** @type {LocalizedString} */ (`招待コードが無効か、有効期限が切れています`)));
-export { join_invalid as "join_invalid" };

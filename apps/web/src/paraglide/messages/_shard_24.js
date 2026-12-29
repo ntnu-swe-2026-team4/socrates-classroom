@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Setup_Topic_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Custom topic title" |
+**/
+const setup_topic_title = /** @type {__ParaglideOptionalMessage<Setup_Topic_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_title", () => /** @type {LocalizedString} */ (`自訂主題標題`), () => /** @type {LocalizedString} */ (`Custom topic title`), () => /** @type {LocalizedString} */ (`Título del tema personalizado`), () => /** @type {LocalizedString} */ (`題材タイトル（自作）`)));
+export { setup_topic_title as "setup_topic_title" };
+
+/** @typedef {{}} Setup_Topics_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "This classroom has no topics yet." |
+**/
+const setup_topics_empty = /** @type {__ParaglideOptionalMessage<Setup_Topics_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topics_empty", () => /** @type {LocalizedString} */ (`這個班級還沒有議題。`), () => /** @type {LocalizedString} */ (`This classroom has no topics yet.`), () => /** @type {LocalizedString} */ (`Esta aula aún no tiene temas.`), () => /** @type {LocalizedString} */ (`この教室にはまだ題材がありません。`)));
+export { setup_topics_empty as "setup_topics_empty" };
+
+/** @typedef {{}} Shell_Failure_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "The page failed to load. Please refresh." |
+**/
+const shell_failure_body = /** @type {__ParaglideOptionalMessage<Shell_Failure_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("shell_failure_body", () => /** @type {LocalizedString} */ (`頁面載入失敗，請重新整理。`), () => /** @type {LocalizedString} */ (`The page failed to load. Please refresh.`), () => /** @type {LocalizedString} */ (`La página no se pudo cargar. Recarga.`), () => /** @type {LocalizedString} */ (`ページを読み込めませんでした。再読み込みしてください。`)));
+export { shell_failure_body as "shell_failure_body" };
+
+/** @typedef {{}} Shell_Failure_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Failed to load" |
+**/
+const shell_failure_title = /** @type {__ParaglideOptionalMessage<Shell_Failure_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("shell_failure_title", () => /** @type {LocalizedString} */ (`載入失敗`), () => /** @type {LocalizedString} */ (`Failed to load`), () => /** @type {LocalizedString} */ (`No se pudo cargar`), () => /** @type {LocalizedString} */ (`読み込み失敗`)));
+export { shell_failure_title as "shell_failure_title" };
+
+/** @typedef {{}} Sound_OffInputs */
+
+/**
+* | output |
+* | --- |
+* | "Mute interface sounds" |
+**/
+const sound_off = /** @type {__ParaglideOptionalMessage<Sound_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("sound_off", () => /** @type {LocalizedString} */ (`關閉介面音效`), () => /** @type {LocalizedString} */ (`Mute interface sounds`), () => /** @type {LocalizedString} */ (`Silenciar sonidos`), () => /** @type {LocalizedString} */ (`操作音をミュート`)));
+export { sound_off as "sound_off" };
+
+/** @typedef {{}} Sound_OnInputs */
+
+/**
+* | output |
+* | --- |
+* | "Unmute interface sounds" |
+**/
+const sound_on = /** @type {__ParaglideOptionalMessage<Sound_OnInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("sound_on", () => /** @type {LocalizedString} */ (`開啟介面音效`), () => /** @type {LocalizedString} */ (`Unmute interface sounds`), () => /** @type {LocalizedString} */ (`Activar sonidos`), () => /** @type {LocalizedString} */ (`操作音を有効化`)));
+export { sound_on as "sound_on" };
+
 /** @typedef {{}} Stance_Cluster_AutoInputs */
 
 /**
@@ -467,63 +527,3 @@ export { terms_prohibited_3 as "terms_prohibited_3" };
 **/
 const terms_prohibited_4 = /** @type {__ParaglideOptionalMessage<Terms_Prohibited_4Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_prohibited_4", () => /** @type {LocalizedString} */ (`未經授權存取其他帳號或非屬你的資料。`), () => /** @type {LocalizedString} */ (`Accessing other accounts or data that is not yours without authorization.`), () => /** @type {LocalizedString} */ (`Acceder sin autorización a otras cuentas o a datos que no son tuyos.`), () => /** @type {LocalizedString} */ (`許可なく他のアカウントや自分に属さないデータにアクセスすること。`)));
 export { terms_prohibited_4 as "terms_prohibited_4" };
-
-/** @typedef {{}} Terms_Prohibited_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Prohibited conduct" |
-**/
-const terms_prohibited_title = /** @type {__ParaglideOptionalMessage<Terms_Prohibited_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_prohibited_title", () => /** @type {LocalizedString} */ (`禁止的行為`), () => /** @type {LocalizedString} */ (`Prohibited conduct`), () => /** @type {LocalizedString} */ (`Conductas prohibidas`), () => /** @type {LocalizedString} */ (`禁止行為`)));
-export { terms_prohibited_title as "terms_prohibited_title" };
-
-/** @typedef {{}} Terms_Suspension_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "If these terms are violated (especially disrupting the service or abusive use), an administrator may disable the account or remove a guest's participation. A..." |
-**/
-const terms_suspension_body = /** @type {__ParaglideOptionalMessage<Terms_Suspension_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_suspension_body", () => /** @type {LocalizedString} */ (`違反本條款時（尤其是干擾服務或濫用行為），管理員可停用帳號或移除訪客的參與資格。停用後會立即登出且無法再登入；其資料會保留，帳號可依申請恢復。`), () => /** @type {LocalizedString} */ (`If these terms are violated (especially disrupting the service or abusive use), an administrator may disable the account or remove a guest's participation. A disabled account is signed out immediately and cannot sign in again; its data is retained and the account can be restored on request.`), () => /** @type {LocalizedString} */ (`Si se incumplen estos términos (en especial perturbar el servicio o el uso abusivo), un administrador puede deshabilitar la cuenta o retirar la participación de un invitado. Una cuenta deshabilitada se cierra de inmediato y no puede volver a iniciar sesión; sus datos se conservan y la cuenta puede restaurarse a petición.`), () => /** @type {LocalizedString} */ (`本規約に違反した場合（特にサービスの妨害や不正利用）、管理者はアカウントを停止したり、ゲストの参加資格を削除したりできます。停止後は即座にログアウトされ、再ログインできません。データは保持され、申請によりアカウントを復元できます。`)));
-export { terms_suspension_body as "terms_suspension_body" };
-
-/** @typedef {{}} Terms_Suspension_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Account suspension" |
-**/
-const terms_suspension_title = /** @type {__ParaglideOptionalMessage<Terms_Suspension_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_suspension_title", () => /** @type {LocalizedString} */ (`帳號停用`), () => /** @type {LocalizedString} */ (`Account suspension`), () => /** @type {LocalizedString} */ (`Suspensión de cuentas`), () => /** @type {LocalizedString} */ (`アカウントの停止`)));
-export { terms_suspension_title as "terms_suspension_title" };
-
-/** @typedef {{}} Terms_Use_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "This classroom exists for philosophical inquiry: dialoguing with the AI Socrates, practising expression and argument, taking part in classroom discussions, a..." |
-**/
-const terms_use_body = /** @type {__ParaglideOptionalMessage<Terms_Use_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_use_body", () => /** @type {LocalizedString} */ (`本教室以哲學思辨為目的：與 AI 蘇格拉底對話、練習表達與論證、參與課堂討論，以及檢視自己的報告。`), () => /** @type {LocalizedString} */ (`This classroom exists for philosophical inquiry: dialoguing with the AI Socrates, practising expression and argument, taking part in classroom discussions, and reviewing your own reports.`), () => /** @type {LocalizedString} */ (`Esta aula existe para el razonamiento filosófico: dialogar con el Sócrates de IA, practicar la expresión y la argumentación, participar en las discusiones del aula y revisar tus propios informes.`), () => /** @type {LocalizedString} */ (`本教室は哲学的な思索を目的としています：AI ソクラテスとの対話、表現と論証の練習、教室での討論への参加、そして自分のレポートの確認。`)));
-export { terms_use_body as "terms_use_body" };
-
-/** @typedef {{}} Terms_Use_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Permitted use" |
-**/
-const terms_use_title = /** @type {__ParaglideOptionalMessage<Terms_Use_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("terms_use_title", () => /** @type {LocalizedString} */ (`允許的使用方式`), () => /** @type {LocalizedString} */ (`Permitted use`), () => /** @type {LocalizedString} */ (`Uso permitido`), () => /** @type {LocalizedString} */ (`許可される利用方法`)));
-export { terms_use_title as "terms_use_title" };
-
-/** @typedef {{}} Theme_ToggleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Toggle dark / light" |
-**/
-const theme_toggle = /** @type {__ParaglideOptionalMessage<Theme_ToggleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("theme_toggle", () => /** @type {LocalizedString} */ (`切換深色／淺色`), () => /** @type {LocalizedString} */ (`Toggle dark / light`), () => /** @type {LocalizedString} */ (`Cambiar oscuro / claro`), () => /** @type {LocalizedString} */ (`ダーク／ライトを切り替え`)));
-export { theme_toggle as "theme_toggle" };

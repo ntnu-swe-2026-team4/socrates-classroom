@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "He takes no fee, writes no book and gives no answers. The only thing he knows, he says, is that he knows nothing." |
+*
+*/
+export const comic_2: __ParaglideOptionalMessage<Comic_2Inputs>;
+/**
+* | output |
+* | --- |
+* | "They call him the gadfly — sent to sting a drowsy city awake." |
+*
+*/
+export const comic_3: __ParaglideOptionalMessage<Comic_3Inputs>;
+/**
+* | output |
+* | --- |
+* | "After a long build, a group of engineers woke that voice again." |
+*
+*/
+export const comic_4: __ParaglideOptionalMessage<Comic_4Inputs>;
+/**
+* | output |
+* | --- |
+* | "Word spread. Everyone came to the colonnade carrying a question of their own." |
+*
+*/
+export const comic_5: __ParaglideOptionalMessage<Comic_5Inputs>;
+/**
+* | output |
+* | --- |
+* | "He listened to every question." |
+*
+*/
+export const comic_6: __ParaglideOptionalMessage<Comic_6Inputs>;
+/**
+* | output |
+* | --- |
+* | "And pointed to no answer at all." |
+*
+*/
+export const comic_7: __ParaglideOptionalMessage<Comic_7Inputs>;
+/**
+* | output |
+* | --- |
 * | "With one question after another, he walks you up to your own answer." |
 *
 */
@@ -293,49 +335,13 @@ export const datadeletion_contact_body: __ParaglideMessage<Datadeletion_Contact_
 *
 */
 export const datadeletion_contact_title: __ParaglideOptionalMessage<Datadeletion_Contact_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Sign in and open the Account section in Settings. Use the Delete account card at the bottom: confirm your identity again (password or any linked SSO), then c..." |
-*
-*/
-export const datadeletion_how_steps: __ParaglideOptionalMessage<Datadeletion_How_StepsInputs>;
-/**
-* | output |
-* | --- |
-* | "How to delete" |
-*
-*/
-export const datadeletion_how_title: __ParaglideOptionalMessage<Datadeletion_How_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "This page explains how to delete your account and data on this platform, as the Data Deletion Instructions URL required for Facebook Login." |
-*
-*/
-export const datadeletion_intro: __ParaglideOptionalMessage<Datadeletion_IntroInputs>;
-/**
-* | output |
-* | --- |
-* | "The account itself, all sign-in methods (including the Facebook link), all conversation records (including Durable Object transcripts), solo threads, BYOK AP..." |
-*
-*/
-export const datadeletion_removed_body: __ParaglideOptionalMessage<Datadeletion_Removed_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "What is deleted" |
-*
-*/
-export const datadeletion_removed_title: __ParaglideOptionalMessage<Datadeletion_Removed_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Pseudonymized reports of finished activities are classroom data and remain under a pseudonym no longer linked to any identity; activity participation records..." |
-*
-*/
-export const datadeletion_retained_body: __ParaglideOptionalMessage<Datadeletion_Retained_BodyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Comic_2Inputs = {};
+export type Comic_3Inputs = {};
+export type Comic_4Inputs = {};
+export type Comic_5Inputs = {};
+export type Comic_6Inputs = {};
+export type Comic_7Inputs = {};
 export type Comic_8Inputs = {};
 export type Comic_8_QuoteInputs = {};
 export type Comic_BandInputs = {};
@@ -378,9 +384,3 @@ export type Companion_SpeakingInputs = {};
 export type Companion_Stop_SpeakingInputs = {};
 export type Datadeletion_Contact_BodyInputs = { email: NonNullable<unknown> };
 export type Datadeletion_Contact_TitleInputs = {};
-export type Datadeletion_How_StepsInputs = {};
-export type Datadeletion_How_TitleInputs = {};
-export type Datadeletion_IntroInputs = {};
-export type Datadeletion_Removed_BodyInputs = {};
-export type Datadeletion_Removed_TitleInputs = {};
-export type Datadeletion_Retained_BodyInputs = {};

@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Live_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No students have joined this topic yet." |
+**/
+const live_empty = /** @type {__ParaglideOptionalMessage<Live_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_empty", () => /** @type {LocalizedString} */ (`還沒有學生加入這個主題。`), () => /** @type {LocalizedString} */ (`No students have joined this topic yet.`), () => /** @type {LocalizedString} */ (`Aún no se ha unido ningún estudiante.`), () => /** @type {LocalizedString} */ (`この題材に参加した学生はまだいません。`)));
+export { live_empty as "live_empty" };
+
+/** @typedef {{}} Live_EndedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Activity ended" |
+**/
+const live_ended = /** @type {__ParaglideOptionalMessage<Live_EndedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_ended", () => /** @type {LocalizedString} */ (`活動已結束`), () => /** @type {LocalizedString} */ (`Activity ended`), () => /** @type {LocalizedString} */ (`Actividad finalizada`), () => /** @type {LocalizedString} */ (`アクティビティ終了`)));
+export { live_ended as "live_ended" };
+
+/** @typedef {{}} Live_Filter_FlaggedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Flagged only" |
+**/
+const live_filter_flagged = /** @type {__ParaglideOptionalMessage<Live_Filter_FlaggedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_filter_flagged", () => /** @type {LocalizedString} */ (`只看有標記`), () => /** @type {LocalizedString} */ (`Flagged only`), () => /** @type {LocalizedString} */ (`Solo con alertas`), () => /** @type {LocalizedString} */ (`フラグ付きのみ`)));
+export { live_filter_flagged as "live_filter_flagged" };
+
+/** @typedef {{}} Live_FinishInputs */
+
+/**
+* | output |
+* | --- |
+* | "Finish & view report" |
+**/
+const live_finish = /** @type {__ParaglideOptionalMessage<Live_FinishInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_finish", () => /** @type {LocalizedString} */ (`結束並查看報告`), () => /** @type {LocalizedString} */ (`Finish & view report`), () => /** @type {LocalizedString} */ (`Terminar y ver informe`), () => /** @type {LocalizedString} */ (`終了してレポートを見る`)));
+export { live_finish as "live_finish" };
+
+/** @typedef {{}} Live_Finish_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Students will no longer be able to send messages. The report will begin generating." |
+**/
+const live_finish_body = /** @type {__ParaglideOptionalMessage<Live_Finish_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_finish_body", () => /** @type {LocalizedString} */ (`學生將無法再發言，系統會開始產生報告。`), () => /** @type {LocalizedString} */ (`Students will no longer be able to send messages. The report will begin generating.`), () => /** @type {LocalizedString} */ (`Los estudiantes ya no podrán enviar mensajes. Se empezará a generar el informe.`), () => /** @type {LocalizedString} */ (`学生はメッセージを送れなくなります。レポートの生成が始まります。`)));
+export { live_finish_body as "live_finish_body" };
+
+/** @typedef {{}} Live_Finish_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "End this activity?" |
+**/
+const live_finish_title = /** @type {__ParaglideOptionalMessage<Live_Finish_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_finish_title", () => /** @type {LocalizedString} */ (`結束這場活動？`), () => /** @type {LocalizedString} */ (`End this activity?`), () => /** @type {LocalizedString} */ (`¿Finalizar esta actividad?`), () => /** @type {LocalizedString} */ (`このアクティビティを終了しますか？`)));
+export { live_finish_title as "live_finish_title" };
+
 /** @typedef {{}} Live_Flag_CodingInputs */
 
 /**
@@ -467,63 +527,3 @@ export { live_retry as "live_retry" };
 **/
 const live_roster_title = /** @type {__ParaglideOptionalMessage<Live_Roster_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_roster_title", () => /** @type {LocalizedString} */ (`學生即時名單`), () => /** @type {LocalizedString} */ (`Live student roster`), () => /** @type {LocalizedString} */ (`Lista de estudiantes en vivo`), () => /** @type {LocalizedString} */ (`ライブ学生名簿`)));
 export { live_roster_title as "live_roster_title" };
-
-/** @typedef {{}} Live_SearchInputs */
-
-/**
-* | output |
-* | --- |
-* | "Search students" |
-**/
-const live_search = /** @type {__ParaglideOptionalMessage<Live_SearchInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_search", () => /** @type {LocalizedString} */ (`搜尋學生`), () => /** @type {LocalizedString} */ (`Search students`), () => /** @type {LocalizedString} */ (`Buscar estudiantes`), () => /** @type {LocalizedString} */ (`学生を検索`)));
-export { live_search as "live_search" };
-
-/** @typedef {{}} Live_Session_ExpiredInputs */
-
-/**
-* | output |
-* | --- |
-* | "Your session has expired. Sign in again to view the student roster." |
-**/
-const live_session_expired = /** @type {__ParaglideOptionalMessage<Live_Session_ExpiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_session_expired", () => /** @type {LocalizedString} */ (`登入階段已失效，請重新登入後再查看學生名單。`), () => /** @type {LocalizedString} */ (`Your session has expired. Sign in again to view the student roster.`), () => /** @type {LocalizedString} */ (`Tu sesión ha expirado. Inicia sesión de nuevo para ver la lista de estudiantes.`), () => /** @type {LocalizedString} */ (`セッションの有効期限が切れました。もう一度サインインして学生名簿をご覧ください。`)));
-export { live_session_expired as "live_session_expired" };
-
-/** @typedef {{}} Live_Slot_No_UtteranceInputs */
-
-/**
-* | output |
-* | --- |
-* | "No turns yet" |
-**/
-const live_slot_no_utterance = /** @type {__ParaglideOptionalMessage<Live_Slot_No_UtteranceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_slot_no_utterance", () => /** @type {LocalizedString} */ (`尚未發言`), () => /** @type {LocalizedString} */ (`No turns yet`), () => /** @type {LocalizedString} */ (`Sin turnos todavía`), () => /** @type {LocalizedString} */ (`発言なし`)));
-export { live_slot_no_utterance as "live_slot_no_utterance" };
-
-/** @typedef {{}} Live_Slot_OpenInputs */
-
-/**
-* | output |
-* | --- |
-* | "Open dialogue" |
-**/
-const live_slot_open = /** @type {__ParaglideOptionalMessage<Live_Slot_OpenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_slot_open", () => /** @type {LocalizedString} */ (`開啟對話`), () => /** @type {LocalizedString} */ (`Open dialogue`), () => /** @type {LocalizedString} */ (`Abrir diálogo`), () => /** @type {LocalizedString} */ (`対話を開く`)));
-export { live_slot_open as "live_slot_open" };
-
-/** @typedef {{ name: NonNullable<unknown> }} Live_Slot_Open_NamedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Open the dialogue for {name}" |
-**/
-const live_slot_open_named = /** @type {__ParaglideMessage<Live_Slot_Open_NamedInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_slot_open_named", i => /** @type {LocalizedString} */ (`開啟「${i?.name}」的對話`), i => /** @type {LocalizedString} */ (`Open the dialogue for ${i?.name}`), i => /** @type {LocalizedString} */ (`Abrir el diálogo de ${i?.name}`), i => /** @type {LocalizedString} */ (`${i?.name} の対話を開く`)));
-export { live_slot_open_named as "live_slot_open_named" };
-
-/** @typedef {{ n: NonNullable<unknown> }} Live_Slot_RoundsInputs */
-
-/**
-* | output |
-* | --- |
-* | "{n} rounds" |
-**/
-const live_slot_rounds = /** @type {__ParaglideMessage<Live_Slot_RoundsInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_slot_rounds", i => /** @type {LocalizedString} */ (`${i?.n} 輪`), i => /** @type {LocalizedString} */ (`${i?.n} rounds`), i => /** @type {LocalizedString} */ (`${i?.n} rondas`), i => /** @type {LocalizedString} */ (`${i?.n} ラウンド`)));
-export { live_slot_rounds as "live_slot_rounds" };

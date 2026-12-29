@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Language" |
+*
+*/
+export const settings_lang: __ParaglideOptionalMessage<Settings_LangInputs>;
+/**
+* | output |
+* | --- |
+* | "Socrates 3D model" |
+*
+*/
+export const settings_model: __ParaglideOptionalMessage<Settings_ModelInputs>;
+/**
+* | output |
+* | --- |
+* | "When on, a small window with a 3D portrait of Socrates sits on the right edge of the dialogue: drag it up or down, tuck it away to the right, or drag the mod..." |
+*
+*/
+export const settings_model_hint: __ParaglideOptionalMessage<Settings_Model_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Model off" |
+*
+*/
+export const settings_model_off: __ParaglideOptionalMessage<Settings_Model_OffInputs>;
+/**
+* | output |
+* | --- |
+* | "Model on" |
+*
+*/
+export const settings_model_on: __ParaglideOptionalMessage<Settings_Model_OnInputs>;
+/**
+* | output |
+* | --- |
+* | "Use the 3D model" |
+*
+*/
+export const settings_model_toggle: __ParaglideOptionalMessage<Settings_Model_ToggleInputs>;
+/**
+* | output |
+* | --- |
 * | "Account" |
 *
 */
@@ -293,49 +335,13 @@ export const settings_tour_desc: __ParaglideOptionalMessage<Settings_Tour_DescIn
 *
 */
 export const settings_tour_replay: __ParaglideOptionalMessage<Settings_Tour_ReplayInputs>;
-/**
-* | output |
-* | --- |
-* | "Getting started tour" |
-*
-*/
-export const settings_tour_title: __ParaglideOptionalMessage<Settings_Tour_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Classroom viewpoint" |
-*
-*/
-export const settings_viewpoint: __ParaglideOptionalMessage<Settings_ViewpointInputs>;
-/**
-* | output |
-* | --- |
-* | "Choose which view the classroom list opens with. This preference is saved on this device only and never synced across devices." |
-*
-*/
-export const settings_viewpoint_desc: __ParaglideOptionalMessage<Settings_Viewpoint_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Voice playback" |
-*
-*/
-export const settings_voice: __ParaglideOptionalMessage<Settings_VoiceInputs>;
-/**
-* | output |
-* | --- |
-* | "Old man" |
-*
-*/
-export const settings_voice_elder: __ParaglideOptionalMessage<Settings_Voice_ElderInputs>;
-/**
-* | output |
-* | --- |
-* | "When off, Socrates’ replies are not read aloud." |
-*
-*/
-export const settings_voice_hint: __ParaglideOptionalMessage<Settings_Voice_HintInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_LangInputs = {};
+export type Settings_ModelInputs = {};
+export type Settings_Model_HintInputs = {};
+export type Settings_Model_OffInputs = {};
+export type Settings_Model_OnInputs = {};
+export type Settings_Model_ToggleInputs = {};
 export type Settings_Nav_AccountInputs = {};
 export type Settings_Nav_DialogueInputs = {};
 export type Settings_Nav_GeneralInputs = {};
@@ -378,9 +384,3 @@ export type Settings_Sound_VolumeInputs = {};
 export type Settings_TitleInputs = {};
 export type Settings_Tour_DescInputs = {};
 export type Settings_Tour_ReplayInputs = {};
-export type Settings_Tour_TitleInputs = {};
-export type Settings_ViewpointInputs = {};
-export type Settings_Viewpoint_DescInputs = {};
-export type Settings_VoiceInputs = {};
-export type Settings_Voice_ElderInputs = {};
-export type Settings_Voice_HintInputs = {};

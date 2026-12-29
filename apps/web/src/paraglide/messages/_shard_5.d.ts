@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "View full history" |
+*
+*/
+export const changelog_show_all: __ParaglideOptionalMessage<Changelog_Show_AllInputs>;
+/**
+* | output |
+* | --- |
+* | "View on GitHub" |
+*
+*/
+export const changelog_view_github: __ParaglideOptionalMessage<Changelog_View_GithubInputs>;
+/**
+* | output |
+* | --- |
+* | "Highlights and changes since your last visit." |
+*
+*/
+export const changelog_whats_new_subtitle: __ParaglideOptionalMessage<Changelog_Whats_New_SubtitleInputs>;
+/**
+* | output |
+* | --- |
+* | "What's new" |
+*
+*/
+export const changelog_whats_new_title: __ParaglideOptionalMessage<Changelog_Whats_New_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete chat" |
+*
+*/
+export const chat_delete: __ParaglideOptionalMessage<Chat_DeleteInputs>;
+/**
+* | output |
+* | --- |
+* | "“{title}” will be removed from your chat list." |
+*
+*/
+export const chat_delete_body: __ParaglideMessage<Chat_Delete_BodyInputs>;
+/**
+* | output |
+* | --- |
 * | "Delete this chat?" |
 *
 */
@@ -293,49 +335,13 @@ export const classroom_code_title: __ParaglideOptionalMessage<Classroom_Code_Tit
 *
 */
 export const classroom_copy_from: __ParaglideOptionalMessage<Classroom_Copy_FromInputs>;
-/**
-* | output |
-* | --- |
-* | "Topics from another classroom" |
-*
-*/
-export const classroom_copy_other_class: __ParaglideOptionalMessage<Classroom_Copy_Other_ClassInputs>;
-/**
-* | output |
-* | --- |
-* | "Opened on" |
-*
-*/
-export const classroom_created_label: __ParaglideOptionalMessage<Classroom_Created_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Current topic" |
-*
-*/
-export const classroom_current: __ParaglideOptionalMessage<Classroom_CurrentInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete classroom" |
-*
-*/
-export const classroom_delete: __ParaglideOptionalMessage<Classroom_DeleteInputs>;
-/**
-* | output |
-* | --- |
-* | "Every topic, member and report in “{name}” will be deleted for good. Students will no longer see this classroom." |
-*
-*/
-export const classroom_delete_body: __ParaglideMessage<Classroom_Delete_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete this classroom?" |
-*
-*/
-export const classroom_delete_title: __ParaglideOptionalMessage<Classroom_Delete_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Changelog_Show_AllInputs = {};
+export type Changelog_View_GithubInputs = {};
+export type Changelog_Whats_New_SubtitleInputs = {};
+export type Changelog_Whats_New_TitleInputs = {};
+export type Chat_DeleteInputs = {};
+export type Chat_Delete_BodyInputs = { title: NonNullable<unknown> };
 export type Chat_Delete_ConfirmInputs = {};
 export type Chat_EmptyInputs = {};
 export type Chat_Group_OlderInputs = {};
@@ -378,9 +384,3 @@ export type Classroom_Code_Reset_BodyInputs = {};
 export type Classroom_Code_Reset_TitleInputs = {};
 export type Classroom_Code_TitleInputs = {};
 export type Classroom_Copy_FromInputs = {};
-export type Classroom_Copy_Other_ClassInputs = {};
-export type Classroom_Created_LabelInputs = {};
-export type Classroom_CurrentInputs = {};
-export type Classroom_DeleteInputs = {};
-export type Classroom_Delete_BodyInputs = { name: NonNullable<unknown> };
-export type Classroom_Delete_TitleInputs = {};

@@ -13,6 +13,7 @@ import {
 } from "@/api/queries";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { ACTIVITY_IDLE_TIMEOUT_DEFAULT_MINUTES } from "@socrates/contract";
 import type {
   ActivityMode,
   BackgroundTask,
@@ -24,6 +25,7 @@ import type {
 } from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
+import { IdleTimeoutField, parseIdleTimeoutMinutes } from "./ActivityIdleTimeout";
 import { axesValid, draftsOf } from "./AxesEditor";
 import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn, Truncate } from "@/components/ui";
 import { apiLangOf, LANGS, type MessageKey, useI18n, useT } from "@/i18n";
@@ -453,6 +455,8 @@ export function StartActivity({
   const [picked, setPicked] = useState<string | null>(null);
   const [testMode, setTestMode] = useState(false);
   const [chosen, setChosen] = useState<ReportAxes>("teacher");
+  const [idleTimeout, setIdleTimeout] = useState(String(ACTIVITY_IDLE_TIMEOUT_DEFAULT_MINUTES));
+  const [badIdleTimeout, setBadIdleTimeout] = useState(false);
   const reportAxesName = useId();
   const policy = config.data?.reportAxes;
   const reportAxes = policy === "both" ? chosen : policy;
@@ -463,13 +467,16 @@ export function StartActivity({
   const pickedTopic = topics.find(({ id }) => id === (scheduled?.topicId ?? picked));
   const sourceAxes = pickedTopic?.sourceAxes ?? pickedTopic?.axes ?? [];
   const pickedAxesValid = axesValid(draftsOf(sourceAxes));
+  const idleTimeoutMinutes = parseIdleTimeoutMinutes(idleTimeout);
+  const idleTimeoutInvalid = badIdleTimeout || idleTimeoutMinutes === null;
   const start = useMutation({
-    mutationFn: (input: { topicId: string; mode: ActivityMode; reportAxes: ReportAxes }) =>
+    mutationFn: (input: { topicId: string; mode: ActivityMode; reportAxes: ReportAxes; idleTimeoutMinutes: number }) =>
       client.classrooms.startActivity({
         id: classroomId,
         topicId: input.topicId,
         mode: input.mode,
         reportAxes: input.reportAxes,
+        idleTimeoutMinutes: input.idleTimeoutMinutes,
         ...(scheduled?.id && { calendarEventId: scheduled.id }),
       }),
     onSuccess: async (started) => {
@@ -517,6 +524,18 @@ export function StartActivity({
           <SystemTopicList topics={shared.slice(0, 6)} picked={picked} onPick={pick} disabled={start.isPending} />
         </>
       )}
+      <div className="w-full sm:max-w-xs">
+        <IdleTimeoutField
+          value={idleTimeout}
+          onChange={(next) => {
+            setBadIdleTimeout(false);
+            setIdleTimeout(next);
+          }}
+          onBadInputChange={setBadIdleTimeout}
+          disabled={start.isPending}
+          invalid={idleTimeoutInvalid}
+        />
+      </div>
       {policy === "both" && (
         <fieldset disabled={start.isPending} className="flex flex-col gap-inline sm:flex-row sm:gap-stack">
           <legend className="mb-2 text-[13px] font-medium text-ink">{t("setup_axes_mode")}</legend>
@@ -579,11 +598,21 @@ export function StartActivity({
         )}
         <Button
           disabled={
-            !pickedTopic || !reportAxes || start.isPending || needsPolicyRefresh || (teacherAxes && !pickedAxesValid)
+            !pickedTopic ||
+            !reportAxes ||
+            idleTimeoutMinutes === null ||
+            start.isPending ||
+            needsPolicyRefresh ||
+            (teacherAxes && !pickedAxesValid)
           }
           onClick={() => {
-            if (pickedTopic && reportAxes)
-              start.mutate({ topicId: pickedTopic.id, mode: testMode ? "test" : "live", reportAxes });
+            if (pickedTopic && reportAxes && idleTimeoutMinutes !== null)
+              start.mutate({
+                topicId: pickedTopic.id,
+                mode: testMode ? "test" : "live",
+                reportAxes,
+                idleTimeoutMinutes,
+              });
           }}
         >
           {start.isPending ? <Spinner /> : testMode ? t("classroom_start_test") : t("setup_activity_start")}

@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "No students have joined this topic yet." |
+*
+*/
+export const live_empty: __ParaglideOptionalMessage<Live_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Activity ended" |
+*
+*/
+export const live_ended: __ParaglideOptionalMessage<Live_EndedInputs>;
+/**
+* | output |
+* | --- |
+* | "Flagged only" |
+*
+*/
+export const live_filter_flagged: __ParaglideOptionalMessage<Live_Filter_FlaggedInputs>;
+/**
+* | output |
+* | --- |
+* | "Finish & view report" |
+*
+*/
+export const live_finish: __ParaglideOptionalMessage<Live_FinishInputs>;
+/**
+* | output |
+* | --- |
+* | "Students will no longer be able to send messages. The report will begin generating." |
+*
+*/
+export const live_finish_body: __ParaglideOptionalMessage<Live_Finish_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "End this activity?" |
+*
+*/
+export const live_finish_title: __ParaglideOptionalMessage<Live_Finish_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Coding homework" |
 *
 */
@@ -293,49 +335,13 @@ export const live_retry: __ParaglideOptionalMessage<Live_RetryInputs>;
 *
 */
 export const live_roster_title: __ParaglideOptionalMessage<Live_Roster_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Search students" |
-*
-*/
-export const live_search: __ParaglideOptionalMessage<Live_SearchInputs>;
-/**
-* | output |
-* | --- |
-* | "Your session has expired. Sign in again to view the student roster." |
-*
-*/
-export const live_session_expired: __ParaglideOptionalMessage<Live_Session_ExpiredInputs>;
-/**
-* | output |
-* | --- |
-* | "No turns yet" |
-*
-*/
-export const live_slot_no_utterance: __ParaglideOptionalMessage<Live_Slot_No_UtteranceInputs>;
-/**
-* | output |
-* | --- |
-* | "Open dialogue" |
-*
-*/
-export const live_slot_open: __ParaglideOptionalMessage<Live_Slot_OpenInputs>;
-/**
-* | output |
-* | --- |
-* | "Open the dialogue for {name}" |
-*
-*/
-export const live_slot_open_named: __ParaglideMessage<Live_Slot_Open_NamedInputs>;
-/**
-* | output |
-* | --- |
-* | "{n} rounds" |
-*
-*/
-export const live_slot_rounds: __ParaglideMessage<Live_Slot_RoundsInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_EmptyInputs = {};
+export type Live_EndedInputs = {};
+export type Live_Filter_FlaggedInputs = {};
+export type Live_FinishInputs = {};
+export type Live_Finish_BodyInputs = {};
+export type Live_Finish_TitleInputs = {};
 export type Live_Flag_CodingInputs = {};
 export type Live_Flag_CountInputs = { n: NonNullable<unknown> };
 export type Live_Flag_InjectionInputs = {};
@@ -378,9 +384,3 @@ export type Live_PaginationInputs = {};
 export type Live_PreviousInputs = {};
 export type Live_RetryInputs = {};
 export type Live_Roster_TitleInputs = {};
-export type Live_SearchInputs = {};
-export type Live_Session_ExpiredInputs = {};
-export type Live_Slot_No_UtteranceInputs = {};
-export type Live_Slot_OpenInputs = {};
-export type Live_Slot_Open_NamedInputs = { name: NonNullable<unknown> };
-export type Live_Slot_RoundsInputs = { n: NonNullable<unknown> };

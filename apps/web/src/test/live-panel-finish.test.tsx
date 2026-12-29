@@ -29,6 +29,7 @@ const activeActivity = {
   mode: "live",
   joinCode: null,
   joinUrl: null,
+  idleTimeoutMinutes: 5,
   topic,
   status: "active",
   finishedAt: null,
@@ -36,6 +37,7 @@ const activeActivity = {
 
 const activeBoard = {
   activityId: "activity-1",
+  idleTimeoutMinutes: 5,
   asOf: "2026-01-01T01:00:00.000Z",
   joinCode: null,
   joinUrl: null,

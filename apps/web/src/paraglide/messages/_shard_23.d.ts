@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Getting started tour" |
+*
+*/
+export const settings_tour_title: __ParaglideOptionalMessage<Settings_Tour_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Classroom viewpoint" |
+*
+*/
+export const settings_viewpoint: __ParaglideOptionalMessage<Settings_ViewpointInputs>;
+/**
+* | output |
+* | --- |
+* | "Choose which view the classroom list opens with. This preference is saved on this device only and never synced across devices." |
+*
+*/
+export const settings_viewpoint_desc: __ParaglideOptionalMessage<Settings_Viewpoint_DescInputs>;
+/**
+* | output |
+* | --- |
+* | "Voice playback" |
+*
+*/
+export const settings_voice: __ParaglideOptionalMessage<Settings_VoiceInputs>;
+/**
+* | output |
+* | --- |
+* | "Old man" |
+*
+*/
+export const settings_voice_elder: __ParaglideOptionalMessage<Settings_Voice_ElderInputs>;
+/**
+* | output |
+* | --- |
+* | "When off, Socrates’ replies are not read aloud." |
+*
+*/
+export const settings_voice_hint: __ParaglideOptionalMessage<Settings_Voice_HintInputs>;
+/**
+* | output |
+* | --- |
 * | "Original" |
 *
 */
@@ -293,49 +335,13 @@ export const setup_topic_statement: __ParaglideOptionalMessage<Setup_Topic_State
 *
 */
 export const setup_topic_system: __ParaglideOptionalMessage<Setup_Topic_SystemInputs>;
-/**
-* | output |
-* | --- |
-* | "Custom topic title" |
-*
-*/
-export const setup_topic_title: __ParaglideOptionalMessage<Setup_Topic_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "This classroom has no topics yet." |
-*
-*/
-export const setup_topics_empty: __ParaglideOptionalMessage<Setup_Topics_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "The page failed to load. Please refresh." |
-*
-*/
-export const shell_failure_body: __ParaglideOptionalMessage<Shell_Failure_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Failed to load" |
-*
-*/
-export const shell_failure_title: __ParaglideOptionalMessage<Shell_Failure_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Mute interface sounds" |
-*
-*/
-export const sound_off: __ParaglideOptionalMessage<Sound_OffInputs>;
-/**
-* | output |
-* | --- |
-* | "Unmute interface sounds" |
-*
-*/
-export const sound_on: __ParaglideOptionalMessage<Sound_OnInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Tour_TitleInputs = {};
+export type Settings_ViewpointInputs = {};
+export type Settings_Viewpoint_DescInputs = {};
+export type Settings_VoiceInputs = {};
+export type Settings_Voice_ElderInputs = {};
+export type Settings_Voice_HintInputs = {};
 export type Settings_Voice_NaturalInputs = {};
 export type Settings_Voice_OffInputs = {};
 export type Settings_Voice_OnInputs = {};
@@ -378,9 +384,3 @@ export type Setup_Topic_GenerateInputs = {};
 export type Setup_Topic_LanguageInputs = {};
 export type Setup_Topic_StatementInputs = {};
 export type Setup_Topic_SystemInputs = {};
-export type Setup_Topic_TitleInputs = {};
-export type Setup_Topics_EmptyInputs = {};
-export type Shell_Failure_BodyInputs = {};
-export type Shell_Failure_TitleInputs = {};
-export type Sound_OffInputs = {};
-export type Sound_OnInputs = {};

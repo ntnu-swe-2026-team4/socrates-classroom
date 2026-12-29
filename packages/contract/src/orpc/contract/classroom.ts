@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  ActivityIdleTimeoutMinutesSchema,
   ActivityInfoSchema,
   ActivityInviteSchema,
   ActivityLiveSchema,
@@ -580,6 +581,16 @@ export const classroomContract = {
       })
       .input(EngagementVisibilitySchema.extend({ id: z.string() }))
       .output(EngagementVisibilitySchema),
+    setIdleTimeout: userOc(noLimit("teacher-gated setting write"))
+      .route({
+        method: "PUT",
+        path: "/activities/{id}/idle-timeout",
+        summary: "Update the student idle threshold of an active activity (classroom owner)",
+        tags: ["activity"],
+        successDescription: "Updated idle threshold",
+      })
+      .input(z.object({ id: z.string(), idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema }))
+      .output(z.object({ idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema })),
     report: sessionOc(noLimit("session-scoped read"))
       .route({
         method: "GET",

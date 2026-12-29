@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Talk any question through one-on-one with Socrates. He asks questions that help you think it over." |
+*
+*/
+export const tour_chat_body: __ParaglideOptionalMessage<Tour_Chat_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Click to open two entries: My courses are the classes you joined, Manage is for the classes you run." |
+*
+*/
+export const tour_classrooms_body: __ParaglideOptionalMessage<Tour_Classrooms_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Done" |
+*
+*/
+export const tour_done: __ParaglideOptionalMessage<Tour_DoneInputs>;
+/**
+* | output |
+* | --- |
+* | "Where you land after signing in. Jump back to your recent dialogues and classrooms from here." |
+*
+*/
+export const tour_home_body: __ParaglideOptionalMessage<Tour_Home_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Next" |
+*
+*/
+export const tour_next: __ParaglideOptionalMessage<Tour_NextInputs>;
+/**
+* | output |
+* | --- |
+* | "Announcements from teachers and news such as a discussion starting show up here." |
+*
+*/
+export const tour_notifications_body: __ParaglideOptionalMessage<Tour_Notifications_BodyInputs>;
+/**
+* | output |
+* | --- |
 * | "Notifications" |
 *
 */
@@ -293,49 +335,13 @@ export const usage_no_keys_action: __ParaglideOptionalMessage<Usage_No_Keys_Acti
 *
 */
 export const usage_no_quota: __ParaglideOptionalMessage<Usage_No_QuotaInputs>;
-/**
-* | output |
-* | --- |
-* | "quota {quota} tokens" |
-*
-*/
-export const usage_of_quota: __ParaglideMessage<Usage_Of_QuotaInputs>;
-/**
-* | output |
-* | --- |
-* | "Platform key" |
-*
-*/
-export const usage_owner_platform: __ParaglideOptionalMessage<Usage_Owner_PlatformInputs>;
-/**
-* | output |
-* | --- |
-* | "LLM usage" |
-*
-*/
-export const usage_panel_title: __ParaglideOptionalMessage<Usage_Panel_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "{percent}% used" |
-*
-*/
-export const usage_percent: __ParaglideMessage<Usage_PercentInputs>;
-/**
-* | output |
-* | --- |
-* | "Enter a whole number of at least 1,000 tokens." |
-*
-*/
-export const usage_quota_invalid: __ParaglideOptionalMessage<Usage_Quota_InvalidInputs>;
-/**
-* | output |
-* | --- |
-* | "Monthly quota (tokens)" |
-*
-*/
-export const usage_quota_label: __ParaglideOptionalMessage<Usage_Quota_LabelInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Tour_Chat_BodyInputs = {};
+export type Tour_Classrooms_BodyInputs = {};
+export type Tour_DoneInputs = {};
+export type Tour_Home_BodyInputs = {};
+export type Tour_NextInputs = {};
+export type Tour_Notifications_BodyInputs = {};
 export type Tour_Notifications_TitleInputs = {};
 export type Tour_SkipInputs = {};
 export type Tour_Theme_BodyInputs = {};
@@ -378,9 +384,3 @@ export type Usage_Month_TitleInputs = {};
 export type Usage_No_KeysInputs = {};
 export type Usage_No_Keys_ActionInputs = {};
 export type Usage_No_QuotaInputs = {};
-export type Usage_Of_QuotaInputs = { quota: NonNullable<unknown> };
-export type Usage_Owner_PlatformInputs = {};
-export type Usage_Panel_TitleInputs = {};
-export type Usage_PercentInputs = { percent: NonNullable<unknown> };
-export type Usage_Quota_InvalidInputs = {};
-export type Usage_Quota_LabelInputs = {};

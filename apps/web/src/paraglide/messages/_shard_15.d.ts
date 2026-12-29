@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This account has been disabled. Please contact an administrator." |
+*
+*/
+export const login_err_account_disabled: __ParaglideOptionalMessage<Login_Err_Account_DisabledInputs>;
+/**
+* | output |
+* | --- |
+* | "This password has appeared in breach lists. Choose another one." |
+*
+*/
+export const login_err_common_password: __ParaglideOptionalMessage<Login_Err_Common_PasswordInputs>;
+/**
+* | output |
+* | --- |
+* | "Wrong email or password." |
+*
+*/
+export const login_err_credentials: __ParaglideOptionalMessage<Login_Err_CredentialsInputs>;
+/**
+* | output |
+* | --- |
+* | "This email is already registered." |
+*
+*/
+export const login_err_email_taken: __ParaglideOptionalMessage<Login_Err_Email_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "Third-party sign-in failed. Please try again." |
+*
+*/
+export const login_err_oauth_failed: __ParaglideOptionalMessage<Login_Err_Oauth_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "The sign-in timed out. Please try signing in again." |
+*
+*/
+export const login_err_oauth_state: __ParaglideOptionalMessage<Login_Err_Oauth_StateInputs>;
+/**
+* | output |
+* | --- |
 * | "This sign-in method is not configured." |
 *
 */
@@ -293,49 +335,13 @@ export const nav_setup: __ParaglideOptionalMessage<Nav_SetupInputs>;
 *
 */
 export const nav_user_guide: __ParaglideOptionalMessage<Nav_User_GuideInputs>;
-/**
-* | output |
-* | --- |
-* | "Once sent, every account sees it under the bell." |
-*
-*/
-export const notify_admin_desc: __ParaglideOptionalMessage<Notify_Admin_DescInputs>;
-/**
-* | output |
-* | --- |
-* | "Notifications" |
-*
-*/
-export const notify_bell: __ParaglideOptionalMessage<Notify_BellInputs>;
-/**
-* | output |
-* | --- |
-* | "Notifications, {n} unread" |
-*
-*/
-export const notify_bell_unread: __ParaglideMessage<Notify_Bell_UnreadInputs>;
-/**
-* | output |
-* | --- |
-* | "Announcements" |
-*
-*/
-export const notify_board: __ParaglideOptionalMessage<Notify_BoardInputs>;
-/**
-* | output |
-* | --- |
-* | "Close notifications" |
-*
-*/
-export const notify_close: __ParaglideOptionalMessage<Notify_CloseInputs>;
-/**
-* | output |
-* | --- |
-* | "No notices yet." |
-*
-*/
-export const notify_empty: __ParaglideOptionalMessage<Notify_EmptyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Login_Err_Account_DisabledInputs = {};
+export type Login_Err_Common_PasswordInputs = {};
+export type Login_Err_CredentialsInputs = {};
+export type Login_Err_Email_TakenInputs = {};
+export type Login_Err_Oauth_FailedInputs = {};
+export type Login_Err_Oauth_StateInputs = {};
 export type Login_Err_Oauth_UnavailableInputs = {};
 export type Login_Err_Oauth_UnverifiedInputs = {};
 export type Login_Err_Rate_LimitedInputs = {};
@@ -378,9 +384,3 @@ export type Nav_LiveInputs = {};
 export type Nav_Manage_SiteInputs = {};
 export type Nav_SetupInputs = {};
 export type Nav_User_GuideInputs = {};
-export type Notify_Admin_DescInputs = {};
-export type Notify_BellInputs = {};
-export type Notify_Bell_UnreadInputs = { n: NonNullable<unknown> };
-export type Notify_BoardInputs = {};
-export type Notify_CloseInputs = {};
-export type Notify_EmptyInputs = {};

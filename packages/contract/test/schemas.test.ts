@@ -496,7 +496,14 @@ describe("report response schemas", () => {
 
   it("#435: activity history accepts percentages only on finished activities", () => {
     const at = "2026-12-01T00:00:00.000Z";
-    const finished = { id: "a", mode: "live", topicTitle: "Justice", createdAt: at, finishedAt: at };
+    const finished = {
+      id: "a",
+      mode: "live",
+      topicTitle: "Justice",
+      idleTimeoutMinutes: 5,
+      createdAt: at,
+      finishedAt: at,
+    };
     expect(ListedActivitySchema.parse(finished)).toEqual(finished);
     for (const reportProgress of [0, 64, 100]) {
       const entry = { ...finished, reportProgress };
@@ -633,6 +640,7 @@ describe("lifecycle applied across the wire types", () => {
         mode: "live",
         joinCode: "abcdef",
         joinUrl: "/join/abcdef",
+        idleTimeoutMinutes: 5,
         topic,
         status: "active",
         finishedAt: null,
@@ -654,6 +662,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleTimeoutMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -667,6 +676,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleTimeoutMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -680,6 +690,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleTimeoutMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -691,6 +702,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleTimeoutMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -702,6 +714,7 @@ describe("lifecycle applied across the wire types", () => {
     expect(
       ActivityLiveSchema.safeParse({
         activityId: "a_1",
+        idleTimeoutMinutes: 5,
         status: "finished",
         finishedAt: "2026-01-01T00:00:00.000Z",
         asOf: "2026-01-01T00:00:00.000Z",
@@ -743,6 +756,7 @@ describe("lifecycle applied across the wire types", () => {
           topicTitle: "t",
           topicStatement: "s",
           mode: "live",
+          idleTimeoutMinutes: 5,
           createdAt: "2026-01-01T00:00:00.000Z",
         },
       ],

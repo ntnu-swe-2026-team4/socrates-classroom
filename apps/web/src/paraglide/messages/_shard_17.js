@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Privacy_Period_BodyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Account data is kept while the account exists; conversations and reports while their classroom and activity exist; guest participation information expires af..." |
+**/
+const privacy_period_body = /** @type {__ParaglideOptionalMessage<Privacy_Period_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_period_body", () => /** @type {LocalizedString} */ (`帳號資料於帳號存續期間保留；對話紀錄與報告於所屬教室與活動存續期間保留；訪客參與資訊於活動結束後失效。各 cookie 期限如前述。可隨時依下述方式申請刪除。`), () => /** @type {LocalizedString} */ (`Account data is kept while the account exists; conversations and reports while their classroom and activity exist; guest participation information expires after the activity ends. Cookie lifetimes are listed above. You can request deletion at any time as described below.`), () => /** @type {LocalizedString} */ (`Los datos de la cuenta se conservan mientras la cuenta exista; las conversaciones y los informes, mientras existan su aula y su actividad; la información de participación de invitado caduca cuando termina la actividad. Los plazos de las cookies están indicados más arriba. Puedes solicitar la eliminación en cualquier momento como se describe abajo.`), () => /** @type {LocalizedString} */ (`アカウントデータはアカウントの存続期間中保持されます。会話記録とレポートは所属する教室とアクティビティの存続期間中保持されます。ゲスト参加情報はアクティビティ終了後に無効になります。各 cookie の期限は前述のとおりです。下記の方法でいつでも削除を申請できます。`)));
+export { privacy_period_body as "privacy_period_body" };
+
+/** @typedef {{}} Privacy_Period_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Retention period, region, recipients and manner of use" |
+**/
+const privacy_period_title = /** @type {__ParaglideOptionalMessage<Privacy_Period_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_period_title", () => /** @type {LocalizedString} */ (`利用期間、地區、對象與方式`), () => /** @type {LocalizedString} */ (`Retention period, region, recipients and manner of use`), () => /** @type {LocalizedString} */ (`Plazo, región, destinatarios y forma de utilización`), () => /** @type {LocalizedString} */ (`利用期間・地域・対象・方法`)));
+export { privacy_period_title as "privacy_period_title" };
+
+/** @typedef {{}} Privacy_Purpose_OpsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Service operations: usage statistics and quota alerts (sent to teachers and admins), troubleshooting and quality improvement." |
+**/
+const privacy_purpose_ops = /** @type {__ParaglideOptionalMessage<Privacy_Purpose_OpsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_purpose_ops", () => /** @type {LocalizedString} */ (`服務營運：用量統計與額度警示（寄給老師與管理員）、錯誤排查與品質改善。`), () => /** @type {LocalizedString} */ (`Service operations: usage statistics and quota alerts (sent to teachers and admins), troubleshooting and quality improvement.`), () => /** @type {LocalizedString} */ (`Operación del servicio: estadísticas de uso y avisos de cuota (enviados a docentes y administradores), diagnóstico de errores y mejoras de calidad.`), () => /** @type {LocalizedString} */ (`サービス運営：利用統計と割り当て警告（教師と管理者へ送信）、エラー調査と品質改善。`)));
+export { privacy_purpose_ops as "privacy_purpose_ops" };
+
+/** @typedef {{}} Privacy_Purpose_SecurityInputs */
+
+/**
+* | output |
+* | --- |
+* | "Account and service security: sign-in verification, sending verification and password-reset emails, rate limiting and abuse prevention." |
+**/
+const privacy_purpose_security = /** @type {__ParaglideOptionalMessage<Privacy_Purpose_SecurityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_purpose_security", () => /** @type {LocalizedString} */ (`帳號與服務安全：登入驗證、寄送驗證信與密碼重設信、流量限額與濫用防護。`), () => /** @type {LocalizedString} */ (`Account and service security: sign-in verification, sending verification and password-reset emails, rate limiting and abuse prevention.`), () => /** @type {LocalizedString} */ (`Seguridad de la cuenta y del servicio: verificación del inicio de sesión, envío de correos de verificación y de restablecimiento, límites de tráfico y prevención de abusos.`), () => /** @type {LocalizedString} */ (`アカウントとサービスの安全：ログイン認証、確認メールとパスワードリセットメールの送信、レート制限と不正利用防止。`)));
+export { privacy_purpose_security as "privacy_purpose_security" };
+
+/** @typedef {{}} Privacy_Purpose_ServiceInputs */
+
+/**
+* | output |
+* | --- |
+* | "Providing the dialogue, report and classroom features: processing your messages and voice, generating reports, and running classrooms." |
+**/
+const privacy_purpose_service = /** @type {__ParaglideOptionalMessage<Privacy_Purpose_ServiceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_purpose_service", () => /** @type {LocalizedString} */ (`提供對話、報告與教室功能：處理你的訊息與語音、產生報告、維持教室運作。`), () => /** @type {LocalizedString} */ (`Providing the dialogue, report and classroom features: processing your messages and voice, generating reports, and running classrooms.`), () => /** @type {LocalizedString} */ (`Prestar las funciones de diálogo, informes y aulas: procesar tus mensajes y tu voz, generar informes y mantener el aula en funcionamiento.`), () => /** @type {LocalizedString} */ (`対話・レポート・教室機能の提供：メッセージと音声の処理、レポートの生成、教室の運営維持。`)));
+export { privacy_purpose_service as "privacy_purpose_service" };
+
+/** @typedef {{}} Privacy_Purpose_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Purposes of processing" |
+**/
+const privacy_purpose_title = /** @type {__ParaglideOptionalMessage<Privacy_Purpose_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("privacy_purpose_title", () => /** @type {LocalizedString} */ (`蒐集目的與利用方式`), () => /** @type {LocalizedString} */ (`Purposes of processing`), () => /** @type {LocalizedString} */ (`Finalidades del tratamiento`), () => /** @type {LocalizedString} */ (`収集目的と利用方法`)));
+export { privacy_purpose_title as "privacy_purpose_title" };
+
 /** @typedef {{}} Privacy_Purpose_TrainingInputs */
 
 /**
@@ -467,63 +527,3 @@ export { report_engagement as "report_engagement" };
 **/
 const report_engagement_focus = /** @type {__ParaglideOptionalMessage<Report_Engagement_FocusInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_focus", () => /** @type {LocalizedString} */ (`切題`), () => /** @type {LocalizedString} */ (`Focus`), () => /** @type {LocalizedString} */ (`Foco en el tema`), () => /** @type {LocalizedString} */ (`論点への集中`)));
 export { report_engagement_focus as "report_engagement_focus" };
-
-/** @typedef {{}} Report_Engagement_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Judged from this conversation only. 0 means it did not show here; it is not a verdict on the student's attitude." |
-**/
-const report_engagement_hint = /** @type {__ParaglideOptionalMessage<Report_Engagement_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_hint", () => /** @type {LocalizedString} */ (`依這場對話判斷，0 表示這場對話看不出來，不是對學生態度的評價。`), () => /** @type {LocalizedString} */ (`Judged from this conversation only. 0 means it did not show here; it is not a verdict on the student's attitude.`), () => /** @type {LocalizedString} */ (`Se juzga solo con esta conversación. 0 significa que aquí no se vio; no es un juicio sobre la actitud del estudiante.`), () => /** @type {LocalizedString} */ (`この対話だけから判断しています。0 はここでは確認できなかったという意味であり、学生の姿勢への評価ではありません。`)));
-export { report_engagement_hint as "report_engagement_hint" };
-
-/** @typedef {{ level: NonNullable<unknown> }} Report_Engagement_LevelInputs */
-
-/**
-* | output |
-* | --- |
-* | "{level}/3" |
-**/
-const report_engagement_level = /** @type {__ParaglideMessage<Report_Engagement_LevelInputs>} */ (/* @__PURE__ */ __paraglideMessage("report_engagement_level", i => /** @type {LocalizedString} */ (`${i?.level}／3`), i => /** @type {LocalizedString} */ (`${i?.level}/3`), i => /** @type {LocalizedString} */ (`${i?.level}/3`), i => /** @type {LocalizedString} */ (`${i?.level}／3`)));
-export { report_engagement_level as "report_engagement_level" };
-
-/** @typedef {{}} Report_Engagement_PseudonymInputs */
-
-/**
-* | output |
-* | --- |
-* | "Pseudonym" |
-**/
-const report_engagement_pseudonym = /** @type {__ParaglideOptionalMessage<Report_Engagement_PseudonymInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_pseudonym", () => /** @type {LocalizedString} */ (`假名`), () => /** @type {LocalizedString} */ (`Pseudonym`), () => /** @type {LocalizedString} */ (`Seudónimo`), () => /** @type {LocalizedString} */ (`仮名`)));
-export { report_engagement_pseudonym as "report_engagement_pseudonym" };
-
-/** @typedef {{}} Report_Engagement_ShareInputs */
-
-/**
-* | output |
-* | --- |
-* | "Also show engagement in" |
-**/
-const report_engagement_share = /** @type {__ParaglideOptionalMessage<Report_Engagement_ShareInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_share", () => /** @type {LocalizedString} */ (`認真度也顯示在`), () => /** @type {LocalizedString} */ (`Also show engagement in`), () => /** @type {LocalizedString} */ (`Mostrar el compromiso también en`), () => /** @type {LocalizedString} */ (`関与度をこちらにも表示`)));
-export { report_engagement_share as "report_engagement_share" };
-
-/** @typedef {{}} Report_Engagement_Share_ClassInputs */
-
-/**
-* | output |
-* | --- |
-* | "The group report" |
-**/
-const report_engagement_share_class = /** @type {__ParaglideOptionalMessage<Report_Engagement_Share_ClassInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_share_class", () => /** @type {LocalizedString} */ (`群體報告`), () => /** @type {LocalizedString} */ (`The group report`), () => /** @type {LocalizedString} */ (`El informe del grupo`), () => /** @type {LocalizedString} */ (`全体レポート`)));
-export { report_engagement_share_class as "report_engagement_share_class" };
-
-/** @typedef {{}} Report_Engagement_Share_FailedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Couldn't save. Try again." |
-**/
-const report_engagement_share_failed = /** @type {__ParaglideOptionalMessage<Report_Engagement_Share_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("report_engagement_share_failed", () => /** @type {LocalizedString} */ (`儲存失敗，請重試。`), () => /** @type {LocalizedString} */ (`Couldn't save. Try again.`), () => /** @type {LocalizedString} */ (`No se pudo guardar. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`保存できませんでした。もう一度お試しください。`)));
-export { report_engagement_share_failed as "report_engagement_share_failed" };

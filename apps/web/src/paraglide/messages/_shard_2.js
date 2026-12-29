@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Admin_Tab_TopicsInputs */
+
+/**
+* | output |
+* | --- |
+* | "System topics" |
+**/
+const admin_tab_topics = /** @type {__ParaglideOptionalMessage<Admin_Tab_TopicsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_tab_topics", () => /** @type {LocalizedString} */ (`系統題`), () => /** @type {LocalizedString} */ (`System topics`), () => /** @type {LocalizedString} */ (`Temas del sistema`), () => /** @type {LocalizedString} */ (`システム題材`)));
+export { admin_tab_topics as "admin_tab_topics" };
+
+/** @typedef {{}} Admin_Tab_UsageInputs */
+
+/**
+* | output |
+* | --- |
+* | "Usage" |
+**/
+const admin_tab_usage = /** @type {__ParaglideOptionalMessage<Admin_Tab_UsageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_tab_usage", () => /** @type {LocalizedString} */ (`用量觀測`), () => /** @type {LocalizedString} */ (`Usage`), () => /** @type {LocalizedString} */ (`Uso`), () => /** @type {LocalizedString} */ (`使用量`)));
+export { admin_tab_usage as "admin_tab_usage" };
+
+/** @typedef {{}} Admin_Tab_UsersInputs */
+
+/**
+* | output |
+* | --- |
+* | "Users" |
+**/
+const admin_tab_users = /** @type {__ParaglideOptionalMessage<Admin_Tab_UsersInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_tab_users", () => /** @type {LocalizedString} */ (`使用者`), () => /** @type {LocalizedString} */ (`Users`), () => /** @type {LocalizedString} */ (`Usuarios`), () => /** @type {LocalizedString} */ (`ユーザー`)));
+export { admin_tab_users as "admin_tab_users" };
+
+/** @typedef {{}} Admin_TabsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Admin sections" |
+**/
+const admin_tabs = /** @type {__ParaglideOptionalMessage<Admin_TabsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_tabs", () => /** @type {LocalizedString} */ (`管理分頁`), () => /** @type {LocalizedString} */ (`Admin sections`), () => /** @type {LocalizedString} */ (`Secciones de administración`), () => /** @type {LocalizedString} */ (`管理セクション`)));
+export { admin_tabs as "admin_tabs" };
+
+/** @typedef {{}} Admin_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Admin console" |
+**/
+const admin_title = /** @type {__ParaglideOptionalMessage<Admin_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_title", () => /** @type {LocalizedString} */ (`管理後台`), () => /** @type {LocalizedString} */ (`Admin console`), () => /** @type {LocalizedString} */ (`Panel de administración`), () => /** @type {LocalizedString} */ (`管理コンソール`)));
+export { admin_title as "admin_title" };
+
+/** @typedef {{}} Admin_Topic_Add_PromptInputs */
+
+/**
+* | output |
+* | --- |
+* | "Add prompt" |
+**/
+const admin_topic_add_prompt = /** @type {__ParaglideOptionalMessage<Admin_Topic_Add_PromptInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("admin_topic_add_prompt", () => /** @type {LocalizedString} */ (`新增引導問題`), () => /** @type {LocalizedString} */ (`Add prompt`), () => /** @type {LocalizedString} */ (`Añadir pregunta`), () => /** @type {LocalizedString} */ (`問いかけを追加`)));
+export { admin_topic_add_prompt as "admin_topic_add_prompt" };
+
 /** @typedef {{}} Admin_Topic_Auto_LanguageInputs */
 
 /**
@@ -467,63 +527,3 @@ export { api_err_email_already_linked as "api_err_email_already_linked" };
 **/
 const api_err_email_not_set = /** @type {__ParaglideOptionalMessage<Api_Err_Email_Not_SetInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_email_not_set", () => /** @type {LocalizedString} */ (`這個帳號沒有 email，不需要驗證。`), () => /** @type {LocalizedString} */ (`This account has no email to verify.`), () => /** @type {LocalizedString} */ (`Esta cuenta no tiene un correo que verificar.`), () => /** @type {LocalizedString} */ (`このアカウントには検証すべきメールアドレスがありません。`)));
 export { api_err_email_not_set as "api_err_email_not_set" };
-
-/** @typedef {{}} Api_Err_Email_TakenInputs */
-
-/**
-* | output |
-* | --- |
-* | "This email is already registered. Please sign in instead." |
-**/
-const api_err_email_taken = /** @type {__ParaglideOptionalMessage<Api_Err_Email_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_email_taken", () => /** @type {LocalizedString} */ (`這個信箱已經註冊過了，請直接登入。`), () => /** @type {LocalizedString} */ (`This email is already registered. Please sign in instead.`), () => /** @type {LocalizedString} */ (`Este correo ya está registrado. Inicia sesión.`), () => /** @type {LocalizedString} */ (`このメールアドレスは既に登録済みです。サインインしてください。`)));
-export { api_err_email_taken as "api_err_email_taken" };
-
-/** @typedef {{}} Api_Err_Email_UnverifiedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Verify your email first: we sent you a verification link; click it to continue." |
-**/
-const api_err_email_unverified = /** @type {__ParaglideOptionalMessage<Api_Err_Email_UnverifiedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_email_unverified", () => /** @type {LocalizedString} */ (`請先驗證信箱：我們已寄出驗證信，點擊信中的連結後即可繼續使用。`), () => /** @type {LocalizedString} */ (`Verify your email first: we sent you a verification link; click it to continue.`), () => /** @type {LocalizedString} */ (`Verifica tu correo primero: te enviamos un enlace de verificación; ábrelo para continuar.`), () => /** @type {LocalizedString} */ (`まずメールアドレスを検証してください：検証リンクを送信済みです。リンクを開くと続行できます。`)));
-export { api_err_email_unverified as "api_err_email_unverified" };
-
-/** @typedef {{}} Api_Err_ForbiddenInputs */
-
-/**
-* | output |
-* | --- |
-* | "You are not allowed to do that." |
-**/
-const api_err_forbidden = /** @type {__ParaglideOptionalMessage<Api_Err_ForbiddenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_forbidden", () => /** @type {LocalizedString} */ (`你沒有權限執行這個動作。`), () => /** @type {LocalizedString} */ (`You are not allowed to do that.`), () => /** @type {LocalizedString} */ (`No tienes permiso para hacer eso.`), () => /** @type {LocalizedString} */ (`その操作を行う権限がありません。`)));
-export { api_err_forbidden as "api_err_forbidden" };
-
-/** @typedef {{}} Api_Err_Identity_Not_FoundInputs */
-
-/**
-* | output |
-* | --- |
-* | "This sign-in method is not on your account." |
-**/
-const api_err_identity_not_found = /** @type {__ParaglideOptionalMessage<Api_Err_Identity_Not_FoundInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_identity_not_found", () => /** @type {LocalizedString} */ (`這個登入方式不在你的帳號上。`), () => /** @type {LocalizedString} */ (`This sign-in method is not on your account.`), () => /** @type {LocalizedString} */ (`Este método de acceso no está en tu cuenta.`), () => /** @type {LocalizedString} */ (`そのサインイン方法はあなたのアカウントに登録されていません。`)));
-export { api_err_identity_not_found as "api_err_identity_not_found" };
-
-/** @typedef {{}} Api_Err_Identity_TakenInputs */
-
-/**
-* | output |
-* | --- |
-* | "That account is already linked to another user." |
-**/
-const api_err_identity_taken = /** @type {__ParaglideOptionalMessage<Api_Err_Identity_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_identity_taken", () => /** @type {LocalizedString} */ (`這個帳號已經綁在另一個使用者身上了。`), () => /** @type {LocalizedString} */ (`That account is already linked to another user.`), () => /** @type {LocalizedString} */ (`Esa cuenta ya está vinculada a otro usuario.`), () => /** @type {LocalizedString} */ (`そのアカウントは既に別のユーザーに紐付いています。`)));
-export { api_err_identity_taken as "api_err_identity_taken" };
-
-/** @typedef {{}} Api_Err_Internal_ErrorInputs */
-
-/**
-* | output |
-* | --- |
-* | "Something went wrong on the server." |
-**/
-const api_err_internal_error = /** @type {__ParaglideOptionalMessage<Api_Err_Internal_ErrorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("api_err_internal_error", () => /** @type {LocalizedString} */ (`伺服器發生錯誤，請稍後再試。`), () => /** @type {LocalizedString} */ (`Something went wrong on the server.`), () => /** @type {LocalizedString} */ (`Algo falló en el servidor.`), () => /** @type {LocalizedString} */ (`サーバーで問題が発生しました。後ほどお試しください。`)));
-export { api_err_internal_error as "api_err_internal_error" };

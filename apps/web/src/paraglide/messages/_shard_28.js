@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Verify_TakenInputs */
+
+/**
+* | output |
+* | --- |
+* | "This address is already used by another account, so the request could not be completed." |
+**/
+const verify_taken = /** @type {__ParaglideOptionalMessage<Verify_TakenInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_taken", () => /** @type {LocalizedString} */ (`這個信箱已由其他帳號使用，無法完成這次申請。`), () => /** @type {LocalizedString} */ (`This address is already used by another account, so the request could not be completed.`), () => /** @type {LocalizedString} */ (`Esta dirección ya la usa otra cuenta, así que no se pudo completar la solicitud.`), () => /** @type {LocalizedString} */ (`このアドレスは既に別のアカウントが使用しているため、この申請を完了できませんでした。`)));
+export { verify_taken as "verify_taken" };
+
+/** @typedef {{}} Verify_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Verify your email" |
+**/
+const verify_title = /** @type {__ParaglideOptionalMessage<Verify_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("verify_title", () => /** @type {LocalizedString} */ (`驗證信箱`), () => /** @type {LocalizedString} */ (`Verify your email`), () => /** @type {LocalizedString} */ (`Verifica tu correo`), () => /** @type {LocalizedString} */ (`メールアドレスの検証`)));
+export { verify_title as "verify_title" };
+
+/** @typedef {{}} Voice_DeniedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Microphone permission denied — allow it in your browser settings." |
+**/
+const voice_denied = /** @type {__ParaglideOptionalMessage<Voice_DeniedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("voice_denied", () => /** @type {LocalizedString} */ (`沒有麥克風權限——請在瀏覽器設定允許。`), () => /** @type {LocalizedString} */ (`Microphone permission denied — allow it in your browser settings.`), () => /** @type {LocalizedString} */ (`Permiso de micrófono denegado; permítelo en la configuración del navegador.`), () => /** @type {LocalizedString} */ (`マイクの権限が拒否されました——ブラウザの設定で許可してください。`)));
+export { voice_denied as "voice_denied" };
+
+/** @typedef {{}} Voice_FailedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Voice input failed. Please try again." |
+**/
+const voice_failed = /** @type {__ParaglideOptionalMessage<Voice_FailedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("voice_failed", () => /** @type {LocalizedString} */ (`語音輸入失敗，請再試一次。`), () => /** @type {LocalizedString} */ (`Voice input failed. Please try again.`), () => /** @type {LocalizedString} */ (`Error de entrada de voz. Inténtalo de nuevo.`), () => /** @type {LocalizedString} */ (`音声入力に失敗しました。もう一度お試しください。`)));
+export { voice_failed as "voice_failed" };
+
+/** @typedef {{}} Voice_UnsupportedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Voice input is not supported in this browser." |
+**/
+const voice_unsupported = /** @type {__ParaglideOptionalMessage<Voice_UnsupportedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("voice_unsupported", () => /** @type {LocalizedString} */ (`此瀏覽器不支援語音輸入。`), () => /** @type {LocalizedString} */ (`Voice input is not supported in this browser.`), () => /** @type {LocalizedString} */ (`Este navegador no admite la entrada de voz.`), () => /** @type {LocalizedString} */ (`このブラウザは音声入力に対応していません。`)));
+export { voice_unsupported as "voice_unsupported" };
+
+/** @typedef {{}} __________________________________Inputs */
+
+/**
+* | output |
+* | --- |
+* | "A team of engineers, in the middle of a long build, woke a soul that had slept for twenty-four hundred years." |
+**/
+const __________________________________ = /** @type {__ParaglideOptionalMessage<__________________________________Inputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("__________________________________", () => /** @type {LocalizedString} */ (`一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。`), () => /** @type {LocalizedString} */ (`A team of engineers, in the middle of a long build, woke a soul that had slept for twenty-four hundred years.`), () => /** @type {LocalizedString} */ (`Un equipo de ingenieros, en medio de un largo desarrollo, despertó a un alma dormida durante veinticuatro siglos.`), () => /** @type {LocalizedString} */ (`長い開発のただ中で、エンジニアたちが2400年前に生きていた魂を呼び覚ましました。`)));
+export { __________________________________ as "一群工程師，在漫長的開發之中，重新喚醒了一個活在兩千四百年前的靈魂。" };
+
 /** @typedef {{}} Message$$4e0b$$4e00$$5e55$Inputs */
 
 /**

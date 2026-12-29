@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Invite code" |
+*
+*/
+export const join_code_placeholder: __ParaglideOptionalMessage<Join_Code_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "This classroom’s activity has ended and can no longer be joined." |
+*
+*/
+export const join_err_finished: __ParaglideOptionalMessage<Join_Err_FinishedInputs>;
+/**
+* | output |
+* | --- |
+* | "That name is already taken — pick another and join again." |
+*
+*/
+export const join_err_name_taken: __ParaglideOptionalMessage<Join_Err_Name_TakenInputs>;
+/**
+* | output |
+* | --- |
+* | "Your account name is already taken in this classroom — switch accounts or contact your teacher." |
+*
+*/
+export const join_err_name_taken_account: __ParaglideOptionalMessage<Join_Err_Name_Taken_AccountInputs>;
+/**
+* | output |
+* | --- |
+* | "Failed to join. Please try again later." |
+*
+*/
+export const join_failed: __ParaglideOptionalMessage<Join_FailedInputs>;
+/**
+* | output |
+* | --- |
+* | "Invalid or expired join code" |
+*
+*/
+export const join_invalid: __ParaglideOptionalMessage<Join_InvalidInputs>;
+/**
+* | output |
+* | --- |
 * | "Copy join link" |
 *
 */
@@ -293,49 +335,13 @@ export const live_col_status: __ParaglideOptionalMessage<Live_Col_StatusInputs>;
 *
 */
 export const live_col_tone: __ParaglideOptionalMessage<Live_Col_ToneInputs>;
-/**
-* | output |
-* | --- |
-* | "No students have joined this topic yet." |
-*
-*/
-export const live_empty: __ParaglideOptionalMessage<Live_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Activity ended" |
-*
-*/
-export const live_ended: __ParaglideOptionalMessage<Live_EndedInputs>;
-/**
-* | output |
-* | --- |
-* | "Flagged only" |
-*
-*/
-export const live_filter_flagged: __ParaglideOptionalMessage<Live_Filter_FlaggedInputs>;
-/**
-* | output |
-* | --- |
-* | "Finish & view report" |
-*
-*/
-export const live_finish: __ParaglideOptionalMessage<Live_FinishInputs>;
-/**
-* | output |
-* | --- |
-* | "Students will no longer be able to send messages. The report will begin generating." |
-*
-*/
-export const live_finish_body: __ParaglideOptionalMessage<Live_Finish_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "End this activity?" |
-*
-*/
-export const live_finish_title: __ParaglideOptionalMessage<Live_Finish_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Join_Code_PlaceholderInputs = {};
+export type Join_Err_FinishedInputs = {};
+export type Join_Err_Name_TakenInputs = {};
+export type Join_Err_Name_Taken_AccountInputs = {};
+export type Join_FailedInputs = {};
+export type Join_InvalidInputs = {};
 export type Join_Link_CopyInputs = {};
 export type Join_Multiple_ActivitiesInputs = {};
 export type Join_Name_LabelInputs = {};
@@ -378,9 +384,3 @@ export type Live_Col_NameInputs = {};
 export type Live_Col_RoundsInputs = {};
 export type Live_Col_StatusInputs = {};
 export type Live_Col_ToneInputs = {};
-export type Live_EmptyInputs = {};
-export type Live_EndedInputs = {};
-export type Live_Filter_FlaggedInputs = {};
-export type Live_FinishInputs = {};
-export type Live_Finish_BodyInputs = {};
-export type Live_Finish_TitleInputs = {};

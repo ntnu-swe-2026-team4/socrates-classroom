@@ -43,6 +43,7 @@ export interface ActivityRow {
   engagement_to_class: 0 | 1;
   engagement_to_student: 0 | 1;
   join_code: string | null;
+  idle_timeout_minutes: number;
   created_at: string;
   finished_at: string | null;
 }

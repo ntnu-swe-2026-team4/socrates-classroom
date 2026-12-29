@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Disable" |
+*
+*/
+export const admin_disable: __ParaglideOptionalMessage<Admin_DisableInputs>;
+/**
+* | output |
+* | --- |
+* | "They are signed out at once and cannot sign in again. Their data is kept and the account can be restored later." |
+*
+*/
+export const admin_disable_body: __ParaglideOptionalMessage<Admin_Disable_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Disable the account of “{name}”?" |
+*
+*/
+export const admin_disable_title: __ParaglideMessage<Admin_Disable_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Restore" |
+*
+*/
+export const admin_enable: __ParaglideOptionalMessage<Admin_EnableInputs>;
+/**
+* | output |
+* | --- |
+* | "Administration" |
+*
+*/
+export const admin_eyebrow: __ParaglideOptionalMessage<Admin_EyebrowInputs>;
+/**
+* | output |
+* | --- |
+* | "All accounts" |
+*
+*/
+export const admin_list_title: __ParaglideOptionalMessage<Admin_List_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Add key" |
 *
 */
@@ -293,49 +335,13 @@ export const admin_tab_overview: __ParaglideOptionalMessage<Admin_Tab_OverviewIn
 *
 */
 export const admin_tab_providers: __ParaglideOptionalMessage<Admin_Tab_ProvidersInputs>;
-/**
-* | output |
-* | --- |
-* | "System topics" |
-*
-*/
-export const admin_tab_topics: __ParaglideOptionalMessage<Admin_Tab_TopicsInputs>;
-/**
-* | output |
-* | --- |
-* | "Usage" |
-*
-*/
-export const admin_tab_usage: __ParaglideOptionalMessage<Admin_Tab_UsageInputs>;
-/**
-* | output |
-* | --- |
-* | "Users" |
-*
-*/
-export const admin_tab_users: __ParaglideOptionalMessage<Admin_Tab_UsersInputs>;
-/**
-* | output |
-* | --- |
-* | "Admin sections" |
-*
-*/
-export const admin_tabs: __ParaglideOptionalMessage<Admin_TabsInputs>;
-/**
-* | output |
-* | --- |
-* | "Admin console" |
-*
-*/
-export const admin_title: __ParaglideOptionalMessage<Admin_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Add prompt" |
-*
-*/
-export const admin_topic_add_prompt: __ParaglideOptionalMessage<Admin_Topic_Add_PromptInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Admin_DisableInputs = {};
+export type Admin_Disable_BodyInputs = {};
+export type Admin_Disable_TitleInputs = { name: NonNullable<unknown> };
+export type Admin_EnableInputs = {};
+export type Admin_EyebrowInputs = {};
+export type Admin_List_TitleInputs = {};
 export type Admin_Providers_AddInputs = {};
 export type Admin_Providers_Chain_DescInputs = {};
 export type Admin_Providers_Chain_MemberInputs = { concurrency: NonNullable<unknown>, priority: NonNullable<unknown> };
@@ -378,9 +384,3 @@ export type Admin_Tab_AuditInputs = {};
 export type Admin_Tab_NotifyInputs = {};
 export type Admin_Tab_OverviewInputs = {};
 export type Admin_Tab_ProvidersInputs = {};
-export type Admin_Tab_TopicsInputs = {};
-export type Admin_Tab_UsageInputs = {};
-export type Admin_Tab_UsersInputs = {};
-export type Admin_TabsInputs = {};
-export type Admin_TitleInputs = {};
-export type Admin_Topic_Add_PromptInputs = {};

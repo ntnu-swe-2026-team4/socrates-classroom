@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Room_Members_StudentsInputs */
+
+/**
+* | output |
+* | --- |
+* | "Students" |
+**/
+const room_members_students = /** @type {__ParaglideOptionalMessage<Room_Members_StudentsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_members_students", () => /** @type {LocalizedString} */ (`學生`), () => /** @type {LocalizedString} */ (`Students`), () => /** @type {LocalizedString} */ (`Estudiantes`), () => /** @type {LocalizedString} */ (`学生`)));
+export { room_members_students as "room_members_students" };
+
+/** @typedef {{}} Room_Members_TeacherInputs */
+
+/**
+* | output |
+* | --- |
+* | "Teacher" |
+**/
+const room_members_teacher = /** @type {__ParaglideOptionalMessage<Room_Members_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_members_teacher", () => /** @type {LocalizedString} */ (`授課老師`), () => /** @type {LocalizedString} */ (`Teacher`), () => /** @type {LocalizedString} */ (`Docente`), () => /** @type {LocalizedString} */ (`教師`)));
+export { room_members_teacher as "room_members_teacher" };
+
+/** @typedef {{}} Room_Members_YouInputs */
+
+/**
+* | output |
+* | --- |
+* | "You" |
+**/
+const room_members_you = /** @type {__ParaglideOptionalMessage<Room_Members_YouInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_members_you", () => /** @type {LocalizedString} */ (`你`), () => /** @type {LocalizedString} */ (`You`), () => /** @type {LocalizedString} */ (`Tú`), () => /** @type {LocalizedString} */ (`あなた`)));
+export { room_members_you as "room_members_you" };
+
+/** @typedef {{}} Room_My_ReportsInputs */
+
+/**
+* | output |
+* | --- |
+* | "My reports" |
+**/
+const room_my_reports = /** @type {__ParaglideOptionalMessage<Room_My_ReportsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_my_reports", () => /** @type {LocalizedString} */ (`我的報告`), () => /** @type {LocalizedString} */ (`My reports`), () => /** @type {LocalizedString} */ (`Mis informes`), () => /** @type {LocalizedString} */ (`自分のレポート`)));
+export { room_my_reports as "room_my_reports" };
+
+/** @typedef {{}} Room_My_Reports_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "You don’t have any reports yet." |
+**/
+const room_my_reports_empty = /** @type {__ParaglideOptionalMessage<Room_My_Reports_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("room_my_reports_empty", () => /** @type {LocalizedString} */ (`目前沒有個人報告。`), () => /** @type {LocalizedString} */ (`You don’t have any reports yet.`), () => /** @type {LocalizedString} */ (`Aún no tienes informes personales.`), () => /** @type {LocalizedString} */ (`レポートはまだありません。`)));
+export { room_my_reports_empty as "room_my_reports_empty" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Room_Remove_NamedInputs */
+
+/**
+* | output |
+* | --- |
+* | "Remove {name}" |
+**/
+const room_remove_named = /** @type {__ParaglideMessage<Room_Remove_NamedInputs>} */ (/* @__PURE__ */ __paraglideMessage("room_remove_named", i => /** @type {LocalizedString} */ (`移除${i?.name}`), i => /** @type {LocalizedString} */ (`Remove ${i?.name}`), i => /** @type {LocalizedString} */ (`Quitar a ${i?.name}`), i => /** @type {LocalizedString} */ (`${i?.name} を削除`)));
+export { room_remove_named as "room_remove_named" };
+
 /** @typedef {{}} Room_Removed_AuthorInputs */
 
 /**
@@ -467,63 +527,3 @@ export { settings_keys_find as "settings_keys_find" };
 **/
 const settings_keys_key = /** @type {__ParaglideOptionalMessage<Settings_Keys_KeyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_key", () => /** @type {LocalizedString} */ (`API key`), () => /** @type {LocalizedString} */ (`API key`), () => /** @type {LocalizedString} */ (`Clave API`), () => /** @type {LocalizedString} */ (`API キー`)));
 export { settings_keys_key as "settings_keys_key" };
-
-/** @typedef {{}} Settings_Keys_Key_SourceInputs */
-
-/**
-* | output |
-* | --- |
-* | "Key" |
-**/
-const settings_keys_key_source = /** @type {__ParaglideOptionalMessage<Settings_Keys_Key_SourceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_key_source", () => /** @type {LocalizedString} */ (`金鑰來源`), () => /** @type {LocalizedString} */ (`Key`), () => /** @type {LocalizedString} */ (`Clave`), () => /** @type {LocalizedString} */ (`キー`)));
-export { settings_keys_key_source as "settings_keys_key_source" };
-
-/** @typedef {{}} Settings_Keys_Kind_PlatformInputs */
-
-/**
-* | output |
-* | --- |
-* | "Platform keys" |
-**/
-const settings_keys_kind_platform = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_PlatformInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_platform", () => /** @type {LocalizedString} */ (`平台金鑰`), () => /** @type {LocalizedString} */ (`Platform keys`), () => /** @type {LocalizedString} */ (`Claves de plataforma`), () => /** @type {LocalizedString} */ (`プラットフォームキー`)));
-export { settings_keys_kind_platform as "settings_keys_kind_platform" };
-
-/** @typedef {{}} Settings_Keys_Kind_RelayInputs */
-
-/**
-* | output |
-* | --- |
-* | "Relay keys" |
-**/
-const settings_keys_kind_relay = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_RelayInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_relay", () => /** @type {LocalizedString} */ (`中繼金鑰`), () => /** @type {LocalizedString} */ (`Relay keys`), () => /** @type {LocalizedString} */ (`Claves de retransmisión`), () => /** @type {LocalizedString} */ (`リレーキー`)));
-export { settings_keys_kind_relay as "settings_keys_kind_relay" };
-
-/** @typedef {{}} Settings_Keys_Kind_Relay_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "one key, many vendors" |
-**/
-const settings_keys_kind_relay_hint = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_Relay_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_relay_hint", () => /** @type {LocalizedString} */ (`一把 key，多家供應商`), () => /** @type {LocalizedString} */ (`one key, many vendors`), () => /** @type {LocalizedString} */ (`una clave, muchos proveedores`), () => /** @type {LocalizedString} */ (`1つのキーで複数ベンダー`)));
-export { settings_keys_kind_relay_hint as "settings_keys_kind_relay_hint" };
-
-/** @typedef {{}} Settings_Keys_Kind_VendorInputs */
-
-/**
-* | output |
-* | --- |
-* | "Vendor keys" |
-**/
-const settings_keys_kind_vendor = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_VendorInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_vendor", () => /** @type {LocalizedString} */ (`廠商金鑰`), () => /** @type {LocalizedString} */ (`Vendor keys`), () => /** @type {LocalizedString} */ (`Claves de proveedor`), () => /** @type {LocalizedString} */ (`ベンダーキー`)));
-export { settings_keys_kind_vendor as "settings_keys_kind_vendor" };
-
-/** @typedef {{}} Settings_Keys_Kind_Vendor_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "the makers' own APIs" |
-**/
-const settings_keys_kind_vendor_hint = /** @type {__ParaglideOptionalMessage<Settings_Keys_Kind_Vendor_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_keys_kind_vendor_hint", () => /** @type {LocalizedString} */ (`各家模型商的 API`), () => /** @type {LocalizedString} */ (`the makers' own APIs`), () => /** @type {LocalizedString} */ (`las API de cada fabricante`), () => /** @type {LocalizedString} */ (`各ベンダー独自の API`)));
-export { settings_keys_kind_vendor_hint as "settings_keys_kind_vendor_hint" };

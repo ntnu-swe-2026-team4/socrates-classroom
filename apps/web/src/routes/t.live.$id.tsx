@@ -33,6 +33,7 @@ import {
 import { apiLangOf, localeSnapshot, useI18n, useT } from "@/i18n";
 import { JoinCodeModal } from "@/components/JoinCodeModal";
 import { LiveHiveWall } from "@/components/LiveHiveWall";
+import { ActivityIdleTimeoutSettings } from "@/components/ActivityIdleTimeout";
 import { LiveBoard } from "@/components/LiveBoard";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 
@@ -171,6 +172,16 @@ function LivePage() {
             {topic.statement}
           </p>
           <TopicTranslationNotice status={topic.translationStatus} />
+          {activity.data?.status === "active" && (
+            <div className="mt-card border-t border-line pt-card">
+              <p className="text-xs text-ink-soft">
+                {t("activity_idle_timeout_current", { minutes: activity.data.idleTimeoutMinutes })}
+              </p>
+              <div className="mt-stack">
+                <ActivityIdleTimeoutSettings activityId={id} current={activity.data.idleTimeoutMinutes} />
+              </div>
+            </div>
+          )}
         </Card>
       )}
 

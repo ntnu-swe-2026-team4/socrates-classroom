@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Sign in and open the Account section in Settings. Use the Delete account card at the bottom: confirm your identity again (password or any linked SSO), then c..." |
+*
+*/
+export const datadeletion_how_steps: __ParaglideOptionalMessage<Datadeletion_How_StepsInputs>;
+/**
+* | output |
+* | --- |
+* | "How to delete" |
+*
+*/
+export const datadeletion_how_title: __ParaglideOptionalMessage<Datadeletion_How_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "This page explains how to delete your account and data on this platform, as the Data Deletion Instructions URL required for Facebook Login." |
+*
+*/
+export const datadeletion_intro: __ParaglideOptionalMessage<Datadeletion_IntroInputs>;
+/**
+* | output |
+* | --- |
+* | "The account itself, all sign-in methods (including the Facebook link), all conversation records (including Durable Object transcripts), solo threads, BYOK AP..." |
+*
+*/
+export const datadeletion_removed_body: __ParaglideOptionalMessage<Datadeletion_Removed_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "What is deleted" |
+*
+*/
+export const datadeletion_removed_title: __ParaglideOptionalMessage<Datadeletion_Removed_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Pseudonymized reports of finished activities are classroom data and remain under a pseudonym no longer linked to any identity; activity participation records..." |
+*
+*/
+export const datadeletion_retained_body: __ParaglideOptionalMessage<Datadeletion_Retained_BodyInputs>;
+/**
+* | output |
+* | --- |
 * | "What is retained" |
 *
 */
@@ -293,49 +335,13 @@ export const dlg_listening: __ParaglideOptionalMessage<Dlg_ListeningInputs>;
 *
 */
 export const dlg_load_earlier: __ParaglideOptionalMessage<Dlg_Load_EarlierInputs>;
-/**
-* | output |
-* | --- |
-* | "Load missing messages" |
-*
-*/
-export const dlg_load_missing: __ParaglideOptionalMessage<Dlg_Load_MissingInputs>;
-/**
-* | output |
-* | --- |
-* | "You didn't take part in this activity, so there is no dialogue to review." |
-*
-*/
-export const dlg_not_participated: __ParaglideOptionalMessage<Dlg_Not_ParticipatedInputs>;
-/**
-* | output |
-* | --- |
-* | "Connection lost — the conversation resumes once it reconnects" |
-*
-*/
-export const dlg_offline: __ParaglideOptionalMessage<Dlg_OfflineInputs>;
-/**
-* | output |
-* | --- |
-* | "Reconnect" |
-*
-*/
-export const dlg_reconnect: __ParaglideOptionalMessage<Dlg_ReconnectInputs>;
-/**
-* | output |
-* | --- |
-* | "Replay" |
-*
-*/
-export const dlg_replay: __ParaglideOptionalMessage<Dlg_ReplayInputs>;
-/**
-* | output |
-* | --- |
-* | "Retry" |
-*
-*/
-export const dlg_retry: __ParaglideOptionalMessage<Dlg_RetryInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Datadeletion_How_StepsInputs = {};
+export type Datadeletion_How_TitleInputs = {};
+export type Datadeletion_IntroInputs = {};
+export type Datadeletion_Removed_BodyInputs = {};
+export type Datadeletion_Removed_TitleInputs = {};
+export type Datadeletion_Retained_BodyInputs = {};
 export type Datadeletion_Retained_TitleInputs = {};
 export type Datadeletion_TitleInputs = {};
 export type Delete_Confirm_BodyInputs = {};
@@ -378,9 +384,3 @@ export type Dlg_Intro_GuidanceInputs = {};
 export type Dlg_Intro_Statement_LabelInputs = {};
 export type Dlg_ListeningInputs = {};
 export type Dlg_Load_EarlierInputs = {};
-export type Dlg_Load_MissingInputs = {};
-export type Dlg_Not_ParticipatedInputs = {};
-export type Dlg_OfflineInputs = {};
-export type Dlg_ReconnectInputs = {};
-export type Dlg_ReplayInputs = {};
-export type Dlg_RetryInputs = {};

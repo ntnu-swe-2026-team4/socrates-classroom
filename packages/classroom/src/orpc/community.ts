@@ -22,6 +22,7 @@ interface ListedActivity extends ActivityTopicRow {
   id: string;
   mode: ActivityMode;
   topic_id: string;
+  idle_timeout_minutes: number;
   created_at: string;
   finished_at: string | null;
   report_status: ReportStatus | null;
@@ -109,7 +110,7 @@ export function registerCommunity(implementer: ClassroomImplementer) {
       (limit, at, after) =>
         all<ListedActivity>(
           ports.db,
-          `SELECT a.id, a.mode, a.topic_id, a.created_at, a.finished_at, ${ACTIVITY_TOPIC_COLUMNS},
+          `SELECT a.id, a.mode, a.topic_id, a.idle_timeout_minutes, a.created_at, a.finished_at, ${ACTIVITY_TOPIC_COLUMNS},
                   r.status AS report_status, r.started_at AS report_started_at,
                   r.updated_at AS report_updated_at, r.progress AS report_progress
            FROM activities a JOIN topics t ON t.id = a.topic_id
@@ -126,6 +127,7 @@ export function registerCommunity(implementer: ClassroomImplementer) {
         id: row.id,
         mode: row.mode,
         ...activityTopicFields(row, row.topic_id, translations),
+        idleTimeoutMinutes: row.idle_timeout_minutes,
         createdAt: row.created_at,
         finishedAt: row.finished_at,
         reportProgress: listedReportProgress(row, observedAt),

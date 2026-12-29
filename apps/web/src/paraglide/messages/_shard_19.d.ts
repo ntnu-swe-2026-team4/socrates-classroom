@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "No other activities yet." |
+*
+*/
+export const room_activity_empty: __ParaglideOptionalMessage<Room_Activity_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Activity history" |
+*
+*/
+export const room_activity_history: __ParaglideOptionalMessage<Room_Activity_HistoryInputs>;
+/**
+* | output |
+* | --- |
+* | "Test" |
+*
+*/
+export const room_activity_test: __ParaglideOptionalMessage<Room_Activity_TestInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete this announcement?" |
+*
+*/
+export const room_announce_delete_title: __ParaglideOptionalMessage<Room_Announce_Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "No announcements yet." |
+*
+*/
+export const room_announce_empty: __ParaglideOptionalMessage<Room_Announce_EmptyInputs>;
+/**
+* | output |
+* | --- |
+* | "Share an announcement with the class…" |
+*
+*/
+export const room_announce_placeholder: __ParaglideOptionalMessage<Room_Announce_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
 * | "Post" |
 *
 */
@@ -293,49 +335,13 @@ export const room_members_remove_body: __ParaglideOptionalMessage<Room_Members_R
 *
 */
 export const room_members_remove_title: __ParaglideMessage<Room_Members_Remove_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Students" |
-*
-*/
-export const room_members_students: __ParaglideOptionalMessage<Room_Members_StudentsInputs>;
-/**
-* | output |
-* | --- |
-* | "Teacher" |
-*
-*/
-export const room_members_teacher: __ParaglideOptionalMessage<Room_Members_TeacherInputs>;
-/**
-* | output |
-* | --- |
-* | "You" |
-*
-*/
-export const room_members_you: __ParaglideOptionalMessage<Room_Members_YouInputs>;
-/**
-* | output |
-* | --- |
-* | "My reports" |
-*
-*/
-export const room_my_reports: __ParaglideOptionalMessage<Room_My_ReportsInputs>;
-/**
-* | output |
-* | --- |
-* | "You don’t have any reports yet." |
-*
-*/
-export const room_my_reports_empty: __ParaglideOptionalMessage<Room_My_Reports_EmptyInputs>;
-/**
-* | output |
-* | --- |
-* | "Remove {name}" |
-*
-*/
-export const room_remove_named: __ParaglideMessage<Room_Remove_NamedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Activity_EmptyInputs = {};
+export type Room_Activity_HistoryInputs = {};
+export type Room_Activity_TestInputs = {};
+export type Room_Announce_Delete_TitleInputs = {};
+export type Room_Announce_EmptyInputs = {};
+export type Room_Announce_PlaceholderInputs = {};
 export type Room_Announce_PublishInputs = {};
 export type Room_Board_Delete_Reply_TitleInputs = {};
 export type Room_Board_Delete_Thread_BodyInputs = {};
@@ -378,9 +384,3 @@ export type Room_Members_JoinedInputs = { date: NonNullable<unknown> };
 export type Room_Members_RemoveInputs = {};
 export type Room_Members_Remove_BodyInputs = {};
 export type Room_Members_Remove_TitleInputs = { name: NonNullable<unknown> };
-export type Room_Members_StudentsInputs = {};
-export type Room_Members_TeacherInputs = {};
-export type Room_Members_YouInputs = {};
-export type Room_My_ReportsInputs = {};
-export type Room_My_Reports_EmptyInputs = {};
-export type Room_Remove_NamedInputs = { name: NonNullable<unknown> };

@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Search students" |
+*
+*/
+export const live_search: __ParaglideOptionalMessage<Live_SearchInputs>;
+/**
+* | output |
+* | --- |
+* | "Your session has expired. Sign in again to view the student roster." |
+*
+*/
+export const live_session_expired: __ParaglideOptionalMessage<Live_Session_ExpiredInputs>;
+/**
+* | output |
+* | --- |
+* | "No turns yet" |
+*
+*/
+export const live_slot_no_utterance: __ParaglideOptionalMessage<Live_Slot_No_UtteranceInputs>;
+/**
+* | output |
+* | --- |
+* | "Open dialogue" |
+*
+*/
+export const live_slot_open: __ParaglideOptionalMessage<Live_Slot_OpenInputs>;
+/**
+* | output |
+* | --- |
+* | "Open the dialogue for {name}" |
+*
+*/
+export const live_slot_open_named: __ParaglideMessage<Live_Slot_Open_NamedInputs>;
+/**
+* | output |
+* | --- |
+* | "{n} rounds" |
+*
+*/
+export const live_slot_rounds: __ParaglideMessage<Live_Slot_RoundsInputs>;
+/**
+* | output |
+* | --- |
 * | "Limit of {max} reached" |
 *
 */
@@ -293,49 +335,13 @@ export const login_code_placeholder: __ParaglideOptionalMessage<Login_Code_Place
 *
 */
 export const login_email: __ParaglideOptionalMessage<Login_EmailInputs>;
-/**
-* | output |
-* | --- |
-* | "This account has been disabled. Please contact an administrator." |
-*
-*/
-export const login_err_account_disabled: __ParaglideOptionalMessage<Login_Err_Account_DisabledInputs>;
-/**
-* | output |
-* | --- |
-* | "This password has appeared in breach lists. Choose another one." |
-*
-*/
-export const login_err_common_password: __ParaglideOptionalMessage<Login_Err_Common_PasswordInputs>;
-/**
-* | output |
-* | --- |
-* | "Wrong email or password." |
-*
-*/
-export const login_err_credentials: __ParaglideOptionalMessage<Login_Err_CredentialsInputs>;
-/**
-* | output |
-* | --- |
-* | "This email is already registered." |
-*
-*/
-export const login_err_email_taken: __ParaglideOptionalMessage<Login_Err_Email_TakenInputs>;
-/**
-* | output |
-* | --- |
-* | "Third-party sign-in failed. Please try again." |
-*
-*/
-export const login_err_oauth_failed: __ParaglideOptionalMessage<Login_Err_Oauth_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "The sign-in timed out. Please try signing in again." |
-*
-*/
-export const login_err_oauth_state: __ParaglideOptionalMessage<Login_Err_Oauth_StateInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Live_SearchInputs = {};
+export type Live_Session_ExpiredInputs = {};
+export type Live_Slot_No_UtteranceInputs = {};
+export type Live_Slot_OpenInputs = {};
+export type Live_Slot_Open_NamedInputs = { name: NonNullable<unknown> };
+export type Live_Slot_RoundsInputs = { n: NonNullable<unknown> };
 export type Live_Slots_CapInputs = { max: NonNullable<unknown> };
 export type Live_Slots_CostInputs = { n: NonNullable<unknown> };
 export type Live_Slots_CountInputs = {};
@@ -378,9 +384,3 @@ export type Login_Back_To_StoryInputs = {};
 export type Login_Code_GoInputs = {};
 export type Login_Code_PlaceholderInputs = {};
 export type Login_EmailInputs = {};
-export type Login_Err_Account_DisabledInputs = {};
-export type Login_Err_Common_PasswordInputs = {};
-export type Login_Err_CredentialsInputs = {};
-export type Login_Err_Email_TakenInputs = {};
-export type Login_Err_Oauth_FailedInputs = {};
-export type Login_Err_Oauth_StateInputs = {};

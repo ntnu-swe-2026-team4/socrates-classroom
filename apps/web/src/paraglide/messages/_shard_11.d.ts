@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Cancel" |
+*
+*/
+export const identity_cancel: __ParaglideOptionalMessage<Identity_CancelInputs>;
+/**
+* | output |
+* | --- |
+* | "Change" |
+*
+*/
+export const identity_change: __ParaglideOptionalMessage<Identity_ChangeInputs>;
+/**
+* | output |
+* | --- |
+* | "The new address receives a verification email; until it is confirmed, sign-in and password recovery on the current address keep working." |
+*
+*/
+export const identity_change_hint: __ParaglideOptionalMessage<Identity_Change_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Verification email sent. The change takes effect once the link in the new inbox is opened." |
+*
+*/
+export const identity_change_sent: __ParaglideOptionalMessage<Identity_Change_SentInputs>;
+/**
+* | output |
+* | --- |
+* | "Send verification email" |
+*
+*/
+export const identity_change_submit: __ParaglideOptionalMessage<Identity_Change_SubmitInputs>;
+/**
+* | output |
+* | --- |
+* | "Change sign-in email" |
+*
+*/
+export const identity_change_title: __ParaglideOptionalMessage<Identity_Change_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "An account can have several sign-in methods, but at least one must remain. You confirm your identity again before linking or removing one." |
 *
 */
@@ -293,49 +335,13 @@ export const join_code_go: __ParaglideOptionalMessage<Join_Code_GoInputs>;
 *
 */
 export const join_code_label: __ParaglideOptionalMessage<Join_Code_LabelInputs>;
-/**
-* | output |
-* | --- |
-* | "Invite code" |
-*
-*/
-export const join_code_placeholder: __ParaglideOptionalMessage<Join_Code_PlaceholderInputs>;
-/**
-* | output |
-* | --- |
-* | "This classroom’s activity has ended and can no longer be joined." |
-*
-*/
-export const join_err_finished: __ParaglideOptionalMessage<Join_Err_FinishedInputs>;
-/**
-* | output |
-* | --- |
-* | "That name is already taken — pick another and join again." |
-*
-*/
-export const join_err_name_taken: __ParaglideOptionalMessage<Join_Err_Name_TakenInputs>;
-/**
-* | output |
-* | --- |
-* | "Your account name is already taken in this classroom — switch accounts or contact your teacher." |
-*
-*/
-export const join_err_name_taken_account: __ParaglideOptionalMessage<Join_Err_Name_Taken_AccountInputs>;
-/**
-* | output |
-* | --- |
-* | "Failed to join. Please try again later." |
-*
-*/
-export const join_failed: __ParaglideOptionalMessage<Join_FailedInputs>;
-/**
-* | output |
-* | --- |
-* | "Invalid or expired join code" |
-*
-*/
-export const join_invalid: __ParaglideOptionalMessage<Join_InvalidInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Identity_CancelInputs = {};
+export type Identity_ChangeInputs = {};
+export type Identity_Change_HintInputs = {};
+export type Identity_Change_SentInputs = {};
+export type Identity_Change_SubmitInputs = {};
+export type Identity_Change_TitleInputs = {};
 export type Identity_DescInputs = {};
 export type Identity_EmailInputs = {};
 export type Identity_Email_LabelInputs = {};
@@ -378,9 +384,3 @@ export type Join_ChooseInputs = {};
 export type Join_Choose_AgainInputs = {};
 export type Join_Code_GoInputs = {};
 export type Join_Code_LabelInputs = {};
-export type Join_Code_PlaceholderInputs = {};
-export type Join_Err_FinishedInputs = {};
-export type Join_Err_Name_TakenInputs = {};
-export type Join_Err_Name_Taken_AccountInputs = {};
-export type Join_FailedInputs = {};
-export type Join_InvalidInputs = {};

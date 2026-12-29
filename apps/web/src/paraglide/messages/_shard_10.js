@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Health_Failure_CreditInputs */
+
+/**
+* | output |
+* | --- |
+* | "Provider credits exhausted" |
+**/
+const health_failure_credit = /** @type {__ParaglideOptionalMessage<Health_Failure_CreditInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_credit", () => /** @type {LocalizedString} */ (`供應商額度（credits）不足`), () => /** @type {LocalizedString} */ (`Provider credits exhausted`), () => /** @type {LocalizedString} */ (`Créditos del proveedor agotados`), () => /** @type {LocalizedString} */ (`プロバイダーのクレジットが不足しています`)));
+export { health_failure_credit as "health_failure_credit" };
+
+/** @typedef {{}} Health_Failure_GeneralInputs */
+
+/**
+* | output |
+* | --- |
+* | "Provider reported an error" |
+**/
+const health_failure_general = /** @type {__ParaglideOptionalMessage<Health_Failure_GeneralInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_general", () => /** @type {LocalizedString} */ (`供應商發生錯誤`), () => /** @type {LocalizedString} */ (`Provider reported an error`), () => /** @type {LocalizedString} */ (`El proveedor reportó un error`), () => /** @type {LocalizedString} */ (`プロバイダーでエラーが発生しました`)));
+export { health_failure_general as "health_failure_general" };
+
+/** @typedef {{}} Health_Failure_QuotaInputs */
+
+/**
+* | output |
+* | --- |
+* | "Provider quota exhausted" |
+**/
+const health_failure_quota = /** @type {__ParaglideOptionalMessage<Health_Failure_QuotaInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_quota", () => /** @type {LocalizedString} */ (`供應商配額用盡`), () => /** @type {LocalizedString} */ (`Provider quota exhausted`), () => /** @type {LocalizedString} */ (`Cuota del proveedor agotada`), () => /** @type {LocalizedString} */ (`プロバイダーのクォータを使い切りました`)));
+export { health_failure_quota as "health_failure_quota" };
+
+/** @typedef {{}} Health_Failure_Rate_LimitInputs */
+
+/**
+* | output |
+* | --- |
+* | "Provider is rate limiting requests" |
+**/
+const health_failure_rate_limit = /** @type {__ParaglideOptionalMessage<Health_Failure_Rate_LimitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_failure_rate_limit", () => /** @type {LocalizedString} */ (`供應商回報請求過多（速率限制）`), () => /** @type {LocalizedString} */ (`Provider is rate limiting requests`), () => /** @type {LocalizedString} */ (`El proveedor está limitando las solicitudes`), () => /** @type {LocalizedString} */ (`プロバイダーがリクエスト過多（レート制限）を返しています`)));
+export { health_failure_rate_limit as "health_failure_rate_limit" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Health_FailuresInputs */
+
+/**
+* | output |
+* | --- |
+* | "{n} consecutive failures" |
+**/
+const health_failures = /** @type {__ParaglideMessage<Health_FailuresInputs>} */ (/* @__PURE__ */ __paraglideMessage("health_failures", i => /** @type {LocalizedString} */ (`連續失敗 ${i?.n}`), i => /** @type {LocalizedString} */ (`${i?.n} consecutive failures`), i => /** @type {LocalizedString} */ (`${i?.n} fallos consecutivos`), i => /** @type {LocalizedString} */ (`連続失敗 ${i?.n}`)));
+export { health_failures as "health_failures" };
+
+/** @typedef {{ n: NonNullable<unknown> }} Health_In_FlightInputs */
+
+/**
+* | output |
+* | --- |
+* | "{n} in flight" |
+**/
+const health_in_flight = /** @type {__ParaglideMessage<Health_In_FlightInputs>} */ (/* @__PURE__ */ __paraglideMessage("health_in_flight", i => /** @type {LocalizedString} */ (`進行中 ${i?.n}`), i => /** @type {LocalizedString} */ (`${i?.n} in flight`), i => /** @type {LocalizedString} */ (`${i?.n} en curso`), i => /** @type {LocalizedString} */ (`処理中 ${i?.n}`)));
+export { health_in_flight as "health_in_flight" };
+
 /** @typedef {{}} Health_Ledger_DegradedInputs */
 
 /**
@@ -467,63 +527,3 @@ export { identity_bind_pending_hint as "identity_bind_pending_hint" };
 **/
 const identity_bind_pending_title = /** @type {__ParaglideOptionalMessage<Identity_Bind_Pending_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind_pending_title", () => /** @type {LocalizedString} */ (`Email 綁定待驗證`), () => /** @type {LocalizedString} */ (`Email awaiting verification`), () => /** @type {LocalizedString} */ (`Correo pendiente de verificación`), () => /** @type {LocalizedString} */ (`メールアドレスの紐付け承認待ち`)));
 export { identity_bind_pending_title as "identity_bind_pending_title" };
-
-/** @typedef {{}} Identity_CancelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Cancel" |
-**/
-const identity_cancel = /** @type {__ParaglideOptionalMessage<Identity_CancelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_cancel", () => /** @type {LocalizedString} */ (`取消`), () => /** @type {LocalizedString} */ (`Cancel`), () => /** @type {LocalizedString} */ (`Cancelar`), () => /** @type {LocalizedString} */ (`キャンセル`)));
-export { identity_cancel as "identity_cancel" };
-
-/** @typedef {{}} Identity_ChangeInputs */
-
-/**
-* | output |
-* | --- |
-* | "Change" |
-**/
-const identity_change = /** @type {__ParaglideOptionalMessage<Identity_ChangeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change", () => /** @type {LocalizedString} */ (`變更`), () => /** @type {LocalizedString} */ (`Change`), () => /** @type {LocalizedString} */ (`Cambiar`), () => /** @type {LocalizedString} */ (`変更`)));
-export { identity_change as "identity_change" };
-
-/** @typedef {{}} Identity_Change_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "The new address receives a verification email; until it is confirmed, sign-in and password recovery on the current address keep working." |
-**/
-const identity_change_hint = /** @type {__ParaglideOptionalMessage<Identity_Change_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change_hint", () => /** @type {LocalizedString} */ (`新信箱會收到驗證信；完成驗證前，目前信箱的登入與密碼找回不受影響。`), () => /** @type {LocalizedString} */ (`The new address receives a verification email; until it is confirmed, sign-in and password recovery on the current address keep working.`), () => /** @type {LocalizedString} */ (`La nueva dirección recibirá un correo de verificación; hasta confirmarlo, el acceso y la recuperación de contraseña del correo actual siguen funcionando.`), () => /** @type {LocalizedString} */ (`新しいアドレスに確認メールを送ります。確認が完了するまで、現在のアドレスでのサインインとパスワード復旧は通常どおり使えます。`)));
-export { identity_change_hint as "identity_change_hint" };
-
-/** @typedef {{}} Identity_Change_SentInputs */
-
-/**
-* | output |
-* | --- |
-* | "Verification email sent. The change takes effect once the link in the new inbox is opened." |
-**/
-const identity_change_sent = /** @type {__ParaglideOptionalMessage<Identity_Change_SentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change_sent", () => /** @type {LocalizedString} */ (`驗證信已寄出，到新信箱點連結才會生效。`), () => /** @type {LocalizedString} */ (`Verification email sent. The change takes effect once the link in the new inbox is opened.`), () => /** @type {LocalizedString} */ (`Correo de verificación enviado. El cambio surte efecto al abrir el enlace en la nueva bandeja.`), () => /** @type {LocalizedString} */ (`確認メールを送信しました。新しい受信箱でリンクを開くと有効になります。`)));
-export { identity_change_sent as "identity_change_sent" };
-
-/** @typedef {{}} Identity_Change_SubmitInputs */
-
-/**
-* | output |
-* | --- |
-* | "Send verification email" |
-**/
-const identity_change_submit = /** @type {__ParaglideOptionalMessage<Identity_Change_SubmitInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change_submit", () => /** @type {LocalizedString} */ (`寄送驗證信`), () => /** @type {LocalizedString} */ (`Send verification email`), () => /** @type {LocalizedString} */ (`Enviar correo de verificación`), () => /** @type {LocalizedString} */ (`確認メールを送信`)));
-export { identity_change_submit as "identity_change_submit" };
-
-/** @typedef {{}} Identity_Change_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Change sign-in email" |
-**/
-const identity_change_title = /** @type {__ParaglideOptionalMessage<Identity_Change_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_change_title", () => /** @type {LocalizedString} */ (`變更登入信箱`), () => /** @type {LocalizedString} */ (`Change sign-in email`), () => /** @type {LocalizedString} */ (`Cambiar el correo de acceso`), () => /** @type {LocalizedString} */ (`サインイン用メールアドレスを変更`)));
-export { identity_change_title as "identity_change_title" };

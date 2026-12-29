@@ -48,6 +48,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Bg_Task_Status_ReadyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Done" |
+**/
+const bg_task_status_ready = /** @type {__ParaglideOptionalMessage<Bg_Task_Status_ReadyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_status_ready", () => /** @type {LocalizedString} */ (`已完成`), () => /** @type {LocalizedString} */ (`Done`), () => /** @type {LocalizedString} */ (`Listo`), () => /** @type {LocalizedString} */ (`完了`)));
+export { bg_task_status_ready as "bg_task_status_ready" };
+
+/** @typedef {{}} Bg_Task_Status_RunningInputs */
+
+/**
+* | output |
+* | --- |
+* | "Generating" |
+**/
+const bg_task_status_running = /** @type {__ParaglideOptionalMessage<Bg_Task_Status_RunningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_status_running", () => /** @type {LocalizedString} */ (`生成中`), () => /** @type {LocalizedString} */ (`Generating`), () => /** @type {LocalizedString} */ (`Generando`), () => /** @type {LocalizedString} */ (`生成中`)));
+export { bg_task_status_running as "bg_task_status_running" };
+
+/** @typedef {{}} Bg_Task_TopicInputs */
+
+/**
+* | output |
+* | --- |
+* | "AI topic generation" |
+**/
+const bg_task_topic = /** @type {__ParaglideOptionalMessage<Bg_Task_TopicInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_topic", () => /** @type {LocalizedString} */ (`AI 主題生成`), () => /** @type {LocalizedString} */ (`AI topic generation`), () => /** @type {LocalizedString} */ (`Generación de temas con IA`), () => /** @type {LocalizedString} */ (`AI トピック生成`)));
+export { bg_task_topic as "bg_task_topic" };
+
+/** @typedef {{}} Bg_Task_View_DraftsInputs */
+
+/**
+* | output |
+* | --- |
+* | "View generated drafts" |
+**/
+const bg_task_view_drafts = /** @type {__ParaglideOptionalMessage<Bg_Task_View_DraftsInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_task_view_drafts", () => /** @type {LocalizedString} */ (`查看生成的草稿`), () => /** @type {LocalizedString} */ (`View generated drafts`), () => /** @type {LocalizedString} */ (`Ver borradores generados`), () => /** @type {LocalizedString} */ (`生成された下書きを表示`)));
+export { bg_task_view_drafts as "bg_task_view_drafts" };
+
+/** @typedef {{}} Bg_Tasks_EmptyInputs */
+
+/**
+* | output |
+* | --- |
+* | "No background tasks yet." |
+**/
+const bg_tasks_empty = /** @type {__ParaglideOptionalMessage<Bg_Tasks_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_empty", () => /** @type {LocalizedString} */ (`目前沒有背景任務。`), () => /** @type {LocalizedString} */ (`No background tasks yet.`), () => /** @type {LocalizedString} */ (`Aún no hay tareas en segundo plano.`), () => /** @type {LocalizedString} */ (`バックグラウンドタスクはまだありません。`)));
+export { bg_tasks_empty as "bg_tasks_empty" };
+
+/** @typedef {{}} Bg_Tasks_RunningInputs */
+
+/**
+* | output |
+* | --- |
+* | "Generation in progress" |
+**/
+const bg_tasks_running = /** @type {__ParaglideOptionalMessage<Bg_Tasks_RunningInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("bg_tasks_running", () => /** @type {LocalizedString} */ (`有生成正在進行`), () => /** @type {LocalizedString} */ (`Generation in progress`), () => /** @type {LocalizedString} */ (`Hay una generación en curso`), () => /** @type {LocalizedString} */ (`生成が進行中です`)));
+export { bg_tasks_running as "bg_tasks_running" };
+
 /** @typedef {{}} Bg_Tasks_TitleInputs */
 
 /**
@@ -467,63 +527,3 @@ export { changelog_history_subtitle as "changelog_history_subtitle" };
 **/
 const changelog_history_title = /** @type {__ParaglideOptionalMessage<Changelog_History_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_history_title", () => /** @type {LocalizedString} */ (`更新紀錄`), () => /** @type {LocalizedString} */ (`Release notes`), () => /** @type {LocalizedString} */ (`Notas de la versión`), () => /** @type {LocalizedString} */ (`リリースノート`)));
 export { changelog_history_title as "changelog_history_title" };
-
-/** @typedef {{}} Changelog_Show_AllInputs */
-
-/**
-* | output |
-* | --- |
-* | "View full history" |
-**/
-const changelog_show_all = /** @type {__ParaglideOptionalMessage<Changelog_Show_AllInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_show_all", () => /** @type {LocalizedString} */ (`檢視完整歷史`), () => /** @type {LocalizedString} */ (`View full history`), () => /** @type {LocalizedString} */ (`Ver historial completo`), () => /** @type {LocalizedString} */ (`全履歴を見る`)));
-export { changelog_show_all as "changelog_show_all" };
-
-/** @typedef {{}} Changelog_View_GithubInputs */
-
-/**
-* | output |
-* | --- |
-* | "View on GitHub" |
-**/
-const changelog_view_github = /** @type {__ParaglideOptionalMessage<Changelog_View_GithubInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_view_github", () => /** @type {LocalizedString} */ (`在 GitHub 檢視`), () => /** @type {LocalizedString} */ (`View on GitHub`), () => /** @type {LocalizedString} */ (`Ver en GitHub`), () => /** @type {LocalizedString} */ (`GitHub で見る`)));
-export { changelog_view_github as "changelog_view_github" };
-
-/** @typedef {{}} Changelog_Whats_New_SubtitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Highlights and changes since your last visit." |
-**/
-const changelog_whats_new_subtitle = /** @type {__ParaglideOptionalMessage<Changelog_Whats_New_SubtitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_whats_new_subtitle", () => /** @type {LocalizedString} */ (`自上次使用以來的新功能與修復。`), () => /** @type {LocalizedString} */ (`Highlights and changes since your last visit.`), () => /** @type {LocalizedString} */ (`Mejoras y correcciones desde tu última visita.`), () => /** @type {LocalizedString} */ (`前回利用以降の新機能と修正。`)));
-export { changelog_whats_new_subtitle as "changelog_whats_new_subtitle" };
-
-/** @typedef {{}} Changelog_Whats_New_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "What's new" |
-**/
-const changelog_whats_new_title = /** @type {__ParaglideOptionalMessage<Changelog_Whats_New_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("changelog_whats_new_title", () => /** @type {LocalizedString} */ (`本次更新內容`), () => /** @type {LocalizedString} */ (`What's new`), () => /** @type {LocalizedString} */ (`Novedades`), () => /** @type {LocalizedString} */ (`最新の更新内容`)));
-export { changelog_whats_new_title as "changelog_whats_new_title" };
-
-/** @typedef {{}} Chat_DeleteInputs */
-
-/**
-* | output |
-* | --- |
-* | "Delete chat" |
-**/
-const chat_delete = /** @type {__ParaglideOptionalMessage<Chat_DeleteInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("chat_delete", () => /** @type {LocalizedString} */ (`刪除對話`), () => /** @type {LocalizedString} */ (`Delete chat`), () => /** @type {LocalizedString} */ (`Eliminar chat`), () => /** @type {LocalizedString} */ (`チャットを削除`)));
-export { chat_delete as "chat_delete" };
-
-/** @typedef {{ title: NonNullable<unknown> }} Chat_Delete_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "“{title}” will be removed from your chat list." |
-**/
-const chat_delete_body = /** @type {__ParaglideMessage<Chat_Delete_BodyInputs>} */ (/* @__PURE__ */ __paraglideMessage("chat_delete_body", i => /** @type {LocalizedString} */ (`「${i?.title}」會從對話列表移除。`), i => /** @type {LocalizedString} */ (`“${i?.title}” will be removed from your chat list.`), i => /** @type {LocalizedString} */ (`«${i?.title}» se quitará de tu lista de chats.`), i => /** @type {LocalizedString} */ (`「${i?.title}」がチャット一覧から削除されます。`)));
-export { chat_delete_body as "chat_delete_body" };

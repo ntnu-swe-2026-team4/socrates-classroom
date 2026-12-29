@@ -26,6 +26,66 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Settings_Tour_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Getting started tour" |
+**/
+const settings_tour_title = /** @type {__ParaglideOptionalMessage<Settings_Tour_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_tour_title", () => /** @type {LocalizedString} */ (`新手教學`), () => /** @type {LocalizedString} */ (`Getting started tour`), () => /** @type {LocalizedString} */ (`Recorrido inicial`), () => /** @type {LocalizedString} */ (`はじめてのガイド`)));
+export { settings_tour_title as "settings_tour_title" };
+
+/** @typedef {{}} Settings_ViewpointInputs */
+
+/**
+* | output |
+* | --- |
+* | "Classroom viewpoint" |
+**/
+const settings_viewpoint = /** @type {__ParaglideOptionalMessage<Settings_ViewpointInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_viewpoint", () => /** @type {LocalizedString} */ (`教室視角`), () => /** @type {LocalizedString} */ (`Classroom viewpoint`), () => /** @type {LocalizedString} */ (`Perspectiva del aula`), () => /** @type {LocalizedString} */ (`教室の視点`)));
+export { settings_viewpoint as "settings_viewpoint" };
+
+/** @typedef {{}} Settings_Viewpoint_DescInputs */
+
+/**
+* | output |
+* | --- |
+* | "Choose which view the classroom list opens with. This preference is saved on this device only and never synced across devices." |
+**/
+const settings_viewpoint_desc = /** @type {__ParaglideOptionalMessage<Settings_Viewpoint_DescInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_viewpoint_desc", () => /** @type {LocalizedString} */ (`選擇進入教室列表時要開啟的視角；此偏好只保存在這個裝置上，不會跨裝置同步。`), () => /** @type {LocalizedString} */ (`Choose which view the classroom list opens with. This preference is saved on this device only and never synced across devices.`), () => /** @type {LocalizedString} */ (`Elige qué vista se abre al entrar a la lista de aulas. Esta preferencia se guarda solo en este dispositivo y nunca se sincroniza entre dispositivos.`), () => /** @type {LocalizedString} */ (`教室一覧を開いたときに表示するビューを選びます。この設定はこの端末にのみ保存され、端末間では同期されません。`)));
+export { settings_viewpoint_desc as "settings_viewpoint_desc" };
+
+/** @typedef {{}} Settings_VoiceInputs */
+
+/**
+* | output |
+* | --- |
+* | "Voice playback" |
+**/
+const settings_voice = /** @type {__ParaglideOptionalMessage<Settings_VoiceInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice", () => /** @type {LocalizedString} */ (`語音朗讀`), () => /** @type {LocalizedString} */ (`Voice playback`), () => /** @type {LocalizedString} */ (`Lectura en voz alta`), () => /** @type {LocalizedString} */ (`音声読み上げ`)));
+export { settings_voice as "settings_voice" };
+
+/** @typedef {{}} Settings_Voice_ElderInputs */
+
+/**
+* | output |
+* | --- |
+* | "Old man" |
+**/
+const settings_voice_elder = /** @type {__ParaglideOptionalMessage<Settings_Voice_ElderInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_elder", () => /** @type {LocalizedString} */ (`老爺爺`), () => /** @type {LocalizedString} */ (`Old man`), () => /** @type {LocalizedString} */ (`Anciano`), () => /** @type {LocalizedString} */ (`老人の声`)));
+export { settings_voice_elder as "settings_voice_elder" };
+
+/** @typedef {{}} Settings_Voice_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "When off, Socrates’ replies are not read aloud." |
+**/
+const settings_voice_hint = /** @type {__ParaglideOptionalMessage<Settings_Voice_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_voice_hint", () => /** @type {LocalizedString} */ (`關閉後，蘇格拉底的回覆不會被朗讀。`), () => /** @type {LocalizedString} */ (`When off, Socrates’ replies are not read aloud.`), () => /** @type {LocalizedString} */ (`Si está desactivado, las respuestas de Sócrates no se leen en voz alta.`), () => /** @type {LocalizedString} */ (`オフの間、ソクラテスの返答は読み上げられません。`)));
+export { settings_voice_hint as "settings_voice_hint" };
+
 /** @typedef {{}} Settings_Voice_NaturalInputs */
 
 /**
@@ -445,63 +505,3 @@ export { setup_topic_statement as "setup_topic_statement" };
 **/
 const setup_topic_system = /** @type {__ParaglideOptionalMessage<Setup_Topic_SystemInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_system", () => /** @type {LocalizedString} */ (`系統題`), () => /** @type {LocalizedString} */ (`System topics`), () => /** @type {LocalizedString} */ (`Temas del sistema`), () => /** @type {LocalizedString} */ (`システム題材`)));
 export { setup_topic_system as "setup_topic_system" };
-
-/** @typedef {{}} Setup_Topic_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Custom topic title" |
-**/
-const setup_topic_title = /** @type {__ParaglideOptionalMessage<Setup_Topic_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topic_title", () => /** @type {LocalizedString} */ (`自訂主題標題`), () => /** @type {LocalizedString} */ (`Custom topic title`), () => /** @type {LocalizedString} */ (`Título del tema personalizado`), () => /** @type {LocalizedString} */ (`題材タイトル（自作）`)));
-export { setup_topic_title as "setup_topic_title" };
-
-/** @typedef {{}} Setup_Topics_EmptyInputs */
-
-/**
-* | output |
-* | --- |
-* | "This classroom has no topics yet." |
-**/
-const setup_topics_empty = /** @type {__ParaglideOptionalMessage<Setup_Topics_EmptyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_topics_empty", () => /** @type {LocalizedString} */ (`這個班級還沒有議題。`), () => /** @type {LocalizedString} */ (`This classroom has no topics yet.`), () => /** @type {LocalizedString} */ (`Esta aula aún no tiene temas.`), () => /** @type {LocalizedString} */ (`この教室にはまだ題材がありません。`)));
-export { setup_topics_empty as "setup_topics_empty" };
-
-/** @typedef {{}} Shell_Failure_BodyInputs */
-
-/**
-* | output |
-* | --- |
-* | "The page failed to load. Please refresh." |
-**/
-const shell_failure_body = /** @type {__ParaglideOptionalMessage<Shell_Failure_BodyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("shell_failure_body", () => /** @type {LocalizedString} */ (`頁面載入失敗，請重新整理。`), () => /** @type {LocalizedString} */ (`The page failed to load. Please refresh.`), () => /** @type {LocalizedString} */ (`La página no se pudo cargar. Recarga.`), () => /** @type {LocalizedString} */ (`ページを読み込めませんでした。再読み込みしてください。`)));
-export { shell_failure_body as "shell_failure_body" };
-
-/** @typedef {{}} Shell_Failure_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Failed to load" |
-**/
-const shell_failure_title = /** @type {__ParaglideOptionalMessage<Shell_Failure_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("shell_failure_title", () => /** @type {LocalizedString} */ (`載入失敗`), () => /** @type {LocalizedString} */ (`Failed to load`), () => /** @type {LocalizedString} */ (`No se pudo cargar`), () => /** @type {LocalizedString} */ (`読み込み失敗`)));
-export { shell_failure_title as "shell_failure_title" };
-
-/** @typedef {{}} Sound_OffInputs */
-
-/**
-* | output |
-* | --- |
-* | "Mute interface sounds" |
-**/
-const sound_off = /** @type {__ParaglideOptionalMessage<Sound_OffInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("sound_off", () => /** @type {LocalizedString} */ (`關閉介面音效`), () => /** @type {LocalizedString} */ (`Mute interface sounds`), () => /** @type {LocalizedString} */ (`Silenciar sonidos`), () => /** @type {LocalizedString} */ (`操作音をミュート`)));
-export { sound_off as "sound_off" };
-
-/** @typedef {{}} Sound_OnInputs */
-
-/**
-* | output |
-* | --- |
-* | "Unmute interface sounds" |
-**/
-const sound_on = /** @type {__ParaglideOptionalMessage<Sound_OnInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("sound_on", () => /** @type {LocalizedString} */ (`開啟介面音效`), () => /** @type {LocalizedString} */ (`Unmute interface sounds`), () => /** @type {LocalizedString} */ (`Activar sonidos`), () => /** @type {LocalizedString} */ (`操作音を有効化`)));
-export { sound_on as "sound_on" };

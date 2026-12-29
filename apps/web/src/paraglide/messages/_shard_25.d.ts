@@ -2,6 +2,48 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Prohibited conduct" |
+*
+*/
+export const terms_prohibited_title: __ParaglideOptionalMessage<Terms_Prohibited_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "If these terms are violated (especially disrupting the service or abusive use), an administrator may disable the account or remove a guest's participation. A..." |
+*
+*/
+export const terms_suspension_body: __ParaglideOptionalMessage<Terms_Suspension_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Account suspension" |
+*
+*/
+export const terms_suspension_title: __ParaglideOptionalMessage<Terms_Suspension_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "This classroom exists for philosophical inquiry: dialoguing with the AI Socrates, practising expression and argument, taking part in classroom discussions, a..." |
+*
+*/
+export const terms_use_body: __ParaglideOptionalMessage<Terms_Use_BodyInputs>;
+/**
+* | output |
+* | --- |
+* | "Permitted use" |
+*
+*/
+export const terms_use_title: __ParaglideOptionalMessage<Terms_Use_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Toggle dark / light" |
+*
+*/
+export const theme_toggle: __ParaglideOptionalMessage<Theme_ToggleInputs>;
+/**
+* | output |
+* | --- |
 * | "States the strongest reason for the other side and what would change their own mind." |
 *
 */
@@ -293,49 +335,13 @@ export const tour_account_title: __ParaglideOptionalMessage<Tour_Account_TitleIn
 *
 */
 export const tour_back: __ParaglideOptionalMessage<Tour_BackInputs>;
-/**
-* | output |
-* | --- |
-* | "Talk any question through one-on-one with Socrates. He asks questions that help you think it over." |
-*
-*/
-export const tour_chat_body: __ParaglideOptionalMessage<Tour_Chat_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Click to open two entries: My courses are the classes you joined, Manage is for the classes you run." |
-*
-*/
-export const tour_classrooms_body: __ParaglideOptionalMessage<Tour_Classrooms_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Done" |
-*
-*/
-export const tour_done: __ParaglideOptionalMessage<Tour_DoneInputs>;
-/**
-* | output |
-* | --- |
-* | "Where you land after signing in. Jump back to your recent dialogues and classrooms from here." |
-*
-*/
-export const tour_home_body: __ParaglideOptionalMessage<Tour_Home_BodyInputs>;
-/**
-* | output |
-* | --- |
-* | "Next" |
-*
-*/
-export const tour_next: __ParaglideOptionalMessage<Tour_NextInputs>;
-/**
-* | output |
-* | --- |
-* | "Announcements from teachers and news such as a discussion starting show up here." |
-*
-*/
-export const tour_notifications_body: __ParaglideOptionalMessage<Tour_Notifications_BodyInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Terms_Prohibited_TitleInputs = {};
+export type Terms_Suspension_BodyInputs = {};
+export type Terms_Suspension_TitleInputs = {};
+export type Terms_Use_BodyInputs = {};
+export type Terms_Use_TitleInputs = {};
+export type Theme_ToggleInputs = {};
 export type Thinking_A1_CriterionInputs = {};
 export type Thinking_A1_NameInputs = {};
 export type Thinking_A2_CriterionInputs = {};
@@ -378,9 +384,3 @@ export type Topic_Translation_UnqueuedInputs = {};
 export type Tour_Account_BodyInputs = {};
 export type Tour_Account_TitleInputs = {};
 export type Tour_BackInputs = {};
-export type Tour_Chat_BodyInputs = {};
-export type Tour_Classrooms_BodyInputs = {};
-export type Tour_DoneInputs = {};
-export type Tour_Home_BodyInputs = {};
-export type Tour_NextInputs = {};
-export type Tour_Notifications_BodyInputs = {};

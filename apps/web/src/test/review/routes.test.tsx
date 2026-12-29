@@ -99,6 +99,7 @@ beforeEach(() => {
             joinCode: null,
             joinUrl: null,
             mode: "live",
+            idleTimeoutMinutes: 5,
             topic,
             status: "active",
             finishedAt: null,
@@ -127,6 +128,7 @@ const liveActivity = {
   joinCode: null,
   joinUrl: null,
   mode: "live",
+  idleTimeoutMinutes: 5,
   topic,
   status: "active",
   finishedAt: null,
@@ -481,6 +483,7 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
     mode: "live",
     joinCode: "ghjkmn",
     joinUrl: "http://localhost/join/ghjkmn",
+    idleTimeoutMinutes: 5,
   };
   const calls: Array<{ path: string; body: unknown }> = [];
   let generated = false;
@@ -572,6 +575,7 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
     expect(must(calls[1], "start call").body).toMatchObject({
       topicId: "topic-persisted",
       mode: "live",
+      idleTimeoutMinutes: 5,
       reportAxes: "ai",
     });
   } finally {
@@ -703,6 +707,7 @@ test("classroom cards replace the current topic title when the interface languag
                 topicStatement: "",
                 translationStatus: "ready",
                 mode: "live",
+                idleTimeoutMinutes: 5,
                 createdAt: "2026-01-01T00:00:00.000Z",
               },
             ],
@@ -1534,6 +1539,7 @@ test("F01c: a signed-in join posts without a name", async () => {
             joinCode: null,
             joinUrl: null,
             mode: "live",
+            idleTimeoutMinutes: 5,
             topic,
             status: "active",
             finishedAt: null,
@@ -1600,6 +1606,7 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/live": {
             activityId: "activity-1",
+            idleTimeoutMinutes: 5,
             status: "active",
             finishedAt: null,
             joinCode: null,
@@ -1676,6 +1683,7 @@ async function mountLiveRoster(students: unknown[]) {
             activityId: "activity-1",
             joinCode: null,
             joinUrl: null,
+            idleTimeoutMinutes: 5,
             asOf: LIVE_ASOF,
             status: "active",
             finishedAt: null,
@@ -1760,8 +1768,8 @@ test("#620: the summary counts idle students and explains how each status is dec
     expect(stat("Idle")).toBe("2");
     expect(stat("Not started")).toBe("1");
     const legend = screen.getByText("How is status decided?").closest("details");
-    expect(legend?.textContent).toContain("Sent a message in the last 2 minutes.");
-    expect(legend?.textContent).toContain("Has spoken, but not in the last 2 minutes.");
+    expect(legend?.textContent).toContain("Sent a message in the last 5 minutes.");
+    expect(legend?.textContent).toContain("Has spoken, but not in the last 5 minutes.");
   } finally {
     dispose();
   }
@@ -1844,6 +1852,7 @@ function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished"
             activityId: "activity-1",
             joinCode: null,
             joinUrl: null,
+            idleTimeoutMinutes: 5,
             asOf: LIVE_ASOF,
             status: state.lifecycle,
             finishedAt: state.lifecycle === "finished" ? LIVE_ASOF : null,
@@ -2029,6 +2038,7 @@ test("#182: announces only new flags and hides the roster after permission is re
             activityId: "activity-1",
             joinCode: null,
             joinUrl: null,
+            idleTimeoutMinutes: 5,
             asOf,
             status: "active",
             finishedAt: null,
@@ -3455,6 +3465,7 @@ function finishedActivity(participantId: string | null) {
     joinCode: null,
     joinUrl: null,
     mode: "live",
+    idleTimeoutMinutes: 5,
     topic,
     status: "finished",
     finishedAt: "2026-12-01T00:00:00.000Z",

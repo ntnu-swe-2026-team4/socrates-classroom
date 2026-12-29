@@ -35,6 +35,7 @@ import {
   call,
   classroomWithActivity,
   cookieOf,
+  createClassroom,
   dbThatFinishesBeforeParticipantInsert,
   dbThatResetsBeforeReportWrite,
   fakeEnv,
@@ -42,7 +43,9 @@ import {
   joinGuest,
   rows,
   speak,
+  startActivity,
   str,
+  systemTopicId,
 } from "./helpers";
 
 let teacherCookie: string;
@@ -1181,17 +1184,24 @@ describe("activity-live single status derivation", () => {
   const NOW = 1_800_000_000_000;
 
   it("studentLiveStatusOf: unknown, not_started, active and idle from one rule", () => {
-    expect(studentLiveStatusOf(null, null, null, NOW)).toBe("unknown");
-    expect(studentLiveStatusOf(0, null, null, NOW)).toBe("not_started");
-    expect(studentLiveStatusOf(3, NOW - 60_000, null, NOW)).toBe("active");
-    expect(studentLiveStatusOf(3, NOW - 180_000, null, NOW)).toBe("idle");
-    expect(studentLiveStatusOf(3, null, null, NOW)).toBe("unknown");
+    expect(studentLiveStatusOf(null, null, null, NOW, 5)).toBe("unknown");
+    expect(studentLiveStatusOf(0, null, null, NOW, 5)).toBe("not_started");
+    expect(studentLiveStatusOf(3, NOW - 60_000, null, NOW, 2)).toBe("active");
+    expect(studentLiveStatusOf(3, NOW - 120_000, null, NOW, 2)).toBe("idle");
+    expect(studentLiveStatusOf(3, null, null, NOW, 5)).toBe("unknown");
+  });
+
+  it("studentLiveStatusOf: the threshold comes from the activity's configured minutes", () => {
+    expect(studentLiveStatusOf(3, NOW - 180_000, null, NOW, 5)).toBe("active");
+    expect(studentLiveStatusOf(3, NOW - 300_000, null, NOW, 5)).toBe("idle");
+    expect(studentLiveStatusOf(3, NOW - 59_999, null, NOW, 1)).toBe("active");
+    expect(studentLiveStatusOf(3, NOW - 60_000, null, NOW, 1)).toBe("idle");
   });
 
   it("studentLiveStatusOf: a concluded discussion wins over every other state", () => {
-    expect(studentLiveStatusOf(3, NOW - 60_000, NOW - 1_000, NOW)).toBe("concluded");
-    expect(studentLiveStatusOf(3, NOW - 600_000, NOW - 500_000, NOW)).toBe("concluded");
-    expect(studentLiveStatusOf(null, null, NOW - 1_000, NOW)).toBe("concluded");
+    expect(studentLiveStatusOf(3, NOW - 60_000, NOW - 1_000, NOW, 5)).toBe("concluded");
+    expect(studentLiveStatusOf(3, NOW - 600_000, NOW - 500_000, NOW, 1)).toBe("concluded");
+    expect(studentLiveStatusOf(null, null, NOW - 1_000, NOW, 120)).toBe("concluded");
   });
 
   it("liveAggregateOf: rounds, last-active, latest flag per type and latest tone", () => {
@@ -1470,5 +1480,61 @@ describe("activity live snapshot over the read model (#534)", () => {
       tone: "confused",
       mode: "probing",
     });
+  });
+});
+
+describe("activity idle threshold integration (#982)", () => {
+  it("stores, exposes, updates, validates, and locks the idle threshold after finish", async () => {
+    const classroom = await createClassroom(teacherCookie, "閒置門檻班");
+    const topicId = await systemTopicId(teacherCookie);
+    const started = await startActivity(teacherCookie, classroom.classroomId, topicId, "live", 12);
+    expect(started.idleTimeoutMinutes).toBe(12);
+
+    const info = await call(`/api/activities/${started.activityId}`, { headers: { Cookie: teacherCookie } });
+    expect(field(await info.json(), "idleTimeoutMinutes")).toBe(12);
+
+    const rooms = rows(await (await call("/api/classrooms", { headers: { Cookie: teacherCookie } })).json());
+    const room = rooms.find((entry) => str(entry, "id") === classroom.classroomId);
+    const current = field(room, "currentActivities");
+    expect(
+      Array.isArray(current) ? current.find((entry) => str(entry, "activityId") === started.activityId) : undefined,
+    ).toMatchObject({ idleTimeoutMinutes: 12 });
+
+    const historyPage = await (
+      await call(`/api/classrooms/${classroom.classroomId}/activities`, { headers: { Cookie: teacherCookie } })
+    ).json();
+    const history = field(historyPage, "items");
+    expect(
+      Array.isArray(history) ? history.find((entry) => str(entry, "id") === started.activityId) : undefined,
+    ).toMatchObject({ idleTimeoutMinutes: 12 });
+
+    const set = (body: unknown, cookie?: string, method = "PUT") =>
+      call(`/api/activities/${started.activityId}/idle-timeout`, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          ...(cookie ? { Cookie: cookie } : {}),
+        },
+        body: JSON.stringify(body),
+      });
+
+    const updated = await set({ idleTimeoutMinutes: 45 }, teacherCookie);
+    expect(updated.status).toBe(200);
+    expect(await updated.json()).toEqual({ idleTimeoutMinutes: 45 });
+
+    const updatedInfo = await call(`/api/activities/${started.activityId}`, {
+      headers: { Cookie: teacherCookie },
+    });
+    expect(updatedInfo.status).toBe(200);
+    expect(field(await updatedInfo.json(), "idleTimeoutMinutes")).toBe(45);
+
+    expect((await set({ idleTimeoutMinutes: 0 }, teacherCookie)).status).toBe(422);
+    expect((await set({ idleTimeoutMinutes: 121 }, teacherCookie)).status).toBe(422);
+    expect((await set({ idleTimeoutMinutes: 7 })).status).toBe(401);
+
+    await finishActivity(started.activityId, "203.0.113.55");
+    const finished = await set({ idleTimeoutMinutes: 30 }, teacherCookie);
+    expect(finished.status).toBe(409);
+    expect(str(await finished.json(), "code")).toBe("activity_finished");
   });
 });
