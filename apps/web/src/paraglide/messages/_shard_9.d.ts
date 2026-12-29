@@ -2,6 +2,41 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Thinking…" |
+*
+*/
+export const dlg_thinking: __ParaglideOptionalMessage<Dlg_ThinkingInputs>;
+/**
+* | output |
+* | --- |
+* | "Dialogue" |
+*
+*/
+export const dlg_title: __ParaglideOptionalMessage<Dlg_TitleInputs>;
+/**
+* | output |
+* | --- |
+* | "Classroom dialogue" |
+*
+*/
+export const dlg_topic_eyebrow: __ParaglideOptionalMessage<Dlg_Topic_EyebrowInputs>;
+/**
+* | output |
+* | --- |
+* | "Transcribing…" |
+*
+*/
+export const dlg_transcribing: __ParaglideOptionalMessage<Dlg_TranscribingInputs>;
+/**
+* | output |
+* | --- |
+* | "Audio playback failed." |
+*
+*/
+export const dlg_tts_failed: __ParaglideOptionalMessage<Dlg_Tts_FailedInputs>;
+/**
+* | output |
+* | --- |
 * | "Something else is being read aloud, so this reply wasn’t spoken." |
 *
 */
@@ -300,42 +335,12 @@ export const health_loading: __ParaglideOptionalMessage<Health_LoadingInputs>;
 *
 */
 export const health_panel_title: __ParaglideOptionalMessage<Health_Panel_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Retry" |
-*
-*/
-export const health_retry: __ParaglideOptionalMessage<Health_RetryInputs>;
-/**
-* | output |
-* | --- |
-* | "The AI service is temporarily busy; it will recover on its own." |
-*
-*/
-export const health_state_cooldown: __ParaglideOptionalMessage<Health_State_CooldownInputs>;
-/**
-* | output |
-* | --- |
-* | "Serving normally" |
-*
-*/
-export const health_state_ready: __ParaglideOptionalMessage<Health_State_ReadyInputs>;
-/**
-* | output |
-* | --- |
-* | "Storage is near the D1 limit; writes will soon fail. Clean up or shard now." |
-*
-*/
-export const health_storage_critical: __ParaglideOptionalMessage<Health_Storage_CriticalInputs>;
-/**
-* | output |
-* | --- |
-* | "Plenty of headroom." |
-*
-*/
-export const health_storage_ok: __ParaglideOptionalMessage<Health_Storage_OkInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Dlg_ThinkingInputs = {};
+export type Dlg_TitleInputs = {};
+export type Dlg_Topic_EyebrowInputs = {};
+export type Dlg_TranscribingInputs = {};
+export type Dlg_Tts_FailedInputs = {};
 export type Dlg_Tts_SkippedInputs = {};
 export type Dlg_Voice_ModeInputs = {};
 export type Eyebrow_TeacherInputs = {};
@@ -379,8 +384,3 @@ export type Health_Ledger_HealthyInputs = {};
 export type Health_Ledger_TitleInputs = {};
 export type Health_LoadingInputs = {};
 export type Health_Panel_TitleInputs = {};
-export type Health_RetryInputs = {};
-export type Health_State_CooldownInputs = {};
-export type Health_State_ReadyInputs = {};
-export type Health_Storage_CriticalInputs = {};
-export type Health_Storage_OkInputs = {};

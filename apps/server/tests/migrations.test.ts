@@ -816,3 +816,36 @@ describe("migration 040: chat projector version (#704)", () => {
     expect(columns).toEqual([{ name: "projector_version", notnull: 1, dflt_value: "1" }]);
   });
 });
+
+describe("migration 053: classroom join code enabled flag (#569)", () => {
+  it("adds join_code_enabled defaulting to enabled and constrained to 0 or 1", async () => {
+    await applyD1Migrations(env.DB, migrations);
+    const columns = await all<{ name: string; notnull: number; dflt_value: string | null }>(
+      env.DB,
+      "SELECT name, \"notnull\", dflt_value FROM pragma_table_info('classrooms') WHERE name = 'join_code_enabled'",
+    );
+    expect(columns).toEqual([{ name: "join_code_enabled", notnull: 1, dflt_value: "1" }]);
+
+    const at = "2026-12-01T00:00:00.000Z";
+    await run(
+      env.DB,
+      `INSERT INTO users (id, name, email, password_hash, lang, created_at)
+       VALUES ('u_t53', '班碼老師', 't53@example.com', 'x', 'zh', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO classrooms (id, name, teacher_id, join_code, created_at)
+       VALUES ('c53', '班碼班', 'u_t53', 'code53', $at)`,
+      { at },
+    );
+    expect(
+      await all<{ join_code_enabled: number }>(env.DB, "SELECT join_code_enabled FROM classrooms WHERE id = 'c53'"),
+    ).toEqual([{ join_code_enabled: 1 }]);
+    await run(env.DB, "UPDATE classrooms SET join_code_enabled = 0 WHERE id = 'c53'");
+    expect(
+      await all<{ join_code_enabled: number }>(env.DB, "SELECT join_code_enabled FROM classrooms WHERE id = 'c53'"),
+    ).toEqual([{ join_code_enabled: 0 }]);
+    await expect(run(env.DB, "UPDATE classrooms SET join_code_enabled = 2 WHERE id = 'c53'")).rejects.toThrow();
+  });
+});

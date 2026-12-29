@@ -48,6 +48,46 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Join_Pick_ActivityInputs */
+
+/**
+* | output |
+* | --- |
+* | "Choose an activity to join" |
+**/
+const join_pick_activity = /** @type {__ParaglideOptionalMessage<Join_Pick_ActivityInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_pick_activity", () => /** @type {LocalizedString} */ (`選擇要加入的活動`), () => /** @type {LocalizedString} */ (`Choose an activity to join`), () => /** @type {LocalizedString} */ (`Elige la actividad a la que unirte`), () => /** @type {LocalizedString} */ (`参加するアクティビティを選択`)));
+export { join_pick_activity as "join_pick_activity" };
+
+/** @typedef {{}} Join_Pick_Activity_HintInputs */
+
+/**
+* | output |
+* | --- |
+* | "This classroom has several active activities. Choose which one to join first." |
+**/
+const join_pick_activity_hint = /** @type {__ParaglideOptionalMessage<Join_Pick_Activity_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_pick_activity_hint", () => /** @type {LocalizedString} */ (`這個班級有多個進行中的活動，請先選擇要加入哪一個。`), () => /** @type {LocalizedString} */ (`This classroom has several active activities. Choose which one to join first.`), () => /** @type {LocalizedString} */ (`Esta aula tiene varias actividades activas. Elige primero a cuál unirte.`), () => /** @type {LocalizedString} */ (`このクラスには進行中のアクティビティが複数あります。先に参加するものを選んでください。`)));
+export { join_pick_activity_hint as "join_pick_activity_hint" };
+
+/** @typedef {{}} Join_StartInputs */
+
+/**
+* | output |
+* | --- |
+* | "Start the dialogue" |
+**/
+const join_start = /** @type {__ParaglideOptionalMessage<Join_StartInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_start", () => /** @type {LocalizedString} */ (`開始對話`), () => /** @type {LocalizedString} */ (`Start the dialogue`), () => /** @type {LocalizedString} */ (`Comenzar el diálogo`), () => /** @type {LocalizedString} */ (`対話を開始`)));
+export { join_start as "join_start" };
+
+/** @typedef {{}} Join_Teacher_GotoInputs */
+
+/**
+* | output |
+* | --- |
+* | "Go to your classroom" |
+**/
+const join_teacher_goto = /** @type {__ParaglideOptionalMessage<Join_Teacher_GotoInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("join_teacher_goto", () => /** @type {LocalizedString} */ (`前往教室`), () => /** @type {LocalizedString} */ (`Go to your classroom`), () => /** @type {LocalizedString} */ (`Ir a tu clase`), () => /** @type {LocalizedString} */ (`教室へ移動`)));
+export { join_teacher_goto as "join_teacher_goto" };
+
 /** @typedef {{}} Join_Teacher_HintInputs */
 
 /**
@@ -487,43 +527,3 @@ export { live_last_just_now as "live_last_just_now" };
 **/
 const live_last_minutes = /** @type {__ParaglideMessage<Live_Last_MinutesInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_last_minutes", i => /** @type {LocalizedString} */ (`${i?.n} 分鐘前發言`), i => /** @type {LocalizedString} */ (`Spoke ${i?.n} min ago`), i => /** @type {LocalizedString} */ (`Habló hace ${i?.n} min`), i => /** @type {LocalizedString} */ (`${i?.n} 分前に発言`)));
 export { live_last_minutes as "live_last_minutes" };
-
-/** @typedef {{}} Live_Last_NeverInputs */
-
-/**
-* | output |
-* | --- |
-* | "No messages yet" |
-**/
-const live_last_never = /** @type {__ParaglideOptionalMessage<Live_Last_NeverInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_last_never", () => /** @type {LocalizedString} */ (`尚未發言`), () => /** @type {LocalizedString} */ (`No messages yet`), () => /** @type {LocalizedString} */ (`Aún sin mensajes`), () => /** @type {LocalizedString} */ (`発言はまだありません`)));
-export { live_last_never as "live_last_never" };
-
-/** @typedef {{ minutes: NonNullable<unknown> }} Live_Legend_ActiveInputs */
-
-/**
-* | output |
-* | --- |
-* | "Sent a message in the last {minutes} minutes." |
-**/
-const live_legend_active = /** @type {__ParaglideMessage<Live_Legend_ActiveInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_legend_active", i => /** @type {LocalizedString} */ (`最近 ${i?.minutes} 分鐘內有發言。`), i => /** @type {LocalizedString} */ (`Sent a message in the last ${i?.minutes} minutes.`), i => /** @type {LocalizedString} */ (`Envió un mensaje en los últimos ${i?.minutes} minutos.`), i => /** @type {LocalizedString} */ (`直近 ${i?.minutes} 分以内に発言しました。`)));
-export { live_legend_active as "live_legend_active" };
-
-/** @typedef {{}} Live_Legend_ConcludedInputs */
-
-/**
-* | output |
-* | --- |
-* | "The student ended this discussion." |
-**/
-const live_legend_concluded = /** @type {__ParaglideOptionalMessage<Live_Legend_ConcludedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("live_legend_concluded", () => /** @type {LocalizedString} */ (`學生已結束這場討論。`), () => /** @type {LocalizedString} */ (`The student ended this discussion.`), () => /** @type {LocalizedString} */ (`El estudiante terminó esta discusión.`), () => /** @type {LocalizedString} */ (`学生がこの議論を終了しました。`)));
-export { live_legend_concluded as "live_legend_concluded" };
-
-/** @typedef {{ minutes: NonNullable<unknown> }} Live_Legend_IdleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Has spoken, but not in the last {minutes} minutes." |
-**/
-const live_legend_idle = /** @type {__ParaglideMessage<Live_Legend_IdleInputs>} */ (/* @__PURE__ */ __paraglideMessage("live_legend_idle", i => /** @type {LocalizedString} */ (`發過言，但已超過 ${i?.minutes} 分鐘沒有再發言。`), i => /** @type {LocalizedString} */ (`Has spoken, but not in the last ${i?.minutes} minutes.`), i => /** @type {LocalizedString} */ (`Ya habló, pero no en los últimos ${i?.minutes} minutos.`), i => /** @type {LocalizedString} */ (`発言はありましたが、直近 ${i?.minutes} 分以内にはありません。`)));
-export { live_legend_idle as "live_legend_idle" };

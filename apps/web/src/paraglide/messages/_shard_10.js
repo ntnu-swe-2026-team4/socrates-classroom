@@ -48,6 +48,56 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Health_RetryInputs */
+
+/**
+* | output |
+* | --- |
+* | "Retry" |
+**/
+const health_retry = /** @type {__ParaglideOptionalMessage<Health_RetryInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_retry", () => /** @type {LocalizedString} */ (`重試`), () => /** @type {LocalizedString} */ (`Retry`), () => /** @type {LocalizedString} */ (`Reintentar`), () => /** @type {LocalizedString} */ (`再試行`)));
+export { health_retry as "health_retry" };
+
+/** @typedef {{}} Health_State_CooldownInputs */
+
+/**
+* | output |
+* | --- |
+* | "The AI service is temporarily busy; it will recover on its own." |
+**/
+const health_state_cooldown = /** @type {__ParaglideOptionalMessage<Health_State_CooldownInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_state_cooldown", () => /** @type {LocalizedString} */ (`AI 服務暫時忙碌，稍後會自動恢復。`), () => /** @type {LocalizedString} */ (`The AI service is temporarily busy; it will recover on its own.`), () => /** @type {LocalizedString} */ (`El servicio de IA está temporalmente ocupado; se recuperará solo.`), () => /** @type {LocalizedString} */ (`AI サービスは一時的に混雑しています。しばらくすると自動的に回復します。`)));
+export { health_state_cooldown as "health_state_cooldown" };
+
+/** @typedef {{}} Health_State_ReadyInputs */
+
+/**
+* | output |
+* | --- |
+* | "Serving normally" |
+**/
+const health_state_ready = /** @type {__ParaglideOptionalMessage<Health_State_ReadyInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_state_ready", () => /** @type {LocalizedString} */ (`正常服務中`), () => /** @type {LocalizedString} */ (`Serving normally`), () => /** @type {LocalizedString} */ (`Sirviendo con normalidad`), () => /** @type {LocalizedString} */ (`正常に稼働中`)));
+export { health_state_ready as "health_state_ready" };
+
+/** @typedef {{}} Health_Storage_CriticalInputs */
+
+/**
+* | output |
+* | --- |
+* | "Storage is near the D1 limit; writes will soon fail. Clean up or shard now." |
+**/
+const health_storage_critical = /** @type {__ParaglideOptionalMessage<Health_Storage_CriticalInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_storage_critical", () => /** @type {LocalizedString} */ (`空間接近 D1 上限，寫入即將失敗，請立即清理或分片。`), () => /** @type {LocalizedString} */ (`Storage is near the D1 limit; writes will soon fail. Clean up or shard now.`), () => /** @type {LocalizedString} */ (`El espacio está cerca del límite de D1; las escrituras fallarán pronto. Limpia o divide ahora.`), () => /** @type {LocalizedString} */ (`容量が D1 の上限に近づいており、書き込みがまもなく失敗します。今すぐ整理またはシャーディングしてください。`)));
+export { health_storage_critical as "health_storage_critical" };
+
+/** @typedef {{}} Health_Storage_OkInputs */
+
+/**
+* | output |
+* | --- |
+* | "Plenty of headroom." |
+**/
+const health_storage_ok = /** @type {__ParaglideOptionalMessage<Health_Storage_OkInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("health_storage_ok", () => /** @type {LocalizedString} */ (`空間充裕。`), () => /** @type {LocalizedString} */ (`Plenty of headroom.`), () => /** @type {LocalizedString} */ (`Hay espacio de sobra.`), () => /** @type {LocalizedString} */ (`容量に余裕があります。`)));
+export { health_storage_ok as "health_storage_ok" };
+
 /** @typedef {{}} Health_Storage_TitleInputs */
 
 /**
@@ -308,14 +358,14 @@ export { home_stat_students as "home_stat_students" };
 const identity_bind = /** @type {__ParaglideOptionalMessage<Identity_BindInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind", () => /** @type {LocalizedString} */ (`綁定`), () => /** @type {LocalizedString} */ (`Link`), () => /** @type {LocalizedString} */ (`Vincular`), () => /** @type {LocalizedString} */ (`紐付ける`)));
 export { identity_bind as "identity_bind" };
 
-/** @typedef {{ minutes: NonNullable<unknown> }} Identity_Bind_Email_HintInputs */
+/** @typedef {{}} Identity_Bind_Email_HintInputs */
 
 /**
 * | output |
 * | --- |
-* | "We will send a verification email. Open its link within {minutes} minutes to finish linking; your linked third-party sign-in keeps working." |
+* | "We will send a verification email. Until you verify it, email + password cannot be used to sign in; your linked third-party sign-in keeps working." |
 **/
-const identity_bind_email_hint = /** @type {__ParaglideMessage<Identity_Bind_Email_HintInputs>} */ (/* @__PURE__ */ __paraglideMessage("identity_bind_email_hint", i => /** @type {LocalizedString} */ (`送出後會寄出驗證信，${i?.minutes} 分鐘內點信中的連結才會完成綁定；已綁的第三方登入不受影響。`), i => /** @type {LocalizedString} */ (`We will send a verification email. Open its link within ${i?.minutes} minutes to finish linking; your linked third-party sign-in keeps working.`), i => /** @type {LocalizedString} */ (`Enviaremos un correo de verificación. Abre su enlace en los próximos ${i?.minutes} minutos para terminar de vincularlo; tu acceso externo vinculado sigue funcionando.`), i => /** @type {LocalizedString} */ (`確認メールを送信します。${i?.minutes} 分以内にそのリンクを開くと紐付けが完了します。紐付け済みの外部サインインはそのまま使えます。`)));
+const identity_bind_email_hint = /** @type {__ParaglideOptionalMessage<Identity_Bind_Email_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind_email_hint", () => /** @type {LocalizedString} */ (`綁定後會寄出驗證信，完成驗證前不能以 Email＋密碼登入；已綁的第三方登入不受影響。`), () => /** @type {LocalizedString} */ (`We will send a verification email. Until you verify it, email + password cannot be used to sign in; your linked third-party sign-in keeps working.`), () => /** @type {LocalizedString} */ (`Enviaremos un correo de verificación. Hasta verificarlo, no podrás iniciar sesión con email y contraseña; tu acceso externo vinculado sigue funcionando.`), () => /** @type {LocalizedString} */ (`確認メールを送信します。検証が完了するまで、メール＋パスワードではサインインできません。紐付け済みの外部サインインはそのまま使えます。`)));
 export { identity_bind_email_hint as "identity_bind_email_hint" };
 
 /** @typedef {{}} Identity_Bind_Email_SubmitInputs */
@@ -337,36 +387,6 @@ export { identity_bind_email_submit as "identity_bind_email_submit" };
 **/
 const identity_bind_email_title = /** @type {__ParaglideOptionalMessage<Identity_Bind_Email_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind_email_title", () => /** @type {LocalizedString} */ (`加上 Email＋密碼`), () => /** @type {LocalizedString} */ (`Add email and password`), () => /** @type {LocalizedString} */ (`Añadir email y contraseña`), () => /** @type {LocalizedString} */ (`メールとパスワードを追加`)));
 export { identity_bind_email_title as "identity_bind_email_title" };
-
-/** @typedef {{}} Identity_Bind_Pending_CancelInputs */
-
-/**
-* | output |
-* | --- |
-* | "Cancel linking" |
-**/
-const identity_bind_pending_cancel = /** @type {__ParaglideOptionalMessage<Identity_Bind_Pending_CancelInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind_pending_cancel", () => /** @type {LocalizedString} */ (`取消綁定`), () => /** @type {LocalizedString} */ (`Cancel linking`), () => /** @type {LocalizedString} */ (`Cancelar la vinculación`), () => /** @type {LocalizedString} */ (`紐付けを取り消す`)));
-export { identity_bind_pending_cancel as "identity_bind_pending_cancel" };
-
-/** @typedef {{ email: NonNullable<unknown>, minutes: NonNullable<unknown> }} Identity_Bind_Pending_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "We sent a verification link to {email}. Open it within {minutes} minutes to finish linking; until then the address does not belong to your account." |
-**/
-const identity_bind_pending_hint = /** @type {__ParaglideMessage<Identity_Bind_Pending_HintInputs>} */ (/* @__PURE__ */ __paraglideMessage("identity_bind_pending_hint", i => /** @type {LocalizedString} */ (`驗證信已寄到 ${i?.email}；${i?.minutes} 分鐘內點信中的連結才會完成綁定，在那之前這個信箱不屬於你的帳號。`), i => /** @type {LocalizedString} */ (`We sent a verification link to ${i?.email}. Open it within ${i?.minutes} minutes to finish linking; until then the address does not belong to your account.`), i => /** @type {LocalizedString} */ (`Enviamos un enlace de verificación a ${i?.email}. Ábrelo en los próximos ${i?.minutes} minutos para terminar de vincularlo; hasta entonces la dirección no pertenece a tu cuenta.`), i => /** @type {LocalizedString} */ (`確認メールを ${i?.email} に送信しました。${i?.minutes} 分以内にリンクを開くと紐付けが完了します。それまでは、このアドレスはあなたのアカウントに属していません。`)));
-export { identity_bind_pending_hint as "identity_bind_pending_hint" };
-
-/** @typedef {{}} Identity_Bind_Pending_TitleInputs */
-
-/**
-* | output |
-* | --- |
-* | "Email awaiting verification" |
-**/
-const identity_bind_pending_title = /** @type {__ParaglideOptionalMessage<Identity_Bind_Pending_TitleInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_bind_pending_title", () => /** @type {LocalizedString} */ (`Email 綁定待驗證`), () => /** @type {LocalizedString} */ (`Email awaiting verification`), () => /** @type {LocalizedString} */ (`Correo pendiente de verificación`), () => /** @type {LocalizedString} */ (`メールアドレスの紐付け承認待ち`)));
-export { identity_bind_pending_title as "identity_bind_pending_title" };
 
 /** @typedef {{}} Identity_CancelInputs */
 
@@ -507,23 +527,3 @@ export { identity_err_reauth_identity_mismatch as "identity_err_reauth_identity_
 **/
 const identity_err_reauth_required = /** @type {__ParaglideOptionalMessage<Identity_Err_Reauth_RequiredInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_err_reauth_required", () => /** @type {LocalizedString} */ (`請先再驗證一次身分。`), () => /** @type {LocalizedString} */ (`Confirm your identity again first.`), () => /** @type {LocalizedString} */ (`Confirma tu identidad de nuevo primero.`), () => /** @type {LocalizedString} */ (`先に本人確認をもう一度行ってください。`)));
 export { identity_err_reauth_required as "identity_err_reauth_required" };
-
-/** @typedef {{}} Identity_Last_Method_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "This is your only sign-in method right now — at least one must remain." |
-**/
-const identity_last_method_hint = /** @type {__ParaglideOptionalMessage<Identity_Last_Method_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("identity_last_method_hint", () => /** @type {LocalizedString} */ (`這是你目前唯一的一種登入方式，至少要保留一種。`), () => /** @type {LocalizedString} */ (`This is your only sign-in method right now — at least one must remain.`), () => /** @type {LocalizedString} */ (`Es tu único método de acceso ahora mismo; al menos uno debe quedar.`), () => /** @type {LocalizedString} */ (`これは現在前から1つだけのサインイン方法です。少なくとも1つは残す必要があります。`)));
-export { identity_last_method_hint as "identity_last_method_hint" };
-
-/** @typedef {{ date: NonNullable<unknown> }} Identity_Linked_AtInputs */
-
-/**
-* | output |
-* | --- |
-* | "Linked {date}" |
-**/
-const identity_linked_at = /** @type {__ParaglideMessage<Identity_Linked_AtInputs>} */ (/* @__PURE__ */ __paraglideMessage("identity_linked_at", i => /** @type {LocalizedString} */ (`連結於 ${i?.date}`), i => /** @type {LocalizedString} */ (`Linked ${i?.date}`), i => /** @type {LocalizedString} */ (`Vinculado el ${i?.date}`), i => /** @type {LocalizedString} */ (`${i?.date} に紐付け`)));
-export { identity_linked_at as "identity_linked_at" };

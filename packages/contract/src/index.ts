@@ -109,6 +109,12 @@ export const ClassroomCreatedSchema = z.object({
 });
 export type ClassroomCreated = z.infer<typeof ClassroomCreatedSchema>;
 
+export const ClassroomJoinCodeSchema = z.discriminatedUnion("enabled", [
+  z.strictObject({ enabled: z.literal(true), code: z.string(), url: z.string() }),
+  z.strictObject({ enabled: z.literal(false), code: z.null(), url: z.null() }),
+]);
+export type ClassroomJoinCode = z.infer<typeof ClassroomJoinCodeSchema>;
+
 export const ActivityStartedSchema = z.object({
   classroomId: z.string(),
   code: z.string(),
@@ -687,7 +693,7 @@ export const JoinInputSchema = z.object({
   tosAccepted: z.boolean(),
   activityId: z.string().min(1).optional(),
 });
-export const JoinResultSchema = z.discriminatedUnion("kind", [
+const ActivityJoinResultSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("member"),
     user: UserSchema,
@@ -709,6 +715,15 @@ export const JoinResultSchema = z.discriminatedUnion("kind", [
     user: UserSchema,
     activityId: z.string(),
     classroomId: z.string(),
+  }),
+]);
+export const JoinResultSchema = z.union([
+  ActivityJoinResultSchema,
+  z.strictObject({
+    kind: z.literal("classroom_only"),
+    user: UserSchema,
+    classroomId: z.string(),
+    activityId: z.null(),
   }),
 ]);
 export type JoinResult = z.infer<typeof JoinResultSchema>;

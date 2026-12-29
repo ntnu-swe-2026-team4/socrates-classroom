@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Activity" |
+*
+*/
+export const room_invite_activity: __ParaglideOptionalMessage<Room_Invite_ActivityInputs>;
+/**
+* | output |
+* | --- |
+* | "Join the classroom" |
+*
+*/
+export const room_invite_classroom: __ParaglideOptionalMessage<Room_Invite_ClassroomInputs>;
+/**
+* | output |
+* | --- |
+* | "Join the classroom and activity" |
+*
+*/
+export const room_invite_classroom_activity: __ParaglideOptionalMessage<Room_Invite_Classroom_ActivityInputs>;
+/**
+* | output |
+* | --- |
 * | "Expired" |
 *
 */
@@ -314,28 +335,10 @@ export const settings_changelog_title: __ParaglideOptionalMessage<Settings_Chang
 *
 */
 export const settings_keys_add: __ParaglideOptionalMessage<Settings_Keys_AddInputs>;
-/**
-* | output |
-* | --- |
-* | "Add model entry" |
-*
-*/
-export const settings_keys_add_model: __ParaglideOptionalMessage<Settings_Keys_Add_ModelInputs>;
-/**
-* | output |
-* | --- |
-* | "+ Add a provider" |
-*
-*/
-export const settings_keys_add_provider: __ParaglideOptionalMessage<Settings_Keys_Add_ProviderInputs>;
-/**
-* | output |
-* | --- |
-* | "Add a provider" |
-*
-*/
-export const settings_keys_add_title: __ParaglideOptionalMessage<Settings_Keys_Add_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Room_Invite_ActivityInputs = {};
+export type Room_Invite_ClassroomInputs = {};
+export type Room_Invite_Classroom_ActivityInputs = {};
 export type Room_Invite_ExpiredInputs = {};
 export type Room_Invite_ExpiresInputs = { date: NonNullable<unknown> };
 export type Room_Invite_GuestInputs = {};
@@ -381,6 +384,3 @@ export type Settings_Changelog_DescInputs = {};
 export type Settings_Changelog_OpenInputs = {};
 export type Settings_Changelog_TitleInputs = {};
 export type Settings_Keys_AddInputs = {};
-export type Settings_Keys_Add_ModelInputs = {};
-export type Settings_Keys_Add_ProviderInputs = {};
-export type Settings_Keys_Add_TitleInputs = {};

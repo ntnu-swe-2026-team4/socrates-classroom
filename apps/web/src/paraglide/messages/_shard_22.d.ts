@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Judgment" |
+*
+*/
+export const settings_routing_class_judgment: __ParaglideOptionalMessage<Settings_Routing_Class_JudgmentInputs>;
+/**
+* | output |
+* | --- |
+* | "The group's members and traffic class bindings are removed too; affected traffic classes fall back to the key order on the API keys page." |
+*
+*/
+export const settings_routing_confirm_delete_message: __ParaglideOptionalMessage<Settings_Routing_Confirm_Delete_MessageInputs>;
+/**
+* | output |
+* | --- |
+* | "Delete routing group \"{name}\"?" |
+*
+*/
+export const settings_routing_confirm_delete_title: __ParaglideMessage<Settings_Routing_Confirm_Delete_TitleInputs>;
+/**
+* | output |
+* | --- |
 * | "Delete group" |
 *
 */
@@ -314,28 +335,10 @@ export const setup_axes_label: __ParaglideOptionalMessage<Setup_Axes_LabelInputs
 *
 */
 export const setup_axes_language: __ParaglideOptionalMessage<Setup_Axes_LanguageInputs>;
-/**
-* | output |
-* | --- |
-* | "Who sets the value axes" |
-*
-*/
-export const setup_axes_mode: __ParaglideOptionalMessage<Setup_Axes_ModeInputs>;
-/**
-* | output |
-* | --- |
-* | "AI, from the class's dialogues" |
-*
-*/
-export const setup_axes_mode_ai: __ParaglideOptionalMessage<Setup_Axes_Mode_AiInputs>;
-/**
-* | output |
-* | --- |
-* | "Set by me" |
-*
-*/
-export const setup_axes_mode_teacher: __ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Routing_Class_JudgmentInputs = {};
+export type Settings_Routing_Confirm_Delete_MessageInputs = {};
+export type Settings_Routing_Confirm_Delete_TitleInputs = { name: NonNullable<unknown> };
 export type Settings_Routing_DeleteInputs = {};
 export type Settings_Routing_DescInputs = {};
 export type Settings_Routing_EmptyInputs = {};
@@ -381,6 +384,3 @@ export type Setup_Activity_StartInputs = {};
 export type Setup_Axes_HintInputs = {};
 export type Setup_Axes_LabelInputs = {};
 export type Setup_Axes_LanguageInputs = {};
-export type Setup_Axes_ModeInputs = {};
-export type Setup_Axes_Mode_AiInputs = {};
-export type Setup_Axes_Mode_TeacherInputs = {};

@@ -1,6 +1,14 @@
 import { goto } from "./utils/navigate";
 import { ClassroomInviteCreatedSchema } from "@socrates/contract";
-import { createClassroom, createTopic, joinByCode, mintActivityInvite, startActivity } from "./utils/api";
+import {
+  createClassroom,
+  createTopic,
+  joinByCode,
+  listClassrooms,
+  listMembers,
+  mintActivityInvite,
+  startActivity,
+} from "./utils/api";
 import { BASE_URL } from "./utils/env";
 import { uiText } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
@@ -159,4 +167,119 @@ test("a join code with two live activities requires choosing and joins the selec
   await expect(page).toHaveURL(new RegExp(`/dialogue\\?activityId=${startedB.activityId}`));
   await expect(page.getByRole("heading", { name: topicB.title })).toBeVisible();
   await guest.close();
+});
+
+test("an empty classroom accepts signed-in members by code and asks guests to sign in (#569)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const name = uniqueName("empty");
+  const classroom = await createClassroom(teacherApi, name);
+  const path = `/join/${classroom.code}`;
+  const guestContext = await browser.newContext({ baseURL: BASE_URL, locale: "zh-TW" });
+  try {
+    const page = await guestContext.newPage();
+    await goto(page, path);
+    await expect(page.getByText(uiText("join_no_activity"))).toBeVisible();
+    await expect(page.getByRole("button", { name: uiText("join_option_guest") })).toHaveCount(0);
+    const signIn = page.getByRole("link", { name: uiText("join_option_account_hint") });
+    await expect(signIn).toBeVisible();
+    await expect(signIn).toHaveAttribute("href", `/login?next=${encodeURIComponent(path)}`);
+    expect((await listMembers(teacherApi, classroom.classroomId)).items).toHaveLength(0);
+  } finally {
+    await guestContext.close();
+  }
+  const student = await openSessionAs(browser, request, "student", `${path}?draft=why%20so`);
+  try {
+    await expect(student.page.getByText(uiText("join_no_activity"))).toBeVisible();
+    const enroll = student.page.getByRole("button", { name: uiText("room_invite_accept_classroom") });
+    await expect(enroll).toBeDisabled();
+    await student.page.getByText(uiText("join_tos")).click();
+    await enroll.click();
+    await expect(student.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}$`));
+    await expect(student.page.getByRole("heading", { name, exact: true })).toBeVisible();
+    expect((await listMembers(teacherApi, classroom.classroomId)).items).toHaveLength(1);
+
+    await goto(student.page, path);
+    await student.page.getByText(uiText("join_tos")).click();
+    await student.page.getByRole("button", { name: uiText("room_invite_accept_classroom") }).click();
+    await expect(student.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}$`));
+    expect((await listMembers(teacherApi, classroom.classroomId)).items).toHaveLength(1);
+  } finally {
+    await closeSession(student);
+  }
+});
+
+test("the teacher can disable, re-enable and reset the classroom invite code (#569)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("code-controls"));
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=members`);
+  const section = teacher.page
+    .locator("section")
+    .filter({ has: teacher.page.getByRole("heading", { name: uiText("classroom_code_title") }) });
+  try {
+    await expect(section.getByText(classroom.code, { exact: true })).toBeVisible();
+    await section.getByRole("button", { name: uiText("classroom_code_disable") }).click();
+    await expect(section.getByText(uiText("classroom_code_disabled"))).toBeVisible({ timeout: 15_000 });
+    await expect(section.getByText(classroom.code, { exact: true })).toHaveCount(0);
+    expect((await request.get(`/api/join/${classroom.code}`)).status()).toBe(404);
+
+    await section.getByRole("button", { name: uiText("classroom_code_enable") }).click();
+    await expect(section.getByText(classroom.code, { exact: true })).toBeVisible({ timeout: 15_000 });
+    expect((await request.get(`/api/join/${classroom.code}`)).status()).toBe(200);
+
+    await section.getByRole("button", { name: uiText("classroom_code_reset") }).click();
+    const dialog = teacher.page.getByRole("alertdialog");
+    await expect(dialog).toContainText(uiText("classroom_code_reset_title"));
+    await dialog.getByRole("button", { name: uiText("classroom_code_reset") }).click();
+    await expect
+      .poll(async () => (await listClassrooms(teacherApi)).find((room) => room.id === classroom.classroomId)?.code)
+      .not.toBe(classroom.code);
+    const fresh = (await listClassrooms(teacherApi)).find((room) => room.id === classroom.classroomId)?.code;
+    if (!fresh) throw new Error("expected a fresh classroom code");
+    await expect(section.getByText(fresh, { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(section.getByText(classroom.code, { exact: true })).toHaveCount(0);
+    expect((await request.get(`/api/join/${classroom.code}`)).status()).toBe(404);
+    expect((await request.get(`/api/join/${fresh}`)).status()).toBe(200);
+  } finally {
+    await closeSession(teacher);
+  }
+});
+
+test("a signed-in student with two live activities joins the classroom page instead of picking (#569)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const name = uniqueName("empty-multi");
+  const classroom = await createClassroom(teacherApi, name);
+  const topicA = await createTopic(teacherApi, classroom.classroomId, {
+    title: `多場甲 ${uniqueName("a")}`,
+    statement: "第一場活動",
+    axes: [{ name: "甲", left: "左", right: "右" }],
+  });
+  const topicB = await createTopic(teacherApi, classroom.classroomId, {
+    title: `多場乙 ${uniqueName("b")}`,
+    statement: "第二場活動",
+    axes: [{ name: "乙", left: "左", right: "右" }],
+  });
+  await startActivity(teacherApi, classroom.classroomId, topicA.id, "live");
+  await startActivity(teacherApi, classroom.classroomId, topicB.id, "live");
+  const student = await openSessionAs(browser, request, "student", `/join/${classroom.code}`);
+  try {
+    await expect(student.page.getByText(uiText("join_multiple_activities"))).toBeVisible();
+    await expect(student.page.getByLabel(uiText("join_pick_activity"))).toHaveCount(0);
+    const enroll = student.page.getByRole("button", { name: uiText("room_invite_accept_classroom") });
+    await student.page.getByText(uiText("join_tos")).click();
+    await enroll.click();
+    await expect(student.page).toHaveURL(new RegExp(`/classrooms/${classroom.classroomId}$`));
+    await expect(student.page.getByRole("heading", { name, exact: true })).toBeVisible();
+    expect((await listMembers(teacherApi, classroom.classroomId)).items).toHaveLength(1);
+  } finally {
+    await closeSession(student);
+  }
 });

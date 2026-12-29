@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Who sets the value axes" |
+*
+*/
+export const setup_axes_mode: __ParaglideOptionalMessage<Setup_Axes_ModeInputs>;
+/**
+* | output |
+* | --- |
+* | "AI, from the class's dialogues" |
+*
+*/
+export const setup_axes_mode_ai: __ParaglideOptionalMessage<Setup_Axes_Mode_AiInputs>;
+/**
+* | output |
+* | --- |
+* | "Set by me" |
+*
+*/
+export const setup_axes_mode_teacher: __ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>;
+/**
+* | output |
+* | --- |
 * | "This topic has no value axes yet. Add 1–3 axes in the topic editor first." |
 *
 */
@@ -314,28 +335,10 @@ export const stance_pick_axes: __ParaglideOptionalMessage<Stance_Pick_AxesInputs
 *
 */
 export const stance_reset_view: __ParaglideOptionalMessage<Stance_Reset_ViewInputs>;
-/**
-* | output |
-* | --- |
-* | "Drag or use the arrow keys to turn" |
-*
-*/
-export const stance_rotate_hint: __ParaglideOptionalMessage<Stance_Rotate_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Pick a dot to read that student's thinking on each axis." |
-*
-*/
-export const stance_select_hint: __ParaglideOptionalMessage<Stance_Select_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Selected student" |
-*
-*/
-export const stance_selected: __ParaglideOptionalMessage<Stance_SelectedInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Setup_Axes_ModeInputs = {};
+export type Setup_Axes_Mode_AiInputs = {};
+export type Setup_Axes_Mode_TeacherInputs = {};
 export type Setup_Axes_NeededInputs = {};
 export type Setup_Axes_Policy_ChangedInputs = {};
 export type Setup_Axis_AddInputs = {};
@@ -381,6 +384,3 @@ export type Stance_Not_On_AxisInputs = {};
 export type Stance_Partial_NoteInputs = {};
 export type Stance_Pick_AxesInputs = {};
 export type Stance_Reset_ViewInputs = {};
-export type Stance_Rotate_HintInputs = {};
-export type Stance_Select_HintInputs = {};
-export type Stance_SelectedInputs = {};

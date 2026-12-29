@@ -147,6 +147,7 @@ async function resetClassroom(db: Db, spec: FixtureClassroom, teacherId: string,
        name = excluded.name,
        teacher_id = excluded.teacher_id,
        join_code = excluded.join_code,
+       join_code_enabled = 1,
        is_default = 1
      RETURNING id`,
     { id: spec.id, name: spec.name, tid: teacherId, code: spec.code, at },

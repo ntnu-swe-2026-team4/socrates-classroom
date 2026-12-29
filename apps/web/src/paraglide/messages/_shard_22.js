@@ -11,6 +11,28 @@ import { getLocale, experimentalStaticLocale } from '../runtime.js';
  * @param {(i: I) => LocalizedString} locale1
  * @param {(i: I) => LocalizedString} locale2
  * @param {(i: I) => LocalizedString} locale3
+ * @returns {__ParaglideMessage<I>}
+ */
+function __paraglideMessage(name, locale0, locale1, locale2, locale3) {
+  /** @type {(inputs: I, options?: __ParaglideOptions) => LocalizedString} */
+  const message = (i, options = {}) => {
+    const locale = experimentalStaticLocale ?? options.locale ?? getLocale();
+    if (locale === "en") return locale1(i);
+    if (locale === "es") return locale2(i);
+    if (locale === "ja") return locale3(i);
+    return locale0(i);
+  };
+  Object.defineProperty(message, "name", { value: name });
+  return message;
+}
+
+/**
+ * @template I
+ * @param {string} name
+ * @param {(i: I) => LocalizedString} locale0
+ * @param {(i: I) => LocalizedString} locale1
+ * @param {(i: I) => LocalizedString} locale2
+ * @param {(i: I) => LocalizedString} locale3
  * @returns {__ParaglideOptionalMessage<I>}
  */
 function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
@@ -25,6 +47,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   Object.defineProperty(message, "name", { value: name });
   return message;
 }
+
+/** @typedef {{}} Settings_Routing_Class_JudgmentInputs */
+
+/**
+* | output |
+* | --- |
+* | "Judgment" |
+**/
+const settings_routing_class_judgment = /** @type {__ParaglideOptionalMessage<Settings_Routing_Class_JudgmentInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_class_judgment", () => /** @type {LocalizedString} */ (`判斷（judgment）`), () => /** @type {LocalizedString} */ (`Judgment`), () => /** @type {LocalizedString} */ (`Juicio`), () => /** @type {LocalizedString} */ (`判定（judgment）`)));
+export { settings_routing_class_judgment as "settings_routing_class_judgment" };
+
+/** @typedef {{}} Settings_Routing_Confirm_Delete_MessageInputs */
+
+/**
+* | output |
+* | --- |
+* | "The group's members and traffic class bindings are removed too; affected traffic classes fall back to the key order on the API keys page." |
+**/
+const settings_routing_confirm_delete_message = /** @type {__ParaglideOptionalMessage<Settings_Routing_Confirm_Delete_MessageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("settings_routing_confirm_delete_message", () => /** @type {LocalizedString} */ (`群組成員與其 traffic class 綁定會一併移除；受影響的流量類別將改用 API keys 頁的 key 順序。`), () => /** @type {LocalizedString} */ (`The group's members and traffic class bindings are removed too; affected traffic classes fall back to the key order on the API keys page.`), () => /** @type {LocalizedString} */ (`Los miembros del grupo y sus vínculos de clase de tráfico también se eliminan; las clases afectadas vuelven al orden de claves de la página de claves API.`), () => /** @type {LocalizedString} */ (`グループのメンバーとトラフィッククラスの割り当ても削除されます。影響を受けるトラフィッククラスは API keys ページのキー順に戻ります。`)));
+export { settings_routing_confirm_delete_message as "settings_routing_confirm_delete_message" };
+
+/** @typedef {{ name: NonNullable<unknown> }} Settings_Routing_Confirm_Delete_TitleInputs */
+
+/**
+* | output |
+* | --- |
+* | "Delete routing group \"{name}\"?" |
+**/
+const settings_routing_confirm_delete_title = /** @type {__ParaglideMessage<Settings_Routing_Confirm_Delete_TitleInputs>} */ (/* @__PURE__ */ __paraglideMessage("settings_routing_confirm_delete_title", i => /** @type {LocalizedString} */ (`刪除路由群組「${i?.name}」？`), i => /** @type {LocalizedString} */ (`Delete routing group "${i?.name}"?`), i => /** @type {LocalizedString} */ (`¿Eliminar el grupo de enrutamiento «${i?.name}»?`), i => /** @type {LocalizedString} */ (`ルーティンググループ「${i?.name}」を削除しますか？`)));
+export { settings_routing_confirm_delete_title as "settings_routing_confirm_delete_title" };
 
 /** @typedef {{}} Settings_Routing_DeleteInputs */
 
@@ -475,33 +527,3 @@ export { setup_axes_label as "setup_axes_label" };
 **/
 const setup_axes_language = /** @type {__ParaglideOptionalMessage<Setup_Axes_LanguageInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_language", () => /** @type {LocalizedString} */ (`價值軸語言`), () => /** @type {LocalizedString} */ (`Value axes language`), () => /** @type {LocalizedString} */ (`Idioma de los ejes de valores`), () => /** @type {LocalizedString} */ (`価値軸の言語`)));
 export { setup_axes_language as "setup_axes_language" };
-
-/** @typedef {{}} Setup_Axes_ModeInputs */
-
-/**
-* | output |
-* | --- |
-* | "Who sets the value axes" |
-**/
-const setup_axes_mode = /** @type {__ParaglideOptionalMessage<Setup_Axes_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode", () => /** @type {LocalizedString} */ (`價值軸由誰設定`), () => /** @type {LocalizedString} */ (`Who sets the value axes`), () => /** @type {LocalizedString} */ (`Quién define los ejes de valor`), () => /** @type {LocalizedString} */ (`価値軸を誰が設定するか`)));
-export { setup_axes_mode as "setup_axes_mode" };
-
-/** @typedef {{}} Setup_Axes_Mode_AiInputs */
-
-/**
-* | output |
-* | --- |
-* | "AI, from the class's dialogues" |
-**/
-const setup_axes_mode_ai = /** @type {__ParaglideOptionalMessage<Setup_Axes_Mode_AiInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode_ai", () => /** @type {LocalizedString} */ (`AI 依全班對話生成`), () => /** @type {LocalizedString} */ (`AI, from the class's dialogues`), () => /** @type {LocalizedString} */ (`IA, a partir de los diálogos de la clase`), () => /** @type {LocalizedString} */ (`AI がクラスの対話から生成`)));
-export { setup_axes_mode_ai as "setup_axes_mode_ai" };
-
-/** @typedef {{}} Setup_Axes_Mode_TeacherInputs */
-
-/**
-* | output |
-* | --- |
-* | "Set by me" |
-**/
-const setup_axes_mode_teacher = /** @type {__ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode_teacher", () => /** @type {LocalizedString} */ (`老師設定`), () => /** @type {LocalizedString} */ (`Set by me`), () => /** @type {LocalizedString} */ (`Los defino yo`), () => /** @type {LocalizedString} */ (`自分で設定`)));
-export { setup_axes_mode_teacher as "setup_axes_mode_teacher" };

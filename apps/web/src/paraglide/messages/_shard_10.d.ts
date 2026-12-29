@@ -2,6 +2,41 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Retry" |
+*
+*/
+export const health_retry: __ParaglideOptionalMessage<Health_RetryInputs>;
+/**
+* | output |
+* | --- |
+* | "The AI service is temporarily busy; it will recover on its own." |
+*
+*/
+export const health_state_cooldown: __ParaglideOptionalMessage<Health_State_CooldownInputs>;
+/**
+* | output |
+* | --- |
+* | "Serving normally" |
+*
+*/
+export const health_state_ready: __ParaglideOptionalMessage<Health_State_ReadyInputs>;
+/**
+* | output |
+* | --- |
+* | "Storage is near the D1 limit; writes will soon fail. Clean up or shard now." |
+*
+*/
+export const health_storage_critical: __ParaglideOptionalMessage<Health_Storage_CriticalInputs>;
+/**
+* | output |
+* | --- |
+* | "Plenty of headroom." |
+*
+*/
+export const health_storage_ok: __ParaglideOptionalMessage<Health_Storage_OkInputs>;
+/**
+* | output |
+* | --- |
 * | "Database storage (D1)" |
 *
 */
@@ -184,10 +219,10 @@ export const identity_bind: __ParaglideOptionalMessage<Identity_BindInputs>;
 /**
 * | output |
 * | --- |
-* | "We will send a verification email. Open its link within {minutes} minutes to finish linking; your linked third-party sign-in keeps working." |
+* | "We will send a verification email. Until you verify it, email + password cannot be used to sign in; your linked third-party sign-in keeps working." |
 *
 */
-export const identity_bind_email_hint: __ParaglideMessage<Identity_Bind_Email_HintInputs>;
+export const identity_bind_email_hint: __ParaglideOptionalMessage<Identity_Bind_Email_HintInputs>;
 /**
 * | output |
 * | --- |
@@ -202,27 +237,6 @@ export const identity_bind_email_submit: __ParaglideOptionalMessage<Identity_Bin
 *
 */
 export const identity_bind_email_title: __ParaglideOptionalMessage<Identity_Bind_Email_TitleInputs>;
-/**
-* | output |
-* | --- |
-* | "Cancel linking" |
-*
-*/
-export const identity_bind_pending_cancel: __ParaglideOptionalMessage<Identity_Bind_Pending_CancelInputs>;
-/**
-* | output |
-* | --- |
-* | "We sent a verification link to {email}. Open it within {minutes} minutes to finish linking; until then the address does not belong to your account." |
-*
-*/
-export const identity_bind_pending_hint: __ParaglideMessage<Identity_Bind_Pending_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Email awaiting verification" |
-*
-*/
-export const identity_bind_pending_title: __ParaglideOptionalMessage<Identity_Bind_Pending_TitleInputs>;
 /**
 * | output |
 * | --- |
@@ -321,21 +335,12 @@ export const identity_err_reauth_identity_mismatch: __ParaglideOptionalMessage<I
 *
 */
 export const identity_err_reauth_required: __ParaglideOptionalMessage<Identity_Err_Reauth_RequiredInputs>;
-/**
-* | output |
-* | --- |
-* | "This is your only sign-in method right now — at least one must remain." |
-*
-*/
-export const identity_last_method_hint: __ParaglideOptionalMessage<Identity_Last_Method_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Linked {date}" |
-*
-*/
-export const identity_linked_at: __ParaglideMessage<Identity_Linked_AtInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Health_RetryInputs = {};
+export type Health_State_CooldownInputs = {};
+export type Health_State_ReadyInputs = {};
+export type Health_Storage_CriticalInputs = {};
+export type Health_Storage_OkInputs = {};
 export type Health_Storage_TitleInputs = {};
 export type Health_Storage_UnknownInputs = {};
 export type Health_Storage_UsageInputs = { used: NonNullable<unknown>, limit: NonNullable<unknown>, percent: NonNullable<unknown> };
@@ -362,12 +367,9 @@ export type Home_Stat_ClassroomsInputs = {};
 export type Home_Stat_RunningInputs = { n: NonNullable<unknown> };
 export type Home_Stat_StudentsInputs = { n: NonNullable<unknown> };
 export type Identity_BindInputs = {};
-export type Identity_Bind_Email_HintInputs = { minutes: NonNullable<unknown> };
+export type Identity_Bind_Email_HintInputs = {};
 export type Identity_Bind_Email_SubmitInputs = {};
 export type Identity_Bind_Email_TitleInputs = {};
-export type Identity_Bind_Pending_CancelInputs = {};
-export type Identity_Bind_Pending_HintInputs = { email: NonNullable<unknown>, minutes: NonNullable<unknown> };
-export type Identity_Bind_Pending_TitleInputs = {};
 export type Identity_CancelInputs = {};
 export type Identity_ChangeInputs = {};
 export type Identity_Change_HintInputs = {};
@@ -382,5 +384,3 @@ export type Identity_Err_Identity_TakenInputs = {};
 export type Identity_Err_Provider_Already_LinkedInputs = {};
 export type Identity_Err_Reauth_Identity_MismatchInputs = {};
 export type Identity_Err_Reauth_RequiredInputs = {};
-export type Identity_Last_Method_HintInputs = {};
-export type Identity_Linked_AtInputs = { date: NonNullable<unknown> };

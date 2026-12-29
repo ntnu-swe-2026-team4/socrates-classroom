@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Enter a positive amount in USD, or leave it empty" |
+*
+*/
+export const settings_keys_quota_invalid: __ParaglideOptionalMessage<Settings_Keys_Quota_InvalidInputs>;
+/**
+* | output |
+* | --- |
+* | "No quota" |
+*
+*/
+export const settings_keys_quota_none: __ParaglideOptionalMessage<Settings_Keys_Quota_NoneInputs>;
+/**
+* | output |
+* | --- |
+* | "Save the quota" |
+*
+*/
+export const settings_keys_quota_save: __ParaglideOptionalMessage<Settings_Keys_Quota_SaveInputs>;
+/**
+* | output |
+* | --- |
 * | "Quota window" |
 *
 */
@@ -314,28 +335,10 @@ export const settings_routing_class_batch: __ParaglideOptionalMessage<Settings_R
 *
 */
 export const settings_routing_class_interactive: __ParaglideOptionalMessage<Settings_Routing_Class_InteractiveInputs>;
-/**
-* | output |
-* | --- |
-* | "Judgment" |
-*
-*/
-export const settings_routing_class_judgment: __ParaglideOptionalMessage<Settings_Routing_Class_JudgmentInputs>;
-/**
-* | output |
-* | --- |
-* | "The group's members and traffic class bindings are removed too; affected traffic classes fall back to the key order on the API keys page." |
-*
-*/
-export const settings_routing_confirm_delete_message: __ParaglideOptionalMessage<Settings_Routing_Confirm_Delete_MessageInputs>;
-/**
-* | output |
-* | --- |
-* | "Delete routing group \"{name}\"?" |
-*
-*/
-export const settings_routing_confirm_delete_title: __ParaglideMessage<Settings_Routing_Confirm_Delete_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Settings_Keys_Quota_InvalidInputs = {};
+export type Settings_Keys_Quota_NoneInputs = {};
+export type Settings_Keys_Quota_SaveInputs = {};
 export type Settings_Keys_Quota_WindowInputs = {};
 export type Settings_Keys_Remove_ModelInputs = {};
 export type Settings_Keys_ReplaceInputs = {};
@@ -381,6 +384,3 @@ export type Settings_Routing_BindingsInputs = {};
 export type Settings_Routing_Bindings_DescInputs = {};
 export type Settings_Routing_Class_BatchInputs = {};
 export type Settings_Routing_Class_InteractiveInputs = {};
-export type Settings_Routing_Class_JudgmentInputs = {};
-export type Settings_Routing_Confirm_Delete_MessageInputs = {};
-export type Settings_Routing_Confirm_Delete_TitleInputs = { name: NonNullable<unknown> };

@@ -2,6 +2,20 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "This is your only sign-in method right now — at least one must remain." |
+*
+*/
+export const identity_last_method_hint: __ParaglideOptionalMessage<Identity_Last_Method_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Linked {date}" |
+*
+*/
+export const identity_linked_at: __ParaglideMessage<Identity_Linked_AtInputs>;
+/**
+* | output |
+* | --- |
 * | "Loading sign-in methods…" |
 *
 */
@@ -268,6 +282,13 @@ export const join_invalid: __ParaglideOptionalMessage<Join_InvalidInputs>;
 /**
 * | output |
 * | --- |
+* | "This classroom has several live activities. Join the classroom, then pick which activity to enter from the classroom page." |
+*
+*/
+export const join_multiple_activities: __ParaglideOptionalMessage<Join_Multiple_ActivitiesInputs>;
+/**
+* | output |
+* | --- |
 * | "Your name" |
 *
 */
@@ -279,6 +300,13 @@ export const join_name_label: __ParaglideOptionalMessage<Join_Name_LabelInputs>;
 *
 */
 export const join_name_placeholder: __ParaglideOptionalMessage<Join_Name_PlaceholderInputs>;
+/**
+* | output |
+* | --- |
+* | "There is no live activity in progress yet. Signed-in students can join the classroom now; guests can enter once a teacher starts an activity." |
+*
+*/
+export const join_no_activity: __ParaglideOptionalMessage<Join_No_ActivityInputs>;
 /**
 * | output |
 * | --- |
@@ -307,35 +335,9 @@ export const join_option_guest: __ParaglideOptionalMessage<Join_Option_GuestInpu
 *
 */
 export const join_option_guest_hint: __ParaglideOptionalMessage<Join_Option_Guest_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Choose an activity to join" |
-*
-*/
-export const join_pick_activity: __ParaglideOptionalMessage<Join_Pick_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "This classroom has several active activities. Choose which one to join first." |
-*
-*/
-export const join_pick_activity_hint: __ParaglideOptionalMessage<Join_Pick_Activity_HintInputs>;
-/**
-* | output |
-* | --- |
-* | "Start the dialogue" |
-*
-*/
-export const join_start: __ParaglideOptionalMessage<Join_StartInputs>;
-/**
-* | output |
-* | --- |
-* | "Go to your classroom" |
-*
-*/
-export const join_teacher_goto: __ParaglideOptionalMessage<Join_Teacher_GotoInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Identity_Last_Method_HintInputs = {};
+export type Identity_Linked_AtInputs = { date: NonNullable<unknown> };
 export type Identity_LoadingInputs = {};
 export type Identity_Not_LinkedInputs = {};
 export type Identity_Notice_LinkedInputs = { name: NonNullable<unknown> };
@@ -374,13 +376,11 @@ export type Join_Err_Name_TakenInputs = {};
 export type Join_Err_Name_Taken_AccountInputs = {};
 export type Join_FailedInputs = {};
 export type Join_InvalidInputs = {};
+export type Join_Multiple_ActivitiesInputs = {};
 export type Join_Name_LabelInputs = {};
 export type Join_Name_PlaceholderInputs = {};
+export type Join_No_ActivityInputs = {};
 export type Join_Option_AccountInputs = {};
 export type Join_Option_Account_HintInputs = {};
 export type Join_Option_GuestInputs = {};
 export type Join_Option_Guest_HintInputs = {};
-export type Join_Pick_ActivityInputs = {};
-export type Join_Pick_Activity_HintInputs = {};
-export type Join_StartInputs = {};
-export type Join_Teacher_GotoInputs = {};

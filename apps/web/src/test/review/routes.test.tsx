@@ -9,6 +9,7 @@ import { routeTree } from "@/routeTree.gen";
 import { activityLiveOptions } from "@/api/queries";
 import { setLocale } from "@/i18n";
 import { onExpression } from "@/lib/companion";
+import { rememberClassroomInvite, takeClassroomInvite } from "@/lib/classroomInvite";
 
 vi.mock("@/components/AppShell", () => ({ AppShell: ({ children }: { children: ReactNode }) => children }));
 
@@ -245,6 +246,124 @@ test("F03: real dialogue route restores the user bubble rather than an assistant
   } finally {
     dispose();
   }
+});
+
+test("#569: a visitor to an empty classroom sees a sign-in prompt that preserves the invite and draft", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": null,
+          "/api/join/abcdef": { code: "abcdef", classroomName: "Class", activities: [] },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return Response.json(responses[path]);
+      }),
+    ),
+  );
+  const dispose = await mountRoute("/join/abcdef?draft=why%20so");
+  try {
+    await screen.findByText(/no live activity in progress/i);
+    const login = await screen.findByRole("link", { name: /sign in/i });
+    const next = new URL(login.getAttribute("href") ?? "", "http://localhost");
+    expect(next.pathname).toBe("/login");
+    expect(next.searchParams.get("next")).toBe("/join/abcdef?draft=why%20so");
+    expect(screen.queryByRole("button", { name: /join as a guest/i })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#569: consent enrolls a signed-in student in an empty classroom without starting a dialogue", async () => {
+  const user = { id: "student-1", name: "Student", isAdmin: false, emailVerified: true };
+  const requests: string[] = [];
+  let joinBody: unknown;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      fetchMockOf((url, init) => {
+        requests.push(url.pathname);
+        if (url.pathname === "/api/me") return Response.json(user);
+        if (url.pathname === "/api/join/abcdef")
+          return Response.json({ code: "abcdef", classroomName: "Class", activities: [] });
+        if (url.pathname === "/api/join" && init.method === "POST") {
+          joinBody = JSON.parse(typeof init.body === "string" ? init.body : "{}");
+          return Response.json({ kind: "classroom_only", user, classroomId: "class-1", activityId: null });
+        }
+        if (url.pathname === "/api/classrooms") return Response.json([roomSummary("student")]);
+        if (url.pathname === "/api/classrooms/class-1/activities")
+          return Response.json({ items: [], nextCursor: null });
+        throw new Error(`Unexpected request: ${url.pathname}`);
+      }),
+    ),
+  );
+  localStorage.setItem("socrates_activity", "previous");
+  const dispose = await mountRoute("/join/abcdef?draft=why%20so");
+  try {
+    const enroll = await screen.findByRole("button", { name: "Join classroom" });
+    expect(enroll).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(enroll);
+    await screen.findByText("No topic in progress.");
+    expect(joinBody).toEqual({ code: "abcdef", tosAccepted: true });
+    expect(requests.filter((path) => path.startsWith("/api/activities/"))).toEqual([]);
+    expect(localStorage.getItem("socrates_activity")).toBe("previous");
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#569: if sign-in expires before enrolling in an empty classroom, the page returns to the sign-in prompt", async () => {
+  let expired = false;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      fetchMockOf((url) => {
+        if (url.pathname === "/api/me") {
+          return Response.json(
+            expired ? null : { id: "student-1", name: "Student", isAdmin: false, emailVerified: true },
+          );
+        }
+        if (url.pathname === "/api/join/abcdef") {
+          return Response.json({ code: "abcdef", classroomName: "Class", activities: [] });
+        }
+        if (url.pathname === "/api/join") {
+          expired = true;
+          return Response.json({ code: "unauthorized", message: "Sign in" }, { status: 401 });
+        }
+        throw new Error(`Unexpected request: ${url.pathname}`);
+      }),
+    ),
+  );
+  const dispose = await mountRoute("/join/abcdef");
+  try {
+    const enroll = await screen.findByRole("button", { name: "Join classroom" });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(enroll);
+    expect(await screen.findByRole("link", { name: /sign in/i })).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("#569: a provider login landing restores a remembered six-code invite with its draft once", async () => {
+  sessionStorage.clear();
+  rememberClassroomInvite("/join/abc123?draft=why%20so");
+  const location = await loadLocation("/home", {
+    "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: true },
+    "/api/join/abc123": { code: "abc123", classroomName: "Class", activities: [] },
+  });
+  expect(location.pathname).toBe("/join/abc123");
+  expect(location.search).toMatchObject({ draft: "why so" });
+  expect(takeClassroomInvite()).toBeUndefined();
 });
 
 test("#90: an emotion already in the loaded history does not replay an expression", async () => {

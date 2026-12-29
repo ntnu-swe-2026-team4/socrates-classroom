@@ -123,6 +123,7 @@ interface SummaryRow {
   teacher_id: string;
   teacher_name: string;
   join_code: string;
+  join_code_enabled: number;
   created_at: string;
   member_count: number;
 }
@@ -136,7 +137,8 @@ interface ActiveActivityRow extends ActivityTopicRow {
   topic_statement: string | null;
 }
 
-const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, c.join_code, c.created_at,
+const SUMMARY_SQL = `SELECT c.id, c.name, c.teacher_id, u.name AS teacher_name, c.join_code, c.join_code_enabled,
+  c.created_at,
   (SELECT COUNT(*) FROM members mm WHERE mm.classroom_id = c.id AND mm.user_id <> c.teacher_id) AS member_count
   FROM classrooms c
   JOIN users u ON u.id = c.teacher_id`;
@@ -172,14 +174,15 @@ function toSummary(
       mode: activity.mode,
       createdAt: activity.created_at,
     }));
+  const codeVisible = owner && row.join_code_enabled === 1;
   return {
     id: row.id,
     name: row.name,
     role: owner ? "teacher" : "student",
     teacherName: row.teacher_name,
     memberCount: row.member_count,
-    code: owner ? row.join_code : null,
-    url: owner ? `${base}/join/${row.join_code}` : null,
+    code: codeVisible ? row.join_code : null,
+    url: codeVisible ? `${base}/join/${row.join_code}` : null,
     currentActivities,
     createdAt: row.created_at,
   };
@@ -237,6 +240,49 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
       return { classroomId: id, code, url: `${baseUrl}/join/${code}` };
     }
     fail(500, "internal_error");
+  });
+
+  const resetJoinCode = implementer.classrooms.resetJoinCode.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
+    const user = requireUserOf(context);
+    const { classroom, isTeacher } = await classroomAccess(ports.db, input.id, user);
+    if (!isTeacher) fail(403, "forbidden");
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const code = newCode();
+      if (code === classroom.join_code) continue;
+      const clash = await one<{ id: string }>(
+        ports.db,
+        "SELECT id FROM classrooms WHERE join_code = $code AND id IS NOT $id",
+        { code, id: classroom.id },
+      );
+      if (clash) continue;
+      try {
+        await run(ports.db, "UPDATE classrooms SET join_code = $code, join_code_enabled = 1 WHERE id = $id", {
+          id: classroom.id,
+          code,
+        });
+      } catch {
+        continue;
+      }
+      return { enabled: true as const, code, url: `${baseUrl}/join/${code}` };
+    }
+    fail(500, "internal_error");
+  });
+
+  const setJoinCodeEnabled = implementer.classrooms.setJoinCodeEnabled.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const baseUrl = ports.publicBaseUrl?.replace(/\/$/, "") ?? "";
+    const user = requireUserOf(context);
+    const { classroom, isTeacher } = await classroomAccess(ports.db, input.id, user);
+    if (!isTeacher) fail(403, "forbidden");
+    await run(ports.db, "UPDATE classrooms SET join_code_enabled = $enabled WHERE id = $id", {
+      id: classroom.id,
+      enabled: input.enabled ? 1 : 0,
+    });
+    return input.enabled
+      ? { enabled: true as const, code: classroom.join_code, url: `${baseUrl}/join/${classroom.join_code}` }
+      : { enabled: false as const, code: null, url: null };
   });
 
   const topics = implementer.classrooms.topics.handler(async ({ input, context }) => {
@@ -330,5 +376,5 @@ export function registerClassrooms(implementer: ClassroomImplementer) {
     return started(201, activityId);
   });
 
-  return { list, create, topics, createTopic, deleteTopic, startActivity };
+  return { list, create, resetJoinCode, setJoinCodeEnabled, topics, createTopic, deleteTopic, startActivity };
 }

@@ -1,8 +1,9 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Copy, KeyRound, Link2, LogOut, UserMinus } from "lucide-react";
+import { Copy, KeyRound, Link2, LogOut, Power, RefreshCw, UserMinus } from "lucide-react";
 import { useState } from "react";
 import type { ClassroomInviteScope, ClassroomSummary } from "@socrates/contract";
 import { client as orpc } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import {
   classroomActivitiesOptions,
   classroomInvitesOptions,
@@ -25,7 +26,7 @@ export function ClassroomPeople({
   teacher,
   code,
   url,
-  hasCurrentActivity,
+  hasLiveActivity,
   onLeave,
 }: {
   id: string;
@@ -33,7 +34,7 @@ export function ClassroomPeople({
   teacher: boolean;
   code: string | null;
   url: string | null;
-  hasCurrentActivity: boolean;
+  hasLiveActivity: boolean;
   onLeave: () => void;
 }) {
   const t = useT();
@@ -61,21 +62,21 @@ export function ClassroomPeople({
   });
 
   return (
-    <div className="space-y-section">
-      {teacher && code && url && <ClassroomJoinCode code={code} url={url} hasCurrentActivity={hasCurrentActivity} />}
+    <div className="space-y-6">
+      {teacher && <ClassroomJoinCode id={id} code={code} url={url} hasLiveActivity={hasLiveActivity} />}
       {teacher && <ClassroomInvites id={id} />}
       <PanelState pending={roster.isPending} error={roster.isError} retry={() => void roster.refetch()} />
       {owner && (
         <div className="overflow-hidden rounded-xl border border-line bg-paper">
-          <div className="flex flex-wrap items-center justify-between gap-inline border-b border-line bg-card p-card">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-card p-4">
             <span className="text-sm font-medium text-ink-soft">{t("room_members_teacher")}</span>
             <span className="min-w-0 break-words text-sm font-semibold text-ink">{owner.name}</span>
           </div>
           {members.length > 0 ? (
             <ul className="divide-y divide-line">
               {members.map((member) => (
-                <li key={member.id} className="flex min-w-0 flex-wrap items-center justify-between gap-stack p-card">
-                  <div className="min-w-0 flex-[1_1_10rem]">
+                <li key={member.id} className="flex min-w-0 items-center justify-between gap-3 p-4">
+                  <div className="min-w-0">
                     <p className="break-words text-sm text-ink">
                       {member.name}
                       {member.id === viewerId && (
@@ -102,7 +103,7 @@ export function ClassroomPeople({
               ))}
             </ul>
           ) : (
-            <p className="p-card text-sm text-ink-soft">{t("room_members_empty")}</p>
+            <p className="p-4 text-sm text-ink-soft">{t("room_members_empty")}</p>
           )}
         </div>
       )}
@@ -140,17 +141,40 @@ export function ClassroomPeople({
 }
 
 function ClassroomJoinCode({
+  id,
   code,
   url,
-  hasCurrentActivity,
+  hasLiveActivity,
 }: {
-  code: string;
-  url: string;
-  hasCurrentActivity: boolean;
+  id: string;
+  code: string | null;
+  url: string | null;
+  hasLiveActivity: boolean;
 }) {
   const t = useT();
+  const queryClient = useQueryClient();
   const [copied, setCopied] = useState<"code" | "url" | null>(null);
   const [copyFailed, setCopyFailed] = useState<"code" | "url" | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const enabled = code !== null && url !== null;
+  const apply = async (state: { enabled: boolean; code: string | null; url: string | null }) => {
+    queryClient.setQueriesData<ClassroomSummary[]>({ queryKey: classroomsScopeOptions.queryKey }, (rooms) =>
+      rooms?.map((entry) =>
+        entry.id === id
+          ? { ...entry, code: state.enabled ? state.code : null, url: state.enabled ? state.url : null }
+          : entry,
+      ),
+    );
+    await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
+  };
+  const reset = useMutation({
+    mutationFn: () => orpc.classrooms.resetJoinCode({ id }),
+    onSuccess: apply,
+  });
+  const toggle = useMutation({
+    mutationFn: () => orpc.classrooms.setJoinCodeEnabled({ id, enabled: !enabled }),
+    onSuccess: apply,
+  });
 
   async function copy(kind: "code" | "url", text: string) {
     try {
@@ -164,44 +188,87 @@ function ClassroomJoinCode({
   }
 
   return (
-    <section className="space-y-stack rounded-xl border border-line bg-card p-card">
+    <section className="space-y-4 rounded-xl border border-line bg-card p-4 sm:p-5">
       <div className="space-y-1">
-        <h3 className="flex items-center gap-inline font-serif text-xl text-ink">
+        <h3 className="flex items-center gap-2 font-serif text-xl text-ink">
           <KeyRound className="size-5" aria-hidden />
           {t("classroom_code_title")}
         </h3>
         <p className="text-sm text-ink-soft">{t("classroom_code_hint")}</p>
       </div>
-      {!hasCurrentActivity && (
-        <div role="note" className="space-y-1 rounded-xl border border-line-strong bg-paper-deep p-3 text-sm text-ink">
-          <p>{t("classroom_invite_needs_topic")}</p>
-          <p className="text-xs text-ink-soft">{t("classroom_code_use_link_hint")}</p>
-        </div>
+      {enabled && !hasLiveActivity && (
+        <p role="note" className="rounded-xl border border-line-strong bg-paper-deep p-3 text-sm text-ink">
+          {t("classroom_code_before_activity")}
+        </p>
       )}
-      <div className="flex flex-wrap items-center gap-stack rounded-xl border border-line bg-paper p-3">
-        <div className="shrink-0">
-          <QrBlock url={url} size={112} />
-        </div>
-        <div className="min-w-0 flex-1 basis-44 space-y-inline">
-          <p className="font-mono text-2xl font-semibold tracking-[0.25em] text-ink">{code}</p>
-          <p className="break-all font-mono text-xs text-ink-soft">{absoluteUrl(url)}</p>
-          <div className="flex flex-wrap gap-inline">
-            <Button variant="outline" size="sm" onClick={() => void copy("code", code)}>
-              <Copy className="size-3.5" aria-hidden />
-              {copied === "code" ? t("setup_copied") : t("classroom_code_copy")}
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => void copy("url", absoluteUrl(url))}>
-              <Copy className="size-3.5" aria-hidden />
-              {copied === "url" ? t("setup_copied") : t("setup_copy")}
-            </Button>
+      {enabled && code !== null && url !== null ? (
+        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-paper p-3">
+          <div className="shrink-0">
+            <QrBlock url={url} size={112} />
           </div>
-          {copyFailed && (
-            <p role="alert" className="text-sm text-flag">
-              {t(copyFailed === "code" ? "classroom_code_copy_failed" : "room_copy_failed")}
-            </p>
-          )}
+          <div className="min-w-0 flex-1 basis-44 space-y-2">
+            <p className="font-mono text-2xl font-semibold tracking-[0.25em] text-ink">{code}</p>
+            <p className="break-all font-mono text-xs text-ink-soft">{absoluteUrl(url)}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => void copy("code", code)}>
+                <Copy className="size-3.5" aria-hidden />
+                {copied === "code" ? t("setup_copied") : t("classroom_code_copy")}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => void copy("url", absoluteUrl(url))}>
+                <Copy className="size-3.5" aria-hidden />
+                {copied === "url" ? t("setup_copied") : t("setup_copy")}
+              </Button>
+            </div>
+            {copyFailed && (
+              <p role="alert" className="text-sm text-flag">
+                {t(copyFailed === "code" ? "classroom_code_copy_failed" : "room_copy_failed")}
+              </p>
+            )}
+          </div>
         </div>
+      ) : (
+        <p role="status" className="rounded-xl border border-line-strong bg-paper-deep p-3 text-sm text-ink">
+          {t("classroom_code_disabled")}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={toggle.isPending || reset.isPending}
+          onClick={() => toggle.mutate()}
+        >
+          <Power className="size-3.5" aria-hidden />
+          {t(enabled ? "classroom_code_disable" : "classroom_code_enable")}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={toggle.isPending || reset.isPending}
+          onClick={() => setConfirmReset(true)}
+        >
+          <RefreshCw className="size-3.5" aria-hidden />
+          {t("classroom_code_reset")}
+        </Button>
       </div>
+      {(reset.isError || toggle.isError) && (
+        <p role="alert" className="text-sm text-flag">
+          {apiErrorMessage(t, reset.error ?? toggle.error)}
+        </p>
+      )}
+      <ConfirmDialog
+        open={confirmReset}
+        danger
+        title={t("classroom_code_reset_title")}
+        body={t("classroom_code_reset_body")}
+        confirmLabel={t("classroom_code_reset")}
+        cancelLabel={t("common_cancel")}
+        onCancel={() => setConfirmReset(false)}
+        onConfirm={() => {
+          reset.mutate();
+          setConfirmReset(false);
+        }}
+      />
     </section>
   );
 }
@@ -266,13 +333,13 @@ function ClassroomInvites({ id }: { id: string }) {
   }
 
   return (
-    <section className="space-y-stack rounded-xl border border-line bg-card p-card">
-      <h3 className="flex items-center gap-inline font-serif text-xl text-ink">
+    <section className="space-y-4 rounded-xl border border-line bg-card p-4 sm:p-5">
+      <h3 className="flex items-center gap-2 font-serif text-xl text-ink">
         <Link2 className="size-5" aria-hidden />
         {t("room_invites")}
       </h3>
       <form
-        className="flex flex-wrap items-end gap-stack"
+        className="flex flex-wrap items-end gap-3"
         aria-busy={create.isPending}
         onSubmit={(event) => {
           event.preventDefault();
@@ -346,11 +413,11 @@ function ClassroomInvites({ id }: { id: string }) {
         </p>
       )}
       {created && (
-        <div className="flex flex-wrap items-center gap-stack rounded-xl border border-line bg-paper p-3">
+        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-paper p-3">
           <div className="shrink-0">
             <QrBlock url={created.url} size={112} />
           </div>
-          <div className="min-w-0 flex-1 basis-44 space-y-inline">
+          <div className="min-w-0 flex-1 basis-44 space-y-2">
             <p className="text-sm font-medium text-ink">{t(inviteScopeLabels[created.scope])}</p>
             <p className="break-all font-mono text-xs text-ink-soft">{absoluteUrl(created.url)}</p>
             <p className="text-xs text-ink-soft">{t("room_invite_once")}</p>
@@ -373,7 +440,7 @@ function ClassroomInvites({ id }: { id: string }) {
           {entries.map((invite) => {
             const active = invite.revokedAt === null && Date.parse(invite.expiresAt) > now;
             return (
-              <li key={invite.id} className="flex flex-wrap items-center justify-between gap-inline py-3">
+              <li key={invite.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <div>
                   <p className="text-sm font-medium text-ink">{t(inviteScopeLabels[invite.scope])}</p>
                   <p className="mt-0.5 text-xs text-ink-soft">

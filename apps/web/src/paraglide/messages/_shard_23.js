@@ -48,6 +48,36 @@ function __paraglideOptionalMessage(name, locale0, locale1, locale2, locale3) {
   return message;
 }
 
+/** @typedef {{}} Setup_Axes_ModeInputs */
+
+/**
+* | output |
+* | --- |
+* | "Who sets the value axes" |
+**/
+const setup_axes_mode = /** @type {__ParaglideOptionalMessage<Setup_Axes_ModeInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode", () => /** @type {LocalizedString} */ (`價值軸由誰設定`), () => /** @type {LocalizedString} */ (`Who sets the value axes`), () => /** @type {LocalizedString} */ (`Quién define los ejes de valor`), () => /** @type {LocalizedString} */ (`価値軸を誰が設定するか`)));
+export { setup_axes_mode as "setup_axes_mode" };
+
+/** @typedef {{}} Setup_Axes_Mode_AiInputs */
+
+/**
+* | output |
+* | --- |
+* | "AI, from the class's dialogues" |
+**/
+const setup_axes_mode_ai = /** @type {__ParaglideOptionalMessage<Setup_Axes_Mode_AiInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode_ai", () => /** @type {LocalizedString} */ (`AI 依全班對話生成`), () => /** @type {LocalizedString} */ (`AI, from the class's dialogues`), () => /** @type {LocalizedString} */ (`IA, a partir de los diálogos de la clase`), () => /** @type {LocalizedString} */ (`AI がクラスの対話から生成`)));
+export { setup_axes_mode_ai as "setup_axes_mode_ai" };
+
+/** @typedef {{}} Setup_Axes_Mode_TeacherInputs */
+
+/**
+* | output |
+* | --- |
+* | "Set by me" |
+**/
+const setup_axes_mode_teacher = /** @type {__ParaglideOptionalMessage<Setup_Axes_Mode_TeacherInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("setup_axes_mode_teacher", () => /** @type {LocalizedString} */ (`老師設定`), () => /** @type {LocalizedString} */ (`Set by me`), () => /** @type {LocalizedString} */ (`Los defino yo`), () => /** @type {LocalizedString} */ (`自分で設定`)));
+export { setup_axes_mode_teacher as "setup_axes_mode_teacher" };
+
 /** @typedef {{}} Setup_Axes_NeededInputs */
 
 /**
@@ -497,33 +527,3 @@ export { stance_pick_axes as "stance_pick_axes" };
 **/
 const stance_reset_view = /** @type {__ParaglideOptionalMessage<Stance_Reset_ViewInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_reset_view", () => /** @type {LocalizedString} */ (`重設視角`), () => /** @type {LocalizedString} */ (`Reset view`), () => /** @type {LocalizedString} */ (`Restablecer vista`), () => /** @type {LocalizedString} */ (`視点をリセット`)));
 export { stance_reset_view as "stance_reset_view" };
-
-/** @typedef {{}} Stance_Rotate_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Drag or use the arrow keys to turn" |
-**/
-const stance_rotate_hint = /** @type {__ParaglideOptionalMessage<Stance_Rotate_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_rotate_hint", () => /** @type {LocalizedString} */ (`拖曳或用方向鍵旋轉`), () => /** @type {LocalizedString} */ (`Drag or use the arrow keys to turn`), () => /** @type {LocalizedString} */ (`Arrastra o usa las flechas para girar`), () => /** @type {LocalizedString} */ (`ドラッグまたは矢印キーで回転`)));
-export { stance_rotate_hint as "stance_rotate_hint" };
-
-/** @typedef {{}} Stance_Select_HintInputs */
-
-/**
-* | output |
-* | --- |
-* | "Pick a dot to read that student's thinking on each axis." |
-**/
-const stance_select_hint = /** @type {__ParaglideOptionalMessage<Stance_Select_HintInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_select_hint", () => /** @type {LocalizedString} */ (`點一個點，看這位學生在各條軸上的想法。`), () => /** @type {LocalizedString} */ (`Pick a dot to read that student's thinking on each axis.`), () => /** @type {LocalizedString} */ (`Elige un punto para leer lo que piensa ese estudiante en cada eje.`), () => /** @type {LocalizedString} */ (`ドットを選ぶと、その学生の各軸についての考えが読めます。`)));
-export { stance_select_hint as "stance_select_hint" };
-
-/** @typedef {{}} Stance_SelectedInputs */
-
-/**
-* | output |
-* | --- |
-* | "Selected student" |
-**/
-const stance_selected = /** @type {__ParaglideOptionalMessage<Stance_SelectedInputs>} */ (/* @__PURE__ */ __paraglideOptionalMessage("stance_selected", () => /** @type {LocalizedString} */ (`所選學生`), () => /** @type {LocalizedString} */ (`Selected student`), () => /** @type {LocalizedString} */ (`Estudiante elegido`), () => /** @type {LocalizedString} */ (`選択した学生`)));
-export { stance_selected as "stance_selected" };

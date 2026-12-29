@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Drag or use the arrow keys to turn" |
+*
+*/
+export const stance_rotate_hint: __ParaglideOptionalMessage<Stance_Rotate_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Pick a dot to read that student's thinking on each axis." |
+*
+*/
+export const stance_select_hint: __ParaglideOptionalMessage<Stance_Select_HintInputs>;
+/**
+* | output |
+* | --- |
+* | "Selected student" |
+*
+*/
+export const stance_selected: __ParaglideOptionalMessage<Stance_SelectedInputs>;
+/**
+* | output |
+* | --- |
 * | "Stance map: {n} students across {axes} axes" |
 *
 */
@@ -314,28 +335,10 @@ export const thinking_s1_criterion: __ParaglideOptionalMessage<Thinking_S1_Crite
 *
 */
 export const thinking_s1_name: __ParaglideOptionalMessage<Thinking_S1_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Gives reasons for the judgement that point to the consequences, duties or rights involved." |
-*
-*/
-export const thinking_s2_criterion: __ParaglideOptionalMessage<Thinking_S2_CriterionInputs>;
-/**
-* | output |
-* | --- |
-* | "Reasons" |
-*
-*/
-export const thinking_s2_name: __ParaglideOptionalMessage<Thinking_S2_NameInputs>;
-/**
-* | output |
-* | --- |
-* | "Thinking in this dialogue" |
-*
-*/
-export const thinking_title: __ParaglideOptionalMessage<Thinking_TitleInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Stance_Rotate_HintInputs = {};
+export type Stance_Select_HintInputs = {};
+export type Stance_SelectedInputs = {};
 export type Stance_Stage_LabelInputs = { n: NonNullable<unknown>, axes: NonNullable<unknown> };
 export type Stance_TitleInputs = {};
 export type Story_End_TitleInputs = {};
@@ -381,6 +384,3 @@ export type Thinking_Level_2Inputs = {};
 export type Thinking_Level_3Inputs = {};
 export type Thinking_S1_CriterionInputs = {};
 export type Thinking_S1_NameInputs = {};
-export type Thinking_S2_CriterionInputs = {};
-export type Thinking_S2_NameInputs = {};
-export type Thinking_TitleInputs = {};

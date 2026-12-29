@@ -2,6 +2,27 @@ import type { __ParaglideMessage, __ParaglideOptionalMessage } from "./_shard_ty
 /**
 * | output |
 * | --- |
+* | "Preparing PDF…" |
+*
+*/
+export const report_pdf_generating: __ParaglideOptionalMessage<Report_Pdf_GeneratingInputs>;
+/**
+* | output |
+* | --- |
+* | "Download group report PDF" |
+*
+*/
+export const report_pdf_group: __ParaglideOptionalMessage<Report_Pdf_GroupInputs>;
+/**
+* | output |
+* | --- |
+* | "Page {page} of {pages}" |
+*
+*/
+export const report_pdf_page: __ParaglideMessage<Report_Pdf_PageInputs>;
+/**
+* | output |
+* | --- |
 * | "Download student report PDF" |
 *
 */
@@ -314,28 +335,10 @@ export const room_invite_accept_classroom: __ParaglideOptionalMessage<Room_Invit
 *
 */
 export const room_invite_accept_combined: __ParaglideOptionalMessage<Room_Invite_Accept_CombinedInputs>;
-/**
-* | output |
-* | --- |
-* | "Activity" |
-*
-*/
-export const room_invite_activity: __ParaglideOptionalMessage<Room_Invite_ActivityInputs>;
-/**
-* | output |
-* | --- |
-* | "Join the classroom" |
-*
-*/
-export const room_invite_classroom: __ParaglideOptionalMessage<Room_Invite_ClassroomInputs>;
-/**
-* | output |
-* | --- |
-* | "Join the classroom and activity" |
-*
-*/
-export const room_invite_classroom_activity: __ParaglideOptionalMessage<Room_Invite_Classroom_ActivityInputs>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type Report_Pdf_GeneratingInputs = {};
+export type Report_Pdf_GroupInputs = {};
+export type Report_Pdf_PageInputs = { page: NonNullable<unknown>, pages: NonNullable<unknown> };
 export type Report_Pdf_PersonInputs = {};
 export type Report_Pdf_Title_AllInputs = {};
 export type Report_Pdf_Title_GroupInputs = {};
@@ -381,6 +384,3 @@ export type Room_DeleteInputs = {};
 export type Room_Delete_BodyInputs = {};
 export type Room_Invite_Accept_ClassroomInputs = {};
 export type Room_Invite_Accept_CombinedInputs = {};
-export type Room_Invite_ActivityInputs = {};
-export type Room_Invite_ClassroomInputs = {};
-export type Room_Invite_Classroom_ActivityInputs = {};

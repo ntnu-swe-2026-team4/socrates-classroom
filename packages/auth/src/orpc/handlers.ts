@@ -514,7 +514,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     await enforcePasswordPolicy(input);
     const classroom = await one<{ id: string; teacher_id: string }>(
       ports.db,
-      "SELECT id, teacher_id FROM classrooms WHERE join_code = $code",
+      "SELECT id, teacher_id FROM classrooms WHERE join_code = $code AND join_code_enabled = 1",
       { code: input.code },
     );
     if (!classroom) fail(404, "join_code_invalid");
