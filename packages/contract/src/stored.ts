@@ -4,6 +4,8 @@ import {
   EngagementSchema,
   normalizeViolationType,
   ReportPositionSchema,
+  SoloReportContentSchema,
+  SoloReportDraftSchema,
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
   ViolationSliceSchema,
@@ -81,6 +83,17 @@ export const StoredTeacherReportCodec = versionedStoredJson({
     throw new Error(`unsupported teacher_report envelope version: ${version}`);
   },
   upcastLegacy: (raw) => upcastTeacherReportV1(raw),
+});
+
+const SoloReportV1Schema = z.union([SoloReportContentSchema, SoloReportDraftSchema]);
+
+export const StoredSoloReportCodec = versionedStoredJson({
+  payload: SoloReportV1Schema,
+  upcast: (data, version) => {
+    if (version !== 1) throw new Error(`unsupported solo_report envelope version: ${version}`);
+    return SoloReportV1Schema.parse(data);
+  },
+  upcastLegacy: (raw) => SoloReportV1Schema.parse(raw),
 });
 
 function normalizeViolationSliceRaw(raw: unknown): unknown {

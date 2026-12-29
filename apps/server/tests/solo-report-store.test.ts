@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
+import { SoloReportContentSchema } from "@socrates/contract";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
 import { one, run } from "@socrates/lib/d1";
@@ -96,6 +97,30 @@ describe("solo report store (#1021)", () => {
       status: "started",
       episode: 2,
     });
+  });
+
+  it("keeps the indicators of a finished report and reads rows saved without an envelope", async () => {
+    const id = await thread("solo_full");
+    const content = SoloReportContentSchema.parse({
+      sufficient: true,
+      question: "該不該講",
+      settledTurn: 1,
+      framing: null,
+      journey: [],
+      reasons: [],
+      openQuestions: [],
+      indicators: Object.fromEntries(
+        ["c1", "c2", "s1", "s2", "a1", "a2"].map((code) => [code, { level: 0, turns: [], evidence: "" }]),
+      ),
+    });
+    await beginSoloReport(env.DB, id, AT);
+    await completeSoloReport(env.DB, id, 1, content, AT);
+    expect(await findSoloReport(env.DB, id)).toEqual({ status: "ready", content });
+    await run(env.DB, "UPDATE solo_reports SET content = $content WHERE thread_id = $id", {
+      id,
+      content: JSON.stringify(content),
+    });
+    expect(await findSoloReport(env.DB, id)).toEqual({ status: "ready", content });
   });
 
   it("reports unreadable content as corrupted", async () => {

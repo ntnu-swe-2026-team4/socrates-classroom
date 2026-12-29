@@ -3,9 +3,11 @@ import {
   SoloReportContentSchema,
   type SoloReportDraft,
   SoloReportDraftSchema,
+  StoredSoloReportCodec,
 } from "@socrates/contract";
 import { type Db, one, run } from "@socrates/lib";
 import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
+import { z } from "zod";
 
 export type SoloReportStatus = "pending" | "generating" | "ready" | "failed";
 
@@ -57,7 +59,7 @@ export async function saveSoloReportDraft(
     db,
     `UPDATE solo_reports SET content = $content
      WHERE thread_id = $id AND run_episode = $episode AND status = 'generating'`,
-    { id: threadId, episode, content: JSON.stringify(SoloReportDraftSchema.parse(draft)) },
+    { id: threadId, episode, content: stored(draft) },
   );
 }
 
@@ -72,7 +74,7 @@ export async function completeSoloReport(
     db,
     `UPDATE solo_reports SET status = 'ready', content = $content, updated_at = $at
      WHERE thread_id = $id AND run_episode = $episode AND status IN ('pending', 'generating')`,
-    { id: threadId, episode, content: JSON.stringify(SoloReportContentSchema.parse(content)), at },
+    { id: threadId, episode, content: stored(content), at },
   );
   return (written.meta.changes ?? 0) > 0;
 }
@@ -93,19 +95,14 @@ export async function failSoloReport(
   return (written.meta.changes ?? 0) > 0;
 }
 
-function draftOf(raw: string | null): SoloReportDraft | undefined {
-  if (raw === null) return undefined;
-  try {
-    return SoloReportDraftSchema.safeParse(JSON.parse(raw)).data;
-  } catch {
-    return undefined;
-  }
+function stored(report: SoloReportContent | SoloReportDraft): string {
+  return JSON.stringify(z.encode(StoredSoloReportCodec, report));
 }
 
-function contentOf(raw: string | null): SoloReportContent | undefined {
+function decoded(raw: string | null): unknown {
   if (raw === null) return undefined;
   try {
-    return SoloReportContentSchema.safeParse(JSON.parse(raw)).data;
+    return StoredSoloReportCodec.safeParse(JSON.parse(raw)).data;
   } catch {
     return undefined;
   }
@@ -120,9 +117,9 @@ export async function findSoloReport(db: Db, threadId: string): Promise<SoloRepo
   if (!row) return null;
   if (row.status === "failed") return { status: "failed", failureCode: row.failure_code ?? "generation_failed" };
   if (row.status !== "ready") {
-    const draft = draftOf(row.content);
+    const draft = SoloReportDraftSchema.safeParse(decoded(row.content)).data;
     return draft ? { status: row.status, draft } : { status: row.status };
   }
-  const content = contentOf(row.content);
+  const content = SoloReportContentSchema.safeParse(decoded(row.content)).data;
   return content ? { status: "ready", content } : { status: "failed", failureCode: "corrupted_report" };
 }

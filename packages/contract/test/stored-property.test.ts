@@ -2,7 +2,12 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { LEGACY_VIOLATION_TYPES, normalizeViolationType, VIOLATION_TYPES } from "../src/reports";
-import { StoredAdminJsonCodec, StoredStudentReportsCodec, StoredTeacherReportCodec } from "../src/stored";
+import {
+  StoredAdminJsonCodec,
+  StoredSoloReportCodec,
+  StoredStudentReportsCodec,
+  StoredTeacherReportCodec,
+} from "../src/stored";
 import type {
   ClassReportSchema,
   EngagementSchema,
@@ -158,7 +163,12 @@ function rejects(codec: z.ZodCodec<z.ZodType, z.ZodType>, raw: unknown): boolean
   }
 }
 
-const ALL_CODECS = [StoredTeacherReportCodec, StoredStudentReportsCodec, StoredAdminJsonCodec] as const;
+const ALL_CODECS = [
+  StoredTeacherReportCodec,
+  StoredStudentReportsCodec,
+  StoredAdminJsonCodec,
+  StoredSoloReportCodec,
+] as const;
 
 const RUNS = 200;
 

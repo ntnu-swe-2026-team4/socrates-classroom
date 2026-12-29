@@ -507,6 +507,7 @@ export type BackgroundTaskRetryInput = z.infer<typeof BackgroundTaskRetryInputSc
 
 export {
   StoredAdminJsonCodec,
+  StoredSoloReportCodec,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   StoredTopicGenerationPayloadCodec,
