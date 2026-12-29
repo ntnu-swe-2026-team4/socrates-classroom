@@ -30,6 +30,7 @@ import { axesValid, draftsOf } from "./AxesEditor";
 import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn, Truncate } from "@/components/ui";
 import { apiLangOf, LANGS, type MessageKey, useI18n, useT } from "@/i18n";
 import { TopicTranslationNotice } from "./TopicTranslationNotice";
+import { PanelState } from "./ClassroomCommunity";
 
 export function useClassroomTopics(classroomId: string | null, previewLang?: Lang) {
   const { locale } = useI18n();
@@ -335,6 +336,18 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
 }
 
 export function CopyTopic({ classroomId }: { classroomId: string }) {
+  const t = useT();
+  return (
+    <details className="group mt-stack rounded-2xl border border-line px-card py-stack">
+      <summary className="touch-target flex cursor-pointer items-center text-[13px] text-ember marker:content-none">
+        {t("classroom_copy_from")}
+      </summary>
+      <CopyTopicPicker classroomId={classroomId} />
+    </details>
+  );
+}
+
+export function CopyTopicPicker({ classroomId }: { classroomId: string }) {
   const { t, locale } = useI18n();
   const lang = apiLangOf(locale);
   const queryClient = useQueryClient();
@@ -372,151 +385,153 @@ export function CopyTopic({ classroomId }: { classroomId: string }) {
   };
 
   return (
-    <details className="group mt-stack rounded-2xl border border-line px-card py-stack">
-      <summary className="touch-target flex cursor-pointer items-center text-[13px] text-ember marker:content-none">
-        {t("classroom_copy_from")}
-      </summary>
-      <div className="mt-stack flex flex-col gap-stack">
-        {(system.data ?? []).length > 0 && (
-          <div className="flex flex-col gap-inline">
-            <p className="px-1 text-xs text-ink-soft">{t("setup_topic_system")}</p>
+    <div className="mt-stack flex flex-col gap-stack">
+      <PanelState pending={system.isPending} error={system.isError} retry={() => void system.refetch()} />
+      {(system.data ?? []).length > 0 && (
+        <div className="flex flex-col gap-inline">
+          <p className="px-1 text-xs text-ink-soft">{t("setup_topic_system")}</p>
+          <div className="flex flex-col gap-1">
+            {(system.data ?? []).map((topic) => (
+              <div key={topic.id} className="flex flex-wrap items-center gap-inline rounded-xl bg-paper-deep px-3 py-2">
+                <div className="min-w-0 flex-[1_1_9rem]">
+                  <p className="truncate font-serif text-[14px] text-ink">
+                    <Truncate text={topic.title} kind="title" />
+                  </p>
+                  <TopicTranslationNotice status={topic.translationStatus} />
+                </div>
+                <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copyOne(topic.id)}>
+                  {t("setup_topic_add")}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="flex flex-col gap-inline">
+        <p className="px-1 text-xs text-ink-soft">{t("classroom_copy_personal")}</p>
+        {personalTopics.length === 0 ? (
+          <p className="px-1 text-[13px] text-ink-faint">
+            {t("classroom_copy_personal_empty")}{" "}
+            <Link to="/topics" className="text-ember hover:underline">
+              {t("classroom_copy_personal_open")}
+            </Link>
+          </p>
+        ) : (
+          <>
             <div className="flex flex-col gap-1">
-              {(system.data ?? []).map((topic) => (
+              {personalTopics.map((topic) => (
                 <div
                   key={topic.id}
-                  className="flex flex-wrap items-center gap-inline rounded-xl bg-paper-deep px-3 py-2"
+                  className="flex flex-wrap items-center gap-stack rounded-xl bg-paper-deep px-3 py-2"
                 >
-                  <div className="min-w-0 flex-[1_1_9rem]">
-                    <p className="truncate font-serif text-[14px] text-ink">
-                      <Truncate text={topic.title} kind="title" />
-                    </p>
-                    <TopicTranslationNotice status={topic.translationStatus} />
+                  <div className="min-w-0 flex-1">
+                    <Checkbox
+                      label={topic.title}
+                      checked={picked.includes(topic.id)}
+                      onCheckedChange={(checked) => toggle(topic.id, checked)}
+                    />
+                    <p className="mt-0.5 pl-8 text-[12.5px] leading-relaxed text-ink-soft">{topic.statement}</p>
+                    <div className="pl-8">
+                      <TopicTranslationNotice status={topic.translationStatus} />
+                    </div>
                   </div>
-                  <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copyOne(topic.id)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={copy.isPending || copyBatch.isPending}
+                    onClick={() => copyOne(topic.id)}
+                  >
                     {t("setup_topic_add")}
                   </Button>
                 </div>
               ))}
             </div>
-          </div>
-        )}
-        <div className="flex flex-col gap-inline">
-          <p className="px-1 text-xs text-ink-soft">{t("classroom_copy_personal")}</p>
-          {personalTopics.length === 0 ? (
-            <p className="px-1 text-[13px] text-ink-faint">
-              {t("classroom_copy_personal_empty")}{" "}
-              <Link to="/topics" className="text-ember hover:underline">
+            <div className="flex flex-wrap items-center gap-inline">
+              <Button
+                size="sm"
+                disabled={selected.length === 0 || copyBatch.isPending || copy.isPending}
+                onClick={() => {
+                  copy.reset();
+                  copyBatch.mutate(selected);
+                }}
+              >
+                {copyBatch.isPending ? <Spinner /> : t("classroom_copy_batch_selected", { n: selected.length })}
+              </Button>
+              <Link to="/topics" className="text-[12.5px] text-ember hover:underline">
                 {t("classroom_copy_personal_open")}
               </Link>
-            </p>
-          ) : (
-            <>
-              <div className="flex flex-col gap-1">
-                {personalTopics.map((topic) => (
-                  <div
-                    key={topic.id}
-                    className="flex flex-wrap items-center gap-stack rounded-xl bg-paper-deep px-3 py-2"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <Checkbox
-                        label={topic.title}
-                        checked={picked.includes(topic.id)}
-                        onCheckedChange={(checked) => toggle(topic.id, checked)}
-                      />
-                      <p className="mt-0.5 pl-8 text-[12.5px] leading-relaxed text-ink-soft">{topic.statement}</p>
-                      <div className="pl-8">
-                        <TopicTranslationNotice status={topic.translationStatus} />
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={copy.isPending || copyBatch.isPending}
-                      onClick={() => copyOne(topic.id)}
-                    >
-                      {t("setup_topic_add")}
-                    </Button>
-                  </div>
-                ))}
-              </div>
-              <div className="flex flex-wrap items-center gap-inline">
-                <Button
-                  size="sm"
-                  disabled={selected.length === 0 || copyBatch.isPending || copy.isPending}
-                  onClick={() => {
-                    copy.reset();
-                    copyBatch.mutate(selected);
-                  }}
-                >
-                  {copyBatch.isPending ? <Spinner /> : t("classroom_copy_batch_selected", { n: selected.length })}
-                </Button>
-                <Link to="/topics" className="text-[12.5px] text-ember hover:underline">
-                  {t("classroom_copy_personal_open")}
-                </Link>
-              </div>
-            </>
-          )}
-        </div>
-        <div className="flex flex-col gap-inline">
-          <p className="px-1 text-xs text-ink-soft">{t("classroom_copy_other_class")}</p>
-          {others.length === 0 ? (
-            <p className="px-1 text-[13px] text-ink-faint">{t("classroom_no_other_class")}</p>
-          ) : (
-            <>
-              <select
-                aria-label={t("classroom_pick_class")}
-                value={sourceClassroom}
-                onChange={(event) => setSourceClassroom(event.target.value)}
-                className="h-10 w-full rounded-full border border-line-strong bg-paper-deep px-4 text-sm text-ink outline-none focus:border-ember"
-              >
-                <option value="">{t("classroom_pick_class")}</option>
-                {others.map((room: ClassroomSummary) => (
-                  <option key={room.id} value={room.id}>
-                    {room.name}
-                  </option>
-                ))}
-              </select>
-              {otherTopics.data?.map((topic) => (
-                <div
-                  key={topic.id}
-                  className="flex flex-wrap items-center gap-inline rounded-xl bg-paper-deep px-3 py-2"
-                >
-                  <div className="min-w-0 flex-[1_1_9rem]">
-                    <p className="truncate font-serif text-[14px] text-ink">
-                      <Truncate text={topic.title} kind="title" />
-                    </p>
-                    <TopicTranslationNotice status={topic.translationStatus} />
-                  </div>
-                  <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copyOne(topic.id)}>
-                    {t("setup_topic_add")}
-                  </Button>
-                </div>
-              ))}
-            </>
-          )}
-        </div>
-        {copy.isError && (
-          <p role="alert" className="text-[13px] text-flag">
-            {apiErrorMessage(t, copy.error)}
-          </p>
-        )}
-        {copyBatch.isError && (
-          <p role="alert" className="text-[13px] text-flag">
-            {apiErrorMessage(t, copyBatch.error)}
-          </p>
-        )}
-        {copy.isSuccess && (
-          <p role="status" className="text-[13px] text-moss">
-            {t("setup_topic_added")}
-          </p>
-        )}
-        {copyBatch.isSuccess && (
-          <p role="status" className="text-[13px] text-moss">
-            {t("classroom_copy_batch_added", { n: copyBatch.data.topics.length })}
-          </p>
+            </div>
+          </>
         )}
       </div>
-    </details>
+      <div className="flex flex-col gap-inline">
+        <p className="px-1 text-xs text-ink-soft">{t("classroom_copy_other_class")}</p>
+        {others.length === 0 ? (
+          <p className="px-1 text-[13px] text-ink-soft">{t("classroom_no_other_class")}</p>
+        ) : (
+          <>
+            <select
+              aria-label={t("classroom_copy_other_class")}
+              value={sourceClassroom}
+              onChange={(event) => setSourceClassroom(event.target.value)}
+              className="h-10 w-full rounded-full border border-line-strong bg-paper-deep px-4 text-sm text-ink outline-none focus:border-ember"
+            >
+              <option value="">{t("classroom_pick_class")}</option>
+              {others.map((room: ClassroomSummary) => (
+                <option key={room.id} value={room.id}>
+                  {room.name}
+                </option>
+              ))}
+            </select>
+            {sourceClassroom && (
+              <PanelState
+                pending={otherTopics.isPending}
+                error={otherTopics.isError}
+                retry={() => void otherTopics.refetch()}
+              />
+            )}
+            {otherTopics.data?.length === 0 && (
+              <p role="status" className="px-1 text-[13px] text-ink-soft">
+                {t("classroom_copy_empty")}
+              </p>
+            )}
+            {otherTopics.data?.map((topic) => (
+              <div key={topic.id} className="flex flex-wrap items-center gap-inline rounded-xl bg-paper-deep px-3 py-2">
+                <div className="min-w-0 flex-[1_1_9rem]">
+                  <p className="truncate font-serif text-[14px] text-ink">
+                    <Truncate text={topic.title} kind="title" />
+                  </p>
+                  <TopicTranslationNotice status={topic.translationStatus} />
+                </div>
+                <Button size="sm" variant="outline" disabled={copy.isPending} onClick={() => copyOne(topic.id)}>
+                  {t("setup_topic_add")}
+                </Button>
+              </div>
+            ))}
+          </>
+        )}
+      </div>
+      {copy.isError && (
+        <p role="alert" className="text-[13px] text-flag">
+          {apiErrorMessage(t, copy.error)}
+        </p>
+      )}
+      {copyBatch.isError && (
+        <p role="alert" className="text-[13px] text-flag">
+          {apiErrorMessage(t, copyBatch.error)}
+        </p>
+      )}
+      {copy.isSuccess && (
+        <p role="status" className="text-[13px] text-moss">
+          {t("setup_topic_added")}
+        </p>
+      )}
+      {copyBatch.isSuccess && (
+        <p role="status" className="text-[13px] text-moss">
+          {t("classroom_copy_batch_added", { n: copyBatch.data.topics.length })}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -604,11 +619,11 @@ export function StartActivity({
       ) : (
         <>
           <p className="text-[13px] leading-relaxed text-ink-soft">{t("setup_activity_hint")}</p>
-          {own.length === 0 ? (
+          <PanelState pending={false} error={classroomTopics.isError} retry={() => void classroomTopics.refetch()} />
+          {classroomTopics.isSuccess && own.length === 0 && (
             <p className="text-[13px] text-ink-faint">{t("setup_topics_empty")}</p>
-          ) : (
-            <TopicPicker topics={own} picked={picked} onPick={pick} disabled={start.isPending} />
           )}
+          {own.length > 0 && <TopicPicker topics={own} picked={picked} onPick={pick} disabled={start.isPending} />}
           <SystemTopicList topics={shared.slice(0, 6)} picked={picked} onPick={pick} disabled={start.isPending} />
         </>
       )}

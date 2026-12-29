@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { Activity, useCallback, useId, useState } from "react";
 import type { ClassroomSummary, Lang, Topic } from "@socrates/contract";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
@@ -8,8 +8,10 @@ import {
   CalendarDays,
   ChartNoAxesColumn,
   Copy,
+  ChevronRight,
   Megaphone,
   MessageSquare,
+  PenLine,
   QrCode,
   SquareActivity,
   Users,
@@ -31,6 +33,7 @@ import { JoinCodeModal } from "@/components/JoinCodeModal";
 import {
   AddTopic,
   CopyTopic,
+  CopyTopicPicker,
   StartActivity,
   TopicLanguageSelect,
   useClassroomTopics,
@@ -128,6 +131,10 @@ function ClassroomView({
   const client = useQueryClient();
   const teacher = room.role === "teacher";
   const [scheduledTopic, setScheduledTopic] = useState<Topic | null>(null);
+  const [skippedSetup, setSkippedSetup] = useState(false);
+  const history = useHistoryForRoom(room, tab === "activity");
+  const checkEmpty = tab === "activity" && teacher && room.currentActivities.length === 0 && !skippedSetup;
+  const topics = useClassroomTopics(checkEmpty ? room.id : null);
   const connect = useCallback(
     (node: HTMLDivElement | null) => {
       if (node) return subscribeToClassroom(client, room.id);
@@ -136,20 +143,56 @@ function ClassroomView({
   );
   const ChannelIcon = channels[tab].icon;
 
+  const back = (
+    <Link
+      to="/classrooms"
+      activeOptions={{ exact: true }}
+      className="touch-target inline-flex w-fit items-center gap-inline rounded-sm text-sm text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ember"
+    >
+      <ArrowLeft className="size-4" aria-hidden />
+      {t("nav_classrooms")}
+    </Link>
+  );
+  if (
+    checkEmpty &&
+    topics.isSuccess &&
+    history.isSuccess &&
+    topics.data.length === 0 &&
+    history.data.pages.every((page) => page.items.length === 0)
+  ) {
+    return (
+      <PageShell ref={connect} className="max-w-2xl">
+        {back}
+        <h1 className="break-words font-serif text-xl text-ink-soft">{room.name}</h1>
+        <FirstTopic classroomId={room.id} onSkip={() => setSkippedSetup(true)} />
+        <div className="flex flex-wrap items-center justify-between gap-inline border-t border-line pt-stack">
+          <Link
+            to="/classrooms/$classroomId"
+            params={{ classroomId: room.id }}
+            search={{ tab: "members" }}
+            className={buttonStyles({ variant: "ghost", size: "sm" })}
+          >
+            <Users className="size-4" aria-hidden />
+            {t("room_tab_members")}
+          </Link>
+          {room.code && room.url && <HeaderInviteCode code={room.code} url={room.url} />}
+        </div>
+      </PageShell>
+    );
+  }
   return (
     <PageShell ref={connect}>
-      <Link
-        to="/classrooms"
-        activeOptions={{ exact: true }}
-        className="touch-target inline-flex w-fit items-center gap-inline rounded-sm text-sm text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-ember"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        {t("nav_classrooms")}
-      </Link>
+      {back}
       <header className="min-w-0 border-y border-line py-card">
         <div className="flex flex-wrap items-start justify-between gap-stack">
           <div className="min-w-0 flex-[1_1_18rem]">
-            <h1 className="break-words font-serif text-3xl leading-tight text-ink sm:text-4xl">{room.name}</h1>
+            <h1
+              ref={skippedSetup ? focusStep : undefined}
+              tabIndex={skippedSetup ? -1 : undefined}
+              className="break-words font-serif text-3xl leading-tight text-ink sm:text-4xl"
+            >
+              {room.name}
+            </h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
               <p>{teacher ? t("classroom_you_teach") : t("classroom_teacher_is", { name: room.teacherName })}</p>
               <p className="flex items-center gap-1.5">
@@ -218,7 +261,7 @@ function ClassroomView({
           {tab === "activity" && (
             <div className="space-y-section">
               <CurrentTopic room={room} />
-              <ActivityHistory room={room} />
+              <ActivityHistory room={room} history={history} />
               {teacher && <NewActivity room={room} />}
             </div>
           )}
@@ -326,11 +369,14 @@ function HeaderInviteCode({ code, url }: { code: string; url: string }) {
   );
 }
 
-function ActivityHistory({ room }: { room: ClassroomSummary }) {
-  const { t, locale } = useI18n();
+function useHistoryForRoom(room: ClassroomSummary, enabled: boolean) {
+  const { locale } = useI18n();
+  return useInfiniteQuery({ ...classroomActivitiesOptions(room.id, apiLangOf(locale)), enabled });
+}
+
+function ActivityHistory({ room, history }: { room: ClassroomSummary; history: ReturnType<typeof useHistoryForRoom> }) {
+  const t = useT();
   const formatDate = useFormatDate();
-  const options = classroomActivitiesOptions(room.id, apiLangOf(locale));
-  const history = useInfiniteQuery(options);
   const teacher = room.role === "teacher";
   const activeIds = new Set(room.currentActivities.map((activity) => activity.activityId));
   const activities =
@@ -532,6 +578,83 @@ type TopicsProps = {
   onSchedule: (topic: Topic) => void;
   teacher: boolean;
 };
+
+const firstTopicOptions = [
+  { action: "add", icon: PenLine, label: "classroom_add_topic", hint: "first_topic_add" },
+  { action: "copy", icon: Copy, label: "classroom_copy_from", hint: "first_topic_copy" },
+] as const;
+
+type FirstTopicAction = (typeof firstTopicOptions)[number]["action"];
+
+function focusStep(node: HTMLElement | null) {
+  node?.focus();
+}
+
+function FirstTopic({ classroomId, onSkip }: { classroomId: string; onSkip: () => void }) {
+  const t = useT();
+  const stepId = useId();
+  const [step, setStep] = useState<
+    { kind: "choose"; previous?: FirstTopicAction } | { kind: "edit"; action: FirstTopicAction }
+  >({ kind: "choose" });
+  return (
+    <section className="py-stack">
+      <p id={stepId} className="mb-inline text-sm font-medium text-ember">
+        {t("first_topic_step", { n: step.kind === "choose" ? 1 : 2 })}
+      </p>
+      {step.kind === "choose" ? (
+        <>
+          <h2 aria-describedby={stepId} className="mb-section font-serif text-2xl text-ink">
+            {t("first_topic_title")}
+          </h2>
+          <div className="grid gap-stack">
+            {firstTopicOptions.map(({ action, icon: Icon, label, hint }) => (
+              <button
+                key={action}
+                type="button"
+                ref={step.previous === action ? focusStep : undefined}
+                aria-describedby={stepId}
+                onClick={() => setStep({ kind: "edit", action })}
+                className="flex cursor-pointer items-center gap-stack rounded-xl border border-line bg-card p-card text-left hover:border-ember focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
+              >
+                <Icon className="size-5 shrink-0 text-ember" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium text-ink">{t(label)}</span>
+                  <span className="mt-1 block text-sm leading-relaxed text-ink-soft">{t(hint)}</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-ink-soft" aria-hidden />
+              </button>
+            ))}
+          </div>
+          <Button variant="ghost" className="mt-stack whitespace-normal" onClick={onSkip}>
+            {t("first_topic_skip")}
+          </Button>
+        </>
+      ) : (
+        <>
+          <div className="mb-stack flex flex-wrap items-center justify-between gap-inline">
+            <h2 tabIndex={-1} ref={focusStep} aria-describedby={stepId} className="font-serif text-2xl text-ink">
+              {t(step.action === "add" ? "classroom_add_topic" : "classroom_copy_from")}
+            </h2>
+            <Button variant="ghost" onClick={() => setStep({ kind: "choose", previous: step.action })}>
+              <ArrowLeft className="size-4" aria-hidden />
+              {t("common_back")}
+            </Button>
+          </div>
+          {step.action === "copy" && (
+            <Card className="p-card">
+              <CopyTopicPicker classroomId={classroomId} />
+            </Card>
+          )}
+        </>
+      )}
+      <Activity mode={step.kind === "edit" && step.action === "add" ? "visible" : "hidden"}>
+        <Card className="p-card">
+          <AddTopic classroomId={classroomId} />
+        </Card>
+      </Activity>
+    </section>
+  );
+}
 
 function TopicPreview({ room, onSchedule, teacher }: TopicsProps) {
   const { t, locale } = useI18n();
