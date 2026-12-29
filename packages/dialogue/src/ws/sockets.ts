@@ -300,7 +300,7 @@ export class ChatSockets {
     const authorize = this.#authorize;
     if (authorize) {
       const identity = await authorize(ctx.request);
-      if (identity === null) {
+      if (this.#destroyed || identity === null) {
         this.#refuse(connection);
         return;
       }

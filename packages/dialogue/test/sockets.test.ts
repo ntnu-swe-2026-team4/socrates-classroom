@@ -173,6 +173,22 @@ describe("ChatSockets connection lifecycle", () => {
     expect(socket.attachment).toBeNull();
   });
 
+  it("refuses a connect torn down during authorization with 1008 and never says hello", async () => {
+    let release!: (identity: SocketIdentity) => void;
+    const authorization = new Promise<SocketIdentity>((resolve) => {
+      release = resolve;
+    });
+    const sockets = new ChatSockets(new FakeHarness().asHarness(), REGISTRY, { authorize: () => authorization });
+    const socket = new FakeSocket();
+    const pending = handlersOf(sockets).onConnect(socket.asConnection(), { request: UPGRADE_REQUEST });
+    sockets.destroy();
+    release(MEMBER);
+    await pending;
+    expect(socket.closes).toEqual([{ code: 1008, reason: "unauthorized" }]);
+    expect(socket.frames("hello")).toHaveLength(0);
+    expect(socket.attachment).toBeNull();
+  });
+
   it("a member connect says hello and persists an unbound tagged attachment", async () => {
     const sockets = new ChatSockets(new FakeHarness().asHarness(), REGISTRY, { authorize: async () => MEMBER });
     const socket = await connect(sockets);
