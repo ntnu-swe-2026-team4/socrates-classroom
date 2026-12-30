@@ -86,6 +86,27 @@ test("register rejects a guessable 15-character password with the weak-password 
   await expect(page).toHaveURL(/\/login/);
 });
 
+test("signup with an already registered email points to Forgot password (#946)", async ({ page, request }) => {
+  const email = `${uniqueName("taken")}@socrates.tw`;
+  const signup = await request.post("/api/auth/signup", {
+    data: { email, password: STRONG_E2E_PASSWORD, name: "Unverified Holder", tosAccepted: true },
+  });
+  expect(signup.status(), await signup.text()).toBe(200);
+  await goto(page, "/login?mode=register");
+  await page.getByLabel(uiText("register_name")).fill("嘗試註冊者");
+  await page.getByLabel(uiText("login_email")).fill(email);
+  await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
+  await page.getByRole("checkbox", { name: uiText("join_tos") }).check();
+  await page.getByRole("button", { name: uiText("register_submit") }).click();
+  await expect(page.getByRole("alert")).toContainText(uiText("login_err_email_taken"));
+  const forgot = page.getByRole("link", { name: uiText("login_forgot") });
+  await expect(forgot).toBeVisible();
+  await expect(forgot).toHaveAttribute("href", "/forgot-password");
+  await forgot.click();
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  await expect(page.getByRole("heading", { name: uiText("forgot_title") })).toBeVisible();
+});
+
 test("signup lands the new account inside the seeded default classroom (#797)", async ({ page, request }) => {
   await ensureSeeded(request);
   await goto(page, "/login?mode=register");

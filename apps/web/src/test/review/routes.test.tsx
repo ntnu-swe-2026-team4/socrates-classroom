@@ -1214,6 +1214,45 @@ test("#617: register validation copy states the 15–128 setting rule", async ()
   }
 });
 
+test("#946: signup with a taken email explains Forgot password and links to it", async () => {
+  stubStoaObservers();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        if (path === "/api/auth/signup")
+          return new Response(JSON.stringify({ code: "email_taken", message: "taken" }), {
+            status: 409,
+            headers: { "Content-Type": "application/json" },
+          });
+        const responses: Record<string, unknown> = {
+          "/api/me": null,
+          "/api/auth/providers": { providers: [] },
+          "/api/notifications": { items: [], unread: null },
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
+  );
+  const dispose = await mountRoute("/login?mode=register");
+  try {
+    fireEvent.change(await screen.findByRole("textbox", { name: "Display name" }), { target: { value: "New User" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Email" }), { target: { value: "taken@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Pw7qx9Kz2Vt!mQe" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "This email is already registered. If you didn't register it yourself, use “Forgot password?” to reset your password.",
+    );
+    expect(screen.getByRole("link", { name: "Forgot password?" }).getAttribute("href")).toBe("/forgot-password");
+  } finally {
+    dispose();
+    vi.unstubAllGlobals();
+  }
+});
+
 test("#797: signup lands the new account inside the default classroom", async () => {
   stubStoaObservers();
   const signedUp = {

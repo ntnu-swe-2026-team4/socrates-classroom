@@ -100,6 +100,14 @@ describe("i18n", () => {
     expect(translate("ja", "live_page", { page: 2, total: 5 })).toBe("5 ページ中 2 ページ");
   });
 
+  it("'email_taken' messages point to each locale's Forgot password label", () => {
+    for (const locale of locales) {
+      const forgot = translate(locale, "login_forgot");
+      expect(translate(locale, "login_err_email_taken"), `${locale} login_err_email_taken`).toContain(forgot);
+      expect(translate(locale, "api_err_email_taken"), `${locale} api_err_email_taken`).toContain(forgot);
+    }
+  });
+
   it("renders an explicit locale without touching the active one", () => {
     setLocale("zh-TW");
     expect(translate("en", "common_send")).toBe("Send");
