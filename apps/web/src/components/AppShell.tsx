@@ -32,7 +32,16 @@ import { AUTH_BOX, AUTH_FOCUS, AuthPage } from "@/components/AuthPage";
 import { NotificationDialog, useNotificationFeed } from "@/components/Notifications";
 import { USER_GUIDE_REL, USER_GUIDE_URL } from "@/components/UserGuideLink";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
-import { HoverPopoverPanel, Initial, POPUP_SURFACE, TrapDialog, cn, useHoverPopover, Truncate } from "@/components/ui";
+import {
+  BrandMark,
+  HoverPopoverPanel,
+  Initial,
+  POPUP_SURFACE,
+  TrapDialog,
+  cn,
+  useHoverPopover,
+  Truncate,
+} from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
 import { useSound } from "@/hooks/useSound";
 import { SoundToggleButton } from "@/components/SoundToggleButton";
@@ -410,12 +419,9 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
       <Link
         to="/classrooms"
         aria-label={t("brand_name")}
-        className={cn(
-          "flex size-11 shrink-0 items-center justify-center bg-ht-solid font-comic-serif text-[21px] font-black text-ht-on-solid",
-          RAIL_FOCUS,
-        )}
+        className={cn("flex size-11 shrink-0 overflow-hidden border-[1.5px] border-ht-line", RAIL_FOCUS)}
       >
-        {t("app_mark")}
+        <BrandMark className="size-full" />
       </Link>
       <span aria-hidden className="mt-1.5 font-dot text-[10px] tracking-[0.25em] text-ht-ink uppercase">
         {t("brand_name")}

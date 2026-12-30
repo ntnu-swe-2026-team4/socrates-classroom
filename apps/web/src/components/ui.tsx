@@ -5,6 +5,7 @@ import { cva } from "class-variance-authority";
 import { clsx } from "clsx";
 import { ArrowLeft } from "lucide-react";
 import { extendTailwindMerge } from "tailwind-merge";
+import { DotMatrixLoader, type DotMatrixPattern } from "@/components/DotMatrixLoader";
 import { useDomEvent, useTimeout } from "@/hooks/useSubscription";
 import { useI18n } from "@/i18n";
 import { type EllipsisKind, observeEllipsis } from "@/lib/ellipsis";
@@ -279,12 +280,8 @@ export function Wordmark({ sub }: { sub?: boolean }) {
   );
 }
 
-export function Spinner({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn("inline-block h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ember", className)}
-    />
-  );
+export function Spinner({ className, pattern = "spiral" }: { className?: string; pattern?: DotMatrixPattern }) {
+  return <DotMatrixLoader pattern={pattern} size="sm" className={className} />;
 }
 
 export function Pending({ label, page, className }: { label: string; page?: boolean; className?: string }) {
@@ -298,7 +295,7 @@ export function Pending({ label, page, className }: { label: string; page?: bool
         className,
       )}
     >
-      <Spinner />
+      <Spinner className="text-ember" />
       <span className="sr-only">{label}</span>
     </div>
   );
@@ -390,6 +387,33 @@ export function SectionTitle({ step, children }: { step?: number; children: Reac
       )}
       {children}
     </h2>
+  );
+}
+
+const BRAND_MARK_PATHS = [
+  "M-24.44 44.44C0 33.33 15.56 62.22 32.18 69.83C44.71 74.38 59.2 70.67 69.57 63.99",
+  "M88.37 42.94C91.66 38.87 95.04 36.11 100 36.11C107.78 36.11 112.02 41.58 118.52 49.9C123.1 55.76 126.28 62.57 127.82 69.83C130.89 84.27 127.28 99.3 117.99 110.77C108.71 122.23 94.74 128.89 80 128.89C65.26 128.89 51.29 122.23 42.01 110.77C35.74 103.03 32.07 93.68 31.28 83.98",
+  "M37.1 56.54C38.38 54.22 39.83 52 41.48 49.9C47.98 41.58 52.22 36.11 60 36.11C68.89 36.11 72.78 45 80 54.44C86.22 63.16 99.9 71.03 113.83 71.78",
+  "M139.47 61.76C152.23 50.87 165.73 35.94 184.44 44.44",
+  "M89.44 83.56C82.44 78.67 70.56 80.67 70.56 88.44C70.56 94.22 75.78 96 84.67 96",
+  "M84.67 96C75.33 96 69.78 98.44 69.78 104.44C69.78 112 82.44 114.22 90 108.89",
+] as const;
+
+export function BrandMark({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 160 160"
+      preserveAspectRatio="xMidYMid slice"
+      className={cn("block size-9 shrink-0", className)}
+    >
+      <rect width="160" height="160" className="fill-brand-paper" />
+      <g fill="none" strokeWidth="8.89" strokeLinecap="round" strokeLinejoin="round" className="stroke-brand-ink">
+        {BRAND_MARK_PATHS.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
+    </svg>
   );
 }
 

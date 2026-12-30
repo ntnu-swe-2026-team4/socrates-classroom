@@ -1,6 +1,6 @@
 import { SoundToggleButton } from "@/components/SoundToggleButton";
 import type { ReactNode } from "react";
-import { cn } from "@/components/ui";
+import { BrandMark, cn } from "@/components/ui";
 import { useI18n } from "@/i18n";
 
 export const AUTH_BOX = "border-[1.5px] border-comic-ink";
@@ -30,12 +30,7 @@ export function AuthPage({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full flex-col items-center justify-center gap-section bg-comic-ground px-gutter py-section wrap-anywhere font-sans text-comic-ink [color-scheme:light]">
       <div className={cn(AUTH_BOX, "flex h-11 w-full max-w-sm items-center bg-comic-paper")}>
-        <span
-          aria-hidden
-          className="flex h-full w-10 shrink-0 items-center justify-center bg-comic-ink font-serif text-[20px] leading-none text-comic-paper"
-        >
-          {t("app_mark")}
-        </span>
+        <BrandMark className="h-full w-10 border-r-[1.5px] border-comic-ink" />
         <span className="min-w-0 truncate px-3 text-[13px] font-bold tracking-[0.3em] uppercase">
           {t("brand_name")}
         </span>

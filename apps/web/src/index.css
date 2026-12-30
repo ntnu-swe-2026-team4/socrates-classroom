@@ -3,6 +3,8 @@
 @custom-variant short (@media (max-height: 916px));
 
 @theme static {
+  --color-brand-paper: #f3f3e7;
+  --color-brand-ink: #181f2a;
   --color-comic-ink: #0b0b0b;
   --color-comic-paper: #ffffff;
   --color-comic-ochre: #ceae62;
@@ -773,5 +775,34 @@ body {
   }
   50% {
     opacity: 0.4;
+  }
+}
+
+.dot-matrix-cell {
+  opacity: 0.72;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dot-matrix-cell {
+    animation-name: dot-matrix-pulse;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    animation-iteration-count: infinite;
+    will-change: opacity, transform;
+  }
+}
+
+@keyframes dot-matrix-pulse {
+  0%,
+  100% {
+    opacity: 0.18;
+    transform: scale(0.76);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  70% {
+    opacity: 0.22;
+    transform: scale(0.8);
   }
 }

@@ -134,7 +134,7 @@ function ReportPage() {
         </div>
         <Card className="flex flex-col gap-stack">
           <div className="flex items-center gap-inline text-[14px] text-ink-soft">
-            <Spinner className="size-4" />
+            <Spinner pattern="sparkle" className="text-ember" />
             <p role="status">{t("report_generating")}</p>
           </div>
           <div className="max-w-md">

@@ -7,5 +7,6 @@ test("#438: the transcript shows a thinking row with its label while the reply i
   setLocale("zh-TW");
   const { container } = render(<ThinkingTurn />);
   expect(container.textContent).toContain("思考中…");
-  expect(container.querySelectorAll("[aria-hidden] i")).toHaveLength(3);
+  expect(container.querySelector('[data-dot-matrix="sparkle"]')).not.toBeNull();
+  expect(container.querySelectorAll('[data-dot-matrix="sparkle"] i')).toHaveLength(9);
 });
