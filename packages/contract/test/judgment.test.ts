@@ -4,7 +4,7 @@ import { JUDGMENT_KINDS, JudgmentQuestionSchema, JudgmentResponseSchema, Judgmen
 const choice = {
   type: "choice" as const,
   instructions: "Classify the student's latest message.",
-  criteria: { coding: "Writing code", on_topic: "On-topic dialogue" },
+  criteria: { off_topic: "Off-topic work", on_topic: "On-topic dialogue" },
 };
 
 describe("judgment question/task schemas", () => {
@@ -33,14 +33,14 @@ describe("judgment question/task schemas", () => {
     expect(
       JudgmentResponseSchema.parse({
         answers: {
-          violation: { choice: "coding", probability: 0.9, probabilities: { coding: 0.9 }, confidence: 0.8 },
+          violation: { choice: "off_topic", probability: 0.9, probabilities: { off_topic: 0.9 }, confidence: 0.8 },
         },
       }),
-    ).toMatchObject({ answers: { violation: { choice: "coding" } } });
+    ).toMatchObject({ answers: { violation: { choice: "off_topic" } } });
     expect(
       JudgmentResponseSchema.safeParse({
         answers: {
-          violation: { choice: "coding", probability: 1.4, probabilities: {}, confidence: 0.8 },
+          violation: { choice: "off_topic", probability: 1.4, probabilities: {}, confidence: 0.8 },
         },
       }).success,
     ).toBe(false);

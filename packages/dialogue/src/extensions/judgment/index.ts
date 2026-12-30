@@ -12,7 +12,7 @@ import {
   type EntryRecord,
 } from "@earendil-works/pi-durable";
 import type { Context } from "@earendil-works/chord/context";
-import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
+import { normalizeViolationType, type ViolationType } from "@socrates/contract";
 import type { ClassifierRun } from "@socrates/agent/clef-prompt";
 import type { TopicSource } from "../socrates";
 import { createClefViolationClassifier } from "./classify";
@@ -26,7 +26,7 @@ export type ViolationData = {
 };
 
 export function readViolationType(value: string): ViolationType {
-  return VIOLATION_TYPES.find((type) => type === value) ?? "other";
+  return normalizeViolationType(value);
 }
 
 export const ViolationEntry: Entry<{ [key: string]: never }> = defineEntry("app.violation");

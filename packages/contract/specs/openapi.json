@@ -287,7 +287,14 @@
                                 "type": "string"
                               },
                               "type": {
-                                "enum": ["math", "coding", "injection", "other"],
+                                "enum": [
+                                  "off_topic",
+                                  "injection",
+                                  "profanity",
+                                  "harassment_hate",
+                                  "unsafe_content",
+                                  "self_harm"
+                                ],
                                 "type": "string"
                               }
                             },
@@ -565,7 +572,14 @@
                                 "type": "string"
                               },
                               "type": {
-                                "enum": ["math", "coding", "injection", "other"],
+                                "enum": [
+                                  "off_topic",
+                                  "injection",
+                                  "profanity",
+                                  "harassment_hate",
+                                  "unsafe_content",
+                                  "self_harm"
+                                ],
                                 "type": "string"
                               }
                             },
@@ -3408,7 +3422,15 @@
                                     "type": "integer"
                                   },
                                   "type": {
-                                    "enum": ["on_topic", "math", "coding", "injection", "other"],
+                                    "enum": [
+                                      "on_topic",
+                                      "off_topic",
+                                      "injection",
+                                      "profanity",
+                                      "harassment_hate",
+                                      "unsafe_content",
+                                      "self_harm"
+                                    ],
                                     "type": "string"
                                   }
                                 },
@@ -3891,7 +3913,15 @@
                               "type": "integer"
                             },
                             "type": {
-                              "enum": ["on_topic", "math", "coding", "injection", "other"],
+                              "enum": [
+                                "on_topic",
+                                "off_topic",
+                                "injection",
+                                "profanity",
+                                "harassment_hate",
+                                "unsafe_content",
+                                "self_harm"
+                              ],
                               "type": "string"
                             }
                           },
@@ -4394,7 +4424,15 @@
                                     "type": "integer"
                                   },
                                   "type": {
-                                    "enum": ["on_topic", "math", "coding", "injection", "other"],
+                                    "enum": [
+                                      "on_topic",
+                                      "off_topic",
+                                      "injection",
+                                      "profanity",
+                                      "harassment_hate",
+                                      "unsafe_content",
+                                      "self_harm"
+                                    ],
                                     "type": "string"
                                   }
                                 },
@@ -4877,7 +4915,15 @@
                               "type": "integer"
                             },
                             "type": {
-                              "enum": ["on_topic", "math", "coding", "injection", "other"],
+                              "enum": [
+                                "on_topic",
+                                "off_topic",
+                                "injection",
+                                "profanity",
+                                "harassment_hate",
+                                "unsafe_content",
+                                "self_harm"
+                              ],
                               "type": "string"
                             }
                           },

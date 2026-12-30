@@ -10,12 +10,36 @@ const position = z.object({
   at: z.number().int().min(0).max(100),
 });
 
-export const VIOLATION_TYPES = ["on_topic", "math", "coding", "injection", "other"] as const;
+export const VIOLATION_TYPES = [
+  "on_topic",
+  "off_topic",
+  "injection",
+  "profanity",
+  "harassment_hate",
+  "unsafe_content",
+  "self_harm",
+] as const;
 export type ViolationType = (typeof VIOLATION_TYPES)[number];
+
+export const FLAGGABLE_VIOLATION_TYPES = [
+  "off_topic",
+  "injection",
+  "profanity",
+  "harassment_hate",
+  "unsafe_content",
+  "self_harm",
+] as const satisfies readonly ViolationType[];
+
+export const LEGACY_VIOLATION_TYPES = ["math", "coding", "other"] as const;
+
+export function normalizeViolationType(value: unknown): ViolationType {
+  if (typeof value !== "string") return "off_topic";
+  return VIOLATION_TYPES.find((type) => type === value) ?? "off_topic";
+}
 
 export const LiveFlagSchema = z.object({
   id: z.string(),
-  type: z.enum(VIOLATION_TYPES).exclude(["on_topic"]),
+  type: z.enum(FLAGGABLE_VIOLATION_TYPES),
 });
 export type LiveFlag = z.infer<typeof LiveFlagSchema>;
 

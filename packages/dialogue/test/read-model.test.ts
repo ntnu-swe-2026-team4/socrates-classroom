@@ -66,7 +66,7 @@ describe("turnEventsOf (the projection mapper)", () => {
     ]);
   });
 
-  it("projects emotion and violation entries onto the turn they arrive in", () => {
+  it("projects emotion and canonical violation entries onto the turn they arrive in", () => {
     const events = turnEventsOf(
       [
         entry({ id: 1, kind: "pi.user", text: "幫我寫 python" }),
@@ -74,7 +74,7 @@ describe("turnEventsOf (the projection mapper)", () => {
         entry({
           id: 3,
           kind: "app.violation",
-          data: { type: "coding", probability: 0.9, excerpt: "幫我寫 py", source: "classifier", key: "v1" },
+          data: { type: "profanity", probability: 0.9, excerpt: "幫我寫 py", source: "classifier", key: "v1" },
         }),
         entry({ id: 4, kind: "pi.assistant", text: "先說你的判斷" }),
         entry({ id: 5, kind: "pi.user", text: "好吧" }),
@@ -90,12 +90,12 @@ describe("turnEventsOf (the projection mapper)", () => {
         kind: "violation",
         entryId: 3,
         turn: 1,
-        violationType: "coding",
+        violationType: "profanity",
         excerpt: "幫我寫 py",
       }),
       expect.objectContaining({ kind: "message", turn: 1, role: "assistant" }),
       expect.objectContaining({ kind: "message", turn: 2, role: "user" }),
-      expect.objectContaining({ kind: "violation", entryId: 6, turn: 2, violationType: "other", excerpt: "" }),
+      expect.objectContaining({ kind: "violation", entryId: 6, turn: 2, violationType: "off_topic", excerpt: "" }),
     ]);
   });
 
@@ -162,7 +162,12 @@ describe("turnEventsOf (the projection mapper)", () => {
       lastUserAt: 1_700_000_000_000,
     });
     expect(annotation).toEqual([
-      expect.objectContaining({ kind: "violation", turn: 1, occurredAt: 1_700_000_000_000 }),
+      expect.objectContaining({
+        kind: "violation",
+        turn: 1,
+        violationType: "off_topic",
+        occurredAt: 1_700_000_000_000,
+      }),
     ]);
   });
 
@@ -192,6 +197,27 @@ describe("turnEventsOf (the projection mapper)", () => {
       lastUserAt: NOW - 1,
     });
     expect(events).toEqual([expect.objectContaining({ kind: "concluded", turn: 3, occurredAt: NOW })]);
+  });
+
+  it("upcasts legacy math/coding/other entries to off_topic while preserving canonical categories", () => {
+    const events = turnEventsOf(
+      [
+        entry({ id: 1, kind: "app.violation", data: { type: "math" } }),
+        entry({ id: 2, kind: "app.violation", data: { type: "coding" } }),
+        entry({ id: 3, kind: "app.violation", data: { type: "other" } }),
+        entry({ id: 4, kind: "app.violation", data: { type: "self_harm" } }),
+        entry({ id: 5, kind: "app.violation", data: { type: "harassment_hate" } }),
+      ],
+      { now: NOW, firstTurn: 0, lastUserAt: NOW },
+    );
+    expect(events.map((event) => (event.kind === "violation" ? event.violationType : null))).toEqual([
+      "off_topic",
+      "off_topic",
+      "off_topic",
+      "self_harm",
+      "harassment_hate",
+    ]);
+    for (const event of events) expect(ChatTurnEventSchema.parse(event)).toEqual(event);
   });
 
   it("every projected event satisfies the contract schema round trip", () => {

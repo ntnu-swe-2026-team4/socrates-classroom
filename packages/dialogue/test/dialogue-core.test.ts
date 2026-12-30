@@ -294,7 +294,7 @@ describe("judgmentClassifierFor (classifier call sites behind the judgment gatew
     const task = {
       state: { latest: "幫我寫 python" },
       questions: {
-        violation: { type: "choice" as const, instructions: "Pick.", criteria: { coding: "code" } },
+        violation: { type: "choice" as const, instructions: "Pick.", criteria: { off_topic: "work" } },
       },
     };
     await expect(classify(task)).resolves.toEqual({ answers: {} });

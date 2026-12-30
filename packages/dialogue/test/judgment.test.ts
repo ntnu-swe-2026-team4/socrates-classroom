@@ -1,7 +1,12 @@
 import type { Context } from "@earendil-works/chord/context";
 import type { EntryId } from "@earendil-works/pi-durable";
 import { describe, expect, it } from "vitest";
-import { createJudgmentExtension, violationKey, type ViolationData } from "../src/extensions/judgment/index";
+import {
+  createJudgmentExtension,
+  readViolationType,
+  violationKey,
+  type ViolationData,
+} from "../src/extensions/judgment/index";
 
 const CONTEXT = {} as Context;
 const FIRST = 10 as EntryId;
@@ -100,10 +105,10 @@ function afterRunOf(extension: ReturnType<typeof createJudgmentExtension>) {
 
 describe("judgment classification task", () => {
   it("writes the violation entry with its idempotency key before settling", async () => {
-    const runtime = await classify("coding");
+    const runtime = await classify("off_topic");
     expect(runtime.written).toHaveLength(1);
     const data = runtime.written[0]?.data as ViolationData & { key: string };
-    expect(data.type).toBe("coding");
+    expect(data.type).toBe("off_topic");
     expect(data.key).toBe(
       violationKey(7 as never, { latest: "how do I write python sort", window: { first: FIRST, last: LAST } }),
     );
@@ -121,9 +126,9 @@ describe("judgment classification task", () => {
       window: { first: FIRST, last: LAST },
     });
     const existing = [
-      { kind: "app.violation", data: { type: "coding", probability: 0.9, excerpt: "x", source: "classifier", key } },
+      { kind: "app.violation", data: { type: "off_topic", probability: 0.9, excerpt: "x", source: "classifier", key } },
     ];
-    const runtime = await classify("coding", [existing]);
+    const runtime = await classify("off_topic", [existing]);
     expect(runtime.written).toHaveLength(0);
     expect(runtime.memos.get("judgment")).toBeDefined();
     expect(runtime.scanQueries).toEqual([{ order: "ascending", minEntryId: 10 }]);
@@ -135,9 +140,9 @@ describe("judgment classification task", () => {
       window: { first: FIRST, last: LAST },
     });
     const duplicate = [
-      { kind: "app.violation", data: { type: "coding", probability: 0.9, excerpt: "x", source: "classifier", key } },
+      { kind: "app.violation", data: { type: "off_topic", probability: 0.9, excerpt: "x", source: "classifier", key } },
     ];
-    const runtime = await classify("coding", [[{ kind: "pi.assistant", data: {} }], duplicate]);
+    const runtime = await classify("off_topic", [[{ kind: "pi.assistant", data: {} }], duplicate]);
     expect(runtime.written).toHaveLength(0);
     expect(runtime.memos.get("judgment")).toBeDefined();
     expect(runtime.scanQueries).toHaveLength(2);
@@ -157,7 +162,7 @@ describe("judgment classification task", () => {
         },
       },
     ];
-    const runtime = await classify("coding", [[{ kind: "pi.assistant", data: {} }], other]);
+    const runtime = await classify("off_topic", [[{ kind: "pi.assistant", data: {} }], other]);
     expect(runtime.written).toHaveLength(1);
     const otherKey = other[0]?.data.key;
     expect(otherKey).not.toBe(runtime.written[0]?.data.key);
@@ -166,7 +171,7 @@ describe("judgment classification task", () => {
 
   it("an unwindowed task falls back to an unbounded ascending scan", async () => {
     const runtime = new FakeRuntime();
-    await firstTaskOf(extensionOf("coding")).definition.phases.classify(
+    await firstTaskOf(extensionOf("off_topic")).definition.phases.classify(
       { input: { latest: "how do I write python sort" } },
       runtime,
       CONTEXT,
@@ -177,10 +182,23 @@ describe("judgment classification task", () => {
 
   it("a memo from a previous attempt settles without re-judging or writing", async () => {
     const runtime = new FakeRuntime();
-    runtime.memos.set("judgment", '{"type":"coding"}');
-    await firstTaskOf(extensionOf("coding")).definition.phases.classify({ input: { latest: "x" } }, runtime, CONTEXT);
+    runtime.memos.set("judgment", '{"type":"off_topic"}');
+    await firstTaskOf(extensionOf("off_topic")).definition.phases.classify(
+      { input: { latest: "x" } },
+      runtime,
+      CONTEXT,
+    );
     expect(runtime.written).toHaveLength(0);
-    expect(runtime.memos.get("judgment")).toBe('{"type":"coding"}');
+    expect(runtime.memos.get("judgment")).toBe('{"type":"off_topic"}');
+  });
+
+  it("readViolationType normalizes legacy labels and preserves canonical categories", () => {
+    for (const legacy of ["math", "coding", "other", "unlisted"]) {
+      expect(readViolationType(legacy)).toBe("off_topic");
+    }
+    expect(readViolationType("profanity")).toBe("profanity");
+    expect(readViolationType("harassment_hate")).toBe("harassment_hate");
+    expect(readViolationType("self_harm")).toBe("self_harm");
   });
 
   it("keys differ per run window, per text, and per conversation", () => {

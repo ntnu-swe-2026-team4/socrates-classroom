@@ -46,6 +46,10 @@ import {
   TeacherReportSchema,
   TeacherStudentEntrySchema,
   TtsInputSchema,
+  FLAGGABLE_VIOLATION_TYPES,
+  LEGACY_VIOLATION_TYPES,
+  LiveFlagSchema,
+  normalizeViolationType,
   VIOLATION_TYPES,
   ViolationChoiceSchema,
 } from "../src/index";
@@ -53,6 +57,26 @@ import { ListedActivitySchema } from "../src/http-schemas";
 import { withLifecycle } from "../src/lifecycle";
 
 describe("ViolationChoiceSchema (#102)", () => {
+  it("pins the seven mutually exclusive classroom conduct categories", () => {
+    expect([...VIOLATION_TYPES]).toEqual([
+      "on_topic",
+      "off_topic",
+      "injection",
+      "profanity",
+      "harassment_hate",
+      "unsafe_content",
+      "self_harm",
+    ]);
+    expect([...FLAGGABLE_VIOLATION_TYPES]).toEqual([
+      "off_topic",
+      "injection",
+      "profanity",
+      "harassment_hate",
+      "unsafe_content",
+      "self_harm",
+    ]);
+  });
+
   it("uses the same choices as reports, including on_topic", () => {
     for (const type of VIOLATION_TYPES) {
       for (const probability of [0, 0.5, 1]) {
@@ -60,13 +84,34 @@ describe("ViolationChoiceSchema (#102)", () => {
         expect(ViolationChoiceSchema.parse(choice)).toEqual(choice);
       }
     }
-    expect(ViolationChoiceSchema.safeParse({ type: "unlisted", probability: 1 }).success).toBe(false);
+    for (const legacy of [...LEGACY_VIOLATION_TYPES, "unlisted"]) {
+      expect(ViolationChoiceSchema.safeParse({ type: legacy, probability: 1 }).success).toBe(false);
+    }
   });
 
   it("rejects invalid scores even for known labels", () => {
     for (const probability of [-1, 1.01, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(ViolationChoiceSchema.safeParse({ type: "on_topic", probability }).success).toBe(false);
     }
+  });
+
+  it("normalizes legacy math/coding/other labels to off_topic and preserves canonical labels", () => {
+    for (const legacy of LEGACY_VIOLATION_TYPES) {
+      expect(normalizeViolationType(legacy)).toBe("off_topic");
+    }
+    for (const type of VIOLATION_TYPES) {
+      expect(normalizeViolationType(type)).toBe(type);
+    }
+    expect(normalizeViolationType("unlisted")).toBe("off_topic");
+    expect(normalizeViolationType(null)).toBe("off_topic");
+    expect(normalizeViolationType(undefined)).toBe("off_topic");
+  });
+
+  it("LiveFlagSchema exposes only the six flaggable categories and excludes on_topic", () => {
+    for (const type of FLAGGABLE_VIOLATION_TYPES) {
+      expect(LiveFlagSchema.parse({ id: "1", type })).toEqual({ id: "1", type });
+    }
+    expect(LiveFlagSchema.safeParse({ id: "1", type: "on_topic" }).success).toBe(false);
   });
 });
 
