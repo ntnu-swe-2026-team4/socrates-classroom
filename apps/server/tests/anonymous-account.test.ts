@@ -2,12 +2,15 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, inject, test } from "vitest";
 import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
-import { GuestSoloSessionSchema, SoloThreadSchema } from "@socrates/contract";
+import { call as orpcCall } from "@orpc/server";
+import { createAuthRouter } from "@socrates/auth/orpc/router";
+import { ApiError, GuestSoloSessionSchema, SoloThreadSchema } from "@socrates/contract";
 import { encryptKey } from "@socrates/gateway/secret-box";
 import { registerTestProvider } from "@socrates/gateway/endpoint/adapter";
 import { all, batch, one, run } from "@socrates/lib/d1";
 import { sweepExpiredAnonymousAccounts as sweepExpiredAnonymousRows } from "@socrates/lib/anonymous";
 import { seedFixture } from "../src/seed";
+import { authDevHandlers, authPortsOf } from "../src/orpc-auth";
 import { sweepExpiredAnonymousAccounts } from "../src/revocation";
 import {
   agentUpgrade,
@@ -445,6 +448,88 @@ describe("anonymous account claim (#979)", () => {
     expect(me.status).toBe(200);
     expect(await me.json()).toBeNull();
   });
+
+  test("expired anonymous accounts cannot complete email claim verification", async () => {
+    const anonymous = await startAnonymous();
+    const email = `expired-claim-${crypto.randomUUID()}@socrates.tw`;
+    const bind = await call("/api/me/identities/email", {
+      method: "POST",
+      headers: { ...json, Cookie: anonymous.cookie },
+      body: JSON.stringify({ email, password: PASSWORD }),
+    });
+    expect(bind.status).toBe(200);
+    await run(env.DB, "UPDATE users SET anonymous_expires_at = $at WHERE id = $id", {
+      id: anonymous.userId,
+      at: Date.now() - 1_000,
+    });
+
+    const verify = await verifyPendingEmail(anonymous.userId, email);
+    expect(verify.status).toBe(400);
+    expect(str(await verify.json(), "code")).toBe("verify_token_invalid");
+    expect(
+      await one<{ is_anonymous: number; email: string | null; email_verified_at: string | null }>(
+        env.DB,
+        "SELECT is_anonymous, email, email_verified_at FROM users WHERE id = $id",
+        { id: anonymous.userId },
+      ),
+    ).toEqual({ is_anonymous: 1, email: null, email_verified_at: null });
+  });
+
+  test("guarded anonymous me.delete returns 409 conflict and preserves a concurrently claimed account", async () => {
+    const anonymous = await startAnonymous();
+    const email = `race-delete-${crypto.randomUUID()}@socrates.tw`;
+    const bind = await call("/api/me/identities/email", {
+      method: "POST",
+      headers: { ...json, Cookie: anonymous.cookie },
+      body: JSON.stringify({ email, password: PASSWORD }),
+    });
+    expect(bind.status).toBe(200);
+    expect((await verifyPendingEmail(anonymous.userId, email)).status).toBe(204);
+
+    let deletedUserData = false;
+    const basePorts = authPortsOf(env);
+    const router = createAuthRouter(authDevHandlers);
+    const error = await orpcCall(router.me.delete, undefined, {
+      context: {
+        lang: "en",
+        principal: {
+          kind: "ok",
+          user: {
+            id: anonymous.userId,
+            name: "Guest",
+            isAdmin: false,
+            emailVerified: true,
+            isAnonymous: true,
+          },
+          version: 0,
+          expiresAt: Date.now() + 60_000,
+        },
+        cookieHeader: anonymous.cookie,
+        url: "http://localhost/api/me",
+        connectingIp: undefined,
+        idempotencyKey: undefined,
+        waitUntil: undefined,
+        resHeaders: new Headers(),
+        authPorts: {
+          ...basePorts,
+          deleteUserData: async () => {
+            deletedUserData = true;
+          },
+        },
+      },
+    }).catch((err: unknown) => err);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 409, code: "conflict" });
+    expect(deletedUserData).toBe(false);
+    expect(
+      await one<{ is_anonymous: number; email: string | null }>(
+        env.DB,
+        "SELECT is_anonymous, email FROM users WHERE id = $id",
+        { id: anonymous.userId },
+      ),
+    ).toEqual({ is_anonymous: 0, email });
+  });
 });
 
 describe("expired anonymous account sweep (#979)", () => {
@@ -487,7 +572,8 @@ describe("expired anonymous account sweep (#979)", () => {
     const live = await startAnonymous();
 
     const deleted = await sweepExpiredAnonymousRows(env.DB);
-    expect(deleted).toBeGreaterThan(0);
+    expect(deleted).toContain(participantUser.user_id);
+    expect(deleted).not.toContain(live.userId);
 
     expect(await one(env.DB, "SELECT id FROM users WHERE id = $id", { id: participantUser.user_id })).toBeNull();
     expect(await one(env.DB, "SELECT id FROM users WHERE id = $id", { id: live.userId })).not.toBeNull();

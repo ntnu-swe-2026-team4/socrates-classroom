@@ -109,17 +109,17 @@ export async function expiredAnonymousAccountIds(db: Db, now = Date.now()): Prom
   return rows.map((row) => row.id);
 }
 
-export async function sweepExpiredAnonymousAccounts(db: Db, now = Date.now()): Promise<number> {
-  const results = await batch(db, [
+export async function sweepExpiredAnonymousAccounts(db: Db, now = Date.now()): Promise<string[]> {
+  const results = await batch<{ id: string }>(db, [
     {
       sql: `UPDATE activity_participants SET user_id = NULL
             WHERE user_id IN (SELECT id FROM users WHERE ${EXPIRED_ANONYMOUS_SQL})`,
       params: { now },
     },
     {
-      sql: `DELETE FROM users WHERE id IN (SELECT id FROM users WHERE ${EXPIRED_ANONYMOUS_SQL})`,
+      sql: `DELETE FROM users WHERE ${EXPIRED_ANONYMOUS_SQL} RETURNING id`,
       params: { now },
     },
   ]);
-  return results[1]?.meta.changes ?? 0;
+  return (results[1]?.results ?? []).map((row) => row.id);
 }

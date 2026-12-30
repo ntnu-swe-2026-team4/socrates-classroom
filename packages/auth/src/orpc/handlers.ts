@@ -376,6 +376,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       },
       {
         sql: `DELETE FROM users WHERE id = $id
+              ${user.isAnonymous ? "AND is_anonymous = 1" : ""}
               AND NOT EXISTS (
                 SELECT 1 FROM activities a JOIN classrooms c ON c.id = a.classroom_id
                 WHERE c.teacher_id = $id AND a.finished_at IS NULL
@@ -390,7 +391,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       },
     ]);
     if (runningResult?.results?.length) fail(409, "activity_running");
-    if ((deleteResult?.meta.changes ?? 0) === 0) fail(409, "last_admin");
+    if ((deleteResult?.meta.changes ?? 0) === 0) fail(409, user.isAnonymous ? "conflict" : "last_admin");
     const chatThreads = (chatResult?.results ?? []).flatMap((row) =>
       typeof row.activity_id === "string" && typeof row.id === "string"
         ? [{ activityId: row.activity_id, participantId: row.id }]
@@ -513,8 +514,9 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
        SET email = pending_email, password_hash = COALESCE(password_hash, pending_password_hash),
            ${CLEAR_PENDING_EMAIL}, email_verified_at = $at,
            is_anonymous = 0, anonymous_expires_at = NULL
-       WHERE id = $id AND pending_email = $pending AND pending_email_at > $cutoff AND ${PENDING_EMAIL_PROMOTABLE}`,
-      { id: claims.uid, pending, at: nowIso(), cutoff: pendingEmailCutoff() },
+       WHERE id = $id AND pending_email = $pending AND pending_email_at > $cutoff AND ${PENDING_EMAIL_PROMOTABLE}
+         AND (is_anonymous = 0 OR (anonymous_expires_at IS NOT NULL AND anonymous_expires_at > $now))`,
+      { id: claims.uid, pending, at: nowIso(), cutoff: pendingEmailCutoff(), now: Date.now() },
     ).catch((error: unknown) => {
       if (uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "email")) {
         fail(409, "email_taken");

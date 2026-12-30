@@ -74,17 +74,24 @@ export async function deleteUserData(env: Env, userId: string, footprint: Accoun
 
 export async function sweepExpiredAnonymousAccounts(env: Env, now = Date.now()): Promise<number> {
   const ids = await expiredAnonymousAccountIds(env.DB, now);
-  const footprints = await Promise.all(
-    ids.map(async (userId) => {
-      const [classrooms, chatThreads, soloThreads] = await Promise.all([
-        classroomIdsOf(env.DB, userId),
-        memberChatThreadsOf(env.DB, userId),
-        soloThreadIdsOf(env.DB, userId),
-      ]);
-      return { userId, footprint: { classrooms, chatThreads, soloThreads } satisfies AccountFootprint };
+  const footprints = new Map(
+    await Promise.all(
+      ids.map(async (userId) => {
+        const [classrooms, chatThreads, soloThreads] = await Promise.all([
+          classroomIdsOf(env.DB, userId),
+          memberChatThreadsOf(env.DB, userId),
+          soloThreadIdsOf(env.DB, userId),
+        ]);
+        return [userId, { classrooms, chatThreads, soloThreads } satisfies AccountFootprint] as const;
+      }),
+    ),
+  );
+  const deletedIds = await sweepExpiredAnonymousRows(env.DB, now);
+  await Promise.all(
+    deletedIds.flatMap((userId) => {
+      const footprint = footprints.get(userId);
+      return footprint ? [deleteUserData(env, userId, footprint)] : [];
     }),
   );
-  const deleted = await sweepExpiredAnonymousRows(env.DB, now);
-  await Promise.all(footprints.map(({ userId, footprint }) => deleteUserData(env, userId, footprint)));
-  return deleted;
+  return deletedIds.length;
 }
