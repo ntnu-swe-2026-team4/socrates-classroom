@@ -1,1 +1,0 @@
-- 管理員可於後台搜尋使用者並提權／降權（`PATCH /admin/users/{id}/admin`）：提權與降權皆寫入稽核日誌，降權即時失效對方 session；最後 1 位 active admin 受原子 SQL 保護不可被降權、停用或刪除（`409 last_admin`，四語系錯誤訊息）；維持平權 `users.is_admin` 模型、零 migration 且不提供 God Mode（#798、#799）

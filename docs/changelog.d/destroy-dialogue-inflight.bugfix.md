@@ -1,1 +1,0 @@
-- 修正帳號刪除時對話 Durable Object 仍有執行中回覆而殘留 SQLite 資料或 alarm 的競態：中止進行中的 Pi 執行、停用生命週期 alarm、封鎖銷毀後的排程與寫入，確保 Chat 與 SoloChat 儲存完全清空。
