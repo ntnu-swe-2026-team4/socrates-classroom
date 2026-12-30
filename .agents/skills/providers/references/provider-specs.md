@@ -116,7 +116,7 @@ Account-level rate limit: the Clef family shares **System One — 500 rpm** (ver
 Clef specs & constraints (verified 2026-11-08):
 
 - Context window: `clef` 65,536 tokens, `clef-flash` 24,576; output is unbilled; both share the account-level 10,000 Neurons/day free allowance. Newer variants (clef-2, clef-omni, clairic, clairic-flash) have their own windows — check the model pages.
-- Question type is `choice`: violation options = `ViolationType` (`packages/contract/src/index.ts`), fed only the student's latest sentence truncated to 2,000 chars (no history); emotion options `happy`/`angry`/`confused`/`neutral` (assistant reply text).
+- Question type is `choice`: violation options = the seven canonical `ViolationType` labels (`packages/contract/src/reports.ts`: `on_topic`, `off_topic`, `injection`, `profanity`, `harassment_hate`, `unsafe_content`, `self_harm`), fed only the student's latest sentence truncated to 2,000 chars (no history); emotion options `happy`/`angry`/`confused`/`neutral` (assistant reply text).
 - ZDR constraints: MUST NOT route through AI Gateway; report batch scoring MUST NOT use Workers AI async/batch; MUST NOT add Jev to YAML.
 
 ## Reasoning effort & search providers
