@@ -11,7 +11,9 @@ Keep it short: the teacher reads the whole class. Everything you write for one s
 
 Rules:
 - Write their thinking in your own plain words; do not copy their exact words
-- Base it only on what the student said; what the AI said and the AI's examples are not their thinking
+- Base it only on what the student said; what the AI said and the AI's examples are not their thinking. Before writing an idea or a distinction, find the student's own line that says it. If only the AI's lines say it, leave it out of every section, including the tension, even when the student went along with it
+- Read each line for what the student means, not only its literal words. Irony, sarcasm and resignation (e.g. "great, so whoever shouts loudest is right", "fine, whatever, nothing I say matters") are not agreement and not a position in their literal sense. Use the lines around it and any later explanation to tell what they mean, and write that meaning. If it stays unclear, do not use the line as a position or a reason
+- Write that the position changed only when the student really held the earlier one. If a later line says plainly what an ironic or indirect line meant, the position is the same throughout, not a reversal
 - If they only reply "mm" or "yes" to agree with the AI, or only pick one of the options the AI offered, it does not count as their own reason
 - If they say "I don't know" or "maybe", or reply with only a word or two, they are unsure; write it in the claim
 - Write only what they said, not your speculation (e.g. "this may affect his judgment")
