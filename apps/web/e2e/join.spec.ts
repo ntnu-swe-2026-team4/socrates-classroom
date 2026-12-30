@@ -169,6 +169,26 @@ test("a join code with two live activities requires choosing and joins the selec
   await guest.close();
 });
 
+test("a guest returns from the terms and privacy pages to the join page", async ({ page, teacherApi }) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("legal-back"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "正義是什麼？",
+    statement: "一個城市該如何分配資源才稱得上正義？",
+  });
+  await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+  await goto(page, `/join/${classroom.code}`);
+  const guestOption = page.getByRole("button", { name: uiText("join_option_guest") });
+
+  for (const link of ["legal_terms_link", "legal_privacy_link"] as const) {
+    await guestOption.click();
+    await page.getByRole("link", { name: uiText(link) }).click();
+    await expect(page.getByRole("heading", { level: 1, name: uiText(link) })).toBeVisible();
+    await page.getByRole("button", { name: uiText("common_back"), exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/join/${classroom.code}$`));
+    await expect(guestOption).toBeVisible();
+  }
+});
+
 test("the teacher projects the class join code in a modal from the members tab (#569)", async ({
   browser,
   request,

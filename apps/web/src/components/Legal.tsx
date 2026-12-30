@@ -1,5 +1,5 @@
 import { SoundToggleButton } from "@/components/SoundToggleButton";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { BrandMark, cn } from "@/components/ui";
 import { useI18n, useT } from "@/i18n";
@@ -40,10 +40,29 @@ function DocLink({ to, label, current }: { to: "/terms" | "/privacy"; label: str
   return (
     <Link
       to={to}
+      replace
       className="touch-target inline-flex items-center text-ink-soft transition-colors hover:text-ember focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
     >
       {label}
     </Link>
+  );
+}
+
+function BackButton() {
+  const t = useT();
+  const navigate = useNavigate();
+  const router = useRouter();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (router.history.canGoBack()) router.history.back();
+        else void navigate({ to: "/" });
+      }}
+      className="touch-target inline-flex cursor-pointer items-center text-ink-soft transition-colors hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
+    >
+      {t("common_back")}
+    </button>
   );
 }
 
@@ -105,12 +124,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
             <span aria-hidden>·</span>
             <DocLink to="/privacy" label={t("legal_privacy_link")} current={doc.title === "legal_privacy_link"} />
           </nav>
-          <Link
-            to="/"
-            className="touch-target inline-flex items-center text-ink-soft transition-colors hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember"
-          >
-            {t("common_back")}
-          </Link>
+          <BackButton />
         </div>
       </footer>
     </div>
