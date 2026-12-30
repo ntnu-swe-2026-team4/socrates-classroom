@@ -200,14 +200,14 @@ body {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-paper-shade) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-ink-faint) 55%, transparent) transparent;
 }
 *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 *::-webkit-scrollbar-thumb {
-  background: var(--color-paper-shade);
+  background: color-mix(in srgb, var(--color-ink-faint) 55%, transparent);
   border-radius: 8px;
 }
 *::-webkit-scrollbar-thumb:hover {
@@ -406,7 +406,11 @@ html:active-view-transition-type(pan-forward, pan-back) {
 
 .stream-scroll {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-line-strong) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-ink-faint) 55%, transparent) transparent;
+}
+
+.rail-scroll {
+  scrollbar-gutter: stable;
 }
 
 .no-scrollbar {

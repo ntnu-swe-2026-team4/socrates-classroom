@@ -55,7 +55,7 @@ export function JoinCodeModal({
   return createPortal(
     <TrapDialog
       ariaLabelledBy={titleId}
-      className="anim-fade absolute inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-2xl border border-line bg-card p-card wrap-anywhere max-sm:pb-[calc(env(safe-area-inset-bottom)+--spacing(4))] sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[min(64rem,calc(100vw-4rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl md:p-section"
+      className="anim-fade absolute inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-2xl border border-line bg-card p-card wrap-anywhere max-sm:pb-[calc(env(safe-area-inset-bottom)+--spacing(4))] sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[min(64rem,calc(100%-4rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl md:p-section"
       onClose={onClose}
     >
       <div className="flex items-start justify-between gap-stack">

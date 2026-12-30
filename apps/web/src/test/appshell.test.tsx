@@ -67,8 +67,18 @@ vi.mock("@/api/session", async (importOriginal) => ({
   logout: calls.logout,
 }));
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, to, onClick }: { children: ReactNode; to?: string; onClick?: () => void }) => (
-    <a href={to ?? "#"} onClick={onClick}>
+  Link: ({
+    children,
+    to,
+    onClick,
+    className,
+  }: {
+    children: ReactNode;
+    to?: string;
+    onClick?: () => void;
+    className?: string;
+  }) => (
+    <a href={to ?? "#"} onClick={onClick} className={className}>
       {children}
     </a>
   ),
@@ -359,6 +369,42 @@ test("non-admins do not see the system role option", () => {
     expect(within(roleGroup).queryByRole("button", { name: "System" })).toBeNull();
     expect(within(roleGroup).getByRole("button", { name: "Learn" })).toBeTruthy();
     expect(within(roleGroup).getByRole("button", { name: "Manage" })).toBeTruthy();
+  } finally {
+    client.clear();
+  }
+});
+
+test("#1033: the desktop rail scrolls its menu between fixed brand and account blocks", () => {
+  const client = mountShell({ ...teacher, isAdmin: true }, "/admin");
+  try {
+    const nav = screen.getByRole("navigation", { name: "Main menu" });
+    const top = nav.querySelector<HTMLElement>("[data-rail-top]");
+    const scroll = nav.querySelector<HTMLElement>("[data-rail-scroll]");
+    const bottom = nav.querySelector<HTMLElement>("[data-rail-bottom]");
+    expect(top).not.toBeNull();
+    expect(scroll).not.toBeNull();
+    expect(bottom).not.toBeNull();
+    expect(nav.className).not.toContain("overflow-y-auto");
+    expect(nav.className).toContain("overflow-hidden");
+    expect(scroll?.className).toContain("rail-scroll");
+    expect(scroll?.className).toContain("overflow-x-hidden");
+    expect(scroll?.className).toContain("overflow-y-auto");
+    expect(scroll?.className).toContain("min-h-0");
+    expect(scroll?.contains(top)).toBe(false);
+    expect(scroll?.contains(bottom)).toBe(false);
+    expect(top?.className).not.toContain("sticky");
+    expect(bottom?.className).not.toContain("sticky");
+    expect(top?.className).not.toContain("w-[88px]");
+    expect(bottom?.className).not.toContain("w-[88px]");
+    const controls = [...(scroll?.querySelectorAll<HTMLElement>("a, button") ?? [])];
+    expect(controls.length).toBeGreaterThan(0);
+    for (const control of controls) {
+      expect(control.className).toContain("w-full");
+      expect(control.className).not.toContain("w-[76px]");
+    }
+    const main = document.querySelector("main");
+    expect(main?.className).toContain("overflow-x-hidden");
+    expect(main?.className).toContain("overflow-y-auto");
   } finally {
     client.clear();
   }

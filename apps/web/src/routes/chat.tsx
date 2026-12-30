@@ -125,7 +125,7 @@ function SoloSidebar({ userId }: { userId: string }) {
       <nav
         aria-label={t("chat_sidebar")}
         aria-busy={chats.isPending}
-        className="stream-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-3"
+        className="stream-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-3"
       >
         {groups.map((group) => (
           <section key={group.key} className="pt-2">

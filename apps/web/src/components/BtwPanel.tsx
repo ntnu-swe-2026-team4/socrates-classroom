@@ -82,7 +82,11 @@ export const BtwPanel = forwardRef<BtwPanelHandle, BtwPanelProps>(function BtwPa
         </span>
       </header>
 
-      <div ref={scrollRef} className="stream-scroll min-h-0 flex-1 overflow-y-auto px-stack pb-stack" aria-busy={busy}>
+      <div
+        ref={scrollRef}
+        className="stream-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-stack pb-stack"
+        aria-busy={busy}
+      >
         <p className="px-2.5 pb-3 text-[12.5px] leading-[1.85] text-ink-faint">{t("btw_hint")}</p>
         <div className="flex flex-col gap-stack">
           {messages.map((message) =>

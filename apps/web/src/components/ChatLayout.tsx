@@ -51,7 +51,7 @@ export function ChatLayout({ sidebar, children }: { sidebar?: ReactNode; childre
 
   if (!sidebar)
     return (
-      <div className="relative isolate flex h-full min-h-0 flex-col">
+      <div className="relative isolate flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
         <DotField className="-z-10 opacity-50" />
         {children}
       </div>
@@ -59,7 +59,7 @@ export function ChatLayout({ sidebar, children }: { sidebar?: ReactNode; childre
 
   return (
     <SidebarContext.Provider value={{ open, toggle, overlay: mobile && open }}>
-      <div ref={root} className="flex h-full min-h-0">
+      <div ref={root} className="flex h-full min-h-0 min-w-0 overflow-hidden">
         {open && mobile && (
           <button
             type="button"
@@ -91,7 +91,7 @@ export function ChatLayout({ sidebar, children }: { sidebar?: ReactNode; childre
         >
           {sidebar}
         </SidebarPanel>
-        <div inert={mobile && open} className="relative isolate flex min-h-0 min-w-0 flex-1 flex-col">
+        <div inert={mobile && open} className="relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <DotField className="-z-10 opacity-50" />
           {children}
         </div>
@@ -107,7 +107,7 @@ export function DialoguePanel({ open, label, children }: { open: boolean; label:
       aria-hidden={!open}
       aria-label={label}
       className={cn(
-        "flex min-w-0 shrink-0 flex-col overflow-hidden border-line bg-paper wrap-anywhere @3xl/dialogue:motion-safe:transition-[width]",
+        "flex min-w-0 shrink-0 flex-col overflow-hidden border-line bg-paper wrap-anywhere @3xl/dialogue:box-content @3xl/dialogue:motion-safe:transition-[width]",
         open ? "w-full @3xl/dialogue:w-88 @3xl/dialogue:border-l" : "w-0",
       )}
     >

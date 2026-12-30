@@ -119,6 +119,7 @@ async function expectComposer(page: Page) {
 }
 
 test.use({ reducedMotion: "reduce" });
+test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 
 for (const viewport of screens) {
   test.describe(`responsive layout at ${viewport.width}×${viewport.height} (#964)`, () => {
@@ -442,4 +443,154 @@ test("student dialogue, live roster and completed reports reflow at every breakp
     await expectLayout(teacher.page, teacher.page.getByRole("button", { name: new RegExp(student.account.name) }));
   }
   await closeSession(teacher);
+});
+
+async function classicRailIssues(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    await document.fonts.ready;
+    const issues: string[] = [];
+    const nav = document.querySelector<HTMLElement>("aside nav");
+    const top = document.querySelector<HTMLElement>("[data-rail-top]");
+    const scroll = document.querySelector<HTMLElement>("[data-rail-scroll]");
+    const bottom = document.querySelector<HTMLElement>("[data-rail-bottom]");
+    if (!nav || !top || !scroll || !bottom) return ["rail regions are missing"];
+    if (document.documentElement.scrollWidth > innerWidth + 1) issues.push("document horizontal overflow");
+    if (nav.scrollWidth > nav.clientWidth + 1) issues.push(`rail nav overflows: ${nav.scrollWidth}>${nav.clientWidth}`);
+    if (scroll.scrollWidth > scroll.clientWidth + 1) {
+      issues.push(`rail menu scrolls sideways: ${scroll.scrollWidth}>${scroll.clientWidth}`);
+    }
+    const topRect = top.getBoundingClientRect();
+    const scrollRect = scroll.getBoundingClientRect();
+    const bottomRect = bottom.getBoundingClientRect();
+    if (topRect.bottom > scrollRect.top + 1) issues.push("brand block overlaps the rail menu");
+    if (scrollRect.bottom > bottomRect.top + 1) issues.push("account block overlaps the rail menu");
+    const scrollbar = scroll.offsetWidth - scroll.clientWidth;
+    const contentRight = scrollRect.right - scrollbar;
+    for (const node of scroll.querySelectorAll<HTMLElement>("a, button")) {
+      const style = getComputedStyle(node);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      const label = (node.textContent ?? "").trim().slice(0, 24);
+      if (node.scrollWidth > node.clientWidth + 1) issues.push(`rail item clips: ${label}`);
+      const rect = node.getBoundingClientRect();
+      if (rect.left < scrollRect.left - 1 || rect.right > contentRight + 1) {
+        issues.push(`rail item crosses the scrollbar gutter: ${label}`);
+      }
+    }
+    for (const labelNode of scroll.querySelectorAll<HTMLElement>("span")) {
+      const label = (labelNode.textContent ?? "").trim();
+      if (!label || labelNode.classList.contains("sr-only")) continue;
+      if (labelNode.scrollWidth > labelNode.clientWidth + 1) issues.push(`rail label clips: ${label.slice(0, 24)}`);
+    }
+    return issues;
+  });
+}
+
+async function classicDialogueIssues(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    await document.fonts.ready;
+    const issues: string[] = [];
+    if (document.documentElement.scrollWidth > innerWidth + 1) issues.push("document horizontal overflow");
+    const main = document.querySelector<HTMLElement>("main");
+    if (main) {
+      if (main.scrollWidth > main.clientWidth + 1) issues.push("main horizontal overflow");
+      if (main.scrollHeight > main.clientHeight + 1) issues.push("main shows an unintended outer scrollbar");
+    }
+    const stream = document.querySelector<HTMLElement>(".stream-scroll");
+    if (stream && stream.scrollWidth > stream.clientWidth + 1) issues.push("dialogue stream horizontal overflow");
+    const header = document.querySelector<HTMLElement>("main header");
+    if (header) {
+      const rect = header.getBoundingClientRect();
+      if (rect.left < -1 || rect.right > innerWidth + 1) issues.push("dialogue header extends beyond the viewport");
+    }
+    const footer = document.querySelector<HTMLElement>("main section footer");
+    if (footer) {
+      const rect = footer.getBoundingClientRect();
+      if (rect.left < -1 || rect.right > innerWidth + 1 || rect.bottom > innerHeight + 1) {
+        issues.push("dialogue footer extends beyond the viewport");
+      }
+    }
+    return issues;
+  });
+}
+
+test.describe("classic Windows scrollbar width (#1033)", () => {
+  test("admin rail keeps brand and account fixed while its menu scrolls unclipped", async ({ browser, request }) => {
+    test.skip(test.info().project.name !== "chromium", "classic scrollbar emulation is Chromium-only");
+    const admin = await openSessionAs(browser, request, "admin", "/admin");
+    await admin.page.setViewportSize({ width: 1280, height: 600 });
+    const stats = admin.page.getByText(uiText("admin_stat_users"), { exact: true });
+    await expect(stats).toBeVisible();
+    const scrollbarAndOverflow = await admin.page.evaluate(() => {
+      const scroll = document.querySelector<HTMLElement>("[data-rail-scroll]");
+      return scroll
+        ? {
+            scrollbar: scroll.offsetWidth - scroll.clientWidth,
+            scrollable: scroll.scrollHeight > scroll.clientHeight,
+          }
+        : null;
+    });
+    expect(scrollbarAndOverflow).toEqual({ scrollbar: expect.any(Number), scrollable: true });
+    expect(scrollbarAndOverflow?.scrollbar ?? 0).toBeGreaterThan(0);
+    await expectLayout(admin.page, stats);
+    await expect.poll(() => classicRailIssues(admin.page), admin.page.url()).toEqual([]);
+    const widthAt600 = await admin.page.evaluate(
+      () => document.querySelector<HTMLElement>("aside nav")?.offsetWidth ?? 0,
+    );
+    await admin.page.setViewportSize({ width: 1280, height: 900 });
+    await expect.poll(() => classicRailIssues(admin.page), admin.page.url()).toEqual([]);
+    const widthAt900 = await admin.page.evaluate(
+      () => document.querySelector<HTMLElement>("aside nav")?.offsetWidth ?? 0,
+    );
+    expect(widthAt900).toBe(widthAt600);
+    await closeSession(admin);
+  });
+
+  test("student dialogue keeps rail labels, message scroll and composer intact across widths", async ({
+    browser,
+    request,
+    teacherApi,
+  }) => {
+    test.skip(test.info().project.name !== "chromium", "classic scrollbar emulation is Chromium-only");
+    const room = await createClassroom(teacherApi, uniqueName("ClassicScroll"));
+    const topic = await createTopic(teacherApi, room.classroomId, {
+      title: "公平與正義",
+      statement: "正義應如何分配？",
+    });
+    const activity = await startActivity(teacherApi, room.classroomId, topic.id, "live");
+    await mintActivityInvite(teacherApi, activity.activityId);
+    const student = await openStudentJoinedSession(
+      browser,
+      request,
+      activity,
+      `/dialogue?activityId=${activity.activityId}`,
+    );
+    const page = student.page;
+    const message = "我認為應該考慮每個人的需要，這是一段很長的中文回覆用來讓訊息區出現捲軸並測試版面穩定性。";
+    await sendAndAwaitReply(page, message.repeat(6));
+    for (const viewport of [
+      { width: 1024, height: 600 },
+      { width: 1280, height: 657 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expectComposer(page);
+      await expect.poll(() => classicRailIssues(page), page.url()).toEqual([]);
+      await expect.poll(() => classicDialogueIssues(page), page.url()).toEqual([]);
+    }
+    await page.setViewportSize({ width: 1024, height: 600 });
+    const streamScrollbar = await page.evaluate(() => {
+      const stream = document.querySelector<HTMLElement>(".stream-scroll");
+      return stream ? stream.offsetWidth - stream.clientWidth : 0;
+    });
+    expect(streamScrollbar).toBeGreaterThan(0);
+    for (const viewport of [
+      { width: 768, height: 1024 },
+      { width: 375, height: 812 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expectComposer(page);
+      await expect.poll(() => classicDialogueIssues(page), page.url()).toEqual([]);
+    }
+    await closeSession(student);
+  });
 });
