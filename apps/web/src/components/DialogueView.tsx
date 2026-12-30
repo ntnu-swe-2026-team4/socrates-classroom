@@ -1,4 +1,5 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import type { ActivitySelfStatus } from "@socrates/contract";
 import { Keyboard, MessageCircleQuestionMark, Mic, Send, Square, TextSearch } from "lucide-react";
 import { BtwPanel, type BtwPanelHandle } from "@/components/BtwPanel";
 import { PhoneBack, type PhoneBackTarget, SidebarToggle, useSidebarOverlay } from "@/components/ChatLayout";
@@ -6,6 +7,7 @@ import { Diagram } from "@/components/Diagram";
 import { DotMatrixLoader } from "@/components/DotMatrixLoader";
 import { SocratesWindow } from "@/components/SocratesCompanion";
 import { TermPanel, type TermPanelHandle } from "@/components/TermPanel";
+import { StudentStatusBadge } from "@/components/StudentStatusBadge";
 import { cn, Truncate } from "@/components/ui";
 import { dialogueSegmentsOf, plainSegmentOf } from "@/lib/diagram";
 import { textOf, useDialogue, type DialogueAgent } from "@/hooks/useDialogue";
@@ -14,6 +16,7 @@ import { useElapsed } from "@/hooks/useSubscription";
 import { useVoiceInput, type VoiceInput, type VoiceState } from "@/hooks/useVoiceInput";
 import { useDialogueSound } from "@/hooks/useSound";
 import { playSound } from "@/lib/sound";
+import { studentStatusWithConclusion } from "@/lib/studentStatus";
 import { useT, type MessageKey } from "@/i18n";
 
 export const VOICE_HINT_KEY: Record<VoiceState, MessageKey> = {
@@ -58,6 +61,7 @@ export interface DialogueViewProps {
   headerActions?: ReactNode;
   closedNotice?: ReactNode;
   initialVoiceMode?: boolean;
+  studentStatus?: ActivitySelfStatus;
 }
 
 export type DialogueIntro =
@@ -83,6 +87,7 @@ export function DialogueView({
   headerActions,
   closedNotice,
   initialVoiceMode = false,
+  studentStatus,
 }: DialogueViewProps) {
   const t = useT();
   const [openingIndex, setOpeningIndex] = useState(0);
@@ -119,6 +124,7 @@ export function DialogueView({
 
   const [sidePanel, setSidePanel] = useState<SidePanel>(null);
   const concluded = conclusion === "concluded";
+  const resolvedStudentStatus = studentStatus ? studentStatusWithConclusion(studentStatus, conclusion) : undefined;
   const closed = closedNotice ?? (concluded ? t("dlg_concluded") : undefined);
   const focusClosedNext = useRef(false);
   const focusClosedNotice = useCallback((node: HTMLDivElement | null) => {
@@ -290,11 +296,14 @@ export function DialogueView({
             <h1 className="truncate text-[14.5px] font-medium text-ink">
               <Truncate text={title} kind="title" />
             </h1>
-            {subtitle && (
-              <p className="truncate text-[11.5px] text-ink-soft">
-                <Truncate text={subtitle} kind="body" />
-              </p>
-            )}
+            <div className="flex flex-wrap items-center gap-x-inline gap-y-0.5">
+              {subtitle && (
+                <p className="min-w-0 truncate text-[11.5px] text-ink-soft">
+                  <Truncate text={subtitle} kind="body" />
+                </p>
+              )}
+              {resolvedStudentStatus && <StudentStatusBadge status={resolvedStudentStatus} />}
+            </div>
           </div>
           {status && <span className="state-shimmer hidden text-[12px] @2xl/chat:inline">{status}</span>}
           {busy && (

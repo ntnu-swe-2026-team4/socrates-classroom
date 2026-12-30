@@ -3,17 +3,10 @@ import type { ActivityLive, LiveTone, StudentLive } from "@socrates/contract";
 import { CircleHelp, Flag, TriangleAlert } from "lucide-react";
 import { Button, Card, Field, Input, cn } from "@/components/ui";
 import { type MessageKey, useI18n } from "@/i18n";
+import { STUDENT_STATUS_LABEL_KEYS as statusLabel } from "@/lib/studentStatus";
 import { VIOLATION_BADGE_CLASS, VIOLATION_LABEL_KEYS, VIOLATION_SEVERITY } from "@/lib/violation";
 
 const PAGE_SIZE = 50;
-
-const statusLabel = {
-  not_started: "live_status_silent",
-  idle: "live_status_idle",
-  active: "live_status_active",
-  concluded: "live_status_concluded",
-  unknown: "live_status_unknown",
-} as const satisfies Record<StudentLive["status"], MessageKey>;
 
 const toneLabel = {
   engaged: "live_tone_engaged",

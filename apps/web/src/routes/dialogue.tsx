@@ -1,4 +1,4 @@
-import { activityOptions } from "@/api/queries";
+import { activityOptions, activitySelfStatusOptions } from "@/api/queries";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
@@ -38,7 +38,15 @@ function DialoguePage() {
     ...activityOptions(activityId, apiLangOf(locale), slot),
     enabled: activityId !== "",
   });
-  const activityRefetch = () => void activityQuery.refetch();
+  const participantId = activityQuery.data?.participantId ?? "";
+  const selfStatusQuery = useQuery({
+    ...activitySelfStatusOptions(activityId),
+    enabled: activityId !== "" && participantId !== "",
+  });
+  const activityRefetch = () => {
+    void activityQuery.refetch();
+    void selfStatusQuery.refetch();
+  };
   const topic = activityQuery.data?.topic;
 
   if (me.isPending || activityQuery.isPending) return <Pending page label={t("common_loading")} />;
@@ -63,7 +71,6 @@ function DialoguePage() {
       </ChatLayout>
     );
   }
-  const participantId = activity?.participantId ?? "";
   const isGuest = activity?.participantKind === "guest";
   const showGuestClaim = isGuest && me.data?.isAnonymous === true;
 
@@ -101,6 +108,7 @@ function DialoguePage() {
         userId={participantId}
         title={topic?.title ?? t("dlg_title")}
         subtitle={isGuest ? t("guest_mode_classroom_badge") : topic?.title ? t("dlg_topic_eyebrow") : t("dlg_title")}
+        studentStatus={selfStatusQuery.data}
         intro={topic ? { kind: "topic", statement: topic.statement } : undefined}
         prompts={topic?.prompts}
         closedNotice={
