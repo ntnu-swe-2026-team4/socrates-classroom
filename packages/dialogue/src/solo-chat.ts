@@ -151,6 +151,11 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     return receipt;
   }
 
+  async reviewSource(): Promise<{ concluded: boolean; messages: TranscriptReadout["messages"] }> {
+    const { messages } = await this.transcript();
+    return { concluded: this.conclusion.state().kind === "concluded", messages };
+  }
+
   async transcript(): Promise<TranscriptReadout> {
     if (this.#destroyed) return { messages: [], violations: [] };
     return readTranscript(await this.core.harness.session(ROOT_SESSION).messages());

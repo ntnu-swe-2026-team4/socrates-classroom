@@ -35,6 +35,7 @@ import { Route as DevAccountsRouteImport } from './routes/dev.accounts'
 import { Route as JoinIndexRouteImport } from './routes/join.index'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as ReportIdRouteImport } from './routes/report.$id'
+import { Route as ChatChatIdReportRouteImport } from './routes/chat.$chatId_.report'
 import { Route as JoinATokenRouteImport } from './routes/join.a.$token'
 import { Route as JoinITokenRouteImport } from './routes/join.i.$token'
 import { Route as TLiveIdRouteImport } from './routes/t.live.$id'
@@ -169,6 +170,11 @@ const ReportIdRoute = ReportIdRouteImport.update({
   path: '/report/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChatChatIdReportRoute = ChatChatIdReportRouteImport.update({
+  id: '/$chatId_/report',
+  path: '/$chatId/report',
+  getParentRoute: () => ChatRoute,
+} as any)
 const JoinATokenRoute = JoinATokenRouteImport.update({
   id: '/a/$token',
   path: '/a/$token',
@@ -212,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/chat/': typeof ChatIndexRoute
   '/classrooms/': typeof ClassroomsIndexRoute
   '/join/': typeof JoinIndexRoute
+  '/chat/$chatId/report': typeof ChatChatIdReportRoute
   '/join/a/$token': typeof JoinATokenRoute
   '/join/i/$token': typeof JoinITokenRoute
   '/t/live/$id': typeof TLiveIdRoute
@@ -241,6 +248,7 @@ export interface FileRoutesByTo {
   '/chat': typeof ChatIndexRoute
   '/classrooms': typeof ClassroomsIndexRoute
   '/join': typeof JoinIndexRoute
+  '/chat/$chatId/report': typeof ChatChatIdReportRoute
   '/join/a/$token': typeof JoinATokenRoute
   '/join/i/$token': typeof JoinITokenRoute
   '/t/live/$id': typeof TLiveIdRoute
@@ -273,6 +281,7 @@ export interface FileRoutesById {
   '/chat/': typeof ChatIndexRoute
   '/classrooms/': typeof ClassroomsIndexRoute
   '/join/': typeof JoinIndexRoute
+  '/chat/$chatId_/report': typeof ChatChatIdReportRoute
   '/join/a/$token': typeof JoinATokenRoute
   '/join/i/$token': typeof JoinITokenRoute
   '/t/live/$id': typeof TLiveIdRoute
@@ -306,6 +315,7 @@ export interface FileRouteTypes {
     | '/chat/'
     | '/classrooms/'
     | '/join/'
+    | '/chat/$chatId/report'
     | '/join/a/$token'
     | '/join/i/$token'
     | '/t/live/$id'
@@ -335,6 +345,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/classrooms'
     | '/join'
+    | '/chat/$chatId/report'
     | '/join/a/$token'
     | '/join/i/$token'
     | '/t/live/$id'
@@ -366,6 +377,7 @@ export interface FileRouteTypes {
     | '/chat/'
     | '/classrooms/'
     | '/join/'
+    | '/chat/$chatId_/report'
     | '/join/a/$token'
     | '/join/i/$token'
     | '/t/live/$id'
@@ -581,6 +593,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/chat/$chatId_/report': {
+      id: '/chat/$chatId_/report'
+      path: '/$chatId/report'
+      fullPath: '/chat/$chatId/report'
+      preLoaderRoute: typeof ChatChatIdReportRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/join/a/$token': {
       id: '/join/a/$token'
       path: '/a/$token'
@@ -608,11 +627,13 @@ declare module '@tanstack/react-router' {
 interface ChatRouteChildren {
   ChatChatIdRoute: typeof ChatChatIdRoute
   ChatIndexRoute: typeof ChatIndexRoute
+  ChatChatIdReportRoute: typeof ChatChatIdReportRoute
 }
 
 const ChatRouteChildren: ChatRouteChildren = {
   ChatChatIdRoute: ChatChatIdRoute,
   ChatIndexRoute: ChatIndexRoute,
+  ChatChatIdReportRoute: ChatChatIdReportRoute,
 }
 
 const ChatRouteWithChildren = ChatRoute._addFileChildren(ChatRouteChildren)

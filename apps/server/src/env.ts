@@ -12,6 +12,7 @@ export interface Env extends IdentityEnv, ClassroomEnv, DialogueEnv, RateLimiter
   Chat: DurableObjectNamespace<import("@socrates/dialogue/chat").Chat>;
   SoloChat: DurableObjectNamespace<import("@socrates/dialogue/solo-chat").SoloChat>;
   REPORT_WORKFLOW: import("@socrates/classroom/env").ReportWorkflowStarter;
+  SOLO_REPORT_WORKFLOW: import("@socrates/classroom/env").SoloReportWorkflowStarter;
   RateLimiter: DurableObjectNamespace<import("@socrates/auth/rate-limiter").RateLimiter>;
   ClassroomEvents: DurableObjectNamespace<import("@socrates/classroom/classroom-events").ClassroomEvents>;
   RoutingLedger?: DurableObjectNamespace<import("@socrates/gateway/routing-ledger").RoutingLedger>;

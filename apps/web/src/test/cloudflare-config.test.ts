@@ -55,7 +55,10 @@ function builtShellPath(): string | null {
 
 const durableObjectBindings = ["Chat", "SoloChat", "ClassroomEvents", "RateLimiter", "RoutingLedger"] as const;
 
-const workflowBindings = ["REPORT_WORKFLOW"] as const;
+const workflowBindings = [
+  { name: "REPORT_WORKFLOW", suffix: "report", exportName: "ReportWorkflow" },
+  { name: "SOLO_REPORT_WORKFLOW", suffix: "solo-report", exportName: "SoloReportWorkflow" },
+] as const;
 
 const config = (
   mode: "production" | "dev" | "development",
@@ -162,16 +165,16 @@ describe("cloudflare config shape", () => {
       expect(prod.env[name]).toMatchObject({ worker: "socrates-classroom", exportName: name });
     }
 
-    for (const name of workflowBindings) {
+    for (const { name, suffix, exportName } of workflowBindings) {
       expect(dev.env[name]).toMatchObject({
-        name: "socrates-classroom-dev-report",
+        name: `socrates-classroom-dev-${suffix}`,
         worker: "socrates-classroom-dev",
-        exportName: "ReportWorkflow",
+        exportName,
       });
       expect(prod.env[name]).toMatchObject({
-        name: "socrates-classroom-report",
+        name: `socrates-classroom-${suffix}`,
         worker: "socrates-classroom",
-        exportName: "ReportWorkflow",
+        exportName,
       });
     }
 

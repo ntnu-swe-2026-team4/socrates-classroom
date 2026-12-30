@@ -1,3 +1,4 @@
+import type { Lang } from "@socrates/contract";
 import type { ReportAxesPlan } from "./report-submit";
 import type { LlmEnv } from "@socrates/gateway/env";
 import type { SessionEnv } from "@socrates/lib";
@@ -29,6 +30,27 @@ export interface ReportWorkflowStarter {
   get?(id: string): Promise<ReportWorkflowInstance>;
 }
 
+export interface SoloReportWorkflowParams {
+  threadId: string;
+  userId: string;
+  episode: number;
+  lang: Lang;
+  deadlineAt: number;
+}
+
+export interface SoloReportWorkflowStarter {
+  create(options: { id: string; params: SoloReportWorkflowParams }): Promise<unknown>;
+}
+
+export interface SoloReviewSource {
+  concluded: boolean;
+  messages: Array<{ role: "user" | "assistant"; turn: number; text: string }>;
+}
+
+export interface SoloChatSourceNamespace {
+  getByName(name: string): { reviewSource(): Promise<SoloReviewSource> };
+}
+
 export interface ClassroomEventsStub {
   publish(resource: string, removedUserId?: string): Promise<void>;
   disconnectUser(userId: string): Promise<void>;
@@ -46,6 +68,8 @@ export interface ClassroomEventsNamespace {
 export interface ClassroomEnv extends SessionEnv, LlmEnv {
   Chat: ChatNamespace;
   REPORT_WORKFLOW: ReportWorkflowStarter;
+  SOLO_REPORT_WORKFLOW: SoloReportWorkflowStarter;
+  SoloChat: SoloChatSourceNamespace;
   ClassroomEvents: ClassroomEventsNamespace;
   PUBLIC_BASE_URL?: string;
 }

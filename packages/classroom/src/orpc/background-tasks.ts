@@ -2,6 +2,7 @@ import {
   listBackgroundTasks,
   retryForgottenTopicTask,
   retryReportTask,
+  retrySoloReportTask,
   runTopicGenerationTask,
   topicTaskById,
 } from "../services/background-tasks";
@@ -18,6 +19,9 @@ export function registerBackgroundTasks(implementer: ClassroomImplementer) {
     const user = requireUserOf(context);
     if (input.kind === "report_generation") {
       return retryReportTask(ports, user, input.id, context.lang);
+    }
+    if (input.kind === "solo_report") {
+      return retrySoloReportTask(ports, user.id, input.id, context.lang);
     }
     const task = await retryForgottenTopicTask(ports.db, user.id, input.id);
     const work = runTopicGenerationTask(ports.llm, task.id);

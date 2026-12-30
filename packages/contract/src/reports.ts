@@ -2,6 +2,13 @@ import { z } from "zod";
 
 const turns = z.array(z.number().int().min(1)).min(1);
 
+export const ReportExcerptSchema = z.object({
+  turn: z.number().int().positive(),
+  assistant: z.string().nullable(),
+  student: z.string(),
+});
+export type ReportExcerpt = z.infer<typeof ReportExcerptSchema>;
+
 const position = z.object({
   id: z.string(),
   turns,
@@ -180,3 +187,54 @@ export const TopicGenSchema = z.object({
 });
 
 export type TopicGen = z.infer<typeof TopicGenSchema>;
+
+export const SoloJourneySchema = z.union([
+  z.object({ sufficient: z.literal(false) }),
+  z.object({
+    sufficient: z.literal(true),
+    question: z.string().min(1),
+    settledTurn: z.number().int().min(1),
+    framing: z.object({ text: z.string().min(1), turns }).nullable(),
+    journey: z.array(
+      z.object({ turn: z.number().int().min(1), stance: z.string().min(1), prompt: z.string().min(1).nullable() }),
+    ),
+    reasons: z.array(z.object({ text: z.string().min(1), turns })),
+    openQuestions: z.array(z.string().min(1)).max(2),
+    currentPosition: z.string().min(1).nullable().optional(),
+  }),
+]);
+
+export type SoloJourney = z.infer<typeof SoloJourneySchema>;
+
+export const SoloReportContentSchema = z.union([
+  SoloJourneySchema.options[0],
+  SoloJourneySchema.options[1].extend({
+    indicators: ThinkingIndicatorsSchema,
+  }),
+]);
+
+export type SoloReportContent = z.infer<typeof SoloReportContentSchema>;
+
+export const SoloReportDraftSchema = SoloJourneySchema.options[1];
+export type SoloReportDraft = z.infer<typeof SoloReportDraftSchema>;
+
+export const SoloReportStateSchema = z.union([
+  z.object({ status: z.literal("none") }),
+  z.object({
+    status: z.enum(["pending", "generating"]),
+    turns: z.number().int().nonnegative(),
+    draft: SoloReportDraftSchema.optional(),
+    excerpts: z.array(ReportExcerptSchema).optional(),
+  }),
+  z.object({
+    status: z.literal("ready"),
+    content: SoloReportContentSchema,
+    excerpts: z.array(ReportExcerptSchema),
+  }),
+  z.object({
+    status: z.literal("failed"),
+    error: z.object({ code: z.enum(["generation_failed", "generation_timeout", "corrupted_report"]) }),
+  }),
+]);
+
+export type SoloReportState = z.infer<typeof SoloReportStateSchema>;

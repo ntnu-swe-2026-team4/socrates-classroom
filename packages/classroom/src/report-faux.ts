@@ -8,6 +8,8 @@ import {
 import {
   SUBMIT_CLASS_AXES_REPORT,
   SUBMIT_CLASS_REPORT,
+  SUBMIT_SOLO_INDICATORS,
+  SUBMIT_SOLO_REPORT,
   SUBMIT_STUDENT_ANALYSIS,
   SUBMIT_STUDENT_ENGAGEMENT,
   SUBMIT_STUDENT_INDICATORS,
@@ -43,12 +45,55 @@ function textOf(content: string | readonly unknown[]): string {
   return parts.join("");
 }
 
+function spokenTurns(context: TranscriptContext): number[] {
+  const said = JSON.stringify(context.messages.filter((message) => message.role === "user"));
+  return [...new Set([...said.matchAll(/學生（(\d+)）/gu)].map((match) => Number(match[1])))];
+}
+
 export function fauxReportScript(context: TranscriptContext): AssistantMessage {
   const users = context.messages.filter((message) => message.role === "user");
   const prompt = textOf(users[0]?.content ?? "");
   const offered = context.messages.flatMap((message) =>
     message.role === "system" ? (message.toolsAdded ?? []).map((tool) => tool.name) : [],
   );
+  if (offered.includes(SUBMIT_SOLO_REPORT)) {
+    return fauxAssistantMessage(
+      [
+        fauxToolCall(SUBMIT_SOLO_REPORT, {
+          report: {
+            sufficient: true,
+            question: "契約一定要遵守嗎？",
+            settledTurn: 1,
+            framing: null,
+            turns: spokenTurns(context).map((turn) => ({
+              turn,
+              change: turn === 1 ? { before: null, after: "你認為契約應該被遵守", prompt: null } : null,
+            })),
+            reasons: [{ text: "雙方事先同意", turns: [1] }],
+            openQuestions: [],
+            currentPosition: "你認為契約應該被遵守",
+          },
+        }),
+      ],
+      { stopReason: "toolUse" },
+    );
+  }
+  if (offered.includes(SUBMIT_SOLO_INDICATORS)) {
+    const none = { level: 0, turns: [], evidence: "" };
+    return fauxAssistantMessage(
+      [
+        fauxToolCall(SUBMIT_SOLO_INDICATORS, {
+          c1: none,
+          c2: none,
+          s1: none,
+          s2: { level: 1, turns: [1], evidence: "你有給理由，但沒有指向特徵" },
+          a1: none,
+          a2: none,
+        }),
+      ],
+      { stopReason: "toolUse" },
+    );
+  }
   if (offered.includes(SUBMIT_STUDENT_INDICATORS)) {
     const none = { level: 0, turns: [], evidence: "" };
     const retryOnce = prompt.includes(FAUX_INDICATOR_RETRY_MARKER) && !fauxIndicatorRetried.has(prompt);

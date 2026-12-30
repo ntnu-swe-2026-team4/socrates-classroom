@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   StoredAdminJsonCodec,
+  StoredSoloReportCodec,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   StoredTopicGenerationPayloadCodec,
@@ -37,6 +38,36 @@ const validEntry = {
   violations: [],
   positions: [],
 };
+
+describe("StoredSoloReportCodec", () => {
+  const draft = {
+    sufficient: true as const,
+    question: "該不該講",
+    settledTurn: 1,
+    framing: null,
+    journey: [],
+    reasons: [],
+    openQuestions: [],
+  };
+
+  it("round-trips the first batch and the insufficient report", () => {
+    for (const report of [draft, { sufficient: false as const }]) {
+      const stored = encode(StoredSoloReportCodec, report);
+      expect(stored).toEqual({ v: 1, data: report });
+      expect(decode(StoredSoloReportCodec, JSON.parse(JSON.stringify(stored)))).toEqual(report);
+    }
+  });
+
+  it("upcasts a legacy v0 bare-JSON row to the latest shape", () => {
+    expect(decode(StoredSoloReportCodec, draft)).toEqual(draft);
+  });
+
+  it("rejects unknown envelope versions and corrupted payloads", () => {
+    expectReject(StoredSoloReportCodec, { v: 2, data: draft });
+    expectReject(StoredSoloReportCodec, { v: 1, data: { ...draft, question: 3 } });
+    expectReject(StoredSoloReportCodec, { ...draft, question: 3 });
+  });
+});
 
 describe("StoredTeacherReportCodec", () => {
   const axis = {

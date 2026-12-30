@@ -12,6 +12,7 @@ import { registerCommunityContent } from "./community-content";
 import { registerInvites } from "./invites";
 import { registerJoin } from "./join";
 import type { ClassroomContext } from "./ports";
+import { registerSoloReport } from "./solo-report";
 import { registerTopics } from "./topics";
 
 export function createClassroomRouter() {
@@ -32,6 +33,7 @@ export function createClassroomRouter() {
   return {
     config: metaRouter.config,
     ...implementer.router({
+      soloReport: registerSoloReport(implementer),
       join: registerJoin(implementer),
       invites: registerInvites(implementer),
       classroomInvites: registerClassroomInvites(implementer),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  ReportExcerptSchema,
   ClassReportSchema,
   EngagementSchema,
   EngagementVisibilitySchema,
@@ -355,13 +356,6 @@ export const EngagementDisclosureSchema = z.discriminatedUnion("visibility", [
 ]);
 export type EngagementDisclosure = z.infer<typeof EngagementDisclosureSchema>;
 
-const ReportExcerptSchema = z.object({
-  turn: z.number().int().positive(),
-  assistant: z.string().nullable(),
-  student: z.string(),
-});
-export type ReportExcerpt = z.infer<typeof ReportExcerptSchema>;
-
 export const TeacherStudentEntrySchema = z.object({
   participantId: z.string(),
   participantName: z.string(),
@@ -450,7 +444,7 @@ export const ReportStatusResponseSchema = z.discriminatedUnion("status", [
 ]);
 export type ReportStatusResponse = z.infer<typeof ReportStatusResponseSchema>;
 
-export const BACKGROUND_TASK_KINDS = ["report_generation", "topic_generation"] as const;
+export const BACKGROUND_TASK_KINDS = ["report_generation", "topic_generation", "solo_report"] as const;
 export const BackgroundTaskKindSchema = z.enum(BACKGROUND_TASK_KINDS);
 export type BackgroundTaskKind = z.infer<typeof BackgroundTaskKindSchema>;
 
@@ -492,9 +486,16 @@ export const TopicGenerationBackgroundTaskSchema = BackgroundTaskBaseSchema.exte
 });
 export type TopicGenerationBackgroundTask = z.infer<typeof TopicGenerationBackgroundTaskSchema>;
 
+export const SoloBackgroundTaskSchema = BackgroundTaskBaseSchema.extend({
+  kind: z.literal("solo_report"),
+  threadId: z.string(),
+});
+export type SoloBackgroundTask = z.infer<typeof SoloBackgroundTaskSchema>;
+
 export const BackgroundTaskSchema = z.discriminatedUnion("kind", [
   ReportBackgroundTaskSchema,
   TopicGenerationBackgroundTaskSchema,
+  SoloBackgroundTaskSchema,
 ]);
 export type BackgroundTask = z.infer<typeof BackgroundTaskSchema>;
 
@@ -506,6 +507,7 @@ export type BackgroundTaskRetryInput = z.infer<typeof BackgroundTaskRetryInputSc
 
 export {
   StoredAdminJsonCodec,
+  StoredSoloReportCodec,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   StoredTopicGenerationPayloadCodec,

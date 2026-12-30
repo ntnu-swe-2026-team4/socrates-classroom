@@ -34,7 +34,13 @@ const GOAL_KEYS: Record<string, { name: MessageKey; criterion: MessageKey }> = {
   A2: { name: "thinking_a2_name", criterion: "thinking_a2_criterion" },
 };
 
-export function ThinkingHexagon({ goals }: { goals: readonly ThinkingGoal[] }) {
+export function ThinkingHexagon({
+  goals,
+  criteria,
+}: {
+  goals: readonly ThinkingGoal[];
+  criteria?: Partial<Record<string, MessageKey>>;
+}) {
   const t = useT();
   const titleId = useId();
   if (goals.length < MIN_GOALS) return null;
@@ -127,7 +133,11 @@ export function ThinkingHexagon({ goals }: { goals: readonly ThinkingGoal[] }) {
                     {t(LEVEL_KEYS[goal.level])}
                   </span>
                 </p>
-                {keys && <p className="mt-1 text-[12.5px] leading-relaxed text-ink-faint">{t(keys.criterion)}</p>}
+                {keys && (
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-ink-faint">
+                    {t(criteria?.[goal.code] ?? keys.criterion)}
+                  </p>
+                )}
                 {goal.evidence && <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">{goal.evidence}</p>}
                 {goal.turns && <ReportTurns turns={goal.turns} />}
               </li>

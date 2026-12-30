@@ -35,7 +35,10 @@
     "./services/members": "./src/services/members.ts",
     "./services/settings": "./src/services/settings.ts",
     "./services/topic-translation-jobs": "./src/services/topic-translation-jobs.ts",
-    "./services/topic-visibility": "./src/services/topic-visibility.ts"
+    "./services/topic-visibility": "./src/services/topic-visibility.ts",
+    "./solo-report/generate": "./src/solo-report/generate.ts",
+    "./solo-report/store": "./src/solo-report/store.ts",
+    "./solo-report/workflow": "./src/solo-report/workflow.ts"
   },
   "dependencies": {
     "@earendil-works/chord": "catalog:",

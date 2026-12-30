@@ -33,6 +33,7 @@ import {
   JoinResultSchema,
   ReportStatusResponseSchema,
   ReportRetryResultSchema,
+  SoloReportStateSchema,
   TopicBatchCopyInputSchema,
   TopicBatchCopyResultSchema,
   TopicCopyInputSchema,
@@ -57,12 +58,34 @@ import {
   TopicTranslationBackfillResultSchema,
   TopicTranslationQueuedSchema,
 } from "../../http-schemas";
-import { adminOc, noLimit, perIp, publicOc, sessionOc, userOc } from "../base";
+import { adminOc, noLimit, perIp, perUser, publicOc, sessionOc, userOc } from "../base";
 
 const REPORT_RETRY_DESCRIPTION =
   "Returns started for a new run, generating for an active run, or the unchanged stored status (ready or partial). GET the report to see which sections are available to the viewer.";
 
 export const classroomContract = {
+  soloReport: {
+    get: userOc(noLimit("read-only"))
+      .route({
+        method: "GET",
+        path: "/solo/threads/{id}/report",
+        summary: "State of the personal report for one of the caller's solo threads",
+        tags: ["report"],
+        successDescription: "Report state",
+      })
+      .input(z.object({ id: z.string() }))
+      .output(SoloReportStateSchema),
+    create: userOc(perUser("solo-report", 6))
+      .route({
+        method: "POST",
+        path: "/solo/threads/{id}/report",
+        summary: "Generate the personal report of an ended solo thread, or retry a failed one",
+        tags: ["report"],
+        successDescription: "Report state",
+      })
+      .input(z.object({ id: z.string() }))
+      .output(SoloReportStateSchema),
+  },
   join: {
     info: publicOc(perIp("join-code", 60))
       .route({

@@ -5,6 +5,7 @@ import {
   type BackgroundTaskErrorCode,
   type Lang,
   type ReportBackgroundTask,
+  type SoloBackgroundTask,
   StoredTopicGenerationPayloadCodec,
   StoredTopicGenerationResultCodec,
   type TopicDraft,
@@ -14,7 +15,9 @@ import {
 import { all, fail, newId, nowIso, one, run } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
 import { z } from "zod";
+import { gatewayConfig } from "@socrates/gateway/gateway/config.gen";
 import { retryReport } from "../report-launch";
+import { launchSoloReport } from "../solo-report/launch";
 import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
 import { topicGenInput } from "../prompts/inputs";
 import type { ClassroomPorts } from "../orpc/ports";
@@ -313,6 +316,62 @@ export async function reportTaskById(
   return row === null ? null : taskOfReportRow(row);
 }
 
+interface SoloTaskRow {
+  id: string;
+  status: "pending" | "generating" | "ready" | "failed";
+  failure_code: string | null;
+  created_at: string;
+  updated_at: string;
+  title: string;
+  has_draft: number;
+}
+
+const SOLO_TASK_SQL = `SELECT t.id, r.status, r.failure_code, r.created_at, r.updated_at, t.title,
+  r.content IS NOT NULL AS has_draft
+  FROM solo_reports r
+  JOIN solo_threads t ON t.id = r.thread_id
+  WHERE t.user_id = $uid`;
+
+const SOLO_PROGRESS = { pending: 0, running: 10, ready: 100, failed: 0 } as const;
+
+function taskOfSoloRow(row: SoloTaskRow, now: number): SoloBackgroundTask {
+  const active = row.status === "pending" || row.status === "generating";
+  const stale = active && Date.parse(row.updated_at) <= now - gatewayConfig.report.runTimeoutMs;
+  const status = stale ? "failed" : row.status === "generating" ? "running" : row.status;
+  const timedOut = stale || row.failure_code === "generation_timeout";
+  return {
+    id: row.id,
+    kind: "solo_report",
+    status,
+    progress: status === "running" && row.has_draft ? 50 : SOLO_PROGRESS[status],
+    title: row.title,
+    threadId: row.id,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    error: status === "failed" ? { code: timedOut ? "generation_timeout" : "generation_failed" } : null,
+  };
+}
+
+async function soloTaskById(db: Db, userId: string, threadId: string): Promise<SoloBackgroundTask | null> {
+  const row = await one<SoloTaskRow>(db, `${SOLO_TASK_SQL} AND t.id = $id`, { id: threadId, uid: userId });
+  return row === null ? null : taskOfSoloRow(row, Date.now());
+}
+
+export async function retrySoloReportTask(
+  ports: ClassroomPorts,
+  userId: string,
+  threadId: string,
+  lang: Lang,
+): Promise<SoloBackgroundTask> {
+  const existing = await soloTaskById(ports.db, userId, threadId);
+  if (!existing) fail(404, "not_found");
+  if (existing.status !== "failed") fail(409, "conflict");
+  await launchSoloReport(ports, userId, threadId, lang);
+  const task = await soloTaskById(ports.db, userId, threadId);
+  if (!task) fail(404, "not_found");
+  return task;
+}
+
 export async function listBackgroundTasks(db: Db, userId: string, lang: Lang): Promise<BackgroundTask[]> {
   const reportRows = await all<ReportTaskRow>(
     db,
@@ -326,7 +385,15 @@ export async function listBackgroundTasks(db: Db, userId: string, lang: Lang): P
      ORDER BY updated_at DESC, id DESC LIMIT 20`,
     { uid: userId },
   );
-  const tasks: BackgroundTask[] = [...reportRows.map(taskOfReportRow), ...topicRows.map(taskOfTopicRow)];
+  const soloRows = await all<SoloTaskRow>(db, `${SOLO_TASK_SQL} ORDER BY r.updated_at DESC, t.id DESC LIMIT 20`, {
+    uid: userId,
+  });
+  const now = Date.now();
+  const tasks: BackgroundTask[] = [
+    ...reportRows.map(taskOfReportRow),
+    ...topicRows.map(taskOfTopicRow),
+    ...soloRows.map((row) => taskOfSoloRow(row, now)),
+  ];
   return [...tasks].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id)).slice(0, 30);
 }
 

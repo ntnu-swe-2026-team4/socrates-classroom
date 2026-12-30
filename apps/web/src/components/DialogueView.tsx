@@ -57,6 +57,7 @@ export interface DialogueViewProps {
   onTermOpened?: () => void;
   headerActions?: ReactNode;
   closedNotice?: ReactNode;
+  concludedAction?: ReactNode;
   initialVoiceMode?: boolean;
 }
 
@@ -82,6 +83,7 @@ export function DialogueView({
   onTermOpened,
   headerActions,
   closedNotice,
+  concludedAction,
   initialVoiceMode = false,
 }: DialogueViewProps) {
   const t = useT();
@@ -509,7 +511,10 @@ export function DialogueView({
               />
             )}
             {closed ? (
-              <Notice text={closed} focusRef={focusClosedNotice} />
+              <>
+                <Notice text={closed} focusRef={focusClosedNotice} />
+                {concluded && concludedAction}
+              </>
             ) : !ready ? (
               <Notice
                 text={connectGraceOver ? t("dlg_offline") : t("dlg_connecting")}
