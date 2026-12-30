@@ -2,6 +2,56 @@
 
 > 本文件為專案變更紀錄的單一真相（SSOT），採 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/) 版本標題（`## [vX.Y.Z] - YYYY-MM-DD`）搭配 Immich 分類結構。日常 PR 請於 `docs/changelog.d/` 新增獨立 fragment 檔，切版時由 `pnpm changelog:release <version>` 自動彙整寫入，MUST NOT 於日常 PR 直接編輯本檔。
 
+## [v2.0.0] - 2026-12-30
+
+### ✨ Highlights
+
+Socrates Classroom v2.0.0：全新品牌視覺與三端響應式導覽上線——換上新 Enji 標誌、源泉圓體與 Fraunces 字型、深藍灰深色主題與個人化按鈕色盤、3×3 點陣載入指示器，以及手機底部／平板頂端／桌面左側三種導覽版面與學習／管理／系統身分切換。帳號與課堂體驗全面升級：新增免登入匿名試用帳號與無縫綁定轉正流程（7 天自動清理）、班級與即時活動兩層 6 碼邀請與行動端／投影 QR 彈窗、教師個人題目庫、空班兩步引導、每活動自訂閒置逾時門檻，以及管理員後台提權／降權與最後管理員原子保護。報告、對話與安全品質再進化：課堂違規標籤升級為七類互斥分類（含自我傷害關懷與舊資料向後相容）、報告自動發掘新興立場軸並可展開引用對話與 PDF 附錄、立場星圖防標籤裁切、提升蘇格拉底主動 SVG 示意圖出現率並為深色模式加上淺色底板；同步修復頭像拖曳裁切、討論區與名冊頭像、改名同步與帳號刪除 Durable Object 競態，並大幅加速 CI 與免追蹤 Paraglide 編譯產物。
+
+### 🚀 Features
+
+- 管理員可於後台搜尋使用者並提權／降權（`PATCH /admin/users/{id}/admin`）：提權與降權皆寫入稽核日誌，降權即時失效對方 session；最後 1 位 active admin 受原子 SQL 保護不可被降權、停用或刪除（`409 last_admin`，四語系錯誤訊息）；維持平權 `users.is_admin` 模型、零 migration 且不提供 God Mode（#798、#799）
+- 對話開場改由蘇格拉底靜態呈現題目內建的引導題（prompts[0]），旁附「換一個問題」按鈕在既有引導題間切換，不再把哲人提問當成學生訊息送出；學生送出第一則回覆時，當下顯示的開場提問會帶入對話脈絡（#805, Refs #974, #922）
+- 教師個人題目庫：新增獨立題目庫頁面管理可跨班共用的個人題目（建立、編輯、刪除），教室頁可從個人題目庫單題或批次帶入題目（#978）
+- 報告生成保留預先設定的價值軸作為基準，並額外從實際對話即時發掘活動中浮現的價值軸；報告儲存格式新增 emergentAxes（teacher_report codec v2，向後相容既有 v0/v1 報告），報告頁與 PDF 分組呈現預設軸與即時發掘軸（#981）
+- Activities expose a per-activity student idle threshold (default 5 minutes, 1–120) configurable at creation or from teacher settings, and live idle status reads it (#982).
+- Anonymous temporary accounts with seamless claim and unified login entry (#979)
+- 課堂違規標籤升級為七類互斥分類（合乎主題、偏題／作業濫用、指令干擾、粗俗髒話、騷擾或仇恨、不當／危險內容、自我傷害關懷），Clef 分類器與 `report_violation` 工具同步更新，既有 `math`／`coding`／`other` 舊標籤讀取時向後相容轉為 `off_topic`；即時面板、報告頁與 PDF 以四語標籤呈現並區分高嚴重度與自我傷害關懷，服務條款更新課堂行為規範（#431、#1029）
+
+### 🌟 Enhancements
+
+- 共用邀請碼彈窗（教室與即時活動）改為行動裝置底部抽屜與桌面投影版面，支援系統分享按鈕與螢幕閱讀器複製提示，並修正重複標題（#1003，感謝 @Eason777777 與 #1017）
+- 調整介面配色：深色模式改用深藍灰底色（#181f2a），教室卡片封面改為素淨的淺灰底，並在設定中新增按鈕顏色調色盤，可點選色票、使用取色器或輸入色碼與 RGB，預設維持金色，設定會跟著帳號同步。
+- 決策分類（emotion／violation）統一改走無狀態 judgment gateway：題型 schema 置於 `@socrates/contract`，模型由 `providers.config.yaml` 的 `classifiers` 決定並經 Router 的 `judgment` traffic class 計量；僅使用專用決策模型，不退回主 LLM（#102，Refs #115）
+- 提升對話中 SVG 示意圖的出現率：Socrates 會在抽象概念、關係、比較、取捨、時間線與思想實驗等場合主動以精簡示意圖輔助說明（#1025）
+- 重組左側導覽列為學習／管理／系統身分切換，將教室設為預設首頁並把個人報告獨立為 `/reports`，把背景任務與通知、聲音、亮暗模式整合進底部帳號選單，並將管理後台標題改為麵包屑（#1049、#1044）
+- 標題與學生發言改用源泉圓體，英文與西文搭配 Fraunces；蘇格拉底的回覆改用黑體，報告 PDF 標題同步更換（#1050）
+- 導覽依螢幕寬度分成三種版面：手機（小於 768px）在底部、平板（768–1023px）在頂端、桌面維持左側欄。手機把「學習／管理／系統」放在頁面上方，平板放在頂端列；背景任務、通知、聲音、亮暗模式與帳號收進「更多」。手機進入單一對話時隱藏底部列並改用返回鍵；教室頁可左右滑動切換「學習」與「管理」，切換頁面時左右平移，導覽按鈕只在按住時下沉。三種版面的「學習／管理／系統」切換都改為立體按鍵（#1052）
+- 站內標誌與瀏覽器、手機主畫面圖示換成新的 Enji 標誌，取代原本的「詰」字方塊。
+- 對話開場依有沒有訂辯題分開處理：訂了辯題時，學生只打招呼也會直接帶入辯題；沒訂時，舉例後請學生提出想討論的題目（#805）
+- 首頁結尾改用炭黑筆觸背景，保留朱紅色試用按鈕，調整頂欄配色並修正捲動進度條。手機版統一首屏與頁尾的登入、試用順序，縮小按鈕字級並柔化結尾插圖邊角（#997）
+- Speed up CI and trim runner footprint: server integration sharded 5 to 2, packages unit folded into static, strict CSP folded into Chromium E2E shard 1, Chromium-only PR E2E with a full cross-browser matrix on main and forced runs, conditional formal verification, one consolidated security scanners job, and E2E on vite preview with 4 workers and idempotent fixture language normalization.
+- 將對話思考中、報告生成與全站載入指示器升級為 3×3 點陣方格動態（`DotMatrixLoader`）：AI 推論與報告生成採用 `sparkle` 節奏，一般按鈕與頁面載入採用 `spiral` 節奏，全程以純 CSS 動畫實作並支援 `prefers-reduced-motion`。
+- 新增多語系「操作指南／User guide」外部連結：首頁頁尾與登入後側欄（含行動版抽屜）皆可開啟官方指南，新視窗開啟並帶 noopener noreferrer。
+- 個人報告可展開引用輪次，查看蘇格拉底的提問與學生原話。匯出 PDF 時，每位學生的附錄會依序收錄引用的對話。
+- Stop committing compiled Paraglide output; generate apps/web/src/paraglide automatically on install, dev, build, and CI so PRs no longer hit _shard_* merge conflicts.
+
+### 🐛 Bug Fixes
+
+- 修正網頁與匯出 PDF 的立場星圖軸標籤被裁切、單軸學生姓名與軸線重疊的問題。長標籤依圖內空間換行，完整描述保留在立場分佈中（#1005）
+- 違規判斷與報告共用相同的分類，避免接受清單以外的標記。
+- 為對話中的 SVG 示意圖加上固定淺色底板與高對比配色指引，確保深色模式下透明背景的圖仍清晰可讀（#1026）
+- 修正成員在設定更改顯示名稱後，教室成員列表與活動即時名冊仍顯示舊名稱的問題：帳號名稱更新與名冊快照同步寫入並處理重名後綴，前端同步失效教室快取並推送教室變更事件（#1035）。
+- 修正設定頁裁切頭像時圖片無法跟著拖曳的問題。可搭配縮放、方向按鈕或重新裁切來調整構圖，儲存結果與預覽一致（#1038）。
+- 讀取教師與平台的模型清單失敗時，對話與判斷任務仍可使用可用的 Workers AI binding，下一輪會重新讀取清單。
+- 教室與活動兩層 6 碼加入（#569）：classrooms 新增 join_code_enabled（migration 054），live 活動自動產生不與教室或其他活動衝撞的 6 碼並保存於 activities.join_code；`/join/:code` 與 `POST /api/join` 先解析活動碼直接進入指定活動（訪客與已登入學生皆可），找不到才解析啟用中的班級碼；空教室不再回 404，已登入學生可用班級碼加入 members（classroom_only），未登入訪客看到登入或活動碼引導；活動結束後活動碼回 409 activity_finished 且教師端不再顯示；教師可在成員頁看到「班級邀請碼」重置、停用與投影模式 QR 投影，live 看板可開啟「活動邀請碼」投影視窗與複製連結
+- 教師進入新教室後，確認沒有議題與活動紀錄時，才會看到新增或複製第一個議題的兩步引導。教師也可略過引導，直接使用系統題。
+- 修正帳號刪除時對話 Durable Object 仍有執行中回覆而殘留 SQLite 資料或 alarm 的競態：中止進行中的 Pi 執行、停用生命週期 alarm、封鎖銷毀後的排程與寫入，確保 Chat 與 SoloChat 儲存完全清空。
+- 討論區貼文、回覆與教室成員名單會顯示已儲存的頭像，沒有照片時則使用名字的首字。
+- 修正 CI 的 Playwright 安裝腳本：系統套件快取命中但瀏覽器快取未命中時仍會安裝瀏覽器執行檔，避免 E2E 因缺少執行檔而失敗。
+
+**Full Changelog**: https://github.com/ntnu-swe-2026-team4/socrates-classroom/compare/v1.1.0...v2.0.0
+
 ## [v1.1.0] - 2026-12-29
 
 ### ✨ Highlights
