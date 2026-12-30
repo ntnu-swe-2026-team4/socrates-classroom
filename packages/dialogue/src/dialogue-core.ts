@@ -414,6 +414,11 @@ const FAUX_QUESTIONS = {
   en: (said: string) => `You said "${said}". What is your first judgment, and why?`,
   es: (said: string) => `Has dicho «${said}». ¿Cuál es tu primera impresión y por qué?`,
   ja: (said: string) => `「${said}」と言いましたね。直感ではどう判断しますか？その理由は何ですか？`,
+  de: (said: string) => `Du hast „${said}“ gesagt. Was ist dein erstes Urteil und warum?`,
+  fr: (said: string) => `Tu as dit « ${said} ». Quel est ton premier jugement, et pourquoi ?`,
+  pt: (said: string) => `Você disse "${said}". Qual é o seu primeiro julgamento e por quê?`,
+  ko: (said: string) => `"${said}"라고 하셨네요. 처음 드는 판단은 무엇이며 그 이유는 무엇인가요?`,
+  th: (said: string) => `คุณพูดว่า "${said}" คำตัดสินแรกของคุณคืออะไร และเพราะอะไร`,
 } satisfies Record<Lang, (said: string) => string>;
 
 const FAUX_VIOLATION_PATTERN = /python|排序|數學|程式/;

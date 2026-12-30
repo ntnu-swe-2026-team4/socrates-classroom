@@ -19,6 +19,11 @@ export const LANGUAGES = [
   { lang: "en", locale: "en", label: "English", short: "EN", promptName: "English" },
   { lang: "es", locale: "es", label: "Español", short: "ES", promptName: "Spanish (Español)" },
   { lang: "ja", locale: "ja", label: "日本語", short: "JA", promptName: "Japanese (日本語)" },
+  { lang: "de", locale: "de", label: "Deutsch", short: "DE", promptName: "German (Deutsch)" },
+  { lang: "fr", locale: "fr", label: "Français", short: "FR", promptName: "French (Français)" },
+  { lang: "pt", locale: "pt", label: "Português", short: "PT", promptName: "Portuguese (Português)" },
+  { lang: "ko", locale: "ko", label: "한국어", short: "KO", promptName: "Korean (한국어)" },
+  { lang: "th", locale: "th", label: "ภาษาไทย", short: "TH", promptName: "Thai (ภาษาไทย)" },
 ] as const;
 
 export type Lang = (typeof LANGUAGES)[number]["lang"];

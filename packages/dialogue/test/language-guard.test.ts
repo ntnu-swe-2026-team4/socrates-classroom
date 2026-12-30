@@ -188,13 +188,24 @@ describe("foreignShare", () => {
     expect(foreignShare("zh", "OK")).toEqual({ judged: 1, foreign: 1 });
   });
 
-  it("uses the detector only when enough latin words decide en versus es", () => {
+  it("uses the detector only when enough latin words decide between supported latin languages", () => {
     expect(shareExceeds(foreignShare("en", "Pero la libertad del pueblo es importante para la sociedad."), 0.3)).toBe(
       true,
     );
     expect(shareExceeds(foreignShare("es", EN), 0.3)).toBe(true);
     expect(foreignShare("en", "the five people").foreign).toBe(0);
-    expect(foreignShare("en", "Mais quelle est la raison de cette conviction que tu défends").foreign).toBe(0);
+    expect(foreignShare("en", "What makes it fair?").foreign).toBe(0);
+    expect(shareExceeds(foreignShare("en", "Mais quelle est la raison de cette conviction que tu défends"), 0.3)).toBe(
+      true,
+    );
+    expect(
+      shareExceeds(foreignShare("en", "Warum denkst du, dass diese Entscheidung gerecht und richtig ist?"), 0.3),
+    ).toBe(true);
+    expect(
+      shareExceeds(foreignShare("en", "Por que você acha que essa decisão é justa para todas as pessoas?"), 0.3),
+    ).toBe(true);
+    expect(shareExceeds(foreignShare("en", "당신이 말하는 정의란 정확히 무엇을 의미하나요?"), 0.3)).toBe(true);
+    expect(shareExceeds(foreignShare("en", "ทำไมคุณจึงคิดว่าการตัดสินใจนี้เป็นธรรมสำหรับทุกคน"), 0.3)).toBe(true);
   });
 
   it("treats non-latin alphabetic words as foreign", () => {

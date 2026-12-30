@@ -1,11 +1,39 @@
 import type { ClassReportAxis, Engagement, Report, StudentReport, TeacherReport } from "@socrates/contract";
 import type { Content, ContentColumns, ContentText, CustomTableLayout, TDocumentDefinitions } from "pdfmake/interfaces";
-import reportFontUrl from "@/assets/NotoSansTC-Regular.woff?url";
-import reportHeadingFontUrl from "@/assets/GenSenRounded2TW-Bold.woff?url";
 import { type Locale, type MessageKey, translate } from "@/i18n";
 import { ENGAGEMENT_DIMENSIONS } from "@/lib/engagement";
 import { indicatorsToGoals, reachOf, ringPoints, shapePoints, spoke } from "@/lib/thinking";
 import { VIOLATION_LABEL_KEYS, VIOLATION_SEVERITY } from "@/lib/violation";
+
+type PdfFontPair = { body: string; heading: string };
+
+function pdfFontsFor(locale: Locale): PdfFontPair {
+  if (locale === "ko") return { body: "NotoSansKR", heading: "NotoSerifKR" };
+  if (locale === "th") return { body: "NotoSansThai", heading: "NotoSerifThai" };
+  return { body: "NotoSansTC", heading: "GenSenRounded" };
+}
+
+async function fontUrlsFor(locale: Locale): Promise<PdfFontPair> {
+  if (locale === "ko") {
+    const [body, heading] = await Promise.all([
+      import("@/assets/NotoSansKR-Regular.woff?url"),
+      import("@/assets/NotoSerifKR-SemiBold.woff?url"),
+    ]);
+    return { body: body.default, heading: heading.default };
+  }
+  if (locale === "th") {
+    const [body, heading] = await Promise.all([
+      import("@/assets/NotoSansThai-Regular.woff?url"),
+      import("@/assets/NotoSerifThai-SemiBold.woff?url"),
+    ]);
+    return { body: body.default, heading: heading.default };
+  }
+  const [body, heading] = await Promise.all([
+    import("@/assets/NotoSansTC-Regular.woff?url"),
+    import("@/assets/GenSenRounded2TW-Bold.woff?url"),
+  ]);
+  return { body: body.default, heading: heading.default };
+}
 
 type Person = StudentReport | TeacherReport["students"][number];
 const disclosedEngagement = (person: Person): Engagement | null =>
@@ -89,7 +117,7 @@ function thinkingSvg(person: Person, locale: Locale, colors: ReportPdfPalette): 
           `<tspan x="${lx}" dy="${i ? 14 : 0}">${line.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</tspan>`,
       )
       .join("");
-    return `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="${colors.line}"/><text x="${lx}" y="${ly}" text-anchor="${lx > 8 ? "start" : lx < -8 ? "end" : "middle"}" font-size="11.5" font-family="NotoSansTC" fill="${colors.muted}">${label}</text><circle cx="${px}" cy="${py}" r="3.2" fill="${colors.ink}"/>`;
+    return `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="${colors.line}"/><text x="${lx}" y="${ly}" text-anchor="${lx > 8 ? "start" : lx < -8 ? "end" : "middle"}" font-size="11.5" font-family="${pdfFontsFor(locale).body}" fill="${colors.muted}">${label}</text><circle cx="${px}" cy="${py}" r="3.2" fill="${colors.ink}"/>`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" viewBox="-210 -150 420 300">${rings.join("")}<polygon points="${shapePoints(values, 98)}" fill="${colors.accent}" fill-opacity="0.2" stroke="${colors.ink}" stroke-width="1.5"/>${axes.join("")}</svg>`;
 }
@@ -99,6 +127,7 @@ export function reportPdfDefinition(
   locale: Locale,
   colors: ReportPdfPalette,
 ): TDocumentDefinitions {
+  const fonts = pdfFontsFor(locale);
   const t = (key: MessageKey, vars?: Record<string, string | number>) => translate(locale, key, vars);
   const titleKeys = {
     group: "report_pdf_title_group",
@@ -142,7 +171,7 @@ export function reportPdfDefinition(
     stack: [
       {
         columns: [
-          { text: t("brand_name"), font: "GenSenRounded", fontSize: 11, width: "auto" },
+          { text: t("brand_name"), font: fonts.heading, fontSize: 11, width: "auto" },
           { text: shorten(identity ?? selection.report.topicTitle), alignment: "right", style: "reference" },
         ],
         columnGap: 20,
@@ -360,7 +389,12 @@ export function reportPdfDefinition(
       if (selection.chart)
         content.push(
           heading(t("stance_title")),
-          { svg: selection.chart.svg, fit: [491.28, 300], alignment: "center", margin: [0, 8, 0, 12] },
+          {
+            svg: selection.chart.svg.replaceAll('font-family="NotoSansTC"', `font-family="${fonts.body}"`),
+            fit: [491.28, 300],
+            alignment: "center",
+            margin: [0, 8, 0, 12],
+          },
           ...selection.chart.notes.map((text): Content => ({ text, style: "hint", margin: [0, 0, 0, 7] })),
         );
       const presetAxes = group.axes ?? [];
@@ -446,17 +480,17 @@ export function reportPdfDefinition(
     language: locale,
     pageSize: "A4",
     pageMargins: [52, 60, 52, 58],
-    defaultStyle: { font: "NotoSansTC", fontSize: 10.5, lineHeight: 1.18, color: colors.ink },
+    defaultStyle: { font: fonts.body, fontSize: 10.5, lineHeight: 1.18, color: colors.ink },
     styles: {
-      title: { font: "GenSenRounded", fontSize: 26, lineHeight: 1.04 },
+      title: { font: fonts.heading, fontSize: 26, lineHeight: 1.04 },
       topic: { fontSize: 11.5, lineHeight: 1.16, color: colors.muted },
-      heading: { font: "GenSenRounded", fontSize: 14, lineHeight: 1.1 },
+      heading: { font: fonts.heading, fontSize: 14, lineHeight: 1.1 },
       person: { fontSize: 16.5, lineHeight: 1.12 },
-      label: { font: "GenSenRounded", fontSize: 11.5, lineHeight: 1.12 },
-      level: { font: "GenSenRounded", fontSize: 11, lineHeight: 1.12, color: colors.muted },
+      label: { font: fonts.heading, fontSize: 11.5, lineHeight: 1.12 },
+      level: { font: fonts.heading, fontSize: 11, lineHeight: 1.12, color: colors.muted },
       hint: { fontSize: 9.25, lineHeight: 1.16, color: colors.muted },
       reference: { fontSize: 8.25, lineHeight: 1.1, color: colors.muted },
-      tableHeading: { font: "GenSenRounded", fontSize: 9.5, lineHeight: 1.12 },
+      tableHeading: { font: fonts.heading, fontSize: 9.5, lineHeight: 1.12 },
     },
     header: runningHeader(),
     footer: (page, pages): Content => ({
@@ -591,9 +625,11 @@ export function reportChartSvg(container: Element, colors: ReportPdfPalette = re
 
 export async function downloadReportPdf(selection: ExportSelection, locale: Locale): Promise<void> {
   const pdfMake = (await import("pdfmake/build/pdfmake")).default;
-  const font = new URL(reportFontUrl, window.location.origin).href;
-  const headingFont = new URL(reportHeadingFontUrl, window.location.origin).href;
-  pdfMake.addFonts({ NotoSansTC: { normal: font }, GenSenRounded: { normal: headingFont } });
+  const fonts = pdfFontsFor(locale);
+  const urls = await fontUrlsFor(locale);
+  const body = new URL(urls.body, window.location.origin).href;
+  const heading = new URL(urls.heading, window.location.origin).href;
+  pdfMake.addFonts({ [fonts.body]: { normal: body }, [fonts.heading]: { normal: heading } });
   await pdfMake
     .createPdf(reportPdfDefinition(selection, locale, reportPdfPalette()))
     .download(`socrates-${selection.kind}.pdf`);

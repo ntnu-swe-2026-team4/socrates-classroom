@@ -176,7 +176,7 @@ test("locale choice is stored on the account and adopted on a fresh sign-in (#71
   request,
 }) => {
   const student = await openSessionAsEmail(browser, request, "student-e@socrates.tw", "/settings?section=general");
-  await student.page.getByRole("button", { name: "English" }).click();
+  await student.page.getByRole("combobox", { name: uiText("settings_lang") }).selectOption("en");
   await expect(student.page.locator("html")).toHaveAttribute("lang", "en");
   await closeSession(student);
 

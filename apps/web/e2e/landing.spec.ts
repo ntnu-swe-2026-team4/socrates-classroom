@@ -140,10 +140,10 @@ test("public terms and privacy pages open without an account and cross-link each
   await expect(page.getByText(uiText("legal_effective", { date: "2026-12-14" }))).toBeVisible();
 });
 
-test("legal pages switch between all three locales in place", async ({ page }) => {
+test("legal pages switch between all configured locales in place", async ({ page }) => {
   await goto(page, "/privacy");
   for (const lang of LANGS) {
-    await page.getByRole("button", { name: lang.label }).click();
+    await page.getByRole("combobox").selectOption(lang.code);
     await expect(page.locator("html")).toHaveAttribute("lang", lang.code);
     await expect(
       page.getByRole("heading", { level: 1, name: uiTextIn(lang.code, "legal_privacy_link") }),
@@ -156,7 +156,7 @@ test("switching locale on login preserves unsent input and persists the selected
   const draft = "unsent@example.com";
   await page.getByLabel(uiText("login_email")).fill(draft);
   for (const lang of LANGS) {
-    await page.getByRole("button", { name: `${lang.label} · ${lang.short}`, exact: true }).click();
+    await page.getByRole("combobox").selectOption(lang.code);
     await expect(page.locator("html")).toHaveAttribute("lang", lang.code);
     await expect(page.getByLabel(uiTextIn(lang.code, "login_email"))).toHaveValue(draft);
   }

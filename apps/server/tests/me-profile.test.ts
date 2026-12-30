@@ -101,7 +101,7 @@ describe("account profile (#234): read, rename, lang, avatar color token, R2 ima
 
   test("PATCH /me rejects empty bodies and invalid fields", async () => {
     const { session } = await signup(`profile-invalid-${crypto.randomUUID()}@socrates.tw`);
-    for (const body of [{}, { name: "  " }, { name: "x".repeat(81) }, { lang: "fr" }, { avatar: "color:gold" }]) {
+    for (const body of [{}, { name: "  " }, { name: "x".repeat(81) }, { lang: "it" }, { avatar: "color:gold" }]) {
       const res = await patchMe(session, body);
       expect(res.status).toBe(422);
     }

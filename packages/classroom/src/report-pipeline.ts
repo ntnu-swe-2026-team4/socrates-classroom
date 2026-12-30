@@ -51,6 +51,11 @@ const EMPTY_CLASS_OVERVIEW: Record<Lang, string> = {
   en: "No students spoke during this activity.",
   es: "Ningún estudiante intervino en esta actividad.",
   ja: "このアクティビティでは誰も発言しませんでした。",
+  de: "Während dieser Aktivität hat sich kein Schüler geäußert.",
+  fr: "Aucun élève ne s'est exprimé pendant cette activité.",
+  pt: "Nenhum estudante falou durante esta atividade.",
+  ko: "이 활동에서 발언한 학생이 없습니다.",
+  th: "ไม่มีนักเรียนพูดในกิจกรรมนี้",
 };
 
 export interface RawTranscript {

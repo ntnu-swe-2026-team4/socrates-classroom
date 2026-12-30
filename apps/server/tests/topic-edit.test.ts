@@ -183,7 +183,17 @@ describe("PATCH /api/topics/{id}", () => {
       await all(env.DB, "SELECT target FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", {
         id: created.id,
       }),
-    ).toEqual([{ target: "en" }, { target: "es" }, { target: "ja" }, { target: "zh" }]);
+    ).toEqual([
+      { target: "de" },
+      { target: "en" },
+      { target: "es" },
+      { target: "fr" },
+      { target: "ja" },
+      { target: "ko" },
+      { target: "pt" },
+      { target: "th" },
+      { target: "zh" },
+    ]);
     expect(await all(env.DB, "SELECT lang FROM topic_translations WHERE topic_id = $id", { id: created.id })).toEqual(
       [],
     );

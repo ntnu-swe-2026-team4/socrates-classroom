@@ -41,18 +41,33 @@ describe("prompts (#161): what the report models receive is pinned", () => {
       en: /Keep every challenge on this topic/,
       es: /Mantén cada desafío en este tema/,
       ja: /すべての挑戦をこの弁題に留める/,
+      de: /Bleibe mit jedem Einwand beim Thema/,
+      fr: /Gardez chaque objection ancrée dans ce sujet/,
+      pt: /Mantenha todo desafio neste tema/,
+      ko: /모든 반박을 이 주제 안에 유지하세요/,
+      th: /ให้ทุกการท้าทายอยู่ภายในหัวข้อนี้/,
     };
     const switches: Record<Lang, RegExp> = {
       zh: /### 學生想討論別的議題/,
       en: /### When the student wants to discuss another subject/,
       es: /### Cuando el estudiante quiere tratar otro tema/,
       ja: /### 学生が別の話題で議論したがるとき/,
+      de: /### Wenn die lernende Person ein anderes Thema besprechen möchte/,
+      fr: /### Lorsque l'élève veut discuter d'un autre sujet/,
+      pt: /### Quando o estudante quer discutir outro assunto/,
+      ko: /### 학생이 다른 주제를 논의하고 싶어할 때/,
+      th: /### เมื่อนักเรียนต้องการอภิปรายหัวข้ออื่น/,
     };
     const variants: Record<Lang, RegExp> = {
       zh: /依「學生想討論別的議題」處理/,
       en: /follow "When the student wants to discuss another subject\./,
       es: /sigue «Cuando el estudiante quiere tratar otro tema»/,
       ja: /「学生が別の話題で議論したがるとき」に従います/,
+      de: /folge „Wenn die lernende Person ein anderes Thema besprechen möchte“/,
+      fr: /suivez « Lorsque l'élève veut discuter d'un autre sujet »/,
+      pt: /siga «Quando o estudante quer discutir outro assunto\.?»/,
+      ko: /"학생이 다른 주제를 논의하고 싶어할 때"를 따르세요/,
+      th: /ปฏิบัติตามหัวข้อ "เมื่อนักเรียนต้องการอภิปรายหัวข้ออื่น"/,
     };
     for (const lang of LANGS) {
       expect(SOCRATES_PROMPTS[lang]).toMatch(anchors[lang]);

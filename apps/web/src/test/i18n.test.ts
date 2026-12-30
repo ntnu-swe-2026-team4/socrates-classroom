@@ -114,6 +114,11 @@ describe("i18n", () => {
       "Enji · Socratic Dialogue Classroom",
       "Enji · Aula de diálogo socrático",
       "Enji · ソクラテス式問答教室",
+      "Enji · Sokratisches Dialog-Klassenzimmer",
+      "Enji · Classe de dialogue socratique",
+      "Enji · Sala de Diálogo Socrático",
+      "Enji · 소크라테스식 대화 강의실",
+      "Enji · ห้องเรียนสนทนาแบบโสเครติส",
     ]);
     for (const locale of locales) {
       setLocale(locale);

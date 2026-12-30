@@ -538,7 +538,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     const thread = `${activityId}:${student.participantId}`;
     const stub = env.Chat.get(env.Chat.idFromName(thread));
 
-    for (const lang of [locale, "fr", "english", undefined]) {
+    for (const lang of [locale, "it", "english", undefined]) {
       const socket = await connect(thread, student.cookie, lang);
       try {
         await frames(socket).until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
@@ -565,7 +565,7 @@ describe("chat core (real DO + real WebSocket + faux model)", () => {
     await frames(teacher).until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
     expect(await langNow()).toBe("en");
 
-    const unsupported = await connect(thread, student.cookie, "fr");
+    const unsupported = await connect(thread, student.cookie, "it");
     await frames(unsupported).until((f) => f.some((m) => m.type === "event" && m.event === "hello"));
     expect(await langNow()).toBe("en");
     unsupported.close();

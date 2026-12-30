@@ -12,8 +12,8 @@ import { ProviderKeys } from "@/components/ProviderKeys";
 import { RoutingGroups } from "@/components/RoutingGroups";
 import { MonthlyUsageCard } from "@/components/usage/MonthlyUsageCard";
 import { UsageObservation } from "@/components/usage/UsageObservation";
-import { apiLangOf, LANGS, useI18n, useT, type MessageKey } from "@/i18n";
-import { useChooseLocale } from "@/lib/profile";
+import { LanguageSelect } from "@/components/LanguageSelect";
+import { apiLangOf, useI18n, useT, type MessageKey } from "@/i18n";
 import { companion, useCompanion } from "@/lib/companion";
 import { usePreferenceFlag, usePreferenceNumber } from "@/lib/preferences";
 import { playFeedback } from "@/lib/sound";
@@ -138,8 +138,6 @@ function SettingsNotice() {
 
 function SettingsPage() {
   const t = useT();
-  const { locale } = useI18n();
-  const chooseLocale = useChooseLocale();
   const navigate = useNavigate();
   const wanted = Route.useSearch().section ?? "general";
   const me = useQuery(meQueryOptions);
@@ -202,23 +200,9 @@ function SettingsPage() {
               </>
             )}
             {section === "general" && (
-              <Card className="flex flex-col gap-stack">
+              <Card className="flex flex-wrap items-center justify-between gap-inline">
                 <p className="font-serif text-[15.5px] text-ink">{t("settings_lang")}</p>
-                <div className="grid w-full grid-cols-2 gap-0.5 self-start rounded-lg border border-line-strong bg-paper-deep p-0.5 sm:w-fit sm:grid-cols-4">
-                  {LANGS.map(({ code, label }) => (
-                    <button
-                      type="button"
-                      key={code}
-                      onClick={() => chooseLocale(code)}
-                      className={cn(
-                        "touch-target cursor-pointer rounded-lg px-2.5 py-1.5 text-[13px] transition-colors",
-                        code === locale ? "bg-ink font-semibold text-paper" : "text-ink-soft hover:text-ink",
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <LanguageSelect />
               </Card>
             )}
             {section === "general" && <ButtonColorCard />}

@@ -24,6 +24,11 @@ export const REPLY_LANGUAGE_LINES: Record<Lang, string> = {
   en: "[Reply language: English]",
   es: "[Idioma de respuesta: español]",
   ja: "〔回答言語：日本語（日本の日常語）〕",
+  de: "[Antwortsprache: Deutsch]",
+  fr: "[Langue de réponse : français]",
+  pt: "[Idioma de resposta: português]",
+  ko: "[답변 언어: 한국어]",
+  th: "[ภาษาที่ตอบ: ภาษาไทย]",
 };
 
 export function withReplyLanguage(said: string, lang: Lang): string {

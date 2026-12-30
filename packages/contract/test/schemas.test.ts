@@ -944,7 +944,7 @@ describe("TtsInputSchema", () => {
   it("rejects unknown voice styles and keeps the text and lang bounds", () => {
     expect(TtsInputSchema.safeParse({ text: "hi", lang: "zh", voiceStyle: "robot" }).success).toBe(false);
     expect(TtsInputSchema.safeParse({ text: "", lang: "zh" }).success).toBe(false);
-    expect(TtsInputSchema.safeParse({ text: "hi", lang: "fr" }).success).toBe(false);
+    expect(TtsInputSchema.safeParse({ text: "hi", lang: "it" }).success).toBe(false);
     expect(TtsInputSchema.safeParse({ text: "x".repeat(4001), lang: "zh" }).success).toBe(false);
   });
 });

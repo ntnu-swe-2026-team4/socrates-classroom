@@ -269,7 +269,7 @@ describe("Solo chat WebSocket communication", () => {
     const thread = `${userId}:${id}`;
     const stub = env.SoloChat.get(env.SoloChat.idFromName(thread));
 
-    for (const lang of [locale, "fr", "english", undefined]) {
+    for (const lang of [locale, "it", "english", undefined]) {
       const socket = await connectSolo(thread, userCookie, lang);
       try {
         await waitMessage(socket, isHelloEvent);

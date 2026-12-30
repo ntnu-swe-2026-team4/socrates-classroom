@@ -12,6 +12,11 @@ export const STUDENT_REPORT_BUDGET: Record<Lang, LengthBudget> = {
   en: { limit: 120, unit: "words" },
   es: { limit: 120, unit: "words" },
   ja: { limit: 220, unit: "characters" },
+  de: { limit: 120, unit: "words" },
+  fr: { limit: 120, unit: "words" },
+  pt: { limit: 120, unit: "words" },
+  ko: { limit: 120, unit: "words" },
+  th: { limit: 450, unit: "characters" },
 };
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });

@@ -11,6 +11,11 @@ const ANONYMOUS_NAMES: Record<Lang, string> = {
   en: "Guest",
   es: "Invitado",
   ja: "ゲスト",
+  de: "Gast",
+  fr: "Invité",
+  pt: "Convidado",
+  ko: "게스트",
+  th: "ผู้เยี่ยมชม",
 };
 
 export function anonymousNameOf(lang: Lang): string {

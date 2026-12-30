@@ -12,9 +12,9 @@ import { ApiError, login, signup, type SignupResult, type User } from "@/api";
 import { readNoticeSeenAt, writeNoticeSeenAt } from "@/api/local";
 import { StoaField } from "@/components/StoaField";
 import { LegalLinks } from "@/components/Legal";
+import { LanguageSelect } from "@/components/LanguageSelect";
 import { BrandMark, cn, Spinner, Truncate } from "@/components/ui";
-import { LANGS, LANG_SHORT, useI18n, useT, type MessageKey } from "@/i18n";
-import { useChooseLocale } from "@/lib/profile";
+import { useT, type MessageKey } from "@/i18n";
 import { OAUTH_PROVIDERS, PASSWORD_MAX, PASSWORD_MIN, type ErrorCode, type OAuthProvider } from "@socrates/contract";
 
 type Mode = "login" | "register";
@@ -252,8 +252,6 @@ function NoticeBar({ open, onToggle }: NoticeToggle) {
 
 function LoginPage() {
   const t = useT();
-  const { locale } = useI18n();
-  const chooseLocale = useChooseLocale();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const search = Route.useSearch();
@@ -350,26 +348,7 @@ function LoginPage() {
               {t("brand_name")}
             </span>
           </Link>
-          <fieldset className={cn(BOX, "m-0 flex min-w-0 flex-wrap p-0")}>
-            <legend className="sr-only">{t("settings_lang")}</legend>
-            {LANGS.map(({ code, short }) => (
-              <button
-                key={code}
-                type="button"
-                lang={code}
-                aria-label={`${LANGS.find((lang) => lang.code === code)?.label} · ${LANG_SHORT[code]}`}
-                aria-pressed={locale === code}
-                onClick={() => chooseLocale(code)}
-                className={cn(
-                  "touch-target h-10 cursor-pointer px-2 text-[12.5px] [button+&]:border-l-[1.5px] [button+&]:border-comic-ink",
-                  locale === code ? "bg-comic-ink font-bold text-comic-paper" : "bg-comic-paper hover:bg-comic-ground",
-                  FOCUS,
-                )}
-              >
-                {short}
-              </button>
-            ))}
-          </fieldset>
+          <LanguageSelect variant="comic" compact />
           <SoundToggleButton />
           <NoticeCenter open={centerOpen} onToggle={() => setCenterOpen((value) => !value)} />
           {me.data && (

@@ -101,10 +101,15 @@ it("#791: reading a legacy topic detects its source and translates the requested
       id,
     }),
   ).toEqual([
+    { target: "de", attempts: 0 },
     { target: "en", attempts: 0 },
     { target: "es", attempts: 1 },
+    { target: "fr", attempts: 0 },
     { target: "ja", attempts: 0 },
+    { target: "ko", attempts: 0 },
+    { target: "pt", attempts: 0 },
     { target: "source", attempts: 1 },
+    { target: "th", attempts: 0 },
   ]);
 });
 
@@ -228,6 +233,12 @@ it("detects a memberacy source language and publishes validated translations by 
     "INSERT INTO topic_translation_jobs (topic_id, target, status, attempts, available_at) VALUES ($id, 'source', 'pending', 0, 0)",
     { id },
   );
+  const german = {
+    title: "Deutsches Thema",
+    statement: "Ein Argument",
+    summary: "Zusammenfassung",
+    prompts: ["Warum?"],
+  };
   const english = {
     title: "English topic",
     statement: "English statement",
@@ -235,23 +246,48 @@ it("detects a memberacy source language and publishes validated translations by 
     prompts: ["Why?"],
   };
   const spanish = { title: "Tema español", statement: "Un argumento", summary: "Resumen", prompts: ["¿Por qué?"] };
+  const french = { title: "Sujet français", statement: "Un argument", summary: "Résumé", prompts: ["Pourquoi ?"] };
   const japanese = { title: "日本語の題材", statement: "日本語の陳述", summary: "日本語の概要", prompts: ["なぜ？"] };
-  const testEnv = mockJobEnvironment([{ sourceLang: "zh", axesSourceLang: null }, english, spanish, japanese]);
+  const korean = { title: "한국어 주제", statement: "논증", summary: "요약", prompts: ["왜?"] };
+  const portuguese = {
+    title: "Tema em português",
+    statement: "Um argumento",
+    summary: "Resumo",
+    prompts: ["Por quê?"],
+  };
+  const thai = { title: "หัวข้อภาษาไทย", statement: "ข้อโต้แย้ง", summary: "สรุป", prompts: ["ทำไม?"] };
+  const testEnv = mockJobEnvironment([
+    { sourceLang: "zh", axesSourceLang: null },
+    german,
+    english,
+    spanish,
+    french,
+    japanese,
+    korean,
+    portuguese,
+    thai,
+  ]);
   const gatewayGroup = vi.spyOn(sharedEndpoint(testEnv), "groupOf");
   await processTopicTranslationJobs(testEnv);
-  expect(gatewayGroup).toHaveBeenCalledTimes(4);
-  expect(gatewayGroup).toHaveBeenNthCalledWith(1, "u_fx_lin", "batch");
-  expect(gatewayGroup).toHaveBeenNthCalledWith(2, "u_fx_lin", "batch");
-  expect(gatewayGroup).toHaveBeenNthCalledWith(3, "u_fx_lin", "batch");
-  expect(gatewayGroup).toHaveBeenNthCalledWith(4, "u_fx_lin", "batch");
+  await processTopicTranslationJobs(testEnv);
+  await processTopicTranslationJobs(testEnv);
+  expect(gatewayGroup).toHaveBeenCalledTimes(9);
+  for (let call = 1; call <= 9; call += 1) {
+    expect(gatewayGroup).toHaveBeenNthCalledWith(call, "u_fx_lin", "batch");
+  }
   expect(await one(env.DB, "SELECT source_lang FROM topics WHERE id = $id", { id })).toEqual({ source_lang: "zh" });
   expect(
     await all(env.DB, "SELECT target, status FROM topic_translation_jobs WHERE topic_id = $id ORDER BY target", { id }),
   ).toEqual([
+    { target: "de", status: "ready" },
     { target: "en", status: "ready" },
     { target: "es", status: "ready" },
+    { target: "fr", status: "ready" },
     { target: "ja", status: "ready" },
+    { target: "ko", status: "ready" },
+    { target: "pt", status: "ready" },
     { target: "source", status: "ready" },
+    { target: "th", status: "ready" },
   ]);
   expect(
     await all(
@@ -260,9 +296,14 @@ it("detects a memberacy source language and publishes validated translations by 
       { id },
     ),
   ).toEqual([
+    { lang: "de", ...german, prompts: '["Warum?"]' },
     { lang: "en", ...english, prompts: '["Why?"]' },
     { lang: "es", ...spanish, prompts: '["¿Por qué?"]' },
+    { lang: "fr", ...french, prompts: '["Pourquoi ?"]' },
     { lang: "ja", ...japanese, prompts: '["なぜ？"]' },
+    { lang: "ko", ...korean, prompts: '["왜?"]' },
+    { lang: "pt", ...portuguese, prompts: '["Por quê?"]' },
+    { lang: "th", ...thai, prompts: '["ทำไม?"]' },
   ]);
 });
 
@@ -314,9 +355,14 @@ it("backoff preserves a successful locale and an administrator can requeue only 
       { id },
     ),
   ).toEqual([
+    { target: "de", status: "pending", attempts: 0 },
     { target: "en", status: "ready", attempts: 1 },
     { target: "es", status: "pending", attempts: 0 },
+    { target: "fr", status: "pending", attempts: 0 },
     { target: "ja", status: "pending", attempts: 0 },
+    { target: "ko", status: "pending", attempts: 0 },
+    { target: "pt", status: "pending", attempts: 0 },
+    { target: "th", status: "pending", attempts: 0 },
   ]);
 });
 

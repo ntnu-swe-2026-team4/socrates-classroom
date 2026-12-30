@@ -491,7 +491,7 @@ test("#677: choosing a language in settings saves it to the account", async () =
   );
   const dispose = await mountRoute("/settings");
   try {
-    fireEvent.click(await screen.findByRole("button", { name: "Español" }));
+    fireEvent.change(await screen.findByRole("combobox", { name: "Language" }), { target: { value: "es" } });
     await waitFor(() => expect(patches).toEqual([{ lang: "es" }]));
     expect(await screen.findByText("Idioma")).toBeTruthy();
   } finally {

@@ -18,6 +18,7 @@ import { SIMPLIFIED_HANZI } from "./language-guard-chars";
 
 export const MIN_UNITS = 4;
 const MIN_DECIDE_UNITS = 16;
+const MIN_LATIN_DETECT_CHARS = 24;
 const MIN_TAIL_FOREIGN_UNITS = 2;
 const DETECTION_MARGIN = 0.2;
 const SIMPLIFIED = new Set(SIMPLIFIED_HANZI);
@@ -72,6 +73,22 @@ const isCjk = (char: string): boolean => {
 const isKana = (char: string): boolean => {
   const code = char.codePointAt(0) ?? 0;
   return (code >= 0x3040 && code <= 0x30ff) || (code >= 0xff66 && code <= 0xff9f);
+};
+
+const isHangul = (char: string): boolean => {
+  const code = char.codePointAt(0) ?? 0;
+  return (
+    (code >= 0xac00 && code <= 0xd7af) ||
+    (code >= 0x1100 && code <= 0x11ff) ||
+    (code >= 0x3130 && code <= 0x318f) ||
+    (code >= 0xa960 && code <= 0xa97f) ||
+    (code >= 0xd7b0 && code <= 0xd7ff)
+  );
+};
+
+const isThai = (char: string): boolean => {
+  const code = char.codePointAt(0) ?? 0;
+  return code >= 0x0e00 && code <= 0x0e7f;
 };
 
 const isLatin = (char: string): boolean => {
@@ -200,6 +217,18 @@ const shareOf = (target: Lang, text: string): Share => {
       if (target !== "ja") foreign += 1;
       continue;
     }
+    if (isHangul(char)) {
+      word = null;
+      judged += 1;
+      if (target !== "ko") foreign += 1;
+      continue;
+    }
+    if (isThai(char)) {
+      word = null;
+      judged += 1;
+      if (target !== "th") foreign += 1;
+      continue;
+    }
     if (isCjk(char)) {
       word = null;
       judged += 1;
@@ -218,7 +247,7 @@ const shareOf = (target: Lang, text: string): Share => {
         if (latinWord) {
           latinWords += 1;
           latin.push(" ");
-          if (target === "zh" || target === "ja") foreign += 1;
+          if (target === "zh" || target === "ja" || target === "ko" || target === "th") foreign += 1;
         } else {
           foreign += 1;
         }
@@ -228,11 +257,22 @@ const shareOf = (target: Lang, text: string): Share => {
     }
     word = null;
   }
-  if (target !== "zh" && target !== "ja" && latinWords >= MIN_UNITS) {
-    const [top, second] = francAll(latin.join(""), { only: ["eng", "spa"] });
-    const decided =
-      top !== undefined && (top[0] === "eng" || top[0] === "spa") && top[1] - (second?.[1] ?? 0) >= DETECTION_MARGIN;
-    if (decided && ((top[0] === "eng" && target !== "en") || (top[0] === "spa" && target !== "es"))) {
+  const LATIN_TARGETS: Partial<Record<Lang, string>> = {
+    en: "eng",
+    es: "spa",
+    de: "deu",
+    fr: "fra",
+    pt: "por",
+  };
+  const expectedIso = LATIN_TARGETS[target];
+  const latinText = latin.join("").trim();
+  if (expectedIso !== undefined && latinWords >= MIN_UNITS && latinText.length >= MIN_LATIN_DETECT_CHARS) {
+    const allowed = ["eng", "spa", "deu", "fra", "por"];
+    const scores = francAll(latinText, { only: allowed });
+    const top = scores[0];
+    const expectedScore = scores.find(([code]) => code === expectedIso)?.[1] ?? 0;
+    const decided = top !== undefined && top[0] !== expectedIso && top[1] - expectedScore >= DETECTION_MARGIN;
+    if (decided) {
       foreign += latinWords;
     }
   }
@@ -481,6 +521,11 @@ const CONTINUATION_INSTRUCTIONS: Record<Lang, string> = {
   en: "Your reply above was cut off because part of it was not in English. Continue it from exactly where it stops, writing ONLY in English. Do not repeat what is already written and do not start over.",
   es: "Tu respuesta de arriba se interrumpió porque una parte no estaba en español. Continúala exactamente desde donde se detiene, escribiendo SOLO en español. No repitas lo que ya está escrito ni empieces de nuevo.",
   ja: "上の返信は、一部が日本語でなかったため中断されました。中断したところからそのまま続きを書き、日本語だけで書いてください。すでに書いた内容を繰り返したり、最初からやり直したりしないでください。",
+  de: "Deine Antwort oben wurde unterbrochen, weil ein Teil davon nicht auf Deutsch war. Setze sie genau dort fort, wo sie aufhört, und schreibe NUR auf Deutsch. Wiederhole nichts Bereits Geschriebenes und beginne nicht von vorn.",
+  fr: "Ta réponse ci-dessus a été interrompue car une partie n'était pas en français. Poursuis-la exactement là où elle s'arrête, en écrivant UNIQUEMENT en français. Ne répète pas ce qui est déjà écrit et ne recommence pas.",
+  pt: "Sua resposta acima foi interrompida porque parte dela não estava em português. Continue exatamente de onde parou, escrevendo APENAS em português. Não repita o que já foi escrito e não comece de novo.",
+  ko: "위 답변의 일부가 한국어가 아니어서 중단되었습니다. 멈춘 곳에서 바로 이어서 한국어로만 작성해 주세요. 이미 쓴 내용을 반복하거나 처음부터 다시 시작하지 마세요.",
+  th: "คำตอบด้านบนถูกตัดออกเนื่องจากบางส่วนไม่ใช่ภาษาไทย กรุณาเขียนต่อจากจุดที่หยุดไว้โดยใช้ภาษาไทยเท่านั้น อย่าเขียนซ้ำสิ่งที่เขียนไปแล้ว และอย่าเริ่มใหม่",
 };
 
 const RETRY_INSTRUCTIONS: Record<Lang, string> = {
@@ -488,6 +533,11 @@ const RETRY_INSTRUCTIONS: Record<Lang, string> = {
   en: "Your previous attempt was not in English. Write the whole reply in English.",
   es: "Tu intento anterior no estaba en español. Escribe toda la respuesta en español.",
   ja: "前回の返信は日本語ではありませんでした。返信全体を日本語で書いてください。",
+  de: "Dein vorheriger Versuch war nicht auf Deutsch. Schreibe die gesamte Antwort auf Deutsch.",
+  fr: "Ta tentative précédente n'était pas en français. Écris toute la réponse en français.",
+  pt: "Sua tentativa anterior não estava em português. Escreva toda a resposta em português.",
+  ko: "이전 답변이 한국어가 아니었습니다. 답변 전체를 한국어로 작성해 주세요.",
+  th: "คำตอบก่อนหน้าไม่ใช่ภาษาไทย กรุณาเขียนคำตอบทั้งหมดเป็นภาษาไทย",
 };
 
 export const continuationOf = (

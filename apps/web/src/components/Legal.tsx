@@ -1,8 +1,8 @@
 import { SoundToggleButton } from "@/components/SoundToggleButton";
 import { Link } from "@tanstack/react-router";
+import { LanguageSelect } from "@/components/LanguageSelect";
 import { BrandMark, cn } from "@/components/ui";
-import { LANGS, useI18n, useT } from "@/i18n";
-import { useChooseLocale } from "@/lib/profile";
+import { useI18n, useT } from "@/i18n";
 import { EFFECTIVE_DATE, OPERATOR_EMAIL, type LegalDoc } from "@/lib/legal";
 
 const LEGAL_LINK_FOCUS =
@@ -26,30 +26,7 @@ export function LegalLinks({ className, linkClassName }: { className?: string; l
 }
 
 function LanguageSwitch() {
-  const { t, locale } = useI18n();
-  const chooseLocale = useChooseLocale();
-  return (
-    <fieldset className="m-0 flex min-w-0 flex-wrap border border-line-strong bg-paper p-0">
-      <legend className="sr-only">{t("settings_lang")}</legend>
-      {LANGS.map((lang) => (
-        <button
-          key={lang.code}
-          type="button"
-          lang={lang.code}
-          aria-pressed={locale === lang.code}
-          aria-label={`${lang.label} · ${lang.short}`}
-          title={lang.label}
-          onClick={() => chooseLocale(lang.code)}
-          className={cn(
-            "touch-target h-10 cursor-pointer px-3 text-[12.5px] transition-colors hover:bg-ink/10 [button+&]:border-l [button+&]:border-l-line-strong",
-            locale === lang.code ? "bg-ink font-bold text-paper" : "bg-paper text-ink",
-          )}
-        >
-          {lang.short}
-        </button>
-      ))}
-    </fieldset>
-  );
+  return <LanguageSelect variant="legal" compact />;
 }
 
 function DocLink({ to, label, current }: { to: "/terms" | "/privacy"; label: string; current: boolean }) {
