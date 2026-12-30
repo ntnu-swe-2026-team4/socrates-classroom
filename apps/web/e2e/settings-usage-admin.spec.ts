@@ -1,3 +1,4 @@
+import { completeFixtureOnboarding } from "./utils/guidance";
 import { goto, reload } from "./utils/navigate";
 import { expect, test } from "./utils/fixtures";
 import { BASE_URL } from "./utils/env";
@@ -49,7 +50,7 @@ test("a zoomed avatar follows the full drag and saves the previewed crop (#1038)
   const created = await adminApi.post("/api/admin/users", { data: { name: "頭像測試", email, password } });
   expect(created.status()).toBe(201);
   expect((await page.request.post("/api/auth/login", { data: { email, password } })).status()).toBe(200);
-  expect((await page.request.patch("/api/me/preferences", { data: { tourSeen: true } })).status()).toBe(200);
+  await completeFixtureOnboarding(page.request);
   await goto(page, "/settings?section=account");
   const form = page.locator("form").filter({ has: page.getByLabel(uiText("profile_name")) });
   const png = await page.evaluate(() => {
@@ -122,8 +123,7 @@ test("a renamed member sees the new display name in the classroom roster (#1035)
   try {
     const login = await context.request.post("/api/auth/login", { data: { email, password: STRONG_E2E_PASSWORD } });
     expect(login.status()).toBe(200);
-    const preferences = await context.request.patch("/api/me/preferences", { data: { tourSeen: true } });
-    expect([200, 201]).toContain(preferences.status());
+    await completeFixtureOnboarding(context.request);
     const joined = await context.request.post("/api/join", { data: { code: classroom.code, tosAccepted: true } });
     expect(joined.status()).toBe(200);
     const page = await context.newPage();
@@ -585,8 +585,7 @@ test("monthly spend statement appears on the keys page once a provider key exist
   const page = await context.newPage();
   const login = await context.request.post("/api/auth/login", { data: { email, password } });
   expect(login.status()).toBe(200);
-  const preferences = await context.request.patch("/api/me/preferences", { data: { dialogueGuidance: "multiplist" } });
-  expect(preferences.status()).toBe(200);
+  await completeFixtureOnboarding(context.request);
 
   await goto(page, "/settings?section=keys");
   await expect(page.getByText(uiText("usage_month_title"))).toHaveCount(0);

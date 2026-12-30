@@ -1,3 +1,4 @@
+import { completeFixtureOnboarding } from "./utils/guidance";
 import { AxeBuilder } from "@axe-core/playwright";
 import { failingViolations, violationReport } from "./utils/axe";
 import { goto } from "./utils/navigate";
@@ -255,10 +256,7 @@ test("self-service account deletion requires reauth, then deletes and signs out 
   const context = await browser.newContext();
   const login = await context.request.post("/api/auth/login", { data: { email, password } });
   expect(login.status(), await login.text()).toBe(200);
-  const tourSeen = await context.request.patch("/api/me/preferences", {
-    data: { tourSeen: true, dialogueGuidance: "multiplist" },
-  });
-  expect(tourSeen.status()).toBe(200);
+  await completeFixtureOnboarding(context.request);
   const page = await context.newPage();
 
   await goto(page, "/settings?section=account");

@@ -1,3 +1,4 @@
+import { completeFixtureOnboarding } from "./utils/guidance";
 import { resolve } from "node:path";
 import {
   createClassroom,
@@ -276,7 +277,7 @@ test("a teacher sees a member's saved avatar on the board and roster (#1040)", a
   const created = await adminApi.post("/api/admin/users", { data: { name, email, password } });
   expect(created.status()).toBe(201);
   expect((await page.request.post("/api/auth/login", { data: { email, password } })).status()).toBe(200);
-  expect((await page.request.patch("/api/me/preferences", { data: { tourSeen: true } })).status()).toBe(200);
+  await completeFixtureOnboarding(page.request);
   await joinByCode(page.request, classroom.code);
   await goto(page, "/settings?section=account");
   const form = page.locator("form").filter({ has: page.getByLabel(uiText("profile_name")) });
