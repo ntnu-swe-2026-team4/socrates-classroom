@@ -135,7 +135,10 @@ export const TermPanel = forwardRef<TermPanelHandle, { open: boolean; onClose: (
         </div>
       )}
 
-      <div ref={bodyRef} className="stream-scroll min-h-0 flex-1 overflow-y-auto px-stack pb-stack">
+      <div
+        ref={bodyRef}
+        className="stream-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-stack pb-stack"
+      >
         {showHistory && (
           <div>
             <ul className="flex flex-col gap-0.5">

@@ -32,6 +32,9 @@ function targetRect(target: Element | null): DOMRect | null {
   return rect.width === 0 && rect.height === 0 ? null : rect;
 }
 
+const viewportWidth = () => document.documentElement.clientWidth || window.innerWidth;
+const viewportHeight = () => document.documentElement.clientHeight || window.innerHeight;
+
 function place(step: TourStep, spot: HTMLElement | null, card: HTMLElement | null): void {
   if (!spot || !card) return;
   const target = targetOf(step);
@@ -54,15 +57,15 @@ function place(step: TourStep, spot: HTMLElement | null, card: HTMLElement | nul
   });
   card.style.transform = "";
   if (target?.closest(`[${TOUR_RAIL_ATTR}]`)?.getAttribute(TOUR_RAIL_ATTR) === "bar") {
-    const rightmost = window.innerWidth - card.offsetWidth - EDGE;
+    const rightmost = viewportWidth() - card.offsetWidth - EDGE;
     card.style.left = `${Math.max(EDGE, Math.min(rect.left, rightmost))}px`;
-    if (top + height / 2 < window.innerHeight / 2) card.style.top = `${top + height + CARD_GAP}px`;
-    else card.style.bottom = `${window.innerHeight - top + CARD_GAP}px`;
+    if (top + height / 2 < viewportHeight() / 2) card.style.top = `${top + height + CARD_GAP}px`;
+    else card.style.bottom = `${viewportHeight() - top + CARD_GAP}px`;
     return;
   }
   card.style.left = `${rect.right + SPOT_PADDING + CARD_GAP}px`;
-  if (top + height / 2 < window.innerHeight / 2) card.style.top = `${Math.max(EDGE, top)}px`;
-  else card.style.bottom = `${Math.max(EDGE, window.innerHeight - top - height)}px`;
+  if (top + height / 2 < viewportHeight() / 2) card.style.top = `${Math.max(EDGE, top)}px`;
+  else card.style.bottom = `${Math.max(EDGE, viewportHeight() - top - height)}px`;
 }
 
 export function OnboardingTour({ userId, onStep }: { userId: string; onStep: (step: TourStep) => void }) {
@@ -109,7 +112,7 @@ export function OnboardingTour({ userId, onStep }: { userId: string; onStep: (st
           ref={cardRef}
           className={cn(
             POPUP_SURFACE,
-            "absolute flex w-[min(320px,calc(100vw-120px))] flex-col gap-2 border border-line bg-paper p-4",
+            "absolute flex w-[min(320px,calc(100%-120px))] flex-col gap-2 border border-line bg-paper p-4",
           )}
         >
           <p className="text-[11.5px] text-ink-faint tabular-nums">
