@@ -833,6 +833,49 @@ test("student report view renders after the teacher finishes (#638)", async ({ b
   await closeSessions([studentReport]);
 });
 
+test("ended dialogue banner links straight to the activity report (#1034)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("ended-report-link"));
+  const topic = await createTopic(teacherApi, classroom.classroomId, {
+    title: "結束後看報告",
+    statement: "活動結束後，對話底部應能直接前往報告。",
+    prompts: [],
+  });
+  const started = await startActivity(teacherApi, classroom.classroomId, topic.id, "live");
+
+  const student = await openStudentJoinedSession(
+    browser,
+    request,
+    started,
+    `/dialogue?activityId=${started.activityId}`,
+  );
+  await expect(student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") })).toBeEnabled({
+    timeout: 30_000,
+  });
+  await sendAndAwaitReply(student.page, "我認為對話結束後應能直接查看報告。");
+  await closeSessions([student]);
+
+  await finishActivity(teacherApi, started.activityId);
+  await waitForReportReady(teacherApi, started.activityId);
+
+  const reopened = await openSessionAs(browser, request, "student", `/dialogue?activityId=${started.activityId}`);
+  try {
+    const reportLink = reopened.page.getByRole("link", { name: uiText("dlg_report_link") });
+    await expect(reportLink).toBeVisible({ timeout: 30_000 });
+    await expect(reportLink).toHaveAttribute("href", `/report/${started.activityId}`);
+    await reportLink.click();
+    await expect(reopened.page).toHaveURL(new RegExp(`/report/${started.activityId}$`));
+    await expect(reopened.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible({
+      timeout: 30_000,
+    });
+  } finally {
+    await closeSessions([reopened]);
+  }
+});
+
 test("FORCE-CLASS-REPORT-FAILURE yields a partial report with per-student analyses (#790)", async ({
   browser,
   request,

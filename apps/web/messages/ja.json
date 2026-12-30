@@ -449,6 +449,7 @@
   "dlg_offline": "接続が切れました——再接続すると対話は続きます",
   "dlg_reconnect": "再接続",
   "dlg_replay": "再生",
+  "dlg_report_link": "このアクティビティのレポートを見る",
   "dlg_retry": "再試行",
   "dlg_socrates": "ソクラテス",
   "dlg_speaking": "応答中…",

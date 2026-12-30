@@ -3528,20 +3528,16 @@ function finishedActivity(participantId: string | null) {
   };
 }
 
-function stubActivity(activity: unknown) {
+function stubActivity(
+  activity: unknown,
+  me: unknown = { id: "student-1", name: "Student", isAdmin: false, emailVerified: false, isAnonymous: false },
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(
       contractFetch(async (input: RequestInfo | URL) => {
         const path = fetchPath(input);
-        if (path === "/api/me")
-          return Response.json({
-            id: "student-1",
-            name: "Student",
-            isAdmin: false,
-            emailVerified: false,
-            isAnonymous: false,
-          });
+        if (path === "/api/me") return Response.json(me);
         if (path === "/api/activities/activity-1") return Response.json(activity);
         if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
         throw new Error(`Unexpected request: ${path}`);
@@ -3558,6 +3554,42 @@ test("#679: reopening an ended activity shows the saved dialogue with the input 
     emitView(history);
     expect(await screen.findByText("My saved question")).toBeTruthy();
     expect(screen.getByText("The activity has ended; the dialogue is closed.")).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
+
+test("#1034: an ended activity's closed banner links straight to that activity's report", async () => {
+  stubActivity(finishedActivity("p_1"));
+  const dispose = await mountRoute("/dialogue?activityId=activity-1");
+  try {
+    const reportLink = await screen.findByRole("link", { name: "View the report for this activity" });
+    expect(reportLink.getAttribute("href")).toBe("/report/activity-1");
+  } finally {
+    dispose();
+  }
+});
+
+test("#1034: an anonymous guest who joined still gets the ended-activity report link", async () => {
+  stubActivity(
+    { ...finishedActivity("p_guest"), participantKind: "guest" },
+    { id: "guest-1", name: "Guest", isAdmin: false, emailVerified: false, isAnonymous: true },
+  );
+  const dispose = await mountRoute("/dialogue?activityId=activity-1");
+  try {
+    const reportLink = await screen.findByRole("link", { name: "View the report for this activity" });
+    expect(reportLink.getAttribute("href")).toBe("/report/activity-1");
+  } finally {
+    dispose();
+  }
+});
+
+test("#1034: a visitor without a session gets no report link that would fail authorization", async () => {
+  stubActivity(finishedActivity("p_1"), null);
+  const dispose = await mountRoute("/dialogue?activityId=activity-1");
+  try {
+    expect(await screen.findByText("The activity has ended; the dialogue is closed.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "View the report for this activity" })).toBeNull();
   } finally {
     dispose();
   }
