@@ -597,6 +597,30 @@ test("#555: only a displayed announcement can be acknowledged and failed updates
   expect(router.state.location.search).toMatchObject({ tab: "announcements" });
 });
 
+test("#555: a failed acknowledgement refreshes both the feed and the summary without a second click", async () => {
+  let replaced = false;
+  let attempts = 0;
+  mount("/classrooms/room?tab=announcements", (url, init) => {
+    if (url.pathname === "/api/classrooms") {
+      return Response.json([replaced ? room : { ...room, unreadAnnouncementId: "post" }]);
+    }
+    if (url.pathname.endsWith("/announcements")) {
+      return Response.json(page(replaced ? [] : [post("Removed during acknowledgement")]));
+    }
+    if (url.pathname.endsWith("/announcements/post/seen") && init?.method === "POST") {
+      attempts++;
+      replaced = true;
+      return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
+    }
+  });
+  expect(await screen.findByText("Removed during acknowledgement")).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Announcements.*Unread/ })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Mark as read" }));
+  expect(await screen.findByText("No announcements yet.")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole("link", { name: /Announcements.*Unread/ })).toBeNull());
+  expect(attempts).toBe(1);
+});
+
 test("#555: refreshing a stale feed reconciles the announcement list and the unread summary", async () => {
   let published = false;
   mount("/classrooms/room?tab=announcements", (url) => {
