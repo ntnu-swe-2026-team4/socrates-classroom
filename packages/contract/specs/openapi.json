@@ -2698,6 +2698,10 @@
             "minimum": 0,
             "type": "integer"
           },
+          "stage": {
+            "enum": ["queued", "preparing", "analyzing", "synthesizing", "completed", "failed"],
+            "type": "string"
+          },
           "status": {
             "enum": ["pending", "running", "ready", "failed"],
             "type": "string"
@@ -2720,6 +2724,7 @@
           "updatedAt",
           "error",
           "kind",
+          "stage",
           "classroomId",
           "activityId"
         ],
@@ -5661,6 +5666,10 @@
             "minimum": 0,
             "type": "integer"
           },
+          "stage": {
+            "enum": ["queued", "generating", "completed", "failed"],
+            "type": "string"
+          },
           "status": {
             "enum": ["pending", "running", "ready", "failed"],
             "type": "string"
@@ -5683,6 +5692,7 @@
           "updatedAt",
           "error",
           "kind",
+          "stage",
           "classroomId",
           "direction",
           "drafts"

@@ -298,6 +298,7 @@ describe("AddTopic: value axes are configured only when starting an activity", (
       id: "bg_1",
       kind: "topic_generation" as const,
       status: "ready" as const,
+      stage: "completed" as const,
       progress: 100,
       title: "justice",
       classroomId: "c1",
@@ -316,7 +317,13 @@ describe("AddTopic: value axes are configured only when starting an activity", (
       updatedAt: "2026-01-01T00:00:00.000Z",
       error: null,
     };
-    generateTopics.mockResolvedValue({ ...generatedTask, status: "pending", progress: 0, drafts: null });
+    generateTopics.mockResolvedValue({
+      ...generatedTask,
+      status: "pending",
+      stage: "queued",
+      progress: 0,
+      drafts: null,
+    });
     listBackgroundTasks.mockResolvedValue([generatedTask]);
     createClassroomTopic.mockResolvedValue({ ...withAxes, title: "Generated topic" });
     render(
@@ -347,6 +354,7 @@ it("shows a failed AI generation reason and retries the same task", async () => 
     id: "bg_fail",
     kind: "topic_generation" as const,
     status: "failed" as const,
+    stage: "failed" as const,
     progress: 0,
     title: "justice",
     classroomId: "c1",
@@ -357,14 +365,15 @@ it("shows a failed AI generation reason and retries the same task", async () => 
     error: { code: "llm_unavailable" as const },
   };
   listBackgroundTasks.mockResolvedValue([failedTask]);
-  retryBackgroundTasks.mockResolvedValue({ ...failedTask, status: "pending" });
+  retryBackgroundTasks.mockResolvedValue({ ...failedTask, status: "pending", stage: "queued" });
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <AddTopic classroomId="c1" />
     </QueryClientProvider>,
   );
   fireEvent.click(await screen.findByRole("tab", { name: "AI generate" }));
-  expect(await screen.findByText("The AI service is temporarily unavailable — please retry.")).toBeTruthy();
+  expect(await screen.findByText("The AI service is temporarily unavailable.")).toBeTruthy();
+  expect(screen.getByText(/Wait a moment, then retry/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   await waitFor(() => expect(retryBackgroundTasks).toHaveBeenCalledWith({ kind: "topic_generation", id: "bg_fail" }));
 });

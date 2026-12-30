@@ -24,10 +24,21 @@ vi.mock("@/api/client", async (importOriginal) => {
 
 function reportTask(overrides: Partial<Extract<BackgroundTask, { kind: "report_generation" }>> = {}): BackgroundTask {
   const at = new Date().toISOString();
+  const status = overrides.status ?? "running";
+  const stage =
+    overrides.stage ??
+    (status === "pending"
+      ? "queued"
+      : status === "running"
+        ? "analyzing"
+        : status === "ready"
+          ? "completed"
+          : "failed");
   return {
     id: "activity-1",
     kind: "report_generation",
-    status: "running",
+    status,
+    stage,
     progress: 42,
     title: "Trolley problem",
     classroomId: "class-1",
@@ -41,10 +52,21 @@ function reportTask(overrides: Partial<Extract<BackgroundTask, { kind: "report_g
 
 function topicTask(overrides: Partial<Extract<BackgroundTask, { kind: "topic_generation" }>> = {}): BackgroundTask {
   const at = new Date().toISOString();
+  const status = overrides.status ?? "ready";
+  const stage =
+    overrides.stage ??
+    (status === "pending"
+      ? "queued"
+      : status === "running"
+        ? "generating"
+        : status === "ready"
+          ? "completed"
+          : "failed");
   return {
     id: "bg-1",
     kind: "topic_generation",
-    status: "ready",
+    status,
+    stage,
     progress: 100,
     title: "Justice",
     classroomId: "class-1",
@@ -114,7 +136,9 @@ test("shows running report progress and links to the report", async () => {
   expect(await screen.findByRole("heading", { name: "Running in background" })).toBeTruthy();
   expect(await screen.findByText("Report generation")).toBeTruthy();
   expect(screen.getByText("Trolley problem")).toBeTruthy();
-  expect(screen.getByText(/Generating/)).toBeTruthy();
+  expect(screen.getByText("Generating")).toBeTruthy();
+  expect(screen.getByText("Analyzing each student's contributions")).toBeTruthy();
+  expect(screen.getByText(/Last updated/)).toBeTruthy();
   const bar = screen.getByRole("progressbar");
   expect(bar.getAttribute("aria-valuenow")).toBe("42");
   expect(bar.getAttribute("aria-label")).toBe("42% complete");
@@ -141,7 +165,9 @@ test("shows the failure reason and retries the task in place", async () => {
     .mockResolvedValueOnce([topicTask({ status: "pending", progress: 0, drafts: null })]);
   mocks.retry.mockResolvedValue(topicTask({ status: "pending", progress: 0, drafts: null }));
   const client = mount();
-  expect(await screen.findByText("The AI service is temporarily unavailable — please retry.")).toBeTruthy();
+  expect(await screen.findByText("The AI service is temporarily unavailable.")).toBeTruthy();
+  expect(screen.getByText(/Wait a moment, then retry/)).toBeTruthy();
+  expect(screen.getByText("Stopped on an error")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   await waitFor(() => expect(mocks.retry).toHaveBeenCalledWith({ kind: "topic_generation", id: "bg-1" }));
   await waitFor(() => {
@@ -149,6 +175,48 @@ test("shows the failure reason and retries the task in place", async () => {
     expect(cached).toHaveLength(1);
     expect(cached?.[0]).toMatchObject({ id: "bg-1", status: "pending", drafts: null });
   });
+});
+
+test("shows queued and synthesizing stages for active report and topic tasks", async () => {
+  mocks.list.mockResolvedValue([
+    reportTask({
+      id: "report-synth",
+      activityId: "report-synth",
+      stage: "synthesizing",
+      progress: 80,
+      title: "Final report",
+    }),
+    topicTask({
+      id: "bg-queued",
+      status: "pending",
+      stage: "queued",
+      progress: 0,
+      drafts: null,
+      title: "Queued topic",
+    }),
+  ]);
+  mount();
+  expect(await screen.findByText("Writing the class report")).toBeTruthy();
+  expect(screen.getByText("Queued")).toBeTruthy();
+  expect(screen.getByText("Waiting to start")).toBeTruthy();
+});
+
+test("maps every failure code to a localized reason and next action", async () => {
+  setLocale("zh-TW");
+  mocks.list.mockResolvedValue([
+    topicTask({ id: "f1", status: "failed", error: { code: "generation_failed" } }),
+    topicTask({ id: "f2", status: "failed", error: { code: "generation_timeout" } }),
+    topicTask({ id: "f3", status: "failed", error: { code: "corrupted_report" } }),
+    topicTask({ id: "f4", status: "failed", error: { code: "llm_unavailable" } }),
+  ]);
+  mount();
+  expect(await screen.findByText("生成中斷，因為模型回傳了無法使用的內容或發生未預期的錯誤。")).toBeTruthy();
+  expect(screen.getByText("請重試此任務；若持續失敗，請聯絡管理員。")).toBeTruthy();
+  expect(screen.getByText("生成在完成前逾時。")).toBeTruthy();
+  expect(screen.getByText("報告資料已毀損，無法讀取。")).toBeTruthy();
+  expect(screen.getByText("AI 服務暫時無法使用。")).toBeTruthy();
+  expect(screen.getByText("請稍候再重試；若持續發生，請檢查供應商設定。")).toBeTruthy();
+  expect(screen.getByText("請重試以從已儲存的活動重建報告。")).toBeTruthy();
 });
 
 test("renders an empty state when there are no tasks", async () => {

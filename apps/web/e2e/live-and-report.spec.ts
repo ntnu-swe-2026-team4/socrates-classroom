@@ -894,7 +894,7 @@ test("teacher retry shows a corrupted report repaired before the retry (#672)", 
       { times: 1 },
     );
     await goto(page, `/report/${started.activityId}`);
-    await expect(page.getByText(uiText("report_failed_other"))).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(uiText("report_failed_corrupted"))).toBeVisible({ timeout: 30_000 });
 
     const retry = page.waitForResponse(`${reportPath}/retry`);
     await page.getByRole("button", { name: uiText("report_regenerate") }).click();

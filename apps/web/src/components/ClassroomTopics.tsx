@@ -14,23 +14,17 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ACTIVITY_IDLE_TIMEOUT_DEFAULT_MINUTES } from "@socrates/contract";
-import type {
-  ActivityMode,
-  BackgroundTask,
-  BackgroundTaskErrorCode,
-  ClassroomSummary,
-  Lang,
-  ReportAxes,
-  Topic,
-} from "@socrates/contract";
+import type { ActivityMode, BackgroundTask, ClassroomSummary, Lang, ReportAxes, Topic } from "@socrates/contract";
 import { ApiError, client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
 import { IdleTimeoutField, parseIdleTimeoutMinutes } from "./ActivityIdleTimeout";
 import { axesValid, draftsOf } from "./AxesEditor";
 import { Button, Card, Checkbox, Field, Input, Segmented, Spinner, cn, Truncate } from "@/components/ui";
-import { apiLangOf, LANGS, type MessageKey, useI18n, useT } from "@/i18n";
+import { apiLangOf, LANGS, useI18n, useT } from "@/i18n";
 import { TopicTranslationNotice } from "./TopicTranslationNotice";
 import { PanelState } from "./ClassroomCommunity";
+import { BackgroundTaskFailure } from "./BackgroundTaskFailure";
+import { stageKeyOf } from "@/lib/backgroundTaskDisplay";
 
 export function useClassroomTopics(classroomId: string | null, previewLang?: Lang) {
   const { locale } = useI18n();
@@ -131,13 +125,6 @@ export function SystemTopicList({
     </div>
   );
 }
-
-const TOPIC_TASK_ERROR_KEYS = {
-  generation_failed: "bg_task_error_generation_failed",
-  generation_timeout: "bg_task_error_generation_timeout",
-  corrupted_report: "bg_task_error_corrupted_report",
-  llm_unavailable: "bg_task_error_llm_unavailable",
-} as const satisfies Record<BackgroundTaskErrorCode, MessageKey>;
 
 export function AddTopic({ classroomId }: { classroomId: string }) {
   const { t, locale } = useI18n();
@@ -273,11 +260,21 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
             </p>
           )}
           {shownTask?.status === "failed" && (
-            <div className="flex flex-wrap items-center gap-inline" role="alert">
-              <p className="text-[13px] text-flag">
-                {shownTask.error ? t(TOPIC_TASK_ERROR_KEYS[shownTask.error.code]) : t("common_error")}
-              </p>
-              <Button variant="outline" size="sm" disabled={retry.isPending} onClick={() => retry.mutate(shownTask)}>
+            <div className="flex flex-col gap-inline">
+              {shownTask.error ? (
+                <BackgroundTaskFailure code={shownTask.error.code} />
+              ) : (
+                <p role="alert" className="text-[13px] text-flag">
+                  {t("common_error")}
+                </p>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={retry.isPending}
+                className="self-start"
+                onClick={() => retry.mutate(shownTask)}
+              >
                 {retry.isPending ? <Spinner /> : t("bg_task_retry")}
               </Button>
             </div>
@@ -287,9 +284,9 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
               {apiErrorMessage(t, retry.error)}
             </p>
           )}
-          {shownTask?.status === "pending" || shownTask?.status === "running" ? (
+          {shownTask && (shownTask.status === "pending" || shownTask.status === "running") ? (
             <p role="status" className="text-[13px] text-ink-soft">
-              {t("bg_task_topic")} · {t("bg_task_status_running")}
+              {t("bg_task_topic")} · {t(stageKeyOf(shownTask))}
             </p>
           ) : null}
           {drafts.length > 0 && (

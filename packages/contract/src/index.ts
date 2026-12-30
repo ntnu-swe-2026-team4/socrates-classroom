@@ -467,6 +467,22 @@ export const BACKGROUND_TASK_ERROR_CODES = [
 export const BackgroundTaskErrorCodeSchema = z.enum(BACKGROUND_TASK_ERROR_CODES);
 export type BackgroundTaskErrorCode = z.infer<typeof BackgroundTaskErrorCodeSchema>;
 
+export const REPORT_BACKGROUND_TASK_STAGES = [
+  "queued",
+  "preparing",
+  "analyzing",
+  "synthesizing",
+  "completed",
+  "failed",
+] as const;
+export const ReportBackgroundTaskStageSchema = z.enum(REPORT_BACKGROUND_TASK_STAGES);
+export type ReportBackgroundTaskStage = z.infer<typeof ReportBackgroundTaskStageSchema>;
+export type ReportRunningStage = Exclude<ReportBackgroundTaskStage, "queued" | "completed" | "failed">;
+
+export const TOPIC_GENERATION_BACKGROUND_TASK_STAGES = ["queued", "generating", "completed", "failed"] as const;
+export const TopicGenerationBackgroundTaskStageSchema = z.enum(TOPIC_GENERATION_BACKGROUND_TASK_STAGES);
+export type TopicGenerationBackgroundTaskStage = z.infer<typeof TopicGenerationBackgroundTaskStageSchema>;
+
 const BackgroundTaskBaseSchema = z.object({
   id: z.string(),
   status: BackgroundTaskStatusSchema,
@@ -479,6 +495,7 @@ const BackgroundTaskBaseSchema = z.object({
 
 export const ReportBackgroundTaskSchema = BackgroundTaskBaseSchema.extend({
   kind: z.literal("report_generation"),
+  stage: ReportBackgroundTaskStageSchema,
   classroomId: z.string(),
   activityId: z.string(),
 });
@@ -486,6 +503,7 @@ export type ReportBackgroundTask = z.infer<typeof ReportBackgroundTaskSchema>;
 
 export const TopicGenerationBackgroundTaskSchema = BackgroundTaskBaseSchema.extend({
   kind: z.literal("topic_generation"),
+  stage: TopicGenerationBackgroundTaskStageSchema,
   classroomId: z.string().nullable(),
   direction: z.string(),
   drafts: z.array(TopicDraftSchema).nullable(),

@@ -5,6 +5,7 @@ import {
   type BackgroundTaskErrorCode,
   type Lang,
   type ReportBackgroundTask,
+  type ReportBackgroundTaskStage,
   StoredTopicGenerationPayloadCodec,
   StoredTopicGenerationResultCodec,
   type TopicDraft,
@@ -111,11 +112,19 @@ function draftsOf(row: TopicTaskRow): TopicDraft[] | null {
   }
 }
 
+function topicStageOf(status: TopicTaskRow["status"]): TopicGenerationBackgroundTask["stage"] {
+  if (status === "pending") return "queued";
+  if (status === "running") return "generating";
+  if (status === "ready") return "completed";
+  return "failed";
+}
+
 function taskOfTopicRow(row: TopicTaskRow): TopicGenerationBackgroundTask {
   return {
     id: row.id,
     kind: "topic_generation",
     status: row.status,
+    stage: topicStageOf(row.status),
     progress: row.progress,
     title: payloadOf(row).direction,
     classroomId: row.classroom_id,
@@ -256,6 +265,7 @@ interface ReportTaskRow {
   classroom_id: string;
   status: string;
   progress: number;
+  stage: string | null;
   failure_code: string | null;
   created_at: string;
   updated_at: string;
@@ -276,12 +286,26 @@ function reportErrorOf(row: ReportTaskRow): ReportBackgroundTask["error"] {
   };
 }
 
+function runningReportStageOf(stage: string | null): ReportBackgroundTaskStage {
+  if (stage === "analyzing" || stage === "synthesizing") return stage;
+  return "preparing";
+}
+
+export function reportTaskStageOf(status: string, stage: string | null): ReportBackgroundTaskStage {
+  const mapped = reportStatusOf(status);
+  if (mapped === "pending") return "queued";
+  if (mapped === "failed") return "failed";
+  if (mapped === "ready") return "completed";
+  return runningReportStageOf(stage);
+}
+
 function taskOfReportRow(row: ReportTaskRow): ReportBackgroundTask {
   const status = reportStatusOf(row.status);
   return {
     id: row.id,
     kind: "report_generation",
     status,
+    stage: reportTaskStageOf(row.status, row.stage),
     progress: status === "ready" ? 100 : status === "failed" ? 0 : row.progress,
     title: row.topic_title,
     classroomId: row.classroom_id,
@@ -292,8 +316,8 @@ function taskOfReportRow(row: ReportTaskRow): ReportBackgroundTask {
   };
 }
 
-const REPORT_TASK_SQL = `SELECT a.id, a.classroom_id, r.status, r.progress, r.failure_code, r.created_at, r.updated_at,
-  COALESCE(v.title, t.title) AS topic_title
+const REPORT_TASK_SQL = `SELECT a.id, a.classroom_id, r.status, r.progress, r.stage, r.failure_code,
+  r.created_at, r.updated_at, COALESCE(v.title, t.title) AS topic_title
   FROM reports r
   JOIN activities a ON a.id = r.activity_id
   JOIN classrooms c ON c.id = a.classroom_id

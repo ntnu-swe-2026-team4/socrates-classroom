@@ -128,6 +128,34 @@ test("non-timeout failures show the generic reason", async () => {
   expect(screen.queryByText("Report generation timed out — the model did not respond in time.")).toBeNull();
 });
 
+test("corrupted reports show a specific corrupted reason and the next action", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      contractFetch(async (input: RequestInfo | URL) => {
+        const path = fetchPath(input);
+        const responses: Record<string, unknown> = {
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true, isAnonymous: false },
+          "/api/activities/activity-1": activity,
+          "/api/classrooms": [roomSummary("teacher")],
+          "/api/activities/activity-1/report": failedReport("corrupted_report"),
+        };
+        if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
+        return new Response(JSON.stringify(responses[path]), { headers: { "Content-Type": "application/json" } });
+      }),
+    ),
+  );
+  setLocale("en");
+  await mountReport("/report/activity-1");
+  expect(await screen.findByText("The saved report data could not be read because it is corrupted.")).toBeTruthy();
+  expect(screen.getByText("Retry to rebuild the report from the saved activity.")).toBeTruthy();
+  expect(
+    screen.queryByText(
+      "Report generation failed — the model's response could not be parsed, or something else went wrong.",
+    ),
+  ).toBeNull();
+});
+
 test("regenerating reports one-click, switches straight to generating and never flashes back to failed", async () => {
   const user = userEvent.setup();
   let reportBody: unknown = failedReport("generation_failed");

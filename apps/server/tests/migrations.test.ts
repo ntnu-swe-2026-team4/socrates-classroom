@@ -1087,3 +1087,60 @@ describe("migration 057: anonymous accounts (#979)", () => {
     expect(index).toEqual({ name: "users_anonymous_expires" });
   });
 });
+
+describe("migration 059: report stage (#1031)", () => {
+  it("adds nullable stage preserving existing report rows", async () => {
+    const before = migrations.filter((migration) => migration.name < "059");
+    const add = migrations.filter((migration) => migration.name.startsWith("059"));
+    expect(add).toHaveLength(1);
+    await applyD1Migrations(env.DB, before);
+
+    const at = "2026-12-01T00:00:00.000Z";
+    await run(
+      env.DB,
+      `INSERT INTO users (id, name, email, password_hash, lang, created_at)
+       VALUES ('u_t59', '階段老師', 't59@example.com', 'x', 'zh', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO classrooms (id, name, teacher_id, join_code, created_at)
+       VALUES ('c59', '階段班', 'u_t59', 'code-59', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO topics (id, owner_id, classroom_id, title, statement, prompts, axes, created_at)
+       VALUES ('t59', 'u_t59', 'c59', '階段題', '陳述', '[]', '[]', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO activities (id, classroom_id, topic_id, created_at)
+       VALUES ('a59', 'c59', 't59', $at)`,
+      { at },
+    );
+    await run(
+      env.DB,
+      `INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at)
+       VALUES ('a59', 'pending', 1, $at, $at)`,
+      { at },
+    );
+
+    await applyD1Migrations(env.DB, add);
+
+    const columns = await all<{ name: string; notnull: number; dflt_value: string | null }>(
+      env.DB,
+      "SELECT name, \"notnull\", dflt_value FROM pragma_table_info('reports') WHERE name = 'stage'",
+    );
+    expect(columns).toEqual([{ name: "stage", notnull: 0, dflt_value: null }]);
+    expect(await all<{ stage: string | null }>(env.DB, "SELECT stage FROM reports WHERE activity_id = 'a59'")).toEqual([
+      { stage: null },
+    ]);
+
+    await run(env.DB, "UPDATE reports SET status = 'generating', stage = 'analyzing' WHERE activity_id = 'a59'");
+    expect(await all<{ stage: string | null }>(env.DB, "SELECT stage FROM reports WHERE activity_id = 'a59'")).toEqual([
+      { stage: "analyzing" },
+    ]);
+  });
+});

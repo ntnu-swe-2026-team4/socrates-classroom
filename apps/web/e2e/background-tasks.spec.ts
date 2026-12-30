@@ -3,7 +3,7 @@ import { createClassroom, createTopic, startActivity } from "./utils/api";
 import { expect, test } from "./utils/fixtures";
 import { escapeRegExp, uiText } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
-import { reload } from "./utils/navigate";
+import { goto, reload } from "./utils/navigate";
 import { closeSession, openSessionAs } from "./utils/server";
 
 test("AI topic drafts survive leaving the page and reloading (#927)", async ({ browser, request, teacherApi }) => {
@@ -114,4 +114,60 @@ test("mobile menu shows unseen completed background work until the page is viewe
   await expect(teacher.page.getByRole("region", { name: uiText("bg_tasks_title") })).toContainText(direction);
   await expect(teacher.page.getByRole("button", { name: uiText("nav_more"), exact: true })).toBeVisible();
   await closeSession(teacher);
+});
+
+test("background tasks show generation stage details and localized failure reasons (#1031)", async ({
+  browser,
+  request,
+}) => {
+  const teacher = await openSessionAs(browser, request, "teacher", "/home");
+  try {
+    const now = new Date().toISOString();
+    await teacher.page.route("**/api/background-tasks", (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: "report-stage",
+            kind: "report_generation",
+            status: "running",
+            stage: "analyzing",
+            progress: 40,
+            title: "階段報告",
+            classroomId: "class-1",
+            activityId: "activity-1",
+            createdAt: now,
+            updatedAt: now,
+            error: null,
+          },
+          {
+            id: "bg-failed",
+            kind: "topic_generation",
+            status: "failed",
+            stage: "failed",
+            progress: 0,
+            title: "失敗主題",
+            classroomId: null,
+            direction: "失敗主題",
+            drafts: null,
+            createdAt: now,
+            updatedAt: now,
+            error: { code: "llm_unavailable" },
+          },
+        ],
+      }),
+    );
+    await goto(teacher.page, "/background-tasks");
+    const region = teacher.page.getByRole("region", { name: uiText("bg_tasks_title") });
+    const runningRow = region.getByRole("listitem").filter({ hasText: "階段報告" });
+    await expect(runningRow).toContainText(uiText("bg_task_status_running"));
+    await expect(runningRow).toContainText(uiText("bg_task_stage_analyzing"));
+    await expect(runningRow.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "40");
+    const failedRow = region.getByRole("listitem").filter({ hasText: "失敗主題" });
+    await expect(failedRow).toContainText(uiText("bg_task_status_failed"));
+    await expect(failedRow).toContainText(uiText("bg_task_error_llm_unavailable"));
+    await expect(failedRow).toContainText(uiText("bg_task_error_action_llm_unavailable"));
+    await expect(failedRow.getByRole("button", { name: uiText("bg_task_retry") })).toBeVisible();
+  } finally {
+    await closeSession(teacher);
+  }
 });
