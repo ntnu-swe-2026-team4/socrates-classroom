@@ -109,8 +109,8 @@ const LABEL_FIRST_Y = -28;
 const LABEL_SECOND_Y = -18;
 const COUNT_Y = 10;
 const ORB_Y = 38;
-const ORB_SPREAD = 15;
-const RING_RADIUS: Record<number, number> = { 2: 12, 3: 14, 4: 15, 5: 15, 6: 16 };
+const ORB_SPREAD = 20;
+const RING_RADIUS: Record<number, number> = { 2: 10, 3: 11, 4: 12, 5: 13, 6: 14 };
 const VIEW = "-196 -202 392 404";
 
 function bucketOf(student: StudentLive, pass: Pass): string {
@@ -154,7 +154,7 @@ function orbLayout(
   if (count <= 6) {
     const ring = Math.min(radius, RING_RADIUS[count] ?? 14);
     const chord = count === 2 ? ring * 2 : 2 * ring * Math.sin(Math.PI / count);
-    const dotR = Math.min(8.6, chord * 0.42);
+    const dotR = Math.min(radius - ring, chord * 0.46);
     const start = count % 2 === 0 ? 90 - 180 / count : 90;
     const slots = Array.from({ length: count }, (_, index) => {
       const angle = (start + (index * 360) / count) * DEG;
@@ -164,7 +164,7 @@ function orbLayout(
   }
   let rings = 1;
   while (1 + 3 * rings * (rings + 1) < count) rings++;
-  const spacing = Math.min(15.5, radius / rings);
+  const spacing = radius / (rings + 0.46);
   const slots: [number, number][] = [[0, centreY]];
   for (let ring = 1; ring <= rings; ring++) {
     const inRing = 6 * ring;
@@ -173,7 +173,7 @@ function orbLayout(
       slots.push([Math.cos(angle) * spacing * ring, centreY + Math.sin(angle) * spacing * ring]);
     }
   }
-  return { slots: slots.slice(0, count), dotR: Math.max(2.1, Math.min(8.4, spacing * 0.48)) };
+  return { slots: slots.slice(0, count), dotR: spacing * 0.46 };
 }
 
 function cellCentre(angle: number): { x: number; y: number } {
@@ -254,6 +254,12 @@ function OrbLayer({
         const tone = student.tone ?? "none";
         const flagSeverity = violationSeverityOf(student.flags);
         const flagged = flagSeverity !== null;
+        const concluded = student.status === "concluded";
+        const title = [student.name, t(CELL_LABEL[cellKey] ?? "live_wall_undeclared")];
+        if (pass === "mode" && concluded) title.push(t("live_status_concluded"));
+        if (flagged) title.push(t("live_stat_flagged"));
+        const ringWidth = slot.dotR * 0.12;
+        const bodyRadius = slot.dotR * (flagged && concluded ? 0.47 : flagged || concluded ? 0.68 : 0.92);
         return (
           <g
             key={student.id}
@@ -268,13 +274,23 @@ function OrbLayer({
             className="wall-orb"
             style={cssVars({
               "--slot": `translate(${slot.x.toFixed(2)}px, ${slot.y.toFixed(2)}px)`,
+              "--wall-orb-delay": `${(index % 12) * 45}ms`,
               transform: "var(--slot)",
-              transitionDelay: `${(index % 12) * 45}ms`,
             })}
           >
-            <title>{`${student.name}・${t(CELL_LABEL[cellKey] ?? "live_wall_undeclared")}`}</title>
-            {flagged && <circle r={slot.dotR + 3.2} className="wall-orb-flag" />}
-            <circle r={slot.dotR} strokeWidth={slot.dotR > 4 ? 1.3 : 0.9} className="wall-orb-body" />
+            <title>{title.join("・")}</title>
+            {flagged && (
+              <circle
+                r={slot.dotR * 0.94}
+                strokeWidth={ringWidth}
+                strokeDasharray={slot.dotR * 0.32}
+                className="wall-orb-flag"
+              />
+            )}
+            {concluded && (
+              <circle r={slot.dotR * (flagged ? 0.72 : 0.94)} strokeWidth={ringWidth} className="wall-orb-concluded" />
+            )}
+            <circle r={bodyRadius} strokeWidth={ringWidth} className="wall-orb-body" />
           </g>
         );
       })}
@@ -361,6 +377,17 @@ export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
   const total = students.length;
   statusCounts.set("total", total);
 
+  const breakdown = (heading: MessageKey, cells: readonly CellDef[], counts: ReadonlyMap<string, number>) => (
+    <li aria-label={t(heading)} className="flex flex-wrap gap-x-3 gap-y-0.5">
+      <strong className="basis-full">{t(heading)}</strong>
+      {cells.map((cell) => (
+        <span key={cell.key}>
+          {t(cell.label)} {counts.get(cell.key) ?? 0}
+        </span>
+      ))}
+    </li>
+  );
+
   const slotOf = new Map<string, { x: number; y: number; dotR: number }>();
   for (const pass of ["status", "mode"] as const) {
     const cells = pass === "mode" ? [...MODE_CELLS, MODE_HUB] : [...STATUS_CELLS, STATUS_HUB];
@@ -424,16 +451,12 @@ export function LiveHiveWall({ snapshot }: { snapshot: ActivityLive }) {
           className="max-md:border-t-2 max-md:border-dashed max-md:border-comic-ink/25"
         />
       </div>
-      <ul className="sr-only">
+      <ul className="space-y-2 border-t-2 border-comic-ink px-4 py-3 text-sm tabular-nums md:sr-only">
         <li aria-label={`${t("live_stat_total")} ${total}`}>
           {t("live_stat_total")} {total}
         </li>
-        <li aria-label={t("live_wall_status_heading")}>
-          {STATUS_CELLS.map((cell) => `${t(cell.label)} ${statusCounts.get(cell.key) ?? 0}`).join("、")}
-        </li>
-        <li aria-label={t("live_wall_mode_heading")}>
-          {MODE_CELLS.map((cell) => `${t(cell.label)} ${modeCounts.get(cell.key) ?? 0}`).join("、")}
-        </li>
+        {breakdown("live_wall_status_heading", STATUS_CELLS, statusCounts)}
+        {breakdown("live_wall_mode_heading", MODE_CELLS, modeCounts)}
         <li aria-label={`${t("live_wall_undeclared")} ${modeCounts.get("undeclared") ?? 0}`}>
           {t("live_wall_undeclared")} {modeCounts.get("undeclared") ?? 0}
         </li>

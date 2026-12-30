@@ -725,7 +725,7 @@
   "live_unavailable": "No puedes ver la lista de esta actividad.",
   "live_updated": "Actualizado a las {time}",
   "live_view_report": "Ver informe",
-  "live_wall_hint": "Cada estudiante es un punto de tinta sobre dos colmenas a la vez: estado de la clase a la izquierda, modo socrático a la derecha.",
+  "live_wall_hint": "Cada punto representa a un estudiante. Las colmenas muestran el estado de la clase y el modo socrático activo. Los aros continuos indican diálogos terminados y los discontinuos indican alertas.",
   "live_wall_mode_heading": "Modo socrático",
   "live_wall_status_heading": "Estado de la clase",
   "live_wall_title": "Muro de la colmena",

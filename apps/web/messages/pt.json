@@ -729,7 +729,7 @@
   "live_unavailable": "Você não pode ver a lista desta atividade.",
   "live_updated": "Atualizado às {time}",
   "live_view_report": "Ver relatório",
-  "live_wall_hint": "Cada estudante é um ponto de tinta sobre duas colmeias ao mesmo tempo: status da turma à esquerda, modo socrático à direita.",
+  "live_wall_hint": "Cada ponto representa um estudante. As duas colmeias mostram o status da turma e o modo socrático ativo. Anéis contínuos indicam diálogos encerrados e anéis tracejados indicam sinalizações.",
   "live_wall_mode_heading": "Modo socrático",
   "live_wall_status_heading": "Status da turma",
   "live_wall_title": "Mural de colmeia da turma",

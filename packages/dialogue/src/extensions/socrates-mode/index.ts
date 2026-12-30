@@ -40,7 +40,7 @@ export function createSetModeTool(langOf: LangSource) {
       const handle = await api.conversation(api.conversationId, context);
       if (handle) {
         await api.commit(async (tx) => {
-          await handle.admit(tx, { type: "write", entry });
+          await handle.admit(tx, { type: "write", requestId: `${entry.kind}:${api.taskId}`, entry });
         }, context);
       }
       return { output: [{ type: "text" as const, text: modeSkillReply(args.mode, lang) }] };

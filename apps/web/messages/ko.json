@@ -729,7 +729,7 @@
   "live_unavailable": "이 활동의 명단을 볼 수 없습니다.",
   "live_updated": "{time} 업데이트됨",
   "live_view_report": "보고서 보기",
-  "live_wall_hint": "모든 학생은 두 개의 벌집 위에 동시에 놓인 먹점입니다. 왼쪽은 수업 상태, 오른쪽은 소크라테스 모드입니다.",
+  "live_wall_hint": "각 점은 학생 한 명을 나타냅니다. 두 개의 벌집은 수업 상태와 현재 소크라테스 모드를 보여줍니다. 실선 원은 종료된 대화를, 점선 원은 표시된 대화를 나타냅니다.",
   "live_wall_mode_heading": "소크라테스 모드",
   "live_wall_status_heading": "수업 상태",
   "live_wall_title": "학급 벌집 벽",

@@ -729,7 +729,7 @@
   "live_unavailable": "Vous ne pouvez pas consulter la liste pour cette activité.",
   "live_updated": "Mis à jour à {time}",
   "live_view_report": "Voir le rapport",
-  "live_wall_hint": "Chaque élève est un point d'encre posé sur deux ruches à la fois : le statut de classe à gauche, le mode socratique à droite.",
+  "live_wall_hint": "Chaque point représente un élève. Les deux ruches indiquent le statut de classe et le mode socratique actif. Les cercles pleins signalent les dialogues terminés et les cercles en pointillés les signalements.",
   "live_wall_mode_heading": "Mode socratique",
   "live_wall_status_heading": "Statut de classe",
   "live_wall_title": "Mur ruche de la classe",

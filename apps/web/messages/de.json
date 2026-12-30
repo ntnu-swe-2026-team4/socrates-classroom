@@ -729,7 +729,7 @@
   "live_unavailable": "Du kannst die Klassenliste für diese Aktivität nicht einsehen.",
   "live_updated": "Aktualisiert um {time}",
   "live_view_report": "Bericht ansehen",
-  "live_wall_hint": "Jede lernende Person ist ein Tintenpunkt auf zwei Waben zugleich: Klassenstatus links, sokratischer Modus rechts.",
+  "live_wall_hint": "Jeder Punkt steht für eine lernende Person. Die zwei Waben zeigen den Klassenstatus und den aktuellen sokratischen Modus. Durchgezogene Ringe stehen für beendete Dialoge und gestrichelte Ringe für Markierungen.",
   "live_wall_mode_heading": "Sokratischer Modus",
   "live_wall_status_heading": "Klassenstatus",
   "live_wall_title": "Klassen-Wabenwand",
