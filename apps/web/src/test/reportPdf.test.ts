@@ -23,11 +23,11 @@ const reportChartSvg = (container: Element) => captureChart(container, palette);
 
 async function pdfEngine() {
   const pdfMake = (await import("pdfmake/build/pdfmake")).default;
-  const names = ["NotoSansTC-Regular.woff", "NotoSerifTC-SemiBold.woff"];
+  const names = ["NotoSansTC-Regular.woff", "GenSenRounded2TW-Bold.woff"];
   const files: Record<string, string> = {};
   for (const name of names) files[name] = (await readFile(`src/assets/${name}`)).toString("base64");
   pdfMake.addVirtualFileSystem(files);
-  pdfMake.addFonts({ NotoSansTC: { normal: names[0] }, NotoSerifTC: { normal: names[1] } });
+  pdfMake.addFonts({ NotoSansTC: { normal: names[0] }, GenSenRounded: { normal: names[1] } });
   return pdfMake;
 }
 

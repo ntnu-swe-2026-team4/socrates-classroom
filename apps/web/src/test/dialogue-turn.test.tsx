@@ -60,3 +60,11 @@ test("#434: a user turn never parses fences into diagrams", () => {
   expect(container.querySelector("svg")).toBeNull();
   expect(container.textContent).toContain("```svg");
 });
+
+test("Socrates' reply is set in the sans stack and the student's in the display stack", () => {
+  const reply = render(<Turn speaker="assistant" text="為什麼？" />);
+  expect(reply.getByText("為什麼？").parentElement?.classList).toContain("font-comic-sans");
+  reply.unmount();
+  const student = render(<Turn speaker="user" text="我會拉桿。" />);
+  expect(student.getByText("我會拉桿。").parentElement?.classList).toContain("font-serif");
+});

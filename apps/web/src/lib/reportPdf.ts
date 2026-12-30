@@ -1,7 +1,7 @@
 import type { ClassReportAxis, Engagement, Report, StudentReport, TeacherReport } from "@socrates/contract";
 import type { Content, ContentColumns, ContentText, CustomTableLayout, TDocumentDefinitions } from "pdfmake/interfaces";
 import reportFontUrl from "@/assets/NotoSansTC-Regular.woff?url";
-import reportHeadingFontUrl from "@/assets/NotoSerifTC-SemiBold.woff?url";
+import reportHeadingFontUrl from "@/assets/GenSenRounded2TW-Bold.woff?url";
 import { type Locale, type MessageKey, translate } from "@/i18n";
 import { ENGAGEMENT_DIMENSIONS } from "@/lib/engagement";
 import { indicatorsToGoals, reachOf, ringPoints, shapePoints, spoke } from "@/lib/thinking";
@@ -137,7 +137,7 @@ export function reportPdfDefinition(
     stack: [
       {
         columns: [
-          { text: t("brand_name"), font: "NotoSerifTC", fontSize: 11, width: "auto" },
+          { text: t("brand_name"), font: "GenSenRounded", fontSize: 11, width: "auto" },
           { text: shorten(identity ?? selection.report.topicTitle), alignment: "right", style: "reference" },
         ],
         columnGap: 20,
@@ -436,15 +436,15 @@ export function reportPdfDefinition(
     pageMargins: [52, 60, 52, 58],
     defaultStyle: { font: "NotoSansTC", fontSize: 10.5, lineHeight: 1.18, color: colors.ink },
     styles: {
-      title: { font: "NotoSerifTC", fontSize: 26, lineHeight: 1.04 },
+      title: { font: "GenSenRounded", fontSize: 26, lineHeight: 1.04 },
       topic: { fontSize: 11.5, lineHeight: 1.16, color: colors.muted },
-      heading: { font: "NotoSerifTC", fontSize: 14, lineHeight: 1.1 },
+      heading: { font: "GenSenRounded", fontSize: 14, lineHeight: 1.1 },
       person: { fontSize: 16.5, lineHeight: 1.12 },
-      label: { font: "NotoSerifTC", fontSize: 11.5, lineHeight: 1.12 },
-      level: { font: "NotoSerifTC", fontSize: 11, lineHeight: 1.12, color: colors.muted },
+      label: { font: "GenSenRounded", fontSize: 11.5, lineHeight: 1.12 },
+      level: { font: "GenSenRounded", fontSize: 11, lineHeight: 1.12, color: colors.muted },
       hint: { fontSize: 9.25, lineHeight: 1.16, color: colors.muted },
       reference: { fontSize: 8.25, lineHeight: 1.1, color: colors.muted },
-      tableHeading: { font: "NotoSerifTC", fontSize: 9.5, lineHeight: 1.12 },
+      tableHeading: { font: "GenSenRounded", fontSize: 9.5, lineHeight: 1.12 },
     },
     header: runningHeader(),
     footer: (page, pages): Content => ({
@@ -581,7 +581,7 @@ export async function downloadReportPdf(selection: ExportSelection, locale: Loca
   const pdfMake = (await import("pdfmake/build/pdfmake")).default;
   const font = new URL(reportFontUrl, window.location.origin).href;
   const headingFont = new URL(reportHeadingFontUrl, window.location.origin).href;
-  pdfMake.addFonts({ NotoSansTC: { normal: font }, NotoSerifTC: { normal: headingFont } });
+  pdfMake.addFonts({ NotoSansTC: { normal: font }, GenSenRounded: { normal: headingFont } });
   await pdfMake
     .createPdf(reportPdfDefinition(selection, locale, reportPdfPalette()))
     .download(`socrates-${selection.kind}.pdf`);

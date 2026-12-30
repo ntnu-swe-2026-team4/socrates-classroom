@@ -21,8 +21,7 @@
 @theme {
   --font-sans:
     -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Helvetica Neue", Arial, sans-serif;
-  --font-serif:
-    "Iowan Old Style", "Songti TC", "Noto Serif TC Variable", "Noto Serif TC", Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-comic-serif);
 
   --spacing: 0.25rem;
   --container-page: var(--container-5xl);
@@ -70,7 +69,8 @@
 
   --font-dot: "DotGothic16", "Noto Sans TC Variable", ui-monospace, monospace;
   --font-comic-sans: "Noto Sans TC Variable", "Noto Sans TC", -apple-system, "PingFang TC", sans-serif;
-  --font-comic-serif: "Noto Serif TC Variable", "Noto Serif TC", "Songti TC", serif;
+  --font-comic-serif:
+    "Fraunces Variable", "GenSenRounded2 TW", "Noto Sans TC Variable", "PingFang TC", "Microsoft JhengHei", sans-serif;
 
   --color-ht-ground: #f3f3f1;
   --color-ht-surface: #ffffff;
