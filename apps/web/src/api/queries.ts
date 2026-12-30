@@ -20,6 +20,7 @@ import QRCode from "qrcode";
 import { ApiError, client } from "@/api";
 import {
   ActivityLiveSchema,
+  ActivitySelfStatusSchema,
   BackgroundTaskSchema,
   GuestSoloSessionSchema,
   ReportStatusResponseSchema,
@@ -131,6 +132,29 @@ export function liveActivityUnavailable(error: unknown): boolean {
       error.code === "not_found" ||
       error.code === "conflict")
   );
+}
+
+function selfStatusSettled(data: { finishedAt: string | null; status: string } | undefined): boolean {
+  return data !== undefined && (data.finishedAt !== null || data.status === "concluded");
+}
+
+export function activitySelfStatusOptions(activityId: string) {
+  return queryOptions({
+    queryKey: ["activity-self-status", activityId],
+    queryFn: async ({ signal }) =>
+      ActivitySelfStatusSchema.parse(await client.activity.selfStatus({ id: activityId }, { signal })),
+    gcTime: 0,
+    retry: (count, error) => count < 1 && !liveActivityUnavailable(error),
+    refetchInterval: ({ state }) => {
+      if (selfStatusSettled(state.data) || liveActivityUnavailable(state.error)) return false;
+      return state.error ? 15_000 : 5_000;
+    },
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: ({ state }) =>
+      selfStatusSettled(state.data) || liveActivityUnavailable(state.error) ? false : "always",
+    refetchOnReconnect: ({ state }) =>
+      selfStatusSettled(state.data) || liveActivityUnavailable(state.error) ? false : "always",
+  });
 }
 
 export function activityLiveOptions(activityId: string) {
