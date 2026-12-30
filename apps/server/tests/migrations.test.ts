@@ -1087,3 +1087,38 @@ describe("migration 057: anonymous accounts (#979)", () => {
     expect(index).toEqual({ name: "users_anonymous_expires" });
   });
 });
+
+describe("migration: dialogue guidance (#941)", () => {
+  it("preserves existing participants without a level and accepts only the three guidance options", async () => {
+    const index = migrations.findIndex((migration) => migration.name.endsWith("_dialogue_guidance.sql"));
+    expect(index).toBeGreaterThan(0);
+    await applyD1Migrations(env.DB, migrations.slice(0, index));
+    await run(
+      env.DB,
+      `INSERT INTO activity_participants (activity_id, id, user_id, kind, display_name, tos_accepted_at, joined_at)
+       VALUES ('a1', 'p_941', NULL, 'guest', '舊學員', NULL, $at)`,
+      { at: "2026-12-01T00:00:00.000Z" },
+    );
+
+    await applyD1Migrations(env.DB, migrations.slice(index, index + 1));
+
+    const participant = () =>
+      one<{ display_name: string; dialogue_guidance: string | null }>(
+        env.DB,
+        "SELECT display_name, dialogue_guidance FROM activity_participants WHERE activity_id = 'a1' AND id = 'p_941'",
+      );
+    const select = (level: string) =>
+      run(
+        env.DB,
+        "UPDATE activity_participants SET dialogue_guidance = $level WHERE activity_id = 'a1' AND id = 'p_941'",
+        { level },
+      );
+    expect(await participant()).toEqual({ display_name: "舊學員", dialogue_guidance: null });
+    for (const level of ["absolutist", "multiplist", "evaluativist"]) {
+      await select(level);
+      expect((await participant())?.dialogue_guidance).toBe(level);
+    }
+    await expect(select("unknown")).rejects.toThrow(/CHECK constraint failed/);
+    expect((await participant())?.dialogue_guidance).toBe("evaluativist");
+  });
+});

@@ -578,6 +578,47 @@ test("a route nobody registered still renders inside the halftone theme wrapper"
   }
 });
 
+test("#941: the public data deletion page renders while the session is loading", () => {
+  calls.pathname = "/data-deletion";
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <AppShell>
+        <p>Deletion instructions</p>
+      </AppShell>
+    </QueryClientProvider>,
+  );
+  expect(client.getQueryState(meQueryOptions.queryKey)?.status).toBe("pending");
+  expect(screen.getByText("Deletion instructions")).toBeTruthy();
+  client.clear();
+});
+
+test.each([
+  ["/classrooms", "returning", { tourSeen: true }],
+  ["/settings", "u1", {}],
+  ["/data-deletion", "new", {}],
+] as const)("#941: %s remains available before and after preferences load for %s", async (path, id, prefs) => {
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL) => {
+      const url = fetchPath(input);
+      if (url === "/api/me/preferences") return Response.json(prefs);
+      if (url === "/api/background-tasks") return Response.json([]);
+      if (url === "/api/me/profile") return Response.json(profileIn("en"));
+      return Response.json({ items: [], unread: 0 });
+    }),
+  );
+  const client = mountShell({ ...teacher, id }, path, undefined, true);
+  const key = preferencesQueryOptions(id).queryKey;
+  expect(client.getQueryState(key)?.status).toBe("pending");
+  const page = screen.getByText("page");
+  await waitFor(() => expect(client.getQueryState(key)?.status).toBe("success"));
+  expect(screen.getByText("page")).toBe(page);
+  expect(screen.queryByRole("group", { name: "Dialogue guidance" })).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  client.clear();
+});
+
 test("the data deletion page stays on the base theme", () => {
   const client = mountShell(teacher, "/data-deletion");
   try {

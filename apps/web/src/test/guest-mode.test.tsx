@@ -190,28 +190,26 @@ test("/try starts a guest solo session with zero sign-up, shows guest trial bann
   expect(guestCalls.length).toBeGreaterThanOrEqual(2);
 });
 
-test("#941: a failed preference read can be retried before a deep link opens a conversation", async () => {
-  let available = false;
+test("#941: a preference read failure does not block a classroom deep link or start onboarding", async () => {
+  let failed = false;
   mount("/dialogue?activityId=act-1", (pathname) => {
     if (pathname === "/api/me")
       return Response.json({ id: "u-retry", name: "Member", isAdmin: false, emailVerified: true, isAnonymous: false });
-    if (pathname === "/api/me/preferences")
-      return available
-        ? Response.json({ dialogueGuidance: "multiplist", tourSeen: true })
-        : Response.json({ message: "Internal error", code: "internal_error" }, { status: 500 });
+    if (pathname === "/api/me/preferences") {
+      failed = true;
+      return Response.json({ message: "Internal error", code: "internal_error" }, { status: 500 });
+    }
     if (pathname === "/api/activities/act-1") return Response.json(guestActivity("p_retry", "member"));
     return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
-  const retry = await screen.findByRole("button", { name: /retry/i });
-  expect(socket.options).toBeNull();
-  available = true;
-  fireEvent.click(retry);
   await waitFor(() => expect(socket.options).toMatchObject({ name: "act-1:p_retry" }));
+  expect(failed).toBe(true);
   expect(screen.queryByRole("group", { name: "Dialogue guidance" })).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("#941: verified members choose at site entry, can retry and edit in settings without being asked in chat", async () => {
-  const initialPreferences = { tourSeen: true, changelogSeen: CURRENT_VERSION };
+  const initialPreferences = { changelogSeen: CURRENT_VERSION };
   let preferences: Record<string, unknown> = { ...initialPreferences };
   let writes = 0;
   const respond = (pathname: string, init?: RequestInit) => {
@@ -232,6 +230,7 @@ test("#941: verified members choose at site entry, can retry and edit in setting
   const path = "/dialogue?activityId=act-1";
   mount("/home", respond);
   const option = await screen.findByRole("radio", { name: /my opinion/i });
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
   expect(screen.getAllByRole("radio")).toHaveLength(3);
   expect(screen.getByRole("button", { name: "Continue" })).toHaveProperty("disabled", true);
   fireEvent.click(option);
@@ -244,6 +243,7 @@ test("#941: verified members choose at site entry, can retry and edit in setting
   expect(preferences).toEqual({ ...initialPreferences, dialogueGuidance: "multiplist" });
   cleanup();
   socket.options = null;
+  preferences.tourSeen = true;
   mount("/home", respond);
   await waitFor(() => expect(document.querySelector("[data-tour-rail]")).toBeTruthy());
   expect(screen.queryByRole("group", { name: "Dialogue guidance" })).toBeNull();
@@ -256,7 +256,9 @@ test("#941: verified members choose at site entry, can retry and edit in setting
   expect(await screen.findByRole("radio", { name: /my opinion/i, checked: true })).toBeTruthy();
   fireEvent.click(screen.getByRole("radio", { name: /stronger case/i }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(preferences).toEqual({ ...initialPreferences, dialogueGuidance: "evaluativist" }));
+  await waitFor(() =>
+    expect(preferences).toEqual({ ...initialPreferences, tourSeen: true, dialogueGuidance: "evaluativist" }),
+  );
   await flushPreferences();
   expect(writes).toBe(3);
 });

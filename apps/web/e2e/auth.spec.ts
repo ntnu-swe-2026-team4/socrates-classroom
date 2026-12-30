@@ -1,4 +1,3 @@
-import { completeFixtureOnboarding } from "./utils/guidance";
 import { AxeBuilder } from "@axe-core/playwright";
 import { failingViolations, violationReport } from "./utils/axe";
 import { goto } from "./utils/navigate";
@@ -43,19 +42,27 @@ test("fixture teacher signs in through the real form and lands on classrooms", a
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
-test("#941: first sign-in saves guidance before the site tour and does not ask again", async ({ page, adminApi }) => {
+test("#941: first sign-in allows sign-out and saves guidance before the tour only once", async ({ page, adminApi }) => {
   const email = `${uniqueName("onboarding")}@socrates.tw`;
   const created = await adminApi.post("/api/admin/users", {
     data: { name: uniqueName("新同學"), email, password: STRONG_E2E_PASSWORD },
   });
   expect(created.status()).toBe(201);
-  await goto(page, "/login");
-  await page.getByLabel(uiText("login_email")).fill(email);
-  await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
-  await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
-  await expect(page).toHaveURL(/\/classrooms\?view=/);
   const choice = page.getByRole("group", { name: uiText("guidance_title") });
-  await expect(choice.getByRole("radio")).toHaveCount(3);
+  const signIn = async () => {
+    await goto(page, "/login");
+    await page.getByLabel(uiText("login_email")).fill(email);
+    await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
+    await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
+    await expect(page).toHaveURL(/\/classrooms\?view=/);
+    await expect(choice.getByRole("radio")).toHaveCount(3);
+  };
+  await signIn();
+  await page.getByRole("button", { name: uiText("account_logout"), exact: true }).click();
+  await expect(page).toHaveURL("/");
+  await goto(page, "/home");
+  await expect(page).toHaveURL(/\/login/);
+  await signIn();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const next = page.getByRole("button", { name: uiText("guidance_continue"), exact: true });
   await expect(next).toBeDisabled();
@@ -256,7 +263,8 @@ test("self-service account deletion requires reauth, then deletes and signs out 
   const context = await browser.newContext();
   const login = await context.request.post("/api/auth/login", { data: { email, password } });
   expect(login.status(), await login.text()).toBe(200);
-  await completeFixtureOnboarding(context.request);
+  const tourSeen = await context.request.patch("/api/me/preferences", { data: { tourSeen: true } });
+  expect(tourSeen.status()).toBe(200);
   const page = await context.newPage();
 
   await goto(page, "/settings?section=account");
