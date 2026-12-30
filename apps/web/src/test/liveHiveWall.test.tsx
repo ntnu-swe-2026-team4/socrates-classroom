@@ -281,7 +281,7 @@ test("concluded students have a solid ring distinct from the dashed flag", () =>
     <LiveHiveWall
       snapshot={snapshot([
         student("completed", { status: "concluded", mode: "thinking" }),
-        student("both", { status: "concluded", mode: "thinking", flags: [{ id: "f", type: "coding" }] }),
+        student("both", { status: "concluded", mode: "thinking", flags: [{ id: "f", type: "off_topic" }] }),
       ])}
     />,
   );
@@ -311,7 +311,7 @@ test("both dials reserve non-overlapping space for all rings in dense and sparse
       student(String(i).padStart(3, "0"), {
         mode: count === 8 ? "probing" : null,
         status: "concluded",
-        flags: [{ id: "f", type: "coding" }],
+        flags: [{ id: "f", type: "off_topic" }],
       }),
     );
     rerender(<LiveHiveWall snapshot={snapshot(members)} />);

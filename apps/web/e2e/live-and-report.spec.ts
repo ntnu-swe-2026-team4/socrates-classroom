@@ -1,4 +1,10 @@
-import { type ActivityLive, ActivityLiveSchema, ReportRetryResultSchema, type ReportStatusResponse, type SocraticMode } from "@socrates/contract";
+import {
+  type ActivityLive,
+  ActivityLiveSchema,
+  ReportRetryResultSchema,
+  type ReportStatusResponse,
+  type SocraticMode,
+} from "@socrates/contract";
 import { expect, test } from "./utils/fixtures";
 import {
   activityLive,
@@ -971,6 +977,7 @@ test("a narrow live board shows readable hive counts and searchable modes for 21
   const asOf = new Date().toISOString();
   const snapshot = ActivityLiveSchema.parse({
     activityId,
+    idleTimeoutMinutes: 5,
     joinCode,
     joinUrl,
     asOf,
@@ -987,7 +994,7 @@ test("a narrow live board shows readable hive counts and searchable modes for 21
       lastActiveAt: asOf,
       concludedAt: asOf,
       conclusionProposed: false,
-      flags: [{ id: `flag-${i}`, type: "coding" }],
+      flags: [{ id: `flag-${i}`, type: "off_topic" }],
       tone: "confused",
       mode: i === 217 ? null : "probing",
     })),
@@ -1012,7 +1019,7 @@ test("a narrow live board shows readable hive counts and searchable modes for 21
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport({ ratio: 0.95 });
     await expect(last).toContainText(uiText("live_status_concluded"));
-    await expect(last).toContainText(uiText("live_flag_coding"));
+    await expect(last).toContainText(uiText("violation_type_off_topic"));
     await expect(last).toContainText(uiText("live_wall_undeclared"));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   } finally {
@@ -1063,7 +1070,7 @@ test("the mode wall follows successive declarations and respects reduced motion 
           mode: "thinking",
           status: "concluded",
           concludedAt: snapshot.asOf,
-          flags: [{ id: "f1", type: "coding" }],
+          flags: [{ id: "f1", type: "off_topic" }],
         },
       ]);
       await route.fulfill({ response, json: ActivityLiveSchema.parse({ ...snapshot, students }) });
