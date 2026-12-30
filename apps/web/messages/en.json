@@ -452,6 +452,7 @@
   "dlg_retry": "Retry",
   "dlg_socrates": "Socrates",
   "dlg_speaking": "Speaking…",
+  "dlg_status_label": "Your status",
   "dlg_streaming": "Writing the reply…",
   "dlg_tap_to_interrupt": "Tap to interrupt",
   "dlg_text_mode": "Type instead",
