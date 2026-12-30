@@ -15,7 +15,7 @@ export const TopicDraftSchema = z.object({
   statement: z.string(),
   summary: z.string().optional(),
   prompts: z.array(z.string()),
-  axes: z.array(AxisSchema),
+  axes: z.array(AxisSchema).max(AXES_MAX),
   sourceLang: LangSchema.nullable().optional(),
   axesSourceLang: LangSchema.nullable().optional(),
 });

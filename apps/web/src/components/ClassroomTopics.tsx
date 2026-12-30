@@ -16,6 +16,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ACTIVITY_IDLE_TIMEOUT_DEFAULT_MINUTES } from "@socrates/contract";
 import type {
   ActivityMode,
+  Axis,
   BackgroundTask,
   BackgroundTaskErrorCode,
   ClassroomSummary,
@@ -78,12 +79,15 @@ export function TopicPicker({
   picked,
   onPick,
   disabled,
+  showAxes = false,
 }: {
   topics: Topic[];
   picked: string | null;
   onPick: (topicId: string) => void;
   disabled?: boolean;
+  showAxes?: boolean;
 }) {
+  const t = useT();
   return (
     <div className="flex max-h-80 flex-col gap-1 overflow-y-auto pr-0.5">
       {topics.map((topic) => (
@@ -98,12 +102,33 @@ export function TopicPicker({
             picked === topic.id ? "border-ember-deep bg-ember-wash" : "border-transparent hover:bg-paper-deep",
           )}
         >
-          <b className="font-serif text-[15px] font-medium text-ink">{topic.title}</b>
+          <b className="font-serif text-[15px] font-medium text-ink wrap-anywhere">{topic.title}</b>
           <span
-            className={cn("mt-0.5 text-[13px] leading-relaxed", picked === topic.id ? "text-ink" : "text-ink-soft")}
+            className={cn(
+              "mt-0.5 text-[13px] leading-relaxed wrap-anywhere",
+              picked === topic.id ? "text-ink" : "text-ink-soft",
+            )}
           >
             {topic.statement}
           </span>
+          {showAxes && topic.axes.length > 0 && (
+            <span className="mt-inline flex w-full min-w-0 flex-col gap-1.5 border-t border-line pt-inline">
+              <span className="text-[11px] font-medium text-ink-faint">{t("setup_axes_label")}</span>
+              {topic.axes.map((axis) => (
+                <span
+                  key={`${axis.name}:${axis.left}:${axis.right}`}
+                  className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] leading-relaxed text-ink-soft"
+                >
+                  <span className="font-medium text-ink wrap-anywhere">{axis.name}</span>
+                  <span className="wrap-anywhere">{axis.left}</span>
+                  <span aria-hidden="true" className="text-ink-faint">
+                    ↔
+                  </span>
+                  <span className="wrap-anywhere">{axis.right}</span>
+                </span>
+              ))}
+            </span>
+          )}
           {topic.translationStatus && <TopicTranslationNotice status={topic.translationStatus} />}
         </button>
       ))}
@@ -181,7 +206,14 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
   const candidate = drafts.find(({ id }) => id === candidateId);
   const generating = generated.isPending || shownTask?.status === "pending" || shownTask?.status === "running";
   const create = useMutation({
-    mutationFn: (input: { title: string; statement: string; prompts: string[]; sourceLang?: Lang }) =>
+    mutationFn: (input: {
+      title: string;
+      statement: string;
+      prompts: string[];
+      axes?: Axis[];
+      sourceLang?: Lang;
+      axesLang?: Lang;
+    }) =>
       client.classrooms.createTopic({
         id: classroomId,
         ...input,
@@ -297,6 +329,7 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
               topics={drafts.map((draft) => ({ ...draft, classroomId: null }))}
               picked={candidateId}
               disabled={create.isPending}
+              showAxes
               onPick={(id) => {
                 if (id === candidateId) return;
                 setCandidateId(id);
@@ -307,14 +340,17 @@ export function AddTopic({ classroomId }: { classroomId: string }) {
             <Button
               className="self-start"
               disabled={create.isPending}
-              onClick={() =>
+              onClick={() => {
+                const axesLang = candidate.axesSourceLang ?? candidate.sourceLang ?? undefined;
                 create.mutate({
                   title: candidate.title,
                   statement: candidate.statement,
                   prompts: candidate.prompts,
+                  axes: candidate.axes,
                   sourceLang: candidate.sourceLang ?? undefined,
-                })
-              }
+                  ...(candidate.axes.length > 0 && axesLang ? { axesLang } : {}),
+                });
+              }}
             >
               {create.isPending ? <Spinner /> : t("setup_topic_add")}
             </Button>

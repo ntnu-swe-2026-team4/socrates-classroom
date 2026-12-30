@@ -293,7 +293,8 @@ describe("AddTopic: value axes are configured only when starting an activity", (
     expect(config).not.toHaveBeenCalled();
   });
 
-  it("adds an AI candidate as-is, with no axes editor", async () => {
+  it("adds an AI candidate with its generated value axes and no axes editor", async () => {
+    const generatedAxes = [{ name: "Justice", left: "Rules", right: "Outcomes" }];
     const generatedTask = {
       id: "bg_1",
       kind: "topic_generation" as const,
@@ -308,8 +309,9 @@ describe("AddTopic: value axes are configured only when starting an activity", (
           title: "Generated topic",
           statement: "A generated dilemma",
           prompts: ["Why?"],
-          axes: [],
+          axes: generatedAxes,
           sourceLang: "zh",
+          axesSourceLang: "zh" as const,
         },
       ],
       createdAt: "2026-01-01T00:00:00.000Z",
@@ -327,7 +329,11 @@ describe("AddTopic: value axes are configured only when starting an activity", (
     fireEvent.click(await screen.findByRole("tab", { name: "AI generate" }));
     fireEvent.change(await screen.findByPlaceholderText("Topic direction"), { target: { value: "justice" } });
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
-    fireEvent.click(await screen.findByRole("button", { name: /Generated topic/ }));
+    const candidate = await screen.findByRole("button", { name: /Generated topic/ });
+    expect(candidate.textContent).toContain("Justice");
+    expect(candidate.textContent).toContain("Rules");
+    expect(candidate.textContent).toContain("Outcomes");
+    fireEvent.click(candidate);
     expect(screen.queryByRole("textbox", { name: "What this axis asks 1" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Add to topics" }));
     await waitFor(() =>
@@ -336,7 +342,9 @@ describe("AddTopic: value axes are configured only when starting an activity", (
         title: "Generated topic",
         statement: "A generated dilemma",
         prompts: ["Why?"],
+        axes: generatedAxes,
         sourceLang: "zh",
+        axesLang: "zh",
       }),
     );
   });

@@ -8,7 +8,7 @@ import {
   STRONG_E2E_PASSWORD,
 } from "./utils/api";
 import { expect, test } from "./utils/fixtures";
-import { uiText } from "./utils/i18n";
+import { escapeRegExp, uiText } from "./utils/i18n";
 import { uniqueName } from "./utils/isolation";
 import { goto, reload } from "./utils/navigate";
 import { closeSession, openSessionAs } from "./utils/server";
@@ -75,6 +75,40 @@ test("AI topic generation produces candidates from the mock LLM (#629)", async (
   await expect(addGenerated).toBeVisible();
   await addGenerated.click();
   await expect(teacher.page.getByText(/友誼與誠實的兩難（提案 1）/).first()).toBeVisible({ timeout: 15_000 });
+  await closeSession(teacher);
+});
+
+test("AI-generated candidates preview their value axes and persist them on add (#1057)", async ({
+  browser,
+  request,
+  teacherApi,
+}) => {
+  const classroom = await createClassroom(teacherApi, uniqueName("ai-axes"));
+  const direction = `AI 軸預覽 ${uniqueName("a")}`;
+  const title = `${direction}（提案 1）`;
+  const teacher = await openSessionAs(browser, request, "teacher", `/classrooms/${classroom.classroomId}?tab=topics`);
+  await teacher.page.setViewportSize({ width: 375, height: 812 });
+  await teacher.page.getByRole("tab", { name: uiText("setup_topic_ai") }).click();
+  await teacher.page.getByPlaceholder(uiText("setup_topic_direction")).fill(direction);
+  await teacher.page.getByRole("button", { name: uiText("setup_topic_generate") }).click();
+  const candidate = teacher.page.getByRole("button", { name: new RegExp(escapeRegExp(title)) });
+  await expect(candidate).toBeVisible({ timeout: 30_000 });
+  await expect(candidate).toContainText("價值取捨");
+  await expect(candidate).toContainText("重視原則與規則");
+  await expect(candidate).toContainText("重視結果與福祉");
+  await expect.poll(() => teacher.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await candidate.click();
+  await teacher.page.getByRole("button", { name: uiText("setup_topic_add") }).click();
+  const editButton = teacher.page.getByRole("button", {
+    name: uiText("topic_edit_label", { title }),
+  });
+  await expect(editButton).toBeVisible({ timeout: 15_000 });
+  await editButton.click();
+  const dialog = teacher.page.getByRole("dialog");
+  await expect(dialog.getByLabel(`${uiText("setup_axis_name")} 1`)).toHaveValue("價值取捨");
+  await expect(dialog.getByLabel(`${uiText("setup_axis_left")} 1`)).toHaveValue("重視原則與規則");
+  await expect(dialog.getByLabel(`${uiText("setup_axis_right")} 1`)).toHaveValue("重視結果與福祉");
+  await expect(dialog.getByLabel(`${uiText("setup_axis_name")} 2`)).toHaveValue("情境考量 1");
   await closeSession(teacher);
 });
 

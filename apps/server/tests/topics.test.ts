@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { applyD1Migrations } from "cloudflare:test";
+import { TopicGenAxesSchema } from "@socrates/contract";
 import { beforeAll, describe, expect, it } from "vitest";
 import { inject } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
@@ -532,6 +533,43 @@ describe("topic generation resolves default topics (#123)", () => {
   it("single-character directions never match", async () => {
     const response = await generate("電");
     expect(await settledTopicDrafts(teacher, response)).toHaveLength(3);
+  });
+
+  it("mock candidates carry valid axes and persist them with axesSourceLang", async () => {
+    const response = await generate("契約之外");
+    const drafts = await settledTopicDrafts(teacher, response);
+    expect(drafts).toHaveLength(3);
+    for (const draft of drafts) {
+      expect(draft.axes.length).toBeGreaterThanOrEqual(1);
+      expect(draft.axes.length).toBeLessThanOrEqual(3);
+      expect(TopicGenAxesSchema.safeParse(draft.axes).success).toBe(true);
+      expect(draft.axesSourceLang).toBe("zh");
+    }
+    const candidate = drafts[0];
+    if (!candidate) throw new Error("candidate missing");
+    const created = await call(
+      `/api/classrooms/${classroomId}/topics`,
+      jsonInit(
+        {
+          title: candidate.title,
+          statement: candidate.statement,
+          prompts: candidate.prompts,
+          axes: candidate.axes,
+          sourceLang: candidate.sourceLang,
+          axesLang: candidate.axesSourceLang,
+        },
+        teacher,
+      ),
+    );
+    expect(created.status).toBe(201);
+    const body: unknown = await created.json();
+    expect(field(body, "axes")).toEqual(candidate.axes);
+    expect(optStr(body, "axesSourceLang")).toBe("zh");
+    const id = str(body, "id");
+    expect(await one(env.DB, "SELECT axes, axes_source_lang FROM topics WHERE id = $id", { id })).toEqual({
+      axes: JSON.stringify(candidate.axes),
+      axes_source_lang: "zh",
+    });
   });
 });
 

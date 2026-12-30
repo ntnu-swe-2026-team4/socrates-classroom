@@ -676,10 +676,10 @@ test("#123: picking a generated candidate adds the resolved default topic withou
       title: "電車難題：你會拉桿嗎？",
       statement: "一輛失控電車即將撞上五個人。你拉嗎？",
       prompts: ["你的直覺是拉還是不拉？為什麼？"],
+      axes: matched.axes,
       sourceLang: "zh",
+      axesLang: "zh",
     });
-    expect(must(createCall, "create call").body).not.toHaveProperty("axes");
-    expect(must(createCall, "create call").body).not.toHaveProperty("axesLang");
   } finally {
     dispose();
     vi.unstubAllGlobals();
