@@ -65,6 +65,8 @@ const CONFIG = {
   },
   "report": {
     "studentAttempts": 2,
+    "studentStepAttempts": 3,
+    "studentStepBackoffMs": 5000,
     "classAttempts": 2,
     "repairRounds": 1,
     "alarmAttempts": 3,
@@ -117,21 +119,21 @@ const CONFIG = {
           "provider": "workers-ai",
           "model": "@cf/zai-org/glm-5.3",
           "credential": "platform",
-          "maxConcurrency": 4,
+          "maxConcurrency": 2,
           "priority": 1
         },
         {
           "provider": "workers-ai",
           "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
           "credential": "platform",
-          "maxConcurrency": 4,
+          "maxConcurrency": 2,
           "priority": 2
         },
         {
           "provider": "workers-ai",
           "model": "@cf/zai-org/glm-4.7-flash",
           "credential": "platform",
-          "maxConcurrency": 8,
+          "maxConcurrency": 2,
           "priority": 3
         }
       ]

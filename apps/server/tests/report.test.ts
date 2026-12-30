@@ -46,6 +46,7 @@ import {
   classroomWithActivity,
   cookieOf,
   createClassroom,
+  joinGuest,
   probeStudentIndicators,
   str,
   systemTopicId,
@@ -1246,4 +1247,78 @@ describe("startReport crash safety (#737)", () => {
     );
     expect(recovered).toMatchObject({ run_episode: 2, status: "ready" });
   }, 90_000);
+});
+
+describe("large classroom report generation (#1074)", () => {
+  it("logs sanitized upstream error codes on a report model failure without leaking provider text", async () => {
+    const logs = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(
+        probeStudentIndicators(
+          [
+            {
+              ...fauxAssistantMessage([], {
+                stopReason: "error",
+                errorMessage: "5026: Account concurrency exceeded PRIVATE_PROVIDER_TEXT",
+              }),
+              provider: "workers-ai",
+              model: "@cf/zai-org/glm-5.3",
+              diagnostics: [
+                {
+                  type: "cloudflare-error",
+                  timestamp: 1,
+                  details: { code: "provider-error", model: "@cf/zai-org/glm-5.3", status: 500 },
+                },
+              ],
+            },
+          ],
+          { title: "t", statement: "s" },
+          "學生（1）：我會守約",
+          1,
+          null,
+          "zh",
+        ),
+      ).rejects.toThrow("report_model_request_failed");
+      expect(logs).toHaveBeenCalledWith("[report] model call failed", {
+        stage: "student-indicators",
+        callAttempt: 1,
+        elapsedMs: expect.any(Number),
+        code: "stream_error",
+        upstream: {
+          provider: "faux",
+          model: "@cf/zai-org/glm-5.3",
+          errorCode: "5026",
+          status: 500,
+          failureClass: "general",
+        },
+      });
+      expect(JSON.stringify(logs.mock.calls)).not.toContain("PRIVATE");
+    } finally {
+      logs.mockRestore();
+    }
+  }, 30_000);
+
+  it("generates a ready report for a 20-student classroom in bounded batches", async () => {
+    const created = await classroomWithActivity(teacherCookie, "大班報告班");
+    const guests: Array<{ cookie: string; participantId: string }> = [];
+    for (let index = 0; index < 20; index += 1) {
+      const guest = await joinGuest(created.code, `學生${index + 1}`);
+      guests.push(guest);
+      await speak(`${created.activityId}:${guest.participantId}`, guest.cookie, "我覺得契約應該被遵守");
+    }
+    const finish = await call(`/api/activities/${created.activityId}/finish`, {
+      method: "POST",
+      headers: { Cookie: teacherCookie, "CF-Connecting-IP": "198.51.100.60" },
+    });
+    expect(finish.status).toBe(202);
+    const report = await waitForReport(created.activityId, teacherCookie, 180_000);
+    expect(report.students).toHaveLength(20);
+    for (const student of report.students) {
+      expect(student.analysis?.stated).toBe(true);
+      expect(student.indicators).not.toBeNull();
+      expect(student.engagement.visibility).toBe("shown");
+      if (student.engagement.visibility !== "shown") continue;
+      expect(student.engagement.value).not.toBeNull();
+    }
+  }, 240_000);
 });

@@ -221,6 +221,51 @@ describe("runStructured failure diagnostics (#754: re-ask carries field paths)",
     expect(JSON.stringify(result)).not.toContain("provider down");
   });
 
+  it("reports sanitized upstream classification without leaking provider text", async () => {
+    const endpoint = endpointOf([
+      {
+        events: [
+          {
+            type: "error",
+            reason: "error",
+            error: assistantOf([], {
+              stopReason: "error",
+              errorMessage: "5026: Account concurrency exceeded PRIVATE_PROVIDER_TEXT",
+              diagnostics: [
+                {
+                  type: "cloudflare-error",
+                  timestamp: 1,
+                  details: { code: "provider-error", model: MODEL.id, status: 500 },
+                },
+              ],
+            }),
+          },
+        ],
+      },
+    ]);
+    let safe: unknown;
+    const result = await runStructured({
+      endpoint,
+      teacherId: null,
+      systemPrompt: "system",
+      input: "input",
+      tool: TOOL,
+      parse: (payload) => payload,
+      onUpstreamFailure: (upstream) => {
+        safe = upstream;
+      },
+    });
+    expect(result).toEqual({ kind: "failed", reason: "stream_error" });
+    expect(safe).toEqual({
+      provider: "eval",
+      model: MODEL.id,
+      errorCode: "5026",
+      status: 500,
+      failureClass: "general",
+    });
+    expect(JSON.stringify(safe)).not.toContain("PRIVATE");
+  });
+
   it("keeps the no_structured_answer reason for prose answers", async () => {
     const endpoint = endpointOf([doneStep(assistantOf([textOf("no json here")]))]);
     const result = await resultOf(endpoint);

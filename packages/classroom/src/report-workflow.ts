@@ -26,6 +26,7 @@ import {
   emptyClassReportOf,
   emptyJudgments,
   judgedCountOf,
+  isTransientReportModelError,
   judgeBatch,
   loadActivityContext,
   openClassReportOf,
@@ -38,15 +39,31 @@ import {
   studentsPayloadOf,
 } from "./report-pipeline";
 
-export function reportStepConfig(kind: "generation" | "progress" | "finalize" = "generation"): WorkflowStepConfig {
+type ReportStepKind = "generation" | "student" | "progress" | "finalize";
+
+function stepRetriesOf(kind: ReportStepKind): NonNullable<WorkflowStepConfig["retries"]> {
+  const { report } = gatewayConfig;
+  if (kind === "finalize") {
+    return { limit: report.alarmAttempts - 1, delay: report.alarmBackoffMs, backoff: "linear" };
+  }
+  if (kind === "student") {
+    return {
+      limit: report.studentStepAttempts - 1,
+      delay: report.studentStepBackoffMs,
+      backoff: "exponential",
+    };
+  }
+  return { limit: 0, delay: report.alarmBackoffMs, backoff: "linear" };
+}
+
+export function reportStepConfig(kind: ReportStepKind = "generation"): WorkflowStepConfig {
   const { report } = gatewayConfig;
   return {
-    retries: {
-      limit: kind === "finalize" ? report.alarmAttempts - 1 : 0,
-      delay: report.alarmBackoffMs,
-      backoff: "linear",
-    },
-    timeout: kind === "generation" ? report.stepTimeoutMs + 2 * report.cleanupGraceMs : report.finalizeTimeoutMs,
+    retries: stepRetriesOf(kind),
+    timeout:
+      kind === "generation" || kind === "student"
+        ? report.stepTimeoutMs + 2 * report.cleanupGraceMs
+        : report.finalizeTimeoutMs,
   };
 }
 
@@ -176,8 +193,14 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
           "analyses",
           judgments.analyses,
           (t, s, id, signal) =>
-            this.runGenerationStep(step, `analyses:${id}`, activityId, episode, execution, (stepSignal) =>
-              judges(t, s, AbortSignal.any([signal, stepSignal])).analyses(),
+            this.runGenerationStep(
+              step,
+              `analyses:${id}`,
+              activityId,
+              episode,
+              execution,
+              (stepSignal) => judges(t, s, AbortSignal.any([signal, stepSignal])).analyses(),
+              "student",
             ),
           batch,
           batchIndex,
@@ -186,8 +209,14 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
           "indicators",
           judgments.indicators,
           (t, s, id, signal) =>
-            this.runGenerationStep(step, `indicators:${id}`, activityId, episode, execution, (stepSignal) =>
-              judges(t, s, AbortSignal.any([signal, stepSignal])).indicators(),
+            this.runGenerationStep(
+              step,
+              `indicators:${id}`,
+              activityId,
+              episode,
+              execution,
+              (stepSignal) => judges(t, s, AbortSignal.any([signal, stepSignal])).indicators(),
+              "student",
             ),
           batch,
           batchIndex,
@@ -196,8 +225,14 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
           "engagement",
           judgments.engagement,
           (t, s, id, signal) =>
-            this.runGenerationStep(step, `engagement:${id}`, activityId, episode, execution, (stepSignal) =>
-              judges(t, s, AbortSignal.any([signal, stepSignal])).engagement(),
+            this.runGenerationStep(
+              step,
+              `engagement:${id}`,
+              activityId,
+              episode,
+              execution,
+              (stepSignal) => judges(t, s, AbortSignal.any([signal, stepSignal])).engagement(),
+              "student",
             ),
           batch,
           batchIndex,
@@ -260,21 +295,29 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
     episode: number,
     execution: ReportExecution,
     operation: (signal: AbortSignal) => Promise<T>,
+    kind: "generation" | "student" = "generation",
   ): Promise<T> {
-    return this.tracedStep(step, name, reportStepConfig(), async () => {
-      const remaining = execution.assertActive();
-      await assertCurrentRun(this.deps, activityId, episode, "work");
-      const budget = Math.min(remaining, gatewayConfig.report.stepTimeoutMs);
-      const code = remaining <= gatewayConfig.report.stepTimeoutMs ? "report_deadline_exceeded" : "report_step_timeout";
-      const timer = setTimeout(() => execution.cancel(new ReportTimeoutError(code)), budget);
-      try {
-        const result = await operation(execution.signal);
-        execution.signal.throwIfAborted();
-        return result;
-      } finally {
-        clearTimeout(timer);
-      }
-    });
+    return this.tracedStep(
+      step,
+      name,
+      reportStepConfig(kind),
+      async () => {
+        const remaining = execution.assertActive();
+        await assertCurrentRun(this.deps, activityId, episode, "work");
+        const budget = Math.min(remaining, gatewayConfig.report.stepTimeoutMs);
+        const code =
+          remaining <= gatewayConfig.report.stepTimeoutMs ? "report_deadline_exceeded" : "report_step_timeout";
+        const timer = setTimeout(() => execution.cancel(new ReportTimeoutError(code)), budget);
+        try {
+          const result = await operation(execution.signal);
+          execution.signal.throwIfAborted();
+          return result;
+        } finally {
+          clearTimeout(timer);
+        }
+      },
+      { retryableOnly: kind === "student" },
+    );
   }
 
   private async tracedStep<T extends Rpc.Serializable<T>>(
@@ -282,6 +325,7 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
     name: string,
     config: WorkflowStepConfig,
     operation: () => Promise<T>,
+    options: { retryableOnly?: boolean } = {},
   ): Promise<T> {
     const observation: { value: { kind: "waiting" } | { kind: "running"; attempt: number; startedAt: number } } = {
       value: { kind: "waiting" },
@@ -295,6 +339,9 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
           const code = reportTimeoutCode(error);
           if (code) throw new NonRetryableError(code);
           if (error instanceof NonRetryableError) throw error;
+          if (options.retryableOnly && !isTransientReportModelError(error)) {
+            throw new NonRetryableError("report_step_failed");
+          }
           throw new Error("report_step_failed");
         }
       });

@@ -26,10 +26,12 @@ import {
   runStructured,
   type SchemaIssue,
   type StructuredFailureReason,
+  type StructuredFailureUpstream,
   type StructuredResult,
 } from "@socrates/agent/agents/structured";
 import { instructionsFor } from "@socrates/agent/agents/profiles";
 import { ProviderStallError, type LlmEndpoint } from "@socrates/gateway/endpoint/contract";
+import { classifyFailure } from "@socrates/gateway/gateway/failure-class";
 import type { ZodType } from "zod";
 import { all, one, run } from "@socrates/lib";
 import type { Db } from "@socrates/lib/d1";
@@ -45,6 +47,22 @@ import {
   type ReportAxesPlan,
 } from "./report-submit";
 import { fauxReportScript, FAUX_GENERATE_FAILURE_MARKER } from "./report-faux";
+
+export const REPORT_BATCH_CONCURRENCY = 4;
+
+export class ReportModelRequestError extends Error {
+  constructor() {
+    super("report_model_request_failed");
+    this.name = "ReportModelRequestError";
+  }
+}
+
+export function isTransientReportModelError(error: unknown): boolean {
+  return (
+    error instanceof ReportModelRequestError ||
+    (error instanceof Error && /^(?:Error:\s*)?report_model_request_failed$/.test(error.message))
+  );
+}
 
 const EMPTY_CLASS_OVERVIEW: Record<Lang, string> = {
   zh: "這場活動沒有學生發言。",
@@ -167,8 +185,13 @@ export async function loadActivityContext(deps: ReportPipelineDeps, activityId: 
     participants,
     teacherId,
     lang,
-    batchSize: budget > 0 ? Math.min(budget, participants.length) : Math.min(8, participants.length),
+    batchSize: reportBatchSizeOf(budget, participants.length),
   };
+}
+
+export function reportBatchSizeOf(capacity: number, participantCount: number): number {
+  const concurrency = capacity > 0 ? Math.min(capacity, REPORT_BATCH_CONCURRENCY) : REPORT_BATCH_CONCURRENCY;
+  return Math.min(concurrency, participantCount);
 }
 
 async function teacherLanguage(db: Db, activityId: string): Promise<Lang> {
@@ -255,6 +278,20 @@ export async function assignPseudonyms(
   return Object.fromEntries(pseudonyms);
 }
 
+function numericsOf(message: string): string | undefined {
+  return /(?:^|[\s(:])(\d{3,5})\)?\s*:/.exec(message)?.[1];
+}
+
+function upstreamOfThrown(error: unknown): StructuredFailureUpstream | undefined {
+  if (!(error instanceof Error)) return undefined;
+  const errorCode = numericsOf(error.message);
+  const failureClass = classifyFailure({ errorMessage: error.message }).failureClass;
+  return {
+    ...(errorCode === undefined ? {} : { errorCode }),
+    failureClass,
+  };
+}
+
 function payloadOf(value: unknown, key?: string): unknown {
   if (key === undefined || value === null || typeof value !== "object") return value;
   const field: unknown = Reflect.get(value, key);
@@ -283,6 +320,7 @@ async function structuredAttempt<T>(
   execution.assertActive();
   const profile = REPORT_PROFILES[profileName];
   const startedAt = Date.now();
+  let upstream: StructuredFailureUpstream | undefined;
   const logFailure = (
     code: StructuredFailureReason | ReportTimeoutCode | "request_failed",
     issues?: readonly SchemaIssue[],
@@ -292,6 +330,7 @@ async function structuredAttempt<T>(
       callAttempt,
       elapsedMs: Date.now() - startedAt,
       code,
+      ...(upstream ? { upstream } : {}),
       ...(issues ? { issuePaths: issues.map((issue) => issuePathLabel(issue.path)) } : {}),
     });
   let result: StructuredResult<T>;
@@ -311,6 +350,9 @@ async function structuredAttempt<T>(
           repairRounds,
           parse,
           signal: callSignal,
+          onUpstreamFailure: (failure) => {
+            upstream = failure;
+          },
         }),
       signal,
     );
@@ -326,13 +368,15 @@ async function structuredAttempt<T>(
       logFailure(reason.code);
       throw reason;
     }
+    const requestUpstream = upstreamOfThrown(error);
+    if (requestUpstream) upstream = requestUpstream;
     logFailure("request_failed");
-    throw new Error("report_model_request_failed");
+    throw new ReportModelRequestError();
   }
   if (result.kind === "failed") {
     logFailure(result.reason, result.reason === "invalid_payload" ? result.issues : undefined);
     if (result.reason === "stream_error" || result.reason === "stream_aborted" || result.reason === "no_answer") {
-      throw new Error("report_model_request_failed");
+      throw new ReportModelRequestError();
     }
   }
   return result;
@@ -524,12 +568,20 @@ export async function judgeBatch<T>(
   const controller = new AbortController();
   const signal = parentSignal ? AbortSignal.any([controller.signal, parentSignal]) : controller.signal;
   signal.throwIfAborted();
-  const pending = batch.map(async (participant) => {
-    const transcript = rendered.get(participant.id)?.text ?? "";
-    const spokenLines = transcripts[participant.id]?.turns ?? 0;
-    signal.throwIfAborted();
-    results[participant.id] = await judge(transcript, spokenLines, participant.id, signal);
-  });
+  const queue = [...batch];
+  const workerCount = Math.max(1, Math.min(REPORT_BATCH_CONCURRENCY, batch.length));
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      if (signal.aborted) return;
+      const participant = queue.shift();
+      if (!participant) return;
+      const transcript = rendered.get(participant.id)?.text ?? "";
+      const spokenLines = transcripts[participant.id]?.turns ?? 0;
+      signal.throwIfAborted();
+      results[participant.id] = await judge(transcript, spokenLines, participant.id, signal);
+    }
+  };
+  const pending = batch.length === 0 ? [] : Array.from({ length: workerCount }, () => worker());
   try {
     await Promise.all(pending);
   } catch (error) {

@@ -1,0 +1,1 @@
+- 大班報告生成改走低併發批次（batch 鏈 2/2/2，單份報告最多 4 路併發），學生判斷步驟遇上游暫時性錯誤（含 Workers AI 5026）以指數退避重試，且 [report] model call failed 記錄安全的上游錯誤碼、分類與 model/provider（不含 PII）。
