@@ -1371,15 +1371,15 @@ test("#302: the login hint refers to guests instead of students across all local
     expect(
       await screen.findByText("Sign in, register, or continue as a guest — every route starts your Socratic dialogue."),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /繁體中文 · 中/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Language" }), { target: { value: "zh-TW" } });
     expect(await screen.findByText("登入、註冊或訪客進入——三種方式都能直接開始蘇格拉底對話。")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Español · ES" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "介面語言" }), { target: { value: "es" } });
     expect(
       await screen.findByText(
         "Inicia sesión, regístrate o entra como invitado: todas las opciones inician tu diálogo socrático.",
       ),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "日本語 · JA" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Idioma" }), { target: { value: "ja" } });
     expect(
       await screen.findByText("サインイン・新規登録・ゲスト参加のどれでも、ソクラテス対話をすぐに始められます。"),
     ).toBeTruthy();
