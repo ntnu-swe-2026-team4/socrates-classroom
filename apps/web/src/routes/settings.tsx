@@ -204,7 +204,7 @@ function SettingsPage() {
             {section === "general" && (
               <Card className="flex flex-col gap-stack">
                 <p className="font-serif text-[15.5px] text-ink">{t("settings_lang")}</p>
-                <div className="grid w-full grid-cols-2 gap-0.5 self-start rounded-lg border border-line-strong bg-paper-deep p-0.5 sm:w-fit sm:grid-cols-4">
+                <div className="grid w-full grid-cols-3 gap-0.5 self-start rounded-lg border border-line-strong bg-paper-deep p-0.5 sm:w-fit">
                   {LANGS.map(({ code, label }) => (
                     <button
                       type="button"

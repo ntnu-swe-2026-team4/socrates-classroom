@@ -29,7 +29,7 @@ function LanguageSwitch() {
   const { t, locale } = useI18n();
   const chooseLocale = useChooseLocale();
   return (
-    <fieldset className="m-0 flex min-w-0 flex-wrap border border-line-strong bg-paper p-0">
+    <fieldset className="m-0 grid min-w-0 grid-cols-3 gap-px overflow-hidden border border-line-strong bg-line-strong p-0 sm:flex">
       <legend className="sr-only">{t("settings_lang")}</legend>
       {LANGS.map((lang) => (
         <button
@@ -41,8 +41,8 @@ function LanguageSwitch() {
           title={lang.label}
           onClick={() => chooseLocale(lang.code)}
           className={cn(
-            "touch-target h-10 cursor-pointer px-3 text-[12.5px] transition-colors hover:bg-ink/10 [button+&]:border-l [button+&]:border-l-line-strong",
-            locale === lang.code ? "bg-ink font-bold text-paper" : "bg-paper text-ink",
+            "touch-target h-10 cursor-pointer px-2.5 text-[12.5px] transition-colors sm:px-3",
+            locale === lang.code ? "bg-ink font-bold text-paper" : "bg-paper text-ink hover:bg-ink/10",
           )}
         >
           {lang.short}

@@ -350,7 +350,7 @@ function LoginPage() {
               {t("brand_name")}
             </span>
           </Link>
-          <fieldset className={cn(BOX, "m-0 flex min-w-0 flex-wrap p-0")}>
+          <fieldset className={cn(BOX, "m-0 grid min-w-0 grid-cols-3 gap-px overflow-hidden bg-comic-ink p-0 sm:flex")}>
             <legend className="sr-only">{t("settings_lang")}</legend>
             {LANGS.map(({ code, short }) => (
               <button
@@ -361,7 +361,7 @@ function LoginPage() {
                 aria-pressed={locale === code}
                 onClick={() => chooseLocale(code)}
                 className={cn(
-                  "touch-target h-10 cursor-pointer px-2 text-[12.5px] [button+&]:border-l-[1.5px] [button+&]:border-comic-ink",
+                  "touch-target h-10 cursor-pointer px-2 text-[12.5px] sm:px-2.5",
                   locale === code ? "bg-comic-ink font-bold text-comic-paper" : "bg-comic-paper hover:bg-comic-ground",
                   FOCUS,
                 )}
