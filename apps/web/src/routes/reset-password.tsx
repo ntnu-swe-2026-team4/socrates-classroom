@@ -2,9 +2,10 @@ import { useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@socrates/contract";
 import { ApiError, client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import { AUTH_FOCUS, AUTH_INPUT, AUTH_PRIMARY, AUTH_SECONDARY, AuthPage } from "@/components/AuthPage";
 import { cn } from "@/components/ui";
-import type { MessageKey } from "@/i18n";
+import { usePasswordHint } from "@/hooks/usePasswordHint";
 import { useT } from "@/i18n";
 
 export const Route = createFileRoute("/reset-password")({
@@ -21,9 +22,10 @@ function ResetPasswordPage() {
   const token = useRouterState({ select: (state) => tokenOf(state.location.hash) });
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const passwordHint = usePasswordHint(password);
   const [state, setState] = useState<{
     kind: "idle" | "busy" | "done" | "invalid" | "error";
-    message?: MessageKey;
+    detail?: string;
   }>({ kind: "idle" });
 
   async function submit() {
@@ -36,13 +38,8 @@ function ResetPasswordPage() {
     } catch (error) {
       if (error instanceof ApiError && error.code === "reset_token_invalid") {
         setState({ kind: "invalid" });
-      } else if (error instanceof ApiError && (error.code === "weak_password" || error.code === "common_password")) {
-        setState({
-          kind: "error",
-          message: error.code === "weak_password" ? "api_err_weak_password" : "api_err_common_password",
-        });
       } else {
-        setState({ kind: "error" });
+        setState({ kind: "error", detail: apiErrorMessage(t, error) });
       }
     }
   }
@@ -83,7 +80,10 @@ function ResetPasswordPage() {
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               className={AUTH_INPUT}
-              aria-describedby="reset-password-hint"
+              aria-invalid={passwordHint.invalid || undefined}
+              aria-describedby={
+                passwordHint.invalid ? "reset-password-hint reset-password-too-short" : "reset-password-hint"
+              }
               minLength={PASSWORD_MIN}
               maxLength={PASSWORD_MAX}
               value={password}
@@ -92,8 +92,13 @@ function ResetPasswordPage() {
             />
           </label>
           <p id="reset-password-hint" className="text-[12px] text-comic-soft">
-            {t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
+            {passwordHint.hint}
           </p>
+          {passwordHint.shortMessage !== undefined && (
+            <p id="reset-password-too-short" role="alert" className="text-[12px] text-ember">
+              {passwordHint.shortMessage}
+            </p>
+          )}
           <button
             type="button"
             aria-pressed={showPassword}
@@ -104,7 +109,7 @@ function ResetPasswordPage() {
           </button>
           {state.kind === "error" && (
             <p role="alert" className="text-[13px] text-ember">
-              {state.message ? t(state.message) : t("common_error")}
+              {state.detail ?? t("common_error")}
             </p>
           )}
           <button

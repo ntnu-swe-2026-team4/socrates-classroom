@@ -14,6 +14,7 @@ import { apiErrorMessage } from "@/api/errors";
 import { meQueryOptions } from "@/api/me";
 import { authProvidersOptions, identitiesOptions } from "@/api/queries";
 import { Button, Card, cn, ConfirmDialog, Field, Input, Truncate } from "@/components/ui";
+import { usePasswordHint } from "@/hooks/usePasswordHint";
 import { useFormatDate, useT, type MessageKey, type Translate } from "@/i18n";
 
 const RETURN_TO = "/settings?section=account";
@@ -47,6 +48,8 @@ export function LoginMethods() {
   const [changeOpen, setChangeOpen] = useState(false);
   const [changeEmail, setChangeEmail] = useState("");
   const [changeRequested, setChangeRequested] = useState(false);
+  const bindPasswordHint = usePasswordHint(bindPassword);
+  const bindConfirmHint = usePasswordHint(bindConfirm);
 
   const data = identities.data;
   const email = data?.email ?? null;
@@ -450,7 +453,8 @@ export function LoginMethods() {
               <div className="flex flex-wrap gap-2.5">
                 <Field
                   label={t("identity_password_label")}
-                  hint={t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
+                  hint={bindPasswordHint.hint}
+                  error={bindPasswordHint.shortMessage}
                 >
                   <Input
                     type="password"
@@ -462,7 +466,7 @@ export function LoginMethods() {
                     onChange={(event) => setBindPassword(event.target.value)}
                   />
                 </Field>
-                <Field label={t("identity_password_confirm")}>
+                <Field label={t("identity_password_confirm")} error={bindConfirmHint.shortMessage}>
                   <Input
                     type="password"
                     autoComplete="new-password"

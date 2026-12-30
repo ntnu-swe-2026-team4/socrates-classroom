@@ -64,10 +64,15 @@ test("the register form shows the 15-128 password rule before any input (#612)",
 test("register requires name, consent, and a password of at least 15 characters", async ({ page }) => {
   await goto(page, "/login?mode=register");
   const submit = page.getByRole("button", { name: uiText("register_submit") });
+  const shortAlert = page.getByRole("alert").filter({ hasText: uiText("api_err_password_too_short", { min: 15 }) });
   await page.getByLabel(uiText("login_email")).fill("prospective@socrates.tw");
   await page.getByLabel(uiText("login_password")).fill("abcdefghijklmn");
+  await expect(shortAlert).toBeVisible();
+  await expect(page.getByLabel(uiText("login_password"))).toHaveAttribute("aria-invalid", "true");
   await expect(submit).toBeDisabled();
   await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
+  await expect(shortAlert).toBeHidden();
+  await expect(page.getByLabel(uiText("login_password"))).not.toHaveAttribute("aria-invalid", "true");
   await expect(submit).toBeDisabled();
   await page.getByLabel(uiText("register_name")).fill("試用者");
   await expect(submit).toBeDisabled();
