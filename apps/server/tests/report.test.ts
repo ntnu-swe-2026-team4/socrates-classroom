@@ -452,7 +452,7 @@ describe("report pipeline (transcript from Chat DO → ReportWorkflow → §7 sh
     );
     expect(coder.violations.length).toBeGreaterThan(0);
     const violation = must(coder.violations[0], "coder violation");
-    expect(violation.type).toBe("coding");
+    expect(violation.type).toBe("off_topic");
     expect(violation.turn).toBe(1);
 
     const own = await call(`/api/activities/${activityId}/report`, { headers: { Cookie: student(0).cookie } });

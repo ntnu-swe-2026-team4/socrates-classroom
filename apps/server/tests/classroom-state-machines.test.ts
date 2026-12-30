@@ -1232,9 +1232,9 @@ describe("activity-live single status derivation", () => {
       event(1, "message", { role: "user", occurred_at: 1_000 }),
       event(2, "emotion", { emotion: "happy", occurred_at: 1_050 }),
       event(3, "message", { role: "assistant" }),
-      event(4, "violation", { violation_type: "coding", occurred_at: 1_200 }),
-      event(5, "violation", { violation_type: "coding", occurred_at: 1_250 }),
-      event(6, "violation", { violation_type: "math", occurred_at: 1_300 }),
+      event(4, "violation", { violation_type: "profanity", occurred_at: 1_200 }),
+      event(5, "violation", { violation_type: "profanity", occurred_at: 1_250 }),
+      event(6, "violation", { violation_type: "harassment_hate", occurred_at: 1_300 }),
       event(7, "message", { role: "user", occurred_at: 1_400 }),
       event(8, "emotion", { emotion: "confused", occurred_at: 1_450 }),
     ]);
@@ -1246,8 +1246,8 @@ describe("activity-live single status derivation", () => {
       mode: "probing",
       tone: "confused",
       flags: [
-        { id: "5", type: "coding" },
-        { id: "6", type: "math" },
+        { id: "5", type: "profanity" },
+        { id: "6", type: "harassment_hate" },
       ],
     });
     expect(liveAggregateOf([])).toEqual({
@@ -1310,10 +1310,10 @@ describe("activity-live single status derivation", () => {
     });
     const scrambled = [
       event(6, "message", { role: "user", occurred_at: 1_400 }),
-      event(4, "violation", { violation_type: "coding", occurred_at: 1_200 }),
+      event(4, "violation", { violation_type: "profanity", occurred_at: 1_200 }),
       event(1, "message", { role: "user", occurred_at: 1_000 }),
-      event(5, "violation", { violation_type: "math", occurred_at: 1_300 }),
-      event(2, "violation", { violation_type: "coding", occurred_at: 1_100 }),
+      event(5, "violation", { violation_type: "harassment_hate", occurred_at: 1_300 }),
+      event(2, "violation", { violation_type: "profanity", occurred_at: 1_100 }),
       event(3, "message", { role: "assistant" }),
     ];
     expect(liveAggregateOf(scrambled)).toEqual({
@@ -1322,12 +1322,37 @@ describe("activity-live single status derivation", () => {
       concludedAt: null,
       conclusionProposed: false,
       flags: [
-        { id: "4", type: "coding" },
-        { id: "5", type: "math" },
+        { id: "4", type: "profanity" },
+        { id: "5", type: "harassment_hate" },
       ],
       tone: null,
       mode: "probing",
     });
+  });
+
+  it("liveAggregateOf: upcasts legacy math/coding/other labels to off_topic", () => {
+    const event = (
+      entryId: number,
+      kind: string,
+      extra: Record<string, unknown> = {},
+    ): Parameters<typeof liveAggregateOf>[0][number] => ({
+      participant_id: "p1",
+      entry_id: entryId,
+      kind,
+      role: null,
+      emotion: null,
+      violation_type: null,
+      mode: null,
+      occurred_at: 0,
+      ...extra,
+    });
+    expect(
+      liveAggregateOf([
+        event(4, "violation", { violation_type: "coding" }),
+        event(5, "violation", { violation_type: "math" }),
+        event(6, "violation", { violation_type: "other" }),
+      ]).flags,
+    ).toEqual([{ id: "6", type: "off_topic" }]);
   });
 
   it("transcriptOfEventRows rebuilds messages and violations in entry order", () => {
@@ -1354,7 +1379,7 @@ describe("activity-live single status derivation", () => {
       { role: "user", turn: 1, text: "怎麼證明我存在" },
       { role: "assistant", turn: 1, text: "先問你自己" },
     ]);
-    expect(transcript.violations).toEqual([{ turn: 1, type: "coding", excerpt: "寫作業" }]);
+    expect(transcript.violations).toEqual([{ turn: 1, type: "off_topic", excerpt: "寫作業" }]);
   });
 
   it("backfillTargets rotates across buckets and eventually covers every unknown", () => {
@@ -1484,7 +1509,7 @@ describe("activity live snapshot over the read model (#534)", () => {
       lastActiveAt: new Date(at).toISOString(),
       concludedAt: null,
       conclusionProposed: false,
-      flags: [{ id: "2", type: "coding" }],
+      flags: [{ id: "2", type: "off_topic" }],
       tone: "confused",
       mode: "probing",
     });

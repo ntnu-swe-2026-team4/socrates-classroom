@@ -155,7 +155,7 @@ it("recovers committed dialogue and flags after a D1 write failure and DO evicti
           status: "active",
           rounds: 1,
           lastActiveAt: expect.any(String),
-          flags: [{ id: expect.any(String), type: "coding" }],
+          flags: [{ id: expect.any(String), type: "off_topic" }],
         },
       ],
     });
@@ -369,7 +369,7 @@ it("shows flags for a 50-student class that speaks at once, and a reload keeps t
     const response = await live(activityId, teacher);
     expect(response.status).toBe(200);
     const students = rows(field(await response.json(), "students"));
-    return students.filter((student) => JSON.stringify(field(student, "flags")).includes('"coding"')).length;
+    return students.filter((student) => JSON.stringify(field(student, "flags")).includes('"off_topic"')).length;
   };
   await expect.poll(flagged, { timeout: 15_000, interval: 1_000 }).toBe(50);
   expect(await flagged()).toBe(50);
