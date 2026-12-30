@@ -80,7 +80,7 @@ const nonAccentTokens = new Set([
   "on-ember",
 ]);
 const solidSurfaceTokens = new Set(["vermilion"]);
-const nonAccentPrefixes = ["comic-", "ht-", "stance-"] as const;
+const nonAccentPrefixes = ["brand-", "comic-", "ht-", "stance-"] as const;
 
 const colorNames = [...new Set([...light.keys(), ...dark.keys()])].sort(byCodeUnit);
 const washNames = colorNames.filter((name) => name.endsWith("-wash"));

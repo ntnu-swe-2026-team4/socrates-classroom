@@ -12,7 +12,7 @@ import { ApiError, login, signup, type SignupResult, type User } from "@/api";
 import { readNoticeSeenAt, writeNoticeSeenAt } from "@/api/local";
 import { StoaField } from "@/components/StoaField";
 import { LegalLinks } from "@/components/Legal";
-import { cn, Spinner, Truncate } from "@/components/ui";
+import { BrandMark, cn, Spinner, Truncate } from "@/components/ui";
 import { LANGS, LANG_SHORT, useI18n, useT, type MessageKey } from "@/i18n";
 import { useChooseLocale } from "@/lib/profile";
 import { OAUTH_PROVIDERS, PASSWORD_MAX, PASSWORD_MIN, type ErrorCode, type OAuthProvider } from "@socrates/contract";
@@ -341,13 +341,11 @@ function LoginPage() {
         <div className="relative flex flex-wrap items-center gap-inline max-lg:has-[[data-notice-center]]:pr-14">
           <Link
             to="/"
-            aria-label={`${t("app_mark")} ${t("brand_name")} · ${t("login_back_to_story")}`}
+            aria-label={`${t("brand_name")} · ${t("login_back_to_story")}`}
             title={t("login_back_to_story")}
             className={cn(BOX, "inline-flex h-11 items-center bg-comic-paper", FOCUS)}
           >
-            <span className="flex h-full w-10 items-center justify-center bg-comic-ink font-serif text-[20px] leading-none text-comic-paper">
-              {t("app_mark")}
-            </span>
+            <BrandMark className="h-full w-10 border-r-[1.5px] border-comic-ink" />
             <span className="pr-3.5 pl-3 text-[13px] font-bold tracking-[0.3em] uppercase max-sm:hidden">
               {t("brand_name")}
             </span>

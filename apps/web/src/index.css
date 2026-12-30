@@ -3,6 +3,8 @@
 @custom-variant short (@media (max-height: 916px));
 
 @theme static {
+  --color-brand-paper: #f3f3e7;
+  --color-brand-ink: #181f2a;
   --color-comic-ink: #0b0b0b;
   --color-comic-paper: #ffffff;
   --color-comic-ochre: #ceae62;

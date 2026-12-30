@@ -184,7 +184,6 @@
   "api_err_validation": "送信されたデータが不正です。",
   "api_err_verify_token_invalid": "メール検証のリンクは無効か、有効期限が切れています。",
   "api_err_weak_password": "このパスワードは推測されやすいものです。別のパスワードを設定してください。",
-  "app_mark": "詰",
   "app_sub": "ソクラテス式問答教室",
   "bg_task_error_corrupted_report": "レポートデータが破損しています。もう一度お試しください。",
   "bg_task_error_generation_failed": "生成に失敗しました。もう一度お試しください。",
