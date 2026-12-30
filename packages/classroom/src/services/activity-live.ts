@@ -1,5 +1,6 @@
 import {
   type ActivityLive,
+  type ActivitySelfStatus,
   ACTIVITY_IDLE_TIMEOUT_DEFAULT_MINUTES,
   CHAT_PROJECTOR_VERSION,
   DEFAULT_INITIAL_MODE,
@@ -292,4 +293,19 @@ export async function activityLiveSnapshot(db: Db, activityId: string): Promise<
       ? { activityId, idleTimeoutMinutes, status: "active", finishedAt: null, asOf, students }
       : { activityId, idleTimeoutMinutes, status: "finished", finishedAt, asOf, students };
   return { live, reproject };
+}
+
+export function activitySelfStatusOf(snapshot: LiveSnapshot, participantId: string): ActivitySelfStatus | null {
+  const student = snapshot.live.students.find((candidate) => candidate.id === participantId);
+  if (!student) return null;
+  return {
+    participantId,
+    status: student.status,
+    conclusionProposed: student.conclusionProposed,
+    rounds: student.rounds,
+    lastActiveAt: student.lastActiveAt,
+    concludedAt: student.concludedAt,
+    idleTimeoutMinutes: snapshot.live.idleTimeoutMinutes,
+    finishedAt: snapshot.live.status === "finished" ? snapshot.live.finishedAt : null,
+  };
 }

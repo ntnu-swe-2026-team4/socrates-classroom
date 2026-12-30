@@ -277,6 +277,18 @@ export const StudentLiveSchema = z.object({
 });
 export type StudentLive = z.infer<typeof StudentLiveSchema>;
 
+export const ActivitySelfStatusSchema = z.object({
+  participantId: z.string(),
+  status: StudentLiveSchema.shape.status,
+  conclusionProposed: z.boolean(),
+  rounds: z.number().int().nonnegative().nullable(),
+  lastActiveAt: z.iso.datetime().nullable(),
+  concludedAt: z.iso.datetime().nullable(),
+  idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema,
+  finishedAt: z.iso.datetime().nullable(),
+});
+export type ActivitySelfStatus = z.infer<typeof ActivitySelfStatusSchema>;
+
 export const ActivityLiveSchema = withLifecycle({
   activityId: z.string(),
   idleTimeoutMinutes: ActivityIdleTimeoutMinutesSchema,

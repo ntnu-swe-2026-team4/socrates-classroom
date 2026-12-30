@@ -4,7 +4,7 @@ import { env } from "cloudflare:workers";
 import { applyD1Migrations, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { beforeAll, expect, inject, it, vi } from "vitest";
 import { all, one, run } from "@socrates/lib/d1";
-import { ActivityLiveSchema } from "@socrates/contract";
+import { ActivityLiveSchema, ActivitySelfStatusSchema } from "@socrates/contract";
 import { seedFixture } from "../src/seed";
 import {
   call,
@@ -41,6 +41,61 @@ beforeAll(async () => {
 function live(activityId: string, cookie?: string) {
   return call(`/api/activities/${activityId}/live`, { headers: cookie ? { Cookie: cookie } : {} });
 }
+
+it("serves the calling student's own status without the class roster (#1030)", async () => {
+  const { activityId, code } = await classroomWithActivity(teacher, "Student self status");
+  const guest = await joinGuest(code, "Self status guest");
+  const other = await joinGuest(code, "Other guest");
+  const selfStatus = (cookie?: string) =>
+    call(`/api/activities/${activityId}/self-status`, { headers: cookie ? { Cookie: cookie } : {} });
+  expect((await selfStatus()).status).toBe(401);
+  expect((await selfStatus(guest.cookie)).status).toBe(200);
+  expect(ActivitySelfStatusSchema.parse(await (await selfStatus(guest.cookie)).json())).toEqual({
+    participantId: guest.participantId,
+    status: "not_started",
+    conclusionProposed: false,
+    rounds: 0,
+    lastActiveAt: null,
+    concludedAt: null,
+    idleTimeoutMinutes: 5,
+    finishedAt: null,
+  });
+  await speak(`${activityId}:${guest.participantId}`, guest.cookie, "我會選擇不拉桿，因為主動殺人與見死不救不同。");
+  await expect
+    .poll(
+      async () => {
+        const response = await selfStatus(guest.cookie);
+        expect(response.status).toBe(200);
+        return ActivitySelfStatusSchema.parse(await response.json());
+      },
+      { timeout: 15_000, interval: 300 },
+    )
+    .toMatchObject({ participantId: guest.participantId, status: "active", rounds: 1, conclusionProposed: false });
+  expect(ActivitySelfStatusSchema.parse(await (await selfStatus(other.cookie)).json())).toMatchObject({
+    participantId: other.participantId,
+    status: "not_started",
+    rounds: 0,
+  });
+  await run(
+    env.DB,
+    `UPDATE chat_turn_events SET occurred_at = $old
+     WHERE activity_id = $aid AND participant_id = $pid AND kind = 'message' AND role = 'user'`,
+    { aid: activityId, pid: guest.participantId, old: Date.now() - 10 * 60_000 },
+  );
+  await expect
+    .poll(async () => ActivitySelfStatusSchema.parse(await (await selfStatus(guest.cookie)).json()).status, {
+      timeout: 5_000,
+      interval: 100,
+    })
+    .toBe("idle");
+  const finishedAt = "2026-11-23T00:00:00.000Z";
+  await run(env.DB, "UPDATE activities SET finished_at = $at WHERE id = $aid", { at: finishedAt, aid: activityId });
+  expect(ActivitySelfStatusSchema.parse(await (await selfStatus(guest.cookie)).json())).toMatchObject({
+    participantId: guest.participantId,
+    status: "idle",
+    finishedAt,
+  });
+});
 
 it("serves 1,000 named participants only to the classroom owner", async () => {
   const { activityId, code } = await classroomWithActivity(teacher, "Large live class");
