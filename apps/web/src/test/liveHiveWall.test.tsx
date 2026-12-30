@@ -145,7 +145,7 @@ test("orbs retarget when the snapshot changes their status or mode, keeping DOM 
           conclusionProposed: true,
           mode: "summarizing",
           tone: "confused",
-          flags: [{ id: "f1", type: "coding" }],
+          flags: [{ id: "f1", type: "off_topic" }],
         }),
       ])}
     />,
@@ -181,7 +181,7 @@ test("orb skin carries the student's tone and liveness", () => {
         student("i", { status: "idle" }),
         student("c", { status: "concluded" }),
         student("n"),
-        student("f", { status: "active", flags: [{ id: "f1", type: "coding" }], tone: "dismissive" }),
+        student("f", { status: "active", flags: [{ id: "f1", type: "off_topic" }], tone: "dismissive" }),
       ])}
     />,
   );
@@ -193,6 +193,34 @@ test("orb skin carries the student's tone and liveness", () => {
   expect(beeOf("status", "n").dataset.tone).toBe("none");
   expect(beeOf("status", "f").dataset.flagged).toBe("true");
   expect(beeOf("status", "f").dataset.tone).toBe("dismissive");
+});
+
+test("orb flag severity carries severe and care emphasis across categories", () => {
+  render(
+    <LiveHiveWall
+      snapshot={snapshot([
+        student("off", { status: "active", flags: [{ id: "f1", type: "off_topic" }] }),
+        student("prof", { status: "active", flags: [{ id: "f2", type: "profanity" }] }),
+        student("severe", { status: "active", flags: [{ id: "f3", type: "harassment_hate" }] }),
+        student("unsafe", { status: "active", flags: [{ id: "f4", type: "unsafe_content" }] }),
+        student("care", { status: "active", flags: [{ id: "f5", type: "self_harm" }] }),
+        student("mixed", {
+          status: "active",
+          flags: [
+            { id: "f6", type: "off_topic" },
+            { id: "f7", type: "self_harm" },
+            { id: "f8", type: "harassment_hate" },
+          ],
+        }),
+      ])}
+    />,
+  );
+  expect(beeOf("status", "off").dataset.flagSeverity).toBe("standard");
+  expect(beeOf("status", "prof").dataset.flagSeverity).toBe("standard");
+  expect(beeOf("status", "severe").dataset.flagSeverity).toBe("severe");
+  expect(beeOf("status", "unsafe").dataset.flagSeverity).toBe("severe");
+  expect(beeOf("status", "care").dataset.flagSeverity).toBe("care");
+  expect(beeOf("status", "mixed").dataset.flagSeverity).toBe("severe");
 });
 
 test("guests join both dials, and an empty class renders every count as zero", () => {

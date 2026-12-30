@@ -212,7 +212,7 @@ test("live board follows a student from silent to active to flagged to concluded
   const composer = student.page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
   await composer.fill("我想用 python 寫個排序程式順便算人數。");
   await composer.press("Enter");
-  await expect(row).toContainText(uiText("live_flag_coding"), { timeout: 30_000 });
+  await expect(row).toContainText(uiText("violation_type_off_topic"), { timeout: 30_000 });
   const statusCell = row.getByRole("cell").filter({ has: teacher.page.locator("time") });
   const timestamp = statusCell.locator("time");
   await expect(timestamp).toBeVisible();
@@ -279,7 +279,7 @@ test("live board replaces the empty tone state with the tone label once a signal
             status: "active",
             rounds: 1,
             lastActiveAt: asOf,
-            flags: [{ id: "1", type: "coding" }],
+            flags: [{ id: "1", type: "profanity" }],
             tone: null,
           },
           {
@@ -302,7 +302,7 @@ test("live board replaces the empty tone state with the tone label once a signal
   const silent = teacher.page.getByRole("row", { name: /Silent Sam/ });
   await expect(classified).toContainText(uiText("live_tone_confused"));
   await expect(classified).not.toContainText(uiText("live_tone_none"));
-  await expect(pending).toContainText(uiText("live_flag_coding"));
+  await expect(pending).toContainText(uiText("violation_type_profanity"));
   for (const row of [pending, silent]) {
     const emptyTone = row.getByText(uiText("live_tone_none"));
     const statusCell = row.getByRole("cell").filter({ hasText: uiText("live_tone_none") });

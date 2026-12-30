@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from "react";
-import type { ActivityLive, LiveFlag, LiveTone, StudentLive } from "@socrates/contract";
+import type { ActivityLive, LiveTone, StudentLive } from "@socrates/contract";
 import { CircleHelp, Flag, TriangleAlert } from "lucide-react";
 import { Button, Card, Field, Input, cn } from "@/components/ui";
 import { type MessageKey, useI18n } from "@/i18n";
+import { VIOLATION_BADGE_CLASS, VIOLATION_LABEL_KEYS, VIOLATION_SEVERITY } from "@/lib/violation";
 
 const PAGE_SIZE = 50;
 
@@ -13,13 +14,6 @@ const statusLabel = {
   concluded: "live_status_concluded",
   unknown: "live_status_unknown",
 } as const satisfies Record<StudentLive["status"], MessageKey>;
-
-const flagLabel = {
-  math: "live_flag_math",
-  coding: "live_flag_coding",
-  injection: "live_flag_injection",
-  other: "live_flag_other",
-} as const satisfies Record<LiveFlag["type"], MessageKey>;
 
 const toneLabel = {
   engaged: "live_tone_engaged",
@@ -364,7 +358,16 @@ export function LiveBoard({
                     {student.flags?.length ? (
                       <ul className="flex flex-wrap gap-x-2 gap-y-1 text-ink">
                         {student.flags.map((flag) => (
-                          <li key={flag.type}>{t(flagLabel[flag.type])}</li>
+                          <li key={flag.type}>
+                            <span
+                              className={cn(
+                                "inline-block border px-1.5 py-0.5 text-[11px]",
+                                VIOLATION_BADGE_CLASS[VIOLATION_SEVERITY[flag.type]],
+                              )}
+                            >
+                              {t(VIOLATION_LABEL_KEYS[flag.type])}
+                            </span>
+                          </li>
                         ))}
                       </ul>
                     ) : (

@@ -30,6 +30,7 @@ import { apiLangOf, useI18n, useT } from "@/i18n";
 import { ENGAGEMENT_DIMENSIONS } from "@/lib/engagement";
 import { indicatorsToGoals } from "@/lib/thinking";
 import { downloadReportPdf, reportChartSvg } from "@/lib/reportPdf";
+import { VIOLATION_BADGE_CLASS, VIOLATION_LABEL_KEYS, VIOLATION_SEVERITY } from "@/lib/violation";
 
 export const Route = createFileRoute("/report/$id")({
   beforeLoad: async ({ context, location }) => {
@@ -594,9 +595,14 @@ function Analysis({ analysis, violations }: { analysis: StudentAnalysis | null; 
             <p
               // biome-ignore lint/suspicious/noArrayIndexKey: several violations can share one turn; the index disambiguates
               key={`${violation.turn}-${violation.type}-${index}`}
-              className="rounded-xl bg-flag-wash px-4 py-2 text-[13px] text-ink-soft"
+              className={cn(
+                "rounded-xl border px-4 py-2 text-[13px]",
+                VIOLATION_BADGE_CLASS[VIOLATION_SEVERITY[violation.type]],
+              )}
             >
-              #{violation.turn} · {violation.type} —「{violation.excerpt}」
+              {`#${violation.turn} · `}
+              <span className="font-semibold">{t(VIOLATION_LABEL_KEYS[violation.type])}</span>
+              {` —「${violation.excerpt}」`}
             </p>
           ))}
         </div>

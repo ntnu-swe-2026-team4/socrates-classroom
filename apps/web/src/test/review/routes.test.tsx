@@ -1559,7 +1559,7 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
     lastActiveAt: index === 999 ? asOf : null,
     concludedAt: null,
     conclusionProposed: false,
-    flags: index === 999 ? [{ id: "1", type: "coding" }] : [],
+    flags: index === 999 ? [{ id: "1", type: "off_topic" }] : [],
     tone: index === 999 ? "confused" : null,
     mode: null,
   }));
@@ -1747,7 +1747,7 @@ test("#620: each row shows when the student last spoke, measured against the sna
   const { table, dispose } = await mountLiveRoster([
     {
       ...liveStudent("a", "Active Al", "active", "2026-11-23T00:59:30.000Z", null),
-      flags: [{ id: "1", type: "coding" }],
+      flags: [{ id: "1", type: "off_topic" }],
     },
     liveStudent("b", "Idle Ivy", "idle", "2026-11-23T00:55:00.000Z", null),
     liveStudent("c", "Idle Ike", "idle", "2026-11-22T23:30:00.000Z", null),
@@ -1775,7 +1775,7 @@ test("#621: tone labels are readable and students without a signal get an explic
     { ...liveStudent("a", "Classified Cal", "active", LIVE_ASOF, null), tone: "confused" },
     {
       ...liveStudent("b", "Pending Pat", "idle", "2026-11-23T00:55:00.000Z", null),
-      flags: [{ id: "1", type: "coding" }],
+      flags: [{ id: "1", type: "off_topic" }],
     },
     { ...liveStudent("c", "Silent Sam", "not_started", null, null), rounds: 0 },
     { ...liveStudent("d", "Syncing Sue", "unknown", null, null), rounds: null },
@@ -2022,7 +2022,7 @@ test("#182: announces only new flags and hides the roster after permission is re
                 lastActiveAt: asOf,
                 concludedAt: null,
                 conclusionProposed: false,
-                flags: [{ id: flag, type: "coding" }],
+                flags: [{ id: flag, type: "off_topic" }],
                 tone: null,
                 mode: null,
               },
