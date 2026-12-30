@@ -1276,20 +1276,37 @@ describe("BackgroundTaskSchema", () => {
       error: null,
     };
     expect(
-      BackgroundTaskSchema.parse({ ...base, kind: "report_generation", classroomId: "c1", activityId: "a1" }),
-    ).toMatchObject({ kind: "report_generation", activityId: "a1" });
+      BackgroundTaskSchema.parse({
+        ...base,
+        kind: "report_generation",
+        stage: "analyzing",
+        classroomId: "c1",
+        activityId: "a1",
+      }),
+    ).toMatchObject({ kind: "report_generation", stage: "analyzing", activityId: "a1" });
     expect(
       BackgroundTaskSchema.parse({
         ...base,
         kind: "topic_generation",
+        stage: "generating",
         classroomId: null,
         direction: "justice",
         drafts: null,
       }),
-    ).toMatchObject({ kind: "topic_generation", direction: "justice" });
+    ).toMatchObject({ kind: "topic_generation", stage: "generating", direction: "justice" });
     expect(
       BackgroundTaskSchema.safeParse({ ...base, kind: "other", classroomId: null, direction: "x", drafts: null })
         .success,
+    ).toBe(false);
+    expect(
+      BackgroundTaskSchema.safeParse({
+        ...base,
+        kind: "topic_generation",
+        stage: "analyzing",
+        classroomId: null,
+        direction: "justice",
+        drafts: null,
+      }).success,
     ).toBe(false);
   });
 });

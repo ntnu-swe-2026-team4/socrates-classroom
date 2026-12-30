@@ -1,6 +1,7 @@
 import {
   type ClassReport,
   type ReportFailureCode,
+  type ReportRunningStage,
   StoredStudentReportsCodec,
   StoredTeacherReportCodec,
   type StoredStudentReports,
@@ -51,10 +52,25 @@ const LEGAL_REPORT_TRANSITIONS: Record<ReportStatusOrNone, readonly ReportStatus
   failed: ["pending"],
 };
 
+export async function setReportStage(
+  db: Db,
+  activityId: string,
+  episode: number,
+  stage: ReportRunningStage,
+  at: string,
+): Promise<void> {
+  await run(
+    db,
+    `UPDATE reports SET stage = $stage, updated_at = $at
+     WHERE activity_id = $id AND run_episode = $episode AND status = 'generating'`,
+    { id: activityId, episode, stage, at },
+  );
+}
+
 export async function markReportGenerating(db: Db, activityId: string, episode: number, at: string): Promise<void> {
   await run(
     db,
-    `UPDATE reports SET status = 'generating', started_at = COALESCE(started_at, $at)
+    `UPDATE reports SET status = 'generating', stage = 'preparing', started_at = COALESCE(started_at, $at)
      WHERE activity_id = $id AND run_episode = $episode AND status IN ('pending', 'generating')`,
     { id: activityId, episode, at },
   );
@@ -89,7 +105,7 @@ export async function reclaimExpiredLaunch(
   if (!reservation) return true;
   const result = await run(
     db,
-    `UPDATE reports SET status = 'failed', failure_code = 'generation_failed', progress = 0, updated_at = $at
+    `UPDATE reports SET status = 'failed', failure_code = 'generation_failed', progress = 0, stage = NULL, updated_at = $at
      WHERE activity_id = $id AND status = 'pending' AND run_episode = $episode AND updated_at = $reserved`,
     { id: activity.id, episode: reservation.run_episode, reserved: reservation.updated_at, at },
   );
@@ -127,7 +143,7 @@ export async function beginReportRun(db: Db, activityId: string, at: string): Pr
     `INSERT INTO reports (activity_id, status, run_episode, created_at, updated_at)
      VALUES ($id, 'pending', 1, $at, $at)
      ON CONFLICT(activity_id) DO UPDATE SET
-       status = 'pending', run_episode = reports.run_episode + 1, started_at = NULL, teacher_report = NULL, student_reports = NULL, failure_code = NULL, progress = 0, updated_at = $at
+       status = 'pending', run_episode = reports.run_episode + 1, started_at = NULL, teacher_report = NULL, student_reports = NULL, failure_code = NULL, progress = 0, stage = NULL, updated_at = $at
      WHERE reports.status <> 'ready'
      RETURNING run_episode`,
     { id: activityId, at },
@@ -161,7 +177,7 @@ export async function beginReportRetry(db: Db, activityId: string, at: string): 
   const [reset, created, current] = await batch<{ status: ReportStatus; run_episode: number }>(db, [
     {
       sql: `UPDATE reports SET status = 'pending', run_episode = run_episode + 1, started_at = NULL,
-            teacher_report = NULL, student_reports = NULL, failure_code = NULL, progress = 0, updated_at = $at
+            teacher_report = NULL, student_reports = NULL, failure_code = NULL, progress = 0, stage = NULL, updated_at = $at
             WHERE activity_id = $id AND ((status = 'failed' AND $corruptStatus IS NULL) OR
               (status = $corruptStatus AND run_episode = $episode AND updated_at = $observedAt
                AND teacher_report IS $observedTeacher AND student_reports IS $observedStudents))`,
@@ -186,7 +202,7 @@ export async function beginReportRetry(db: Db, activityId: string, at: string): 
 export async function failReportLaunch(db: Db, activityId: string, episode: number, at: string): Promise<boolean> {
   const written = await run(
     db,
-    `UPDATE reports SET status = 'failed', failure_code = 'generation_failed', teacher_report = NULL, student_reports = NULL, progress = 0, updated_at = $at
+    `UPDATE reports SET status = 'failed', failure_code = 'generation_failed', teacher_report = NULL, student_reports = NULL, progress = 0, stage = NULL, updated_at = $at
      WHERE activity_id = $id AND status = 'pending' AND run_episode = $episode`,
     { id: activityId, episode, at },
   );
@@ -202,7 +218,7 @@ export async function failPendingReport(
 ): Promise<boolean> {
   const written = await run(
     db,
-    `UPDATE reports SET status = 'failed', failure_code = $code, teacher_report = NULL, student_reports = NULL, progress = 0, updated_at = $at
+    `UPDATE reports SET status = 'failed', failure_code = $code, teacher_report = NULL, student_reports = NULL, progress = 0, stage = NULL, updated_at = $at
      WHERE activity_id = $id AND status IN ('pending', 'generating') AND run_episode = $episode`,
     { id: activityId, episode, code: failureCode, at },
   );
@@ -222,7 +238,7 @@ export async function completeReport(
   const students = JSON.stringify(z.encode(StoredStudentReportsCodec, data.students));
   const written = await run(
     db,
-    `UPDATE reports SET status = $status, teacher_report = $teacher, student_reports = $students, progress = 0, updated_at = $at
+    `UPDATE reports SET status = $status, teacher_report = $teacher, student_reports = $students, progress = 0, stage = NULL, updated_at = $at
      WHERE activity_id = $id AND status IN ('pending', 'generating') AND run_episode = $episode`,
     { id: activityId, episode, status: outcome.kind, teacher, students, at },
   );

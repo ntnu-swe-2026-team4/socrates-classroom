@@ -12,6 +12,7 @@ import {
   failPendingReport,
   isTerminalReportStatus,
   markReportGenerating,
+  setReportStage,
 } from "./report-store";
 import { classReportInput } from "./prompts/inputs";
 import { ReportExecution, ReportTimeoutError, reportFailureCode, reportTimeoutCode } from "./report-execution";
@@ -132,6 +133,15 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
       );
       const rendered = renderedTranscriptsOf(roster, transcripts, pseudonyms);
       const judgments: PersistedJudgments = emptyJudgments();
+      const markStage = async (stage: "analyzing" | "synthesizing"): Promise<void> => {
+        try {
+          await this.tracedStep(step, `progress:stage-${stage}`, reportStepConfig("progress"), async () => {
+            await setReportStage(deps.db, activityId, episode, stage, nowIso());
+          });
+        } catch (error) {
+          if (isSuperseded(error) || execution.signal.aborted) throw error;
+        }
+      };
       if (roster.length === 0) {
         await this.persist(
           step,
@@ -146,6 +156,7 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         );
         return;
       }
+      await markStage("analyzing");
       const judges = (transcript: string, spoken: number, signal: AbortSignal) => ({
         analyses: () => studentAnalysisOf(deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang, signal),
         indicators: () => studentIndicatorsOf(deps, ctx.activity, transcript, spoken, ctx.teacherId, ctx.lang, signal),
@@ -210,6 +221,7 @@ export class ReportWorkflow extends WorkflowEntrypoint<ClassroomEnv, ReportWorkf
         roster.map((p) => ({ id: pseudonyms[p.id] ?? p.id, transcript: rendered.get(p.id)?.text ?? "" })),
         axes,
       );
+      await markStage("synthesizing");
       let classReport: ClassReport;
       try {
         classReport = await this.runGenerationStep(step, "class-report", activityId, episode, execution, (signal) =>

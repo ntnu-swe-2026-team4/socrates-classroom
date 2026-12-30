@@ -12,6 +12,7 @@ import type { ReportWorkflowParams } from "@socrates/classroom/env";
 const migrations = inject("d1Migrations");
 const before045 = migrations.filter((migration) => migration.name < "045");
 const migration045 = migrations.filter((migration) => migration.name.startsWith("045"));
+const after045 = migrations.filter((migration) => migration.name >= "045");
 
 const AT = "2026-12-02T00:00:00.000Z";
 const TOPIC_ID = "t42";
@@ -65,7 +66,7 @@ beforeAll(async () => {
      VALUES ($aid, $pid, $uid, 'member', $name, $at, $at)`,
     { aid: ACTIVITY_ID, pid: "p42_student", uid: STUDENT_ID, name: "李小華", at: AT },
   );
-  await applyD1Migrations(env.DB, migration045);
+  await applyD1Migrations(env.DB, after045);
 });
 
 function pipelineDeps(): ReportPipelineDeps {

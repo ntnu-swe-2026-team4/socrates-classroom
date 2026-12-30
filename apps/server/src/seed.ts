@@ -194,6 +194,7 @@ async function resetActivity(db: Db, spec: FixtureClassroom, classroomId: string
               started_at = NULL,
               failure_code = NULL,
               progress = 0,
+              stage = NULL,
               teacher_report = NULL,
               student_reports = NULL,
               updated_at = $at`,

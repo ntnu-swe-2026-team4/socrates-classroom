@@ -18,6 +18,7 @@ import type {
   StudentAnalysis,
   ViolationSlice,
 } from "@/api";
+import type { ReportFailureCode } from "@socrates/contract";
 import { meOf } from "@/api/me";
 import { client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
@@ -31,6 +32,7 @@ import { ENGAGEMENT_DIMENSIONS } from "@/lib/engagement";
 import { indicatorsToGoals } from "@/lib/thinking";
 import { downloadReportPdf, reportChartSvg } from "@/lib/reportPdf";
 import { VIOLATION_BADGE_CLASS, VIOLATION_LABEL_KEYS, VIOLATION_SEVERITY } from "@/lib/violation";
+import { BACKGROUND_TASK_ERROR_ACTION_KEYS, REPORT_FAILURE_REASON_KEYS } from "@/lib/backgroundTaskDisplay";
 
 export const Route = createFileRoute("/report/$id")({
   beforeLoad: async ({ context, location }) => {
@@ -99,12 +101,13 @@ function ReportPage() {
     const isTeacher =
       activity.data != null &&
       rooms.data?.some((room) => room.id === activity.data.classroomId && room.role === "teacher") === true;
-    const failureCode = report.data?.status === "failed" ? report.data.error.code : null;
+    const failureCode: ReportFailureCode | null = report.data?.status === "failed" ? report.data.error.code : null;
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-stack px-gutter text-center text-[15px] text-ink-soft">
-        {isTeacher ? (
+        {isTeacher && failureCode ? (
           <>
-            <p>{failureCode === "generation_timeout" ? t("report_failed_timeout") : t("report_failed_other")}</p>
+            <p>{t(REPORT_FAILURE_REASON_KEYS[failureCode])}</p>
+            <p className="text-[13px] text-ink-faint">{t(BACKGROUND_TASK_ERROR_ACTION_KEYS[failureCode])}</p>
             <button
               type="button"
               disabled={retry.isPending}
@@ -119,9 +122,9 @@ function ReportPage() {
               </p>
             )}
           </>
-        ) : (
+        ) : !isTeacher ? (
           <p>{t("report_failed_student")}</p>
-        )}
+        ) : null}
       </div>
     );
   }

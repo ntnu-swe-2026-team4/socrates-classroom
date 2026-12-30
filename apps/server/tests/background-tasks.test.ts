@@ -69,6 +69,7 @@ describe("background tasks", () => {
     expect(response.status).toBe(202);
     const pending = TopicGenerationBackgroundTaskSchema.parse(await response.json());
     expect(pending.status).toBe("pending");
+    expect(pending.stage).toBe("queued");
     expect(pending.classroomId).toBe(classroom.classroomId);
 
     const immediate = await listedTasks(teacher);
@@ -77,7 +78,12 @@ describe("background tasks", () => {
 
     const reloaded = await listedTasks(teacher);
     const settled = reloaded.find((task) => task.id === pending.id);
-    expect(settled).toMatchObject({ kind: "topic_generation", status: "ready", progress: 100 });
+    expect(settled).toMatchObject({
+      kind: "topic_generation",
+      status: "ready",
+      stage: "completed",
+      progress: 100,
+    });
     if (settled?.kind !== "topic_generation") throw new Error("task missing");
     expect(settled.drafts?.length).toBeGreaterThan(0);
 
@@ -98,6 +104,7 @@ describe("background tasks", () => {
     );
     const task = await settledTopicTask(teacher, failed);
     expect(task.status).toBe("failed");
+    expect(task.stage).toBe("failed");
     expect(task.error?.code).toBe("llm_unavailable");
     expect(task.drafts).toBeNull();
 
@@ -108,12 +115,12 @@ describe("background tasks", () => {
     );
     expect(retried.status).toBe(200);
     const retryTask = BackgroundTaskSchema.parse(await retried.json());
-    expect(retryTask).toMatchObject({ id: task.id, kind: "topic_generation", status: "pending" });
+    expect(retryTask).toMatchObject({ id: task.id, kind: "topic_generation", status: "pending", stage: "queued" });
     await settleBackgroundWork();
 
     const settled = await listedTasks(teacher);
     const ready = settled.find((entry) => entry.id === task.id);
-    expect(ready).toMatchObject({ kind: "topic_generation", status: "ready" });
+    expect(ready).toMatchObject({ kind: "topic_generation", status: "ready", stage: "completed" });
     if (ready?.kind !== "topic_generation") throw new Error("task missing");
     expect(ready.drafts?.length).toBeGreaterThan(0);
 
@@ -163,7 +170,7 @@ describe("background tasks", () => {
     const failedTask = failedListed.find(
       (task) => task.kind === "report_generation" && task.activityId === failed.activityId,
     );
-    expect(failedTask).toMatchObject({ status: "failed", error: { code: "generation_failed" } });
+    expect(failedTask).toMatchObject({ status: "failed", stage: "failed", error: { code: "generation_failed" } });
 
     const retried = await call(
       "/api/background-tasks/retry",
@@ -184,11 +191,54 @@ describe("background tasks", () => {
       { timeout: 60_000, interval: 500 },
     );
     const settled = (await listedTasks(teacher)).find((task) => task.id === failed.activityId);
-    expect(settled).toMatchObject({ kind: "report_generation", status: "ready", progress: 100 });
-    expect(await one(env.DB, "SELECT status FROM reports WHERE activity_id = $id", { id: failed.activityId })).toEqual({
-      status: "ready",
-    });
+    expect(settled).toMatchObject({ kind: "report_generation", status: "ready", stage: "completed", progress: 100 });
+    expect(
+      await one(env.DB, "SELECT status, stage FROM reports WHERE activity_id = $id", { id: failed.activityId }),
+    ).toEqual({ status: "ready", stage: null });
   }, 90_000);
+
+  it("reports explicit running stages and terminal failures for report tasks", async () => {
+    const created = await classroomWithActivity(teacher, "背景階段班");
+    const at = new Date().toISOString();
+    await run(env.DB, `UPDATE activities SET finished_at = $at WHERE id = $id`, { id: created.activityId, at });
+    await run(
+      env.DB,
+      `INSERT INTO reports (activity_id, status, run_episode, progress, stage, started_at, created_at, updated_at)
+       VALUES ($id, 'generating', 1, 40, 'analyzing', $at, $at, $at)`,
+      { id: created.activityId, at },
+    );
+    const running = (await listedTasks(teacher)).find(
+      (task) => task.kind === "report_generation" && task.activityId === created.activityId,
+    );
+    expect(running).toMatchObject({ kind: "report_generation", status: "running", stage: "analyzing", progress: 40 });
+
+    await run(
+      env.DB,
+      `UPDATE reports SET status = 'failed', failure_code = 'generation_timeout', progress = 0, stage = NULL,
+         updated_at = $at WHERE activity_id = $id`,
+      { id: created.activityId, at },
+    );
+    const timedOut = (await listedTasks(teacher)).find(
+      (task) => task.kind === "report_generation" && task.activityId === created.activityId,
+    );
+    expect(timedOut).toMatchObject({
+      status: "failed",
+      stage: "failed",
+      progress: 0,
+      error: { code: "generation_timeout" },
+    });
+
+    await run(
+      env.DB,
+      `UPDATE reports SET status = 'ready', failure_code = NULL, progress = 0, stage = NULL, updated_at = $at
+       WHERE activity_id = $id`,
+      { id: created.activityId, at },
+    );
+    const completed = (await listedTasks(teacher)).find(
+      (task) => task.kind === "report_generation" && task.activityId === created.activityId,
+    );
+    expect(completed).toMatchObject({ status: "ready", stage: "completed", progress: 100 });
+  });
 
   it("scheduled sweep finishes pending tasks and fails stale running ones", async () => {
     const user = await one<{ id: string }>(env.DB, "SELECT id FROM users WHERE email = $email", {

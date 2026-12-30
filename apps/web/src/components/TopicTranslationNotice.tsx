@@ -13,6 +13,9 @@ export function TopicTranslationNotice({ status }: { status: Topic["translationS
             ? "topic_translation_failed"
             : "topic_translation_unqueued",
       )}
+      {status === "failed" && (
+        <span className="mt-0.5 block text-ink-faint">{t("topic_translation_failed_action")}</span>
+      )}
     </span>
   );
 }
