@@ -1,6 +1,7 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { DotField } from "@/components/DotField";
 import { cn, trapDialogFocus, Truncate } from "@/components/ui";
 import { usePreferenceFlag } from "@/lib/preferences";
@@ -117,6 +118,22 @@ export function DialoguePanel({ open, label, children }: { open: boolean; label:
 
 export function useSidebarOverlay(): boolean {
   return useContext(SidebarContext)?.overlay ?? false;
+}
+
+export type PhoneBackTarget = "/" | "/chat" | "/classrooms";
+
+export function PhoneBack({ to }: { to: PhoneBackTarget }) {
+  const t = useT();
+  return (
+    <Link
+      to={to}
+      data-phone-back
+      aria-label={t("common_back")}
+      className="flex size-11 shrink-0 items-center justify-center text-ink-soft hover:bg-paper-deep hover:text-ink md:hidden"
+    >
+      <ArrowLeft className="size-5" aria-hidden />
+    </Link>
+  );
 }
 
 export function SidebarToggle({

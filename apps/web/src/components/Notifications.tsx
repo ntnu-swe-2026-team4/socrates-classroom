@@ -105,7 +105,7 @@ export function NotificationDialog({
       onClose={onClose}
       className={cn(
         POPUP_SURFACE,
-        "anim-rise absolute bottom-3 left-3 max-h-[min(70dvh,460px)] w-[calc(100%-1.5rem)] max-w-[340px] overflow-y-auto border border-line-strong bg-paper text-ink md:left-24",
+        "anim-rise absolute bottom-3 left-3 max-h-[min(70dvh,460px)] w-[calc(100%-1.5rem)] max-w-[340px] overflow-y-auto border border-line-strong bg-paper text-ink md:max-lg:top-16 md:max-lg:right-gutter md:max-lg:bottom-auto md:max-lg:left-auto lg:left-24",
       )}
     >
       <div className="sticky top-0 flex items-center justify-between gap-stack border-b border-line bg-paper px-card py-inline">

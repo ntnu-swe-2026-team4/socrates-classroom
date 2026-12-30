@@ -14,9 +14,9 @@ function NewChatPage() {
   const { soloUserId } = Route.useRouteContext();
   return (
     <div className="@container/chat flex min-h-0 flex-1 flex-col">
-      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-inline border-b border-line bg-paper py-1 pr-3 pl-14 md:pl-stack">
-        <SidebarToggle />
-        <h1 className="truncate pl-1 text-[14.5px] font-medium text-ink">
+      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-inline border-b border-line bg-paper py-1 pr-3 pl-stack">
+        <SidebarToggle className="max-md:order-last" />
+        <h1 className="min-w-0 flex-1 truncate pl-1 text-[14.5px] font-medium text-ink">
           <Truncate text={t("chat_new")} kind="title" />
         </h1>
       </header>

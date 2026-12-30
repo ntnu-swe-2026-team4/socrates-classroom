@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
+import { OnboardingTour, TOUR_MORE_ATTR, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import { setLocale } from "@/i18n";
 import { TOUR_STEPS, finishTour, resetTourMemory, startTour, useTourActive } from "@/lib/tour";
 
@@ -52,6 +52,27 @@ test("opens by itself for an account that has not seen it and walks the rail one
 
   await user.click(screen.getByRole("button", { name: "上一步" }));
   expect(screen.getByRole("dialog", { name: "我的報告" })).toBeTruthy();
+});
+
+test("#1052: in the compact menu, tools without their own button point at More", async () => {
+  const user = userEvent.setup();
+  const { container } = render(
+    <>
+      <nav {...{ [TOUR_RAIL_ATTR]: "bar" }}>
+        <a href="/classrooms" data-tour="classrooms">
+          classrooms
+        </a>
+        <button type="button" data-tour="chat" {...{ [TOUR_MORE_ATTR]: "" }}>
+          more
+        </button>
+      </nav>
+      <OnboardingTour userId="u1" onStep={() => {}} />
+    </>,
+  );
+  for (let step = 0; step < TOUR_STEPS.indexOf("account"); step += 1) {
+    await user.click(screen.getByRole("button", { name: "下一步" }));
+  }
+  expect(container.querySelector('[data-tour-spot="account"][data-located="true"]')).not.toBeNull();
 });
 
 test("finishing on the last step remembers the account and does not open again", async () => {

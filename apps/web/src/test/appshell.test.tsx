@@ -31,13 +31,17 @@ vi.mock("@/lib/sound", async (importOriginal) => ({
   stopAllSounds: soundCalls.stopAllSounds,
 }));
 
-const calls = vi.hoisted(() => ({
-  me: vi.fn(),
-  resend: vi.fn().mockResolvedValue(undefined),
-  logout: vi.fn().mockResolvedValue(undefined),
-  navigate: vi.fn().mockResolvedValue(undefined),
-  pathname: "/report/activity-1",
-}));
+const calls = vi.hoisted(() => {
+  const search: { view: string | undefined } = { view: undefined };
+  return {
+    me: vi.fn(),
+    resend: vi.fn().mockResolvedValue(undefined),
+    logout: vi.fn().mockResolvedValue(undefined),
+    navigate: vi.fn().mockResolvedValue(undefined),
+    search,
+    pathname: "/report/activity-1",
+  };
+});
 vi.mock("@/api/client", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/api/client")>();
   const overrides: Record<string, Record<string | symbol, unknown>> = {
@@ -70,7 +74,7 @@ vi.mock("@tanstack/react-router", () => ({
   ),
   useNavigate: () => calls.navigate,
   useRouterState: ({ select }: { select: (state: unknown) => unknown }) =>
-    select({ location: { pathname: calls.pathname } }),
+    select({ location: { pathname: calls.pathname, search: calls.search } }),
 }));
 
 vi.mock("@/lib/socrates/scene", () => ({
@@ -563,15 +567,141 @@ test("the data deletion page stays on the base theme", () => {
   }
 });
 
-test("the mobile menu button opens the drawer with the rail inside a dialog", async () => {
-  calls.me.mockResolvedValue({ ...teacher });
-  const client = mountShell();
+function stubCompactViewport({ phone = false } = {}) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(max-width: 1023px)" || (phone && query === "(max-width: 767px)"),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
+test("#1052: below 1024px one main menu replaces the rail and shows the pages of the current role", () => {
+  stubCompactViewport();
+  const client = mountShell(teacher, "/reports");
   try {
-    fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
-    expect(await screen.findByRole("dialog")).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "My courses" }).length).toBeGreaterThan(0);
+    const bar = screen.getByRole("navigation", { name: "Main menu" });
+    for (const [name, href] of [
+      ["My courses", "/classrooms"],
+      ["My reports", "/reports"],
+      ["Ask", "/chat"],
+    ] as const) {
+      expect(within(bar).getByRole("link", { name }).getAttribute("href")).toBe(href);
+    }
+    expect(document.querySelectorAll("[data-tour-rail]")).toHaveLength(1);
+    expect(within(bar).getAllByRole("button", { pressed: true })).toHaveLength(1);
+    expect(within(bar).queryByRole("button", { name: "System" })).toBeNull();
+  } finally {
+    client.clear();
+  }
+});
+
+test("#1052: on a phone the role switch sits above top-level pages only and changes the role", () => {
+  stubCompactViewport({ phone: true });
+  const client = mountShell(teacher, "/reports");
+  try {
+    const bar = screen.getByRole("navigation", { name: "Main menu" });
+    const roles = screen.getByRole("group", { name: /./ });
+    expect(bar.contains(roles)).toBe(false);
+    fireEvent.click(must(within(roles).getAllByRole("button")[1], "teacher role"));
+    expect(calls.navigate).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "/classrooms", search: { view: "teaching" } }),
+    );
+    expect(localStorage.getItem(viewpointKey("u1"))).toBe("teaching");
+    cleanup();
+    mountShell(teacher, "/settings").clear();
+    expect(document.querySelector("[data-rail-role]")).toBeNull();
+  } finally {
+    client.clear();
+  }
+});
+
+test("#1052: admin sections that do not fit the bar move into More", async () => {
+  stubCompactViewport({ phone: true });
+  const client = mountShell({ ...teacher, isAdmin: true }, "/admin");
+  try {
+    const bar = screen.getByRole("navigation", { name: "Main menu" });
+    const sections = (root: HTMLElement) =>
+      within(root)
+        .getAllByRole("link")
+        .filter((link) => link.getAttribute("href") === "/admin");
+    expect(sections(bar)).toHaveLength(3);
+    fireEvent.click(within(bar).getByRole("button", { name: /^More/ }));
+    const menu = await screen.findByRole("dialog", { name: "More" });
+    expect(sections(menu)).toHaveLength(4);
+  } finally {
+    client.clear();
+  }
+});
+
+test("#1052: More opens a dialog with the remaining tools and account actions, and closes three ways", async () => {
+  stubCompactViewport();
+  const user = userEvent.setup();
+  const client = mountShell(teacher, "/classrooms");
+  try {
+    const more = screen.getByRole("button", { name: /^More/ });
+    await user.click(more);
+    const menu = await screen.findByRole("dialog", { name: "More" });
+    expect(within(menu).getByRole("link", { name: /background/i })).toBeTruthy();
+    expect(within(menu).getByRole("link", { name: /Settings/ })).toBeTruthy();
+    expect(within(menu).getByRole("button", { name: "Notifications" })).toBeTruthy();
+    expect(within(menu).getByRole("button", { name: "Sign out" })).toBeTruthy();
+    await user.click(within(menu).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(more);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.click(more);
+    await user.click(within(screen.getByRole("dialog")).getByRole("link", { name: /Settings/ }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  } finally {
+    client.clear();
+  }
+});
+
+test("#1052: swiping sideways switches the classroom viewpoint, and vertical, edge or mouse drags do not", async () => {
+  stubCompactViewport();
+  Element.prototype.animate = vi.fn().mockReturnValue({ finished: Promise.resolve() });
+  Element.prototype.getAnimations = () => [];
+  calls.search.view = "enrolled";
+  const client = mountShell(teacher, "/classrooms");
+  const drag = (from: [number, number], to: [number, number], pointerType = "touch") => {
+    const main = must(document.querySelector("main"), "main");
+    const at = ([clientX, clientY]: [number, number]) => ({
+      pointerId: 1,
+      isPrimary: true,
+      pointerType,
+      clientX,
+      clientY,
+    });
+    fireEvent.pointerDown(main, at(from));
+    fireEvent.pointerMove(main, at(to));
+    fireEvent.pointerUp(main, at(to));
+  };
+  try {
+    drag([300, 200], [280, 400]);
+    drag([5, 200], [205, 200]);
+    drag([300, 200], [100, 200], "mouse");
+    drag([100, 200], [300, 200]);
+    expect(calls.navigate).not.toHaveBeenCalled();
+    drag([300, 200], [100, 200]);
+    await waitFor(() =>
+      expect(calls.navigate).toHaveBeenCalledWith({ to: "/classrooms", search: { view: "teaching" } }),
+    );
+    expect(localStorage.getItem(viewpointKey("u1"))).toBe("teaching");
+  } finally {
+    calls.search.view = undefined;
+    client.clear();
+  }
+});
+
+test("#1052: a guest on a small screen can sign in from the main menu", async () => {
+  stubCompactViewport();
+  calls.me.mockResolvedValue(null);
+  const client = mountShell(null, "/report/activity-1");
+  try {
+    expect(await screen.findByRole("link", { name: "Sign in" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Ask" })).toBeNull();
   } finally {
     client.clear();
   }
@@ -879,12 +1009,11 @@ test("#664: replaying the tour from settings works even when the account has alr
   expect(await screen.findByRole("dialog", { name: "My courses" })).toBeTruthy();
 });
 
-test("#487: a first-time account gets the rail tour, with the rail brought on screen for it", async () => {
+test("#487: a first-time account gets the rail tour", async () => {
   const user = userEvent.setup();
   mountShell({ id: "fresh", name: "Newcomer", isAdmin: false, emailVerified: true }, "/classrooms");
   expect(await screen.findByRole("dialog", { name: "My courses" })).toBeTruthy();
   const rail = document.querySelector("[data-tour-rail]");
-  expect(rail?.className).toContain("max-md:fixed");
   expect(rail?.querySelector('[data-tour="account"]')).not.toBeNull();
 
   await user.click(screen.getByRole("button", { name: "Next" }));
@@ -892,7 +1021,6 @@ test("#487: a first-time account gets the rail tour, with the rail brought on sc
 
   await user.click(screen.getByRole("button", { name: "Skip" }));
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(rail?.className).not.toContain("max-md:fixed");
   expect(localStorage.getItem("tour-seen:fresh")).toBe("1");
 });
 

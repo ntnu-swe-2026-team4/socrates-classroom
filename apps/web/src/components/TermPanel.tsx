@@ -86,7 +86,7 @@ export const TermPanel = forwardRef<TermPanelHandle, { open: boolean; onClose: (
 
   return (
     <DialoguePanel open={open} label={t("term_panel")}>
-      <header className="flex flex-wrap items-center gap-inline px-stack pt-stack pb-inline max-md:pl-14">
+      <header className="flex flex-wrap items-center gap-inline px-stack pt-stack pb-inline">
         <button
           type="button"
           aria-label={t("panel_collapse")}

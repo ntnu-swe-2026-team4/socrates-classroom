@@ -5,6 +5,7 @@ import { useI18n } from "@/i18n";
 import { TOUR_STEPS, finishTour, type TourStep } from "@/lib/tour";
 
 export const TOUR_RAIL_ATTR = "data-tour-rail";
+export const TOUR_MORE_ATTR = "data-tour-more";
 
 const SPOT_PADDING = 4;
 const CARD_GAP = 14;
@@ -17,8 +18,14 @@ const COPY = {
   account: { title: "tour_account_title", body: "tour_account_body" },
 } as const;
 
-function targetRect(step: TourStep): DOMRect | null {
-  const target = document.querySelector(`[${TOUR_RAIL_ATTR}] [data-tour="${step}"]`);
+function targetOf(step: TourStep): Element | null {
+  return (
+    document.querySelector(`[${TOUR_RAIL_ATTR}] [data-tour="${step}"]`) ??
+    document.querySelector(`[${TOUR_RAIL_ATTR}] [${TOUR_MORE_ATTR}]`)
+  );
+}
+
+function targetRect(target: Element | null): DOMRect | null {
   if (!(target instanceof HTMLElement)) return null;
   target.scrollIntoView?.({ block: "nearest" });
   const rect = target.getBoundingClientRect();
@@ -27,7 +34,8 @@ function targetRect(step: TourStep): DOMRect | null {
 
 function place(step: TourStep, spot: HTMLElement | null, card: HTMLElement | null): void {
   if (!spot || !card) return;
-  const rect = targetRect(step);
+  const target = targetOf(step);
+  const rect = targetRect(target);
   spot.dataset.located = rect ? "true" : "false";
   card.style.top = "";
   card.style.bottom = "";
@@ -45,6 +53,13 @@ function place(step: TourStep, spot: HTMLElement | null, card: HTMLElement | nul
     height: `${height}px`,
   });
   card.style.transform = "";
+  if (target?.closest(`[${TOUR_RAIL_ATTR}]`)?.getAttribute(TOUR_RAIL_ATTR) === "bar") {
+    const rightmost = window.innerWidth - card.offsetWidth - EDGE;
+    card.style.left = `${Math.max(EDGE, Math.min(rect.left, rightmost))}px`;
+    if (top + height / 2 < window.innerHeight / 2) card.style.top = `${top + height + CARD_GAP}px`;
+    else card.style.bottom = `${window.innerHeight - top + CARD_GAP}px`;
+    return;
+  }
   card.style.left = `${rect.right + SPOT_PADDING + CARD_GAP}px`;
   if (top + height / 2 < window.innerHeight / 2) card.style.top = `${Math.max(EDGE, top)}px`;
   else card.style.bottom = `${Math.max(EDGE, window.innerHeight - top - height)}px`;
