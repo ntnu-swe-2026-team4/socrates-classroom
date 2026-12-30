@@ -4,10 +4,14 @@ import { byCodeUnit } from "@socrates/contract";
 import { createEndpoint } from "@socrates/gateway/endpoint/adapter";
 import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
 import {
+  REPORT_BATCH_CONCURRENCY,
+  ReportModelRequestError,
   collectTranscripts,
+  isTransientReportModelError,
   judgeBatch,
   openClassReportOf,
   plannedClassReportOf,
+  reportBatchSizeOf,
   rosterOf,
   studentAnalysisOf,
   transcriptRecordOf,
@@ -455,6 +459,7 @@ describe("report batch lifetime", () => {
             callAttempt: 1,
             elapsedMs: expect.any(Number),
             code: "request_failed",
+            upstream: { failureClass: "general" },
           },
         ],
       ]);
@@ -530,5 +535,137 @@ describe("transcript collection failure injection (#737)", () => {
       spoken: { messages: [], turns: 3, violations: [] },
     });
     expect(roster.map((participant) => participant.id)).toEqual(["spoken", "unfetched"]);
+  });
+});
+
+describe("report batch concurrency (#1074)", () => {
+  it("caps each report batch at the bounded concurrency and never exceeds the configured capacity", () => {
+    expect(REPORT_BATCH_CONCURRENCY).toBe(4);
+    expect(reportBatchSizeOf(16, 20)).toBe(4);
+    expect(reportBatchSizeOf(6, 20)).toBe(4);
+    expect(reportBatchSizeOf(2, 20)).toBe(2);
+    expect(reportBatchSizeOf(0, 20)).toBe(4);
+    expect(reportBatchSizeOf(16, 3)).toBe(3);
+    expect(reportBatchSizeOf(16, 0)).toBe(0);
+  });
+
+  it("runs 20 student judgments through a bounded worker pool", async () => {
+    const roster = Array.from({ length: 20 }, (_, index) => ({ id: `student-${index}` }));
+    let active = 0;
+    let maxActive = 0;
+    const result = await judgeBatch(
+      async (_transcript, _spokenLines, participantId) => {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        active -= 1;
+        return { participantId };
+      },
+      roster,
+      {},
+      new Map(roster.map((participant) => [participant.id, { text: participant.id, violations: [] }])),
+    );
+    expect(maxActive).toBeLessThanOrEqual(REPORT_BATCH_CONCURRENCY);
+    expect(maxActive).toBeGreaterThan(1);
+    expect(Object.keys(result)).toHaveLength(20);
+    expect(result["student-0"]).toEqual({ participantId: "student-0" });
+    expect(result["student-19"]).toEqual({ participantId: "student-19" });
+  });
+
+  it("treats only transient model request failures as retryable student-step failures", () => {
+    expect(isTransientReportModelError(new ReportModelRequestError())).toBe(true);
+    expect(isTransientReportModelError(new Error("report_model_request_failed"))).toBe(true);
+    expect(isTransientReportModelError(new Error("report_batch_aborted"))).toBe(false);
+    expect(isTransientReportModelError(new Error("report_timeout"))).toBe(false);
+    expect(isTransientReportModelError("report_model_request_failed")).toBe(false);
+  });
+});
+
+describe("model failure observability (#1074)", () => {
+  it("logs a sanitized upstream error code, classification, provider and model without private text", async () => {
+    const fixture = reportEndpointOf();
+    const message = {
+      ...fauxAssistantMessage([], {
+        stopReason: "error",
+        errorMessage: "5026: Account concurrency exceeded PRIVATE_PROVIDER_TEXT",
+      }),
+      provider: "workers-ai",
+      model: "@cf/zai-org/glm-5.3",
+      diagnostics: [
+        {
+          type: "cloudflare-error",
+          timestamp: 1,
+          details: { code: "provider-error", model: "@cf/zai-org/glm-5.3", status: 500 },
+        },
+      ],
+    };
+    fixture.endpoint.faux?.setResponses([message]);
+    const logs = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(
+        studentAnalysisOf(
+          { endpoint: fixture.endpoint },
+          { title: "topic", statement: "statement" },
+          "PRIVATE_STUDENT_TRANSCRIPT",
+          1,
+          null,
+          "zh",
+        ),
+      ).rejects.toThrow("report_model_request_failed");
+      expect(logs).toHaveBeenCalledWith("[report] model call failed", {
+        stage: "student-report",
+        callAttempt: 1,
+        elapsedMs: expect.any(Number),
+        code: "stream_error",
+        upstream: {
+          provider: "faux",
+          model: "@cf/zai-org/glm-5.3",
+          errorCode: "5026",
+          status: 500,
+          failureClass: "general",
+        },
+      });
+      expect(JSON.stringify(logs.mock.calls)).not.toContain("PRIVATE");
+    } finally {
+      logs.mockRestore();
+    }
+  });
+
+  it("classifies a rate-limited upstream error and keeps only safe identifiers", async () => {
+    const fixture = reportEndpointOf();
+    fixture.endpoint.faux?.setResponses([
+      fauxAssistantMessage([], {
+        stopReason: "error",
+        errorMessage: '(429): {"error":{"message":"Rate limit exceeded PRIVATE_PROVIDER_TEXT"}}',
+      }),
+    ]);
+    const logs = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(
+        studentAnalysisOf(
+          { endpoint: fixture.endpoint },
+          { title: "topic", statement: "statement" },
+          "PRIVATE_STUDENT_TRANSCRIPT",
+          1,
+          null,
+          "zh",
+        ),
+      ).rejects.toThrow("report_model_request_failed");
+      expect(logs).toHaveBeenCalledWith("[report] model call failed", {
+        stage: "student-report",
+        callAttempt: 1,
+        elapsedMs: expect.any(Number),
+        code: "stream_error",
+        upstream: {
+          provider: "faux",
+          model: "faux-1",
+          errorCode: "429",
+          failureClass: "rate_limit",
+        },
+      });
+      expect(JSON.stringify(logs.mock.calls)).not.toContain("PRIVATE");
+    } finally {
+      logs.mockRestore();
+    }
   });
 });
