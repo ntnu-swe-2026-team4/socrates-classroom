@@ -312,7 +312,10 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
         aria-label={label}
         className="h-1.5 overflow-hidden rounded-full bg-paper-deep"
       >
-        <div className="h-full rounded-full bg-ember" style={{ width: `${value}%` }} />
+        <div
+          className="h-full rounded-full bg-ember transition-[width] duration-500 ease-out motion-reduce:transition-none"
+          style={{ width: `${value}%` }}
+        />
       </div>
       <p className="mt-1.5 text-[12.5px] tabular-nums text-ink-faint">{label}</p>
     </div>

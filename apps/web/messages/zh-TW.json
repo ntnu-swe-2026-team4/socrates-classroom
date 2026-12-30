@@ -925,6 +925,7 @@
   "report_positions": "我的立場落點",
   "report_preset_axes": "預設價值軸",
   "report_progress": "已生成 {n}%",
+  "report_progress_pending": "正在準備報告生成……",
   "report_reason": "理由",
   "report_regenerate": "重新產生報告",
   "report_retry": "重試",

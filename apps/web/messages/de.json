@@ -929,6 +929,7 @@
   "report_positions": "Meine Positionen",
   "report_preset_axes": "Vorgegebene Wertachsen",
   "report_progress": "{n}% erstellt",
+  "report_progress_pending": "Berichtserstellung wird vorbereitet…",
   "report_reason": "Grund",
   "report_regenerate": "Bericht neu erstellen",
   "report_retry": "Erneut versuchen",

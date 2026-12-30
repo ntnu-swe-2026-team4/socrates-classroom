@@ -25,7 +25,8 @@ import { ReportExcerpts, ReportTurns } from "@/components/ReportTurns";
 import { StanceConstellation } from "@/components/StanceConstellation";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { ThinkingHexagon } from "@/components/ThinkingHexagon";
-import { Card, Checkbox, PageShell, ProgressBar, Segmented, Spinner, cn } from "@/components/ui";
+import { Card, Checkbox, PageShell, Segmented, Spinner, cn } from "@/components/ui";
+import { ReportProgressBar } from "@/components/ReportProgressBar";
 import { apiLangOf, useI18n, useT } from "@/i18n";
 import { ENGAGEMENT_DIMENSIONS } from "@/lib/engagement";
 import { indicatorsToGoals } from "@/lib/thinking";
@@ -76,7 +77,7 @@ function ReportPage() {
       <PageShell>
         <h1 className="font-serif text-2xl font-semibold text-ink">{t("bg_task_report")}</h1>
         <Card className="text-sm text-ink-soft">
-          <p role="status">{t("report_generating")}</p>
+          <p role="status">{t("common_loading")}</p>
         </Card>
       </PageShell>
     );
@@ -104,7 +105,9 @@ function ReportPage() {
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-stack px-gutter text-center text-[15px] text-ink-soft">
         {isTeacher ? (
           <>
-            <p>{failureCode === "generation_timeout" ? t("report_failed_timeout") : t("report_failed_other")}</p>
+            <p role="alert">
+              {failureCode === "generation_timeout" ? t("report_failed_timeout") : t("report_failed_other")}
+            </p>
             <button
               type="button"
               disabled={retry.isPending}
@@ -120,14 +123,15 @@ function ReportPage() {
             )}
           </>
         ) : (
-          <p>{t("report_failed_student")}</p>
+          <p role="alert">{t("report_failed_student")}</p>
         )}
       </div>
     );
   }
   const data = report.data?.status === "ready" || report.data?.status === "partial" ? report.data.report : undefined;
   if (!data) {
-    const progress = report.data?.status === "generating" ? report.data.progress : 0;
+    const reportData = report.data;
+    const generating = reportData?.status === "generating";
     return (
       <PageShell>
         <div className="flex flex-wrap items-center justify-between gap-stack">
@@ -139,7 +143,10 @@ function ReportPage() {
             <p role="status">{t("report_generating")}</p>
           </div>
           <div className="max-w-md">
-            <ProgressBar value={progress} label={t("report_progress", { n: progress })} />
+            <ReportProgressBar
+              status={generating ? "generating" : "pending"}
+              progress={reportData?.status === "generating" ? reportData.progress : null}
+            />
           </div>
           <p className="text-[12.5px] text-ink-faint">{t("bg_task_report_hint")}</p>
         </Card>

@@ -404,6 +404,17 @@ html:active-view-transition-type(pan-forward, pan-back) {
   }
 }
 
+.report-progress-pending-fill {
+  width: 18%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .report-progress-pending-fill {
+    width: 34%;
+    animation: route-progress-slide 1.4s ease-in-out infinite;
+  }
+}
+
 .stream-scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;

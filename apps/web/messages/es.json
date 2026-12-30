@@ -925,6 +925,7 @@
   "report_positions": "Mis posturas",
   "report_preset_axes": "Ejes de valor predefinidos",
   "report_progress": "{n}% generado",
+  "report_progress_pending": "Preparando la generación del informe…",
   "report_reason": "Razón",
   "report_regenerate": "Regenerar informe",
   "report_retry": "Reintentar",

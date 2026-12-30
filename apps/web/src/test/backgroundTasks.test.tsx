@@ -7,7 +7,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { BackgroundTask } from "@socrates/contract";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { BackgroundTasksPage } from "@/components/BackgroundTasks";
@@ -115,11 +115,49 @@ test("shows running report progress and links to the report", async () => {
   expect(await screen.findByText("Report generation")).toBeTruthy();
   expect(screen.getByText("Trolley problem")).toBeTruthy();
   expect(screen.getByText(/Generating/)).toBeTruthy();
-  const bar = screen.getByRole("progressbar");
+  const bar = screen.getByRole("progressbar", { name: "42% generated" });
+  expect(bar.getAttribute("aria-valuemin")).toBe("0");
+  expect(bar.getAttribute("aria-valuemax")).toBe("100");
   expect(bar.getAttribute("aria-valuenow")).toBe("42");
-  expect(bar.getAttribute("aria-label")).toBe("42% complete");
-  expect(screen.getAllByText(/42% complete/)).toHaveLength(1);
+  expect(bar.getAttribute("aria-label")).toBe("42% generated");
+  expect(screen.getAllByText("42% generated")).toHaveLength(1);
   expect(screen.getByRole("link", { name: "View report" }).getAttribute("href")).toBe("/report/activity-1");
+});
+
+test("shows a queued indeterminate progress bar for pending report tasks", async () => {
+  mocks.list.mockResolvedValue([reportTask({ status: "pending", progress: 0 })]);
+  mount();
+  const bar = await screen.findByRole("progressbar", { name: "Preparing report generation…" });
+  expect(bar.getAttribute("aria-valuenow")).toBeNull();
+  expect(screen.getAllByText("Preparing report generation…")).toHaveLength(1);
+});
+
+test("updates report progress in place and clears it for ready and failed terminal states", async () => {
+  mocks.list.mockResolvedValue([reportTask({ progress: 42 })]);
+  const client = mount();
+  expect(await screen.findByRole("progressbar", { name: "42% generated" })).toBeTruthy();
+  act(() => {
+    client.setQueryData<BackgroundTask[]>(backgroundTasksScopeOptions.queryKey, [reportTask({ progress: 71 })]);
+  });
+  await waitFor(() => expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("71"));
+  expect(screen.getByRole("progressbar", { name: "71% generated" })).toBeTruthy();
+
+  act(() => {
+    client.setQueryData<BackgroundTask[]>(backgroundTasksScopeOptions.queryKey, [
+      reportTask({ status: "ready", progress: 100 }),
+    ]);
+  });
+  await waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+  expect(screen.getByText("Done")).toBeTruthy();
+
+  act(() => {
+    client.setQueryData<BackgroundTask[]>(backgroundTasksScopeOptions.queryKey, [
+      reportTask({ status: "failed", progress: 0, error: { code: "generation_failed" } }),
+    ]);
+  });
+  expect(await screen.findByText("Generation failed — please retry.")).toBeTruthy();
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.getByText("Failed")).toBeTruthy();
 });
 
 test("shows completed topic drafts and keeps completed items on the page", async () => {

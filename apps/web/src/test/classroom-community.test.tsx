@@ -1132,7 +1132,9 @@ test.each(["teacher", "student"] as const)(
     expect(await screen.findByRole("heading", { name: "Live debate" })).toBeTruthy();
     const justice = within(must((await screen.findByText("Justice")).closest("li"), "Justice row"));
     const duty = within(must(screen.getByText("Duty").closest("li"), "Duty row"));
-    expect(justice.getByRole("progressbar", { name: "0% generated" }).getAttribute("aria-valuenow")).toBe("0");
+    expect(
+      justice.getByRole("progressbar", { name: "Preparing report generation…" }).getAttribute("aria-valuenow"),
+    ).toBeNull();
     const bar = duty.getByRole("progressbar", { name: "64% generated" });
     expect(bar.getAttribute("aria-valuenow")).toBe("64");
     expect(duty.getByRole("status").textContent).toBe("Generating the report — check back in a moment…");

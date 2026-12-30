@@ -4,6 +4,7 @@ import { client } from "@/api";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Card, PageHeader, PageShell, ProgressBar, Spinner, buttonStyles, cn } from "@/components/ui";
+import { ReportProgressBar } from "@/components/ReportProgressBar";
 import { markBackgroundTasksSeen } from "@/lib/backgroundTasksSeen";
 import { type MessageKey, useT } from "@/i18n";
 
@@ -65,9 +66,16 @@ export function BackgroundTasksPage({ userId }: { userId: string }) {
                     <p className="mt-1 break-words font-serif text-[19px] leading-snug text-ink">{task.title}</p>
                     <p className="mt-1 text-[13px] text-ink-soft">{t(STATUS_KEYS[task.status])}</p>
                   </div>
-                  {(task.status === "pending" || task.status === "running") && (
-                    <ProgressBar value={task.progress} label={t("bg_task_progress", { n: task.progress })} />
-                  )}
+                  {task.kind === "report_generation"
+                    ? (task.status === "pending" || task.status === "running") && (
+                        <ReportProgressBar
+                          status={task.status === "pending" ? "pending" : "generating"}
+                          progress={task.progress}
+                        />
+                      )
+                    : (task.status === "pending" || task.status === "running") && (
+                        <ProgressBar value={task.progress} label={t("bg_task_progress", { n: task.progress })} />
+                      )}
                   {task.error && (
                     <p role="alert" className="text-[13px] text-flag">
                       {t(ERROR_KEYS[task.error.code])}

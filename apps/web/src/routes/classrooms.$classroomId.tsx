@@ -39,18 +39,9 @@ import {
   useClassroomTopics,
 } from "@/components/ClassroomTopics";
 import { TopicEditorDialog } from "@/components/TopicEditor";
+import { ReportProgressBar } from "@/components/ReportProgressBar";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
-import {
-  Button,
-  Card,
-  ConfirmDialog,
-  PageShell,
-  ProgressBar,
-  SectionTitle,
-  Spinner,
-  buttonStyles,
-  cn,
-} from "@/components/ui";
+import { Button, Card, ConfirmDialog, PageShell, SectionTitle, Spinner, buttonStyles, cn } from "@/components/ui";
 import { apiLangOf, localeOfLang, useFormatDate, useI18n, useT } from "@/i18n";
 import { takeClassroomInvite } from "@/lib/classroomInvite";
 
@@ -405,9 +396,9 @@ function ActivityHistory({ room, history }: { room: ClassroomSummary; history: R
                     <p role="status" className="text-sm text-ink-soft">
                       {t("report_generating")}
                     </p>
-                    <ProgressBar
-                      value={activity.reportProgress}
-                      label={t("report_progress", { n: activity.reportProgress })}
+                    <ReportProgressBar
+                      status={activity.reportProgress === 0 ? "pending" : "generating"}
+                      progress={activity.reportProgress}
                     />
                   </div>
                 )}
