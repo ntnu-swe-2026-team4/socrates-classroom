@@ -449,6 +449,7 @@
   "dlg_offline": "Connection lost — the conversation resumes once it reconnects",
   "dlg_reconnect": "Reconnect",
   "dlg_replay": "Replay",
+  "dlg_report_link": "View the report for this activity",
   "dlg_retry": "Retry",
   "dlg_socrates": "Socrates",
   "dlg_speaking": "Speaking…",

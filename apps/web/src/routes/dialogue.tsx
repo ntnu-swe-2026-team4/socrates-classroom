@@ -6,7 +6,7 @@ import { meQueryOptions } from "@/api/me";
 import { meOf } from "@/api/me";
 import { readActivityId } from "@/api/local";
 import { ChatLayout } from "@/components/ChatLayout";
-import { DialogueView } from "@/components/DialogueView";
+import { DialogueView, type DialogueNoticeAction } from "@/components/DialogueView";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 import { Card, buttonStyles, Pending } from "@/components/ui";
 import { apiLangOf, useI18n } from "@/i18n";
@@ -66,6 +66,10 @@ function DialoguePage() {
   const participantId = activity?.participantId ?? "";
   const isGuest = activity?.participantKind === "guest";
   const showGuestClaim = isGuest && me.data?.isAnonymous === true;
+  const reportLink: DialogueNoticeAction | undefined =
+    activity?.status === "finished" && activityId !== "" && me.data != null
+      ? { label: t("dlg_report_link"), to: "/report/$id", params: { id: activityId } }
+      : undefined;
 
   return (
     <ChatLayout>
@@ -110,6 +114,7 @@ function DialoguePage() {
               ? t("dlg_err_finished")
               : undefined
         }
+        closedAction={reportLink}
         autoSend={q}
         onActivityFinished={activityRefetch}
         onAutoSent={() =>

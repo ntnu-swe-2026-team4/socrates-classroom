@@ -1,4 +1,5 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { Link } from "@tanstack/react-router";
 import { Keyboard, MessageCircleQuestionMark, Mic, Send, Square, TextSearch } from "lucide-react";
 import { BtwPanel, type BtwPanelHandle } from "@/components/BtwPanel";
 import { PhoneBack, type PhoneBackTarget, SidebarToggle, useSidebarOverlay } from "@/components/ChatLayout";
@@ -57,8 +58,13 @@ export interface DialogueViewProps {
   onTermOpened?: () => void;
   headerActions?: ReactNode;
   closedNotice?: ReactNode;
+  closedAction?: DialogueNoticeAction;
   initialVoiceMode?: boolean;
 }
+
+export type DialogueNoticeAction =
+  | { readonly label: string; readonly onClick: () => void }
+  | { readonly label: string; readonly to: "/report/$id"; readonly params: { readonly id: string } };
 
 export type DialogueIntro =
   { readonly kind: "socrates"; readonly text: string } | { readonly kind: "topic"; readonly statement: string };
@@ -82,6 +88,7 @@ export function DialogueView({
   onTermOpened,
   headerActions,
   closedNotice,
+  closedAction,
   initialVoiceMode = false,
 }: DialogueViewProps) {
   const t = useT();
@@ -481,7 +488,7 @@ export function DialogueView({
                   error.code === "protocol_version_mismatch"
                     ? { label: t("dlg_reconnect"), onClick: () => location.reload() }
                     : error.code === "ActivityFinished"
-                      ? undefined
+                      ? closedAction
                       : { label: t("dlg_retry"), onClick: retryLast }
                 }
               />
@@ -509,7 +516,7 @@ export function DialogueView({
               />
             )}
             {closed ? (
-              <Notice text={closed} focusRef={focusClosedNotice} />
+              <Notice text={closed} action={closedAction} focusRef={focusClosedNotice} />
             ) : !ready ? (
               <Notice
                 text={connectGraceOver ? t("dlg_offline") : t("dlg_connecting")}
@@ -699,26 +706,29 @@ function Notice({
 }: {
   text: ReactNode;
   tone?: "alert";
-  action?: { label: string; onClick: () => void };
+  action?: DialogueNoticeAction;
   focusRef?: Ref<HTMLDivElement>;
 }) {
+  const actionClass =
+    "touch-target inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-paper px-2.5 py-1 text-[12.5px] text-ember transition-colors hover:border-ember wrap-anywhere";
   return (
     <div
       ref={focusRef}
       tabIndex={focusRef ? -1 : undefined}
       role={tone === "alert" ? "alert" : "status"}
-      className="flex items-center gap-inline rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink-soft"
+      className="flex flex-wrap items-center gap-inline rounded-xl border border-line bg-card px-3 py-2 text-[13px] text-ink-soft"
     >
       <span className="min-w-0 flex-1">{text}</span>
-      {action && (
-        <button
-          type="button"
-          onClick={action.onClick}
-          className="shrink-0 cursor-pointer rounded-full border border-line-strong px-2.5 py-1 text-[12.5px] text-ember transition-colors hover:border-ember"
-        >
-          {action.label}
-        </button>
-      )}
+      {action &&
+        ("to" in action ? (
+          <Link to={action.to} params={action.params} className={actionClass}>
+            {action.label}
+          </Link>
+        ) : (
+          <button type="button" onClick={action.onClick} className={actionClass}>
+            {action.label}
+          </button>
+        ))}
     </div>
   );
 }
