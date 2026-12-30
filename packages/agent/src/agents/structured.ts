@@ -15,9 +15,22 @@ import {
   type LlmStreamSettlement,
   type LlmTrafficClass,
 } from "@socrates/gateway/endpoint/contract";
+import { classifyFailure, type FailureClass } from "@socrates/gateway/gateway/failure-class";
 
 export type StructuredFailureReason =
   "stream_error" | "stream_aborted" | "no_answer" | "no_structured_answer" | "invalid_payload";
+
+export interface StructuredFailureUpstream {
+  readonly provider?: string;
+  readonly model?: string;
+  readonly errorCode?: string;
+  readonly status?: number;
+  readonly failureClass: FailureClass;
+}
+
+export interface StructuredCallDiagnosticOptions {
+  readonly onUpstreamFailure?: (upstream: StructuredFailureUpstream) => void;
+}
 
 export interface SchemaIssue {
   readonly path: string;
@@ -63,7 +76,7 @@ export type StructuredResult<T> =
       readonly reason: Exclude<StructuredFailureReason, "invalid_payload">;
     };
 
-export interface StructuredCallOptions<T> {
+export interface StructuredCallOptions<T> extends StructuredCallDiagnosticOptions {
   readonly endpoint: LlmEndpoint;
   readonly teacherId: string | null;
   readonly trafficClass?: LlmTrafficClass;
@@ -74,6 +87,50 @@ export interface StructuredCallOptions<T> {
   readonly repairRounds?: number;
   readonly parse: (value: unknown) => T;
   readonly signal?: AbortSignal;
+}
+
+const SAFE_IDENTIFIER = /^[A-Za-z0-9@][A-Za-z0-9@/_.:-]{0,119}$/;
+const SAFE_CODE = /^[A-Za-z0-9_-]{1,32}$/;
+const NUMERIC_ERROR_CODE = /(?:^|[\s(:])(\d{3,5})\)?\s*:/;
+
+function safeIdentifierOf(value: unknown): string | undefined {
+  return typeof value === "string" && SAFE_IDENTIFIER.test(value) ? value : undefined;
+}
+
+function safeCodeOf(value: unknown): string | undefined {
+  if (typeof value === "number" && Number.isInteger(value)) return String(value);
+  return typeof value === "string" && SAFE_CODE.test(value) ? value : undefined;
+}
+
+function upstreamFailureOf(message: AssistantMessage): StructuredFailureUpstream {
+  const errorMessage = message.errorMessage ?? "";
+  const provider = safeIdentifierOf(message.provider);
+  let model = safeIdentifierOf(message.model);
+  let errorCode: string | undefined;
+  let status: number | undefined;
+  for (const diagnostic of message.diagnostics ?? []) {
+    const details = diagnostic.details;
+    if (details !== null && typeof details === "object") {
+      const detailsCode = safeCodeOf(Reflect.get(details, "code"));
+      if (detailsCode !== undefined && errorCode === undefined) errorCode = detailsCode;
+      const detailsModel = safeIdentifierOf(Reflect.get(details, "model"));
+      if (detailsModel !== undefined) model = detailsModel;
+      const detailsStatus = Reflect.get(details, "status");
+      if (typeof detailsStatus === "number" && status === undefined) status = detailsStatus;
+    }
+    const diagnosticCode = safeCodeOf(diagnostic.error?.code);
+    if (diagnosticCode !== undefined && errorCode === undefined) errorCode = diagnosticCode;
+  }
+  const numericCode = NUMERIC_ERROR_CODE.exec(errorMessage)?.[1];
+  if (numericCode !== undefined) errorCode = numericCode;
+  const failureClass = classifyFailure({ errorMessage }).failureClass;
+  return {
+    ...(provider === undefined ? {} : { provider }),
+    ...(model === undefined ? {} : { model }),
+    ...(errorCode === undefined ? {} : { errorCode }),
+    ...(status === undefined ? {} : { status }),
+    failureClass,
+  };
 }
 
 export function issuePathLabel(path: string): string {
@@ -130,6 +187,7 @@ export async function runStructured<T>(options: StructuredCallOptions<T>): Promi
     });
     let message: AssistantMessage | undefined;
     let failure: "stream_error" | "stream_aborted" | undefined;
+    let upstream: StructuredFailureUpstream | undefined;
     const stream = options.endpoint.openStream(model, context, {
       reasoning,
       signal: options.signal,
@@ -139,10 +197,12 @@ export async function runStructured<T>(options: StructuredCallOptions<T>): Promi
       for await (const event of stream.events) {
         if (event.type === "done") {
           message = event.message;
+          upstream = upstreamFailureOf(event.message);
           break;
         }
         if (event.type === "error") {
           failure = event.reason === "aborted" ? "stream_aborted" : "stream_error";
+          upstream = upstreamFailureOf(event.error);
           break;
         }
       }
@@ -151,15 +211,24 @@ export async function runStructured<T>(options: StructuredCallOptions<T>): Promi
     }
     options.signal?.throwIfAborted();
     if (settlement.kind === "provider_stall") throw new ProviderStallError();
-    if (failure) return { kind: "failed", reason: failure };
+    if (failure) {
+      if (upstream) options.onUpstreamFailure?.(upstream);
+      return { kind: "failed", reason: failure };
+    }
     if (message === undefined) return { kind: "failed", reason: "no_answer" };
     const payload = structuredPayloadOf(message, options.tool.name);
-    if (payload === undefined) return { kind: "failed", reason: "no_structured_answer" };
+    if (payload === undefined) {
+      if (upstream) options.onUpstreamFailure?.(upstream);
+      return { kind: "failed", reason: "no_structured_answer" };
+    }
     try {
       return { kind: "ok", value: options.parse(payload) };
     } catch (error) {
       const mismatch = schemaMismatchOf(error);
-      if (round >= repairRounds) return { kind: "failed", reason: "invalid_payload", issues: mismatch.issues };
+      if (round >= repairRounds) {
+        if (upstream) options.onUpstreamFailure?.(upstream);
+        return { kind: "failed", reason: "invalid_payload", issues: mismatch.issues };
+      }
       const issues = mismatch.issues;
       const toolCall = message.content.find(
         (part): part is ToolCall => part.type === "toolCall" && part.name === options.tool.name,
