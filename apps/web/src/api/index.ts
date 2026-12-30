@@ -14,6 +14,7 @@ export type { AdminActionFilters } from "./queries";
 export type {
   ActivityInfo,
   ActivityInvite,
+  ActivitySelfStatus,
   ActivityMode,
   ActivitySlot,
   ActivitySlots,

@@ -48,6 +48,7 @@ export function createClassroomRouter() {
       calendar: registerClassroomCalendar(implementer),
       activity: {
         info: activity.info,
+        selfStatus: activity.selfStatus,
         live: activity.live,
         slots: activity.slots,
         createSlots: activity.createSlots,

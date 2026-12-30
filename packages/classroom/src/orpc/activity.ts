@@ -10,7 +10,13 @@ import { publishClassroom } from "../classroom-events";
 import { retryReport, startReport } from "../report-launch";
 import { toApiStudentReport, toApiTeacherReport } from "../report-mapper";
 import { reclaimExpiredLaunch, storedReportsOf } from "../report-store";
-import { activityLiveSnapshot, backfillTargets, byokQuotaOf, byokQuotaRows } from "../services/activity-live";
+import {
+  activityLiveSnapshot,
+  activitySelfStatusOf,
+  backfillTargets,
+  byokQuotaOf,
+  byokQuotaRows,
+} from "../services/activity-live";
 import { systemHealthOf } from "@socrates/gateway/gateway/health";
 import { insertSlots, slotNames } from "../services/activity-slots";
 import { concludedAtOf, storedTranscriptsOf, unprojectedOf } from "../services/chat-transcripts";
@@ -26,8 +32,10 @@ import {
   ensureParticipant,
   localizedTopicOf,
   participantOf,
+  type ActivityAccess,
   type ActivityRow,
   type ActivityTopicRow,
+  type ParticipantRow,
 } from "../services/members";
 import { topicTranslationsFor } from "../services/topic-translation-jobs";
 import {
@@ -106,17 +114,22 @@ async function slotsPayload(context: ClassroomContext, activityId: string) {
   return { activityId, mode: "test" as const, maxSlots: ACTIVITY_SLOT_MAX, slots };
 }
 
+async function selfParticipantOf(ports: ClassroomPorts, access: ActivityAccess): Promise<ParticipantRow | null> {
+  const { activity, participant, member, isTeacher, user } = access;
+  if (isTeacher || activity.finished_at || !user) return participant;
+  return (
+    participant ??
+    (await ensureParticipant(ports.db, activity.id, { id: user.id, name: member?.name ?? user.id }, nowIso()))
+  );
+}
+
 export function registerActivity(implementer: ClassroomImplementer) {
   const info = implementer.activity.info.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const { id, participantId: requested } = input;
     const access = await activityAccessOfContext(context, id);
-    const { activity, classroom, participant, member, isTeacher, user } = access;
-    let self =
-      isTeacher || activity.finished_at || !user
-        ? participant
-        : (participant ??
-          (await ensureParticipant(ports.db, activity.id, { id: user.id, name: member?.name ?? user.id }, nowIso())));
+    const { activity, classroom, isTeacher, user } = access;
+    let self = await selfParticipantOf(ports, access);
     if (isTeacher && requested) {
       const slot = activity.mode === "test" ? await participantOf(ports.db, activity.id, requested) : null;
       if (slot?.kind !== "teacher" || slot.user_id !== user?.id) fail(403, "forbidden");
@@ -140,6 +153,21 @@ export function registerActivity(implementer: ClassroomImplementer) {
     return activity.finished_at === null
       ? { ...base, status: "active" as const, finishedAt: null }
       : { ...base, status: "finished" as const, finishedAt: activity.finished_at };
+  });
+
+  const selfStatus = implementer.activity.selfStatus.handler(async ({ input, context }) => {
+    const ports = context.classroomPorts;
+    const access = await activityAccessOfContext(context, input.id);
+    const self = await selfParticipantOf(ports, access);
+    if (!self) fail(404, "not_found");
+    const snapshot = await activityLiveSnapshot(ports.db, access.activity.id);
+    if (!snapshot) fail(404, "not_found");
+    if (snapshot.reproject.includes(self.id) && context.waitUntil) {
+      context.waitUntil(Promise.allSettled([ports.chat.getByName(`${access.activity.id}:${self.id}`).projectAll()]));
+    }
+    const status = activitySelfStatusOf(snapshot, self.id);
+    if (!status) fail(404, "not_found");
+    return status;
   });
 
   const live = implementer.activity.live.handler(async ({ input, context }) => {
@@ -448,5 +476,17 @@ export function registerActivity(implementer: ClassroomImplementer) {
     };
   });
 
-  return { info, live, slots, createSlots, finish, retry, setEngagementVisibility, setIdleTimeout, report, mine };
+  return {
+    info,
+    selfStatus,
+    live,
+    slots,
+    createSlots,
+    finish,
+    retry,
+    setEngagementVisibility,
+    setIdleTimeout,
+    report,
+    mine,
+  };
 }

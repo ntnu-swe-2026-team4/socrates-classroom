@@ -1,6 +1,8 @@
 import { DEFAULT_INITIAL_MODE, type SocraticMode, type StudentLive } from "@socrates/contract";
+import type { LiveSnapshot } from "../src/services/activity-live";
 import { describe, expect, it } from "vitest";
 import {
+  activitySelfStatusOf,
   BYOK_WARNING_RATIO,
   byokQuotaOf,
   byokQuotaRowOf,
@@ -213,6 +215,85 @@ describe("studentLiveStatusOf idle threshold", () => {
     expect(studentLiveStatusOf(3, NOW - 10_000_000, NOW - 1_000, NOW, 1)).toBe("concluded");
     expect(studentLiveStatusOf(3, null, null, NOW, 120)).toBe("unknown");
     expect(studentLiveStatusOf(null, NOW, null, NOW, 120)).toBe("unknown");
+  });
+});
+
+function snapshotOf(
+  student: Partial<StudentLive>,
+  options: { idleTimeoutMinutes?: number; finishedAt?: string } = {},
+): LiveSnapshot {
+  const students: StudentLive[] = [
+    {
+      id: "p1",
+      name: "王小明",
+      kind: "member",
+      status: "active",
+      rounds: 1,
+      lastActiveAt: new Date(NOW).toISOString(),
+      concludedAt: null,
+      conclusionProposed: false,
+      flags: null,
+      tone: null,
+      mode: "probing",
+      ...student,
+    },
+  ];
+  const idleTimeoutMinutes = options.idleTimeoutMinutes ?? 5;
+  const asOf = new Date(NOW).toISOString();
+  return options.finishedAt === undefined
+    ? {
+        live: { activityId: "a1", idleTimeoutMinutes, asOf, status: "active", finishedAt: null, students },
+        reproject: [],
+      }
+    : {
+        live: {
+          activityId: "a1",
+          idleTimeoutMinutes,
+          asOf,
+          status: "finished",
+          finishedAt: options.finishedAt,
+          students,
+        },
+        reproject: [],
+      };
+}
+
+describe("activitySelfStatusOf", () => {
+  it("projects only the calling participant with the activity's idle threshold and finish time", () => {
+    const snapshot = snapshotOf(
+      {
+        status: "idle",
+        conclusionProposed: true,
+        rounds: 3,
+        lastActiveAt: "2026-01-01T00:00:00.000Z",
+      },
+      { idleTimeoutMinutes: 12, finishedAt: "2026-01-01T01:00:00.000Z" },
+    );
+    expect(activitySelfStatusOf(snapshot, "p1")).toEqual({
+      participantId: "p1",
+      status: "idle",
+      conclusionProposed: true,
+      rounds: 3,
+      lastActiveAt: "2026-01-01T00:00:00.000Z",
+      concludedAt: null,
+      idleTimeoutMinutes: 12,
+      finishedAt: "2026-01-01T01:00:00.000Z",
+    });
+    expect(activitySelfStatusOf(snapshot, "p_other")).toBeNull();
+  });
+
+  it("reports an active activity with a null finish time", () => {
+    const snapshot = snapshotOf({ status: "not_started", rounds: 0, lastActiveAt: null, mode: null });
+    expect(activitySelfStatusOf(snapshot, "p1")).toEqual({
+      participantId: "p1",
+      status: "not_started",
+      conclusionProposed: false,
+      rounds: 0,
+      lastActiveAt: null,
+      concludedAt: null,
+      idleTimeoutMinutes: 5,
+      finishedAt: null,
+    });
   });
 });
 

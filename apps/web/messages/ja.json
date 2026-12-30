@@ -452,6 +452,7 @@
   "dlg_retry": "再試行",
   "dlg_socrates": "ソクラテス",
   "dlg_speaking": "応答中…",
+  "dlg_status_label": "あなたの状態",
   "dlg_streaming": "回答を書いています…",
   "dlg_tap_to_interrupt": "タップで遮る",
   "dlg_text_mode": "入力に切り替える",

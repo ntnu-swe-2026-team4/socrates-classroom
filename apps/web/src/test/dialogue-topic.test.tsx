@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { DialogueView, type DialogueIntro } from "@/components/DialogueView";
 import { setLocale, translate } from "@/i18n";
 import type { EntryRecord } from "@earendil-works/pi-durable";
-import { LOCALES, type ServerMessage } from "@socrates/contract";
+import { LOCALES, type ActivitySelfStatus, type ServerMessage } from "@socrates/contract";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { clientFrames, conversationIdOf, entryIdOf, helloFrame, must, viewFrame } from "./helpers";
 
@@ -118,7 +118,7 @@ function assistantEntry(id: number, text: string): EntryRecord {
   return { id: entryIdOf(id), conversationId: conversationIdOf("1"), kind: "pi.assistant", model: [message] };
 }
 
-function mountView(props: { intro?: DialogueIntro; prompts?: string[] }) {
+function mountView(props: { intro?: DialogueIntro; prompts?: string[]; studentStatus?: ActivitySelfStatus }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
@@ -177,6 +177,26 @@ test("#805: the empty state shows prompts[0] as a static Socrates opening bubble
   expect(transcriptOf(container)).toContain(STATEMENT);
   expect(transcriptOf(container)).toContain(PROMPTS[0]);
   expect(submittedInputs()).toEqual([]);
+});
+
+test("#1030: renders the student's own status in the dialogue header", () => {
+  mountView({
+    intro: TOPIC,
+    prompts: [...PROMPTS],
+    studentStatus: {
+      participantId: "u_1",
+      status: "active",
+      conclusionProposed: false,
+      rounds: 1,
+      lastActiveAt: "2026-01-01T00:00:00.000Z",
+      concludedAt: null,
+      idleTimeoutMinutes: 5,
+      finishedAt: null,
+    },
+  });
+  emit(viewFrame([]));
+  expect(screen.getByText("Recently active")).toBeTruthy();
+  expect(screen.getByText("Your status")).toBeTruthy();
 });
 
 test("#805: 'Another question' cycles through the topic prompts without sending any user message", () => {

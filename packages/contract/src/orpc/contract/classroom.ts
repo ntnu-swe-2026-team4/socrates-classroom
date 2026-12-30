@@ -4,6 +4,7 @@ import {
   ActivityInfoSchema,
   ActivityInviteSchema,
   ActivityLiveSchema,
+  ActivitySelfStatusSchema,
   ActivitySlotCreateInputSchema,
   ActivitySlotsSchema,
   ActivityStartInputSchema,
@@ -555,6 +556,16 @@ export const classroomContract = {
       })
       .input(z.object({ id: z.string(), participantId: z.string().optional() }))
       .output(ActivityInfoSchema),
+    selfStatus: sessionOc(noLimit("session-scoped read"))
+      .route({
+        method: "GET",
+        path: "/activities/{id}/self-status",
+        summary: "Student's own participation status in an activity",
+        tags: ["activity"],
+        successDescription: "Current participation status for the calling participant",
+      })
+      .input(z.object({ id: z.string() }))
+      .output(ActivitySelfStatusSchema),
     live: claimedOc(noLimit("read-only"))
       .route({
         method: "GET",

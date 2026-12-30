@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   ActivityInfoSchema,
+  ActivitySelfStatusSchema,
   BackgroundTaskSchema,
   ChatTurnEventSchema,
   ActivityLiveSchema,
@@ -653,6 +654,35 @@ describe("Stored* codecs", () => {
     expect(parsed.p_1?.indicators).toBeNull();
     expect(() => StoredStudentReportsCodec.decode({ p_1: { analysis: null } })).toThrow();
     expect(() => StoredStudentReportsCodec.decode({ v: 2, data: {} })).toThrow();
+  });
+});
+
+describe("ActivitySelfStatusSchema (#1030)", () => {
+  const base = {
+    participantId: "p_1",
+    status: "active",
+    conclusionProposed: false,
+    rounds: 2,
+    lastActiveAt: "2026-01-01T00:00:00.000Z",
+    concludedAt: null,
+    idleTimeoutMinutes: 5,
+    finishedAt: null,
+  };
+
+  it("accepts every participant status and nullable timestamps", () => {
+    for (const status of StudentLiveSchema.shape.status.options) {
+      expect(ActivitySelfStatusSchema.safeParse({ ...base, status }).success).toBe(true);
+    }
+    expect(
+      ActivitySelfStatusSchema.safeParse({
+        ...base,
+        status: "concluded",
+        conclusionProposed: true,
+        concludedAt: "2026-01-01T00:01:00.000Z",
+        finishedAt: "2026-01-01T02:00:00.000Z",
+      }).success,
+    ).toBe(true);
+    expect(ActivitySelfStatusSchema.safeParse({ ...base, status: "sleeping" }).success).toBe(false);
   });
 });
 
