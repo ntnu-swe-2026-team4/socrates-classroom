@@ -1,6 +1,6 @@
 import {
   CHAT_PROJECTOR_VERSION,
-  VIOLATION_TYPES,
+  normalizeViolationType,
   stripDiagramBlocksForSpeech,
   type ViolationType,
 } from "@socrates/contract";
@@ -52,7 +52,7 @@ export function transcriptOfEventRows(rows: readonly EventRow[]): StoredTranscri
 }
 
 function violationTypeOf(value: string | null): ViolationType {
-  return VIOLATION_TYPES.find((candidate) => candidate === value) ?? "other";
+  return normalizeViolationType(value);
 }
 
 const PARTICIPANT_CHUNK = 50;

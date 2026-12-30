@@ -118,6 +118,36 @@ function concludedRow(entryId: number): EventRow {
   };
 }
 
+describe("liveAggregateOf flags", () => {
+  const violation = (entryId: number, violation_type: string): EventRow => ({
+    participant_id: "p1",
+    entry_id: entryId,
+    kind: "violation",
+    role: null,
+    emotion: null,
+    violation_type,
+    mode: null,
+    occurred_at: entryId * 100,
+  });
+
+  it("keeps the latest flag per canonical category", () => {
+    const aggregate = liveAggregateOf([
+      violation(4, "profanity"),
+      violation(5, "profanity"),
+      violation(6, "harassment_hate"),
+    ]);
+    expect(aggregate.flags).toEqual([
+      { id: "5", type: "profanity" },
+      { id: "6", type: "harassment_hate" },
+    ]);
+  });
+
+  it("upcasts legacy math/coding/other labels to off_topic", () => {
+    const aggregate = liveAggregateOf([violation(4, "math"), violation(5, "coding"), violation(6, "other")]);
+    expect(aggregate.flags).toEqual([{ id: "6", type: "off_topic" }]);
+  });
+});
+
 describe("liveAggregateOf mode derivation", () => {
   it("returns null mode before any mode event or turn", () => {
     const aggregate = liveAggregateOf([]);

@@ -26,7 +26,7 @@ import {
   type UserSchema,
   type ViolationSliceSchema,
 } from "../src/index";
-import type { ActivityInfoSchema } from "../src/index";
+import { FLAGGABLE_VIOLATION_TYPES, VIOLATION_TYPES, type ActivityInfoSchema } from "../src/index";
 import type { SystemHealth } from "../src/index";
 
 export const textArb = fc.string({ minLength: 1, maxLength: 40 });
@@ -93,7 +93,7 @@ export const analysisArb: fc.Arbitrary<z.infer<typeof StudentAnalysisSchema>> = 
 
 export const violationSliceArb: fc.Arbitrary<z.infer<typeof ViolationSliceSchema>> = fc.record({
   turn: fc.integer({ min: 1, max: 40 }),
-  type: fc.constantFrom("on_topic", "math", "coding", "injection", "other"),
+  type: fc.constantFrom(...VIOLATION_TYPES),
   excerpt: fc.string({ maxLength: 80 }),
 });
 
@@ -106,7 +106,7 @@ export const reportPositionArb: fc.Arbitrary<z.infer<typeof ReportPositionSchema
 
 export const flagArb: fc.Arbitrary<z.infer<typeof LiveFlagSchema>> = fc.record({
   id: fc.string({ minLength: 1, maxLength: 12 }),
-  type: fc.constantFrom("math", "coding", "injection", "other"),
+  type: fc.constantFrom(...FLAGGABLE_VIOLATION_TYPES),
 });
 
 export const classPositionArb = fc.record({

@@ -87,12 +87,12 @@ describe("judgment gateway (stateless one-shot facade over the judgment traffic 
     const seen: Array<{ model: string; inputs: Record<string, unknown> }> = [];
     const gateway = gatewayWith(decisionOf("model-violation"), routes, async (model, inputs) => {
       seen.push({ model, inputs });
-      return { answers: { violation: { choice: "coding", probabilities: { coding: 0.9 } } } };
+      return { answers: { violation: { choice: "off_topic", probabilities: { off_topic: 0.9 } } } };
     });
 
     const result = await gateway.run("violation", VIOLATION_TASK);
 
-    expect(result).toEqual({ answers: { violation: { choice: "coding", probabilities: { coding: 0.9 } } } });
+    expect(result).toEqual({ answers: { violation: { choice: "off_topic", probabilities: { off_topic: 0.9 } } } });
     expect(seen).toEqual([{ model: "model-violation", inputs: VIOLATION_TASK }]);
     expect(routes.pick).toEqual([
       { trafficClass: "judgment", keyedMembers: [], canServeChat: false, canServeModel: true },

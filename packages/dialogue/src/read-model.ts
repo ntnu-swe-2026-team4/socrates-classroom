@@ -5,8 +5,8 @@ import {
   conclusionEventOf,
   EMOTIONS,
   SOCRATES_MODE_KIND,
+  normalizeViolationType,
   SOCRATIC_MODES,
-  VIOLATION_TYPES,
   type ChatTurnEvent,
   type Emotion,
   type SocraticMode,
@@ -24,7 +24,7 @@ function emotionOf(value: unknown): Emotion | null {
 }
 
 function violationTypeOf(value: unknown): ViolationType {
-  return typeof value === "string" ? (VIOLATION_TYPES.find((candidate) => candidate === value) ?? "other") : "other";
+  return normalizeViolationType(value);
 }
 
 function socraticModeOf(value: unknown): SocraticMode | null {

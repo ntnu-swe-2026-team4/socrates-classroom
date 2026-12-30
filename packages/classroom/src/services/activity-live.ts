@@ -5,6 +5,7 @@ import {
   DEFAULT_INITIAL_MODE,
   LiveFlagSchema,
   type LiveFlag,
+  normalizeViolationType,
   LiveToneSchema,
   type LiveTone,
   SOCRATIC_MODES,
@@ -152,8 +153,11 @@ export function liveAggregateOf(events: readonly EventRow[]): LiveAggregate {
       conclusionProposed = true;
     } else if (event.kind === "concluded") {
       concludedAt ??= event.occurred_at;
-    } else if (event.kind === "violation") {
-      const parsed = LiveFlagSchema.safeParse({ id: String(event.entry_id), type: event.violation_type });
+    } else if (event.kind === "violation" && event.violation_type !== null) {
+      const parsed = LiveFlagSchema.safeParse({
+        id: String(event.entry_id),
+        type: normalizeViolationType(event.violation_type),
+      });
       if (!parsed.success) continue;
       const existing = flags.get(parsed.data.type);
       if (existing === undefined || event.entry_id > Number(existing.id)) flags.set(parsed.data.type, parsed.data);

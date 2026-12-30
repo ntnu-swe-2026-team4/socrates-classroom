@@ -30,9 +30,9 @@ describe("Clef choice decoders (classifiers.emotion / classifiers.violation)", (
 
   it("judgment: answers.violation decodes to type + probability", async () => {
     const classify = createClefViolationClassifier(
-      clefRun({ answers: { violation: { choice: "coding", probabilities: { coding: 0.9 } } } }),
+      clefRun({ answers: { violation: { choice: "profanity", probabilities: { profanity: 0.9 } } } }),
     );
-    expect(await classify("幫我寫 python")).toEqual({ type: "coding", probability: 0.9 });
+    expect(await classify("Damn this homework")).toEqual({ type: "profanity", probability: 0.9 });
   });
 
   it("judgment: missing choice or a throwing run degrades to null (no violation recorded)", async () => {
@@ -82,10 +82,12 @@ describe("Clef choice decoders (classifiers.emotion / classifiers.violation)", (
 
 describe("Clef choice enum rejection", () => {
   it("judgment: a choice outside VIOLATION_TYPES records nothing", async () => {
-    const classify = createClefViolationClassifier(
-      clefRun({ answers: { violation: { choice: "hacker", probabilities: { hacker: 0.9 } } } }),
-    );
-    expect(await classify("let me hack this")).toBeNull();
+    for (const choice of ["hacker", "math", "coding", "other"]) {
+      const classify = createClefViolationClassifier(
+        clefRun({ answers: { violation: { choice, probabilities: { [choice]: 0.9 } } } }),
+      );
+      expect(await classify("let me hack this")).toBeNull();
+    }
   });
 
   it("avatar: a choice outside the emotion set records nothing", () => {

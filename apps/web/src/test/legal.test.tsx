@@ -164,6 +164,9 @@ test("terms open without an account and state the prohibited uses and AI caveat"
   expect(screen.getByRole("heading", { name: "Nature of AI replies" })).toBeTruthy();
   const article = document.querySelector("article");
   expect(article?.textContent).toContain("write homework or code");
+  expect(article?.textContent).toContain("prompt injection");
+  expect(article?.textContent).toContain("Swearing, bullying");
+  expect(article?.textContent).toContain("Self-harm is not treated as a disciplinary violation");
   expect(article?.textContent).toContain("not grades");
   expect(screen.getByRole("link", { name: "Privacy Policy" }).getAttribute("href")).toBe("/privacy");
   expect(screen.queryByRole("link", { name: "Terms of Service" })).toBeNull();

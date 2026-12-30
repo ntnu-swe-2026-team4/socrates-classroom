@@ -5,6 +5,7 @@ import reportHeadingFontUrl from "@/assets/GenSenRounded2TW-Bold.woff?url";
 import { type Locale, type MessageKey, translate } from "@/i18n";
 import { ENGAGEMENT_DIMENSIONS } from "@/lib/engagement";
 import { indicatorsToGoals, reachOf, ringPoints, shapePoints, spoke } from "@/lib/thinking";
+import { VIOLATION_LABEL_KEYS, VIOLATION_SEVERITY } from "@/lib/violation";
 
 type Person = StudentReport | TeacherReport["students"][number];
 const disclosedEngagement = (person: Person): Engagement | null =>
@@ -22,6 +23,8 @@ export interface ReportPdfPalette {
   surface: string;
   accent: string;
   line: string;
+  flag: string;
+  care: string;
   clusters: readonly [string, string, string, string, string];
 }
 
@@ -39,6 +42,8 @@ export function reportPdfPalette(): ReportPdfPalette {
     surface: token("comic-ground"),
     accent: token("comic-ochre"),
     line: token("comic-dot"),
+    flag: token("flag"),
+    care: token("moss"),
     clusters: [
       token("stance-base-1"),
       token("stance-base-2"),
@@ -271,12 +276,19 @@ export function reportPdfDefinition(
       if (person.violations.length)
         content.push(
           heading(t("report_violations")),
-          ...person.violations.map(
-            (item): Content => ({
-              text: `#${item.turn} · ${item.type} —「${item.excerpt}」`,
+          ...person.violations.map((item): Content => {
+            const severity = VIOLATION_SEVERITY[item.type];
+            return {
+              text: [
+                { text: `#${item.turn} · ` },
+                { text: t(VIOLATION_LABEL_KEYS[item.type]), bold: severity !== "standard" },
+                { text: ` —「${item.excerpt}」` },
+              ],
+              ...(severity === "severe" ? { color: colors.flag } : {}),
+              ...(severity === "care" ? { color: colors.care } : {}),
               margin: [0, 0, 0, 8],
-            }),
-          ),
+            };
+          }),
         );
     }
     content.push(...engagement(disclosedEngagement(person), reference));

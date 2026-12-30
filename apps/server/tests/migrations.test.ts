@@ -691,6 +691,59 @@ describe("migration 050: activity topic axes snapshot (#932)", () => {
   });
 });
 
+describe("migration 056: violation taxonomy (#431, #1029)", () => {
+  it("widens the violation_type CHECK for the seven categories and keeps legacy rows readable", async () => {
+    const before = migrations.filter((migration) => migration.name < "056");
+    const widen = migrations.filter((migration) => migration.name.startsWith("056"));
+    expect(widen).toHaveLength(1);
+    await applyD1Migrations(env.DB, before);
+
+    const at = "2026-12-10T00:00:00.000Z";
+    await run(
+      env.DB,
+      `INSERT INTO activity_participants (activity_id, id, user_id, kind, display_name, tos_accepted_at, joined_at)
+       VALUES ('a1', 'p_056', NULL, 'guest', '分類測試', NULL, $at)`,
+      { at },
+    );
+    const insertViolation = (entryId: number, violation_type: string) =>
+      run(
+        env.DB,
+        `INSERT INTO chat_turn_events
+         (activity_id, participant_id, entry_id, event_version, kind, turn, violation_type, excerpt, occurred_at)
+         VALUES ('a1', 'p_056', $entryId, 1, 'violation', 1, $violation_type, '內容', 1764892800000)`,
+        { entryId, violation_type },
+      );
+    await insertViolation(1, "math");
+    await expect(insertViolation(2, "off_topic")).rejects.toThrow();
+    await expect(insertViolation(3, "profanity")).rejects.toThrow();
+
+    const rowsBefore = await all(env.DB, "SELECT entry_id, violation_type FROM chat_turn_events ORDER BY entry_id");
+    await applyD1Migrations(env.DB, widen);
+    expect(await all(env.DB, "SELECT entry_id, violation_type FROM chat_turn_events ORDER BY entry_id")).toEqual(
+      rowsBefore,
+    );
+
+    for (const [index, type] of [
+      "on_topic",
+      "off_topic",
+      "injection",
+      "profanity",
+      "harassment_hate",
+      "unsafe_content",
+      "self_harm",
+      "coding",
+      "other",
+    ].entries()) {
+      await insertViolation(index + 2, type);
+    }
+    await expect(insertViolation(99, "bogus")).rejects.toThrow();
+    expect(await all(env.DB, "PRAGMA foreign_key_check")).toEqual([]);
+
+    await run(env.DB, "DELETE FROM activity_participants WHERE activity_id = 'a1' AND id = 'p_056'");
+    expect(await all(env.DB, "SELECT entry_id FROM chat_turn_events WHERE participant_id = 'p_056'")).toEqual([]);
+  });
+});
+
 describe("migration 038: usage ledger cache/reasoning columns and nullable cost (#474)", () => {
   it("rebuilds both usage tables: legacy rows survive, cache columns land, cost becomes nullable", async () => {
     const widen = migrations.filter((migration) => migration.name.startsWith("038"));

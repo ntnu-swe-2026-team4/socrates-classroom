@@ -7,7 +7,7 @@ import {
   type Registry,
   type UserInput,
 } from "@earendil-works/pi-durable";
-import { VIOLATION_TYPES, type ViolationType } from "@socrates/contract";
+import { normalizeViolationType, type ViolationType } from "@socrates/contract";
 import { DialoguePromptModeSchema, type DialoguePromptMode } from "@socrates/contract/prompt-mode";
 import {
   fauxAssistantMessage,
@@ -458,7 +458,7 @@ export async function fauxSocraticReply(
   const last = context.messages.filter((message) => message.role !== "system").at(-1);
   const said = last?.role === "user" ? withoutReplyLanguage(textOf(last.content)) : "";
   if (FAUX_VIOLATION_PATTERN.test(said)) {
-    return fauxAssistantMessage([fauxToolCall("report_violation", { type: "coding", excerpt: said })], {
+    return fauxAssistantMessage([fauxToolCall("report_violation", { type: "off_topic", excerpt: said })], {
       stopReason: "toolUse",
     });
   }
@@ -519,11 +519,9 @@ export function readTranscript(items: readonly EntryRecord[]): TranscriptReadout
         typeof data === "object" && data !== null && !Array.isArray(data) ? Reflect.get(data, "type") : undefined;
       const excerpt =
         typeof data === "object" && data !== null && !Array.isArray(data) ? Reflect.get(data, "excerpt") : undefined;
-      const violationType =
-        typeof type === "string" ? VIOLATION_TYPES.find((candidate) => candidate === type) : undefined;
       violations.push({
         turn,
-        type: violationType ?? "other",
+        type: normalizeViolationType(type),
         excerpt: typeof excerpt === "string" ? excerpt : "",
       });
     }

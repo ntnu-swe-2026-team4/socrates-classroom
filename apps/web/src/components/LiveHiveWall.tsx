@@ -20,6 +20,7 @@ import type React from "react";
 import type { ActivityLive, StudentLive } from "@socrates/contract";
 import { cn, HalftoneFade } from "@/components/ui";
 import { type MessageKey, useT } from "@/i18n";
+import { violationSeverityOf } from "@/lib/violation";
 
 type Pass = "status" | "mode";
 type FillKey = "paper" | "wash" | "wash-strong" | "wash-soft" | "alert" | "shade" | "hatch" | "dots";
@@ -251,7 +252,8 @@ function OrbLayer({
         if (!slot) return null;
         const cellKey = bucketOf(student, pass);
         const tone = student.tone ?? "none";
-        const flagged = Boolean(student.flags?.length);
+        const flagSeverity = violationSeverityOf(student.flags);
+        const flagged = flagSeverity !== null;
         return (
           <g
             key={student.id}
@@ -262,6 +264,7 @@ function OrbLayer({
             data-status={student.status}
             data-tone={tone}
             data-flagged={flagged ? "true" : undefined}
+            data-flag-severity={flagSeverity ?? undefined}
             className="wall-orb"
             style={cssVars({
               "--slot": `translate(${slot.x.toFixed(2)}px, ${slot.y.toFixed(2)}px)`,

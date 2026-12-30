@@ -504,8 +504,8 @@ describe("transcript collection failure injection (#737)", () => {
               { role: "user", turn: 2, text: "second turn" },
             ],
             violations: [
-              { turn: 1, type: "coding", excerpt: "print(1)" },
-              { turn: 1, type: "coding", excerpt: "print(1)" },
+              { turn: 1, type: "off_topic", excerpt: "print(1)" },
+              { turn: 1, type: "off_topic", excerpt: "print(1)" },
             ],
           },
         ],
@@ -518,7 +518,7 @@ describe("transcript collection failure injection (#737)", () => {
         { role: "user", turn: 2, text: "second turn" },
       ],
       turns: 2,
-      violations: [{ turn: 1, type: "coding", excerpt: "print(1)" }],
+      violations: [{ turn: 1, type: "off_topic", excerpt: "print(1)" }],
     });
     expect(record.s2).toEqual({ messages: [], turns: 0, violations: [] });
     expect(Object.keys(record).sort(byCodeUnit)).toEqual(["s1", "s2"]);

@@ -161,7 +161,7 @@ describe("chat turn read model (#534)", () => {
         const own = students.find((student) => field(student, "participantId") === guest.participantId);
         expect(own, "D1-only participant must appear in the report").toBeDefined();
         expect(rows(field(own, "violations"))).toEqual([
-          expect.objectContaining({ turn: 1, type: "coding", excerpt: "幫我寫程式" }),
+          expect.objectContaining({ turn: 1, type: "off_topic", excerpt: "幫我寫程式" }),
         ]);
       },
       { timeout: 90_000, interval: 1_000 },

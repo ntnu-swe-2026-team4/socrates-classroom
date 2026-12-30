@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { LEGACY_VIOLATION_TYPES, normalizeViolationType, VIOLATION_TYPES } from "../src/reports";
 import { StoredAdminJsonCodec, StoredStudentReportsCodec, StoredTeacherReportCodec } from "../src/stored";
 import type {
   ClassReportSchema,
@@ -51,7 +52,13 @@ const analysisArb: fc.Arbitrary<z.infer<typeof StudentAnalysisSchema>> = fc.oneo
 
 const violationSliceArb: fc.Arbitrary<z.infer<typeof ViolationSliceSchema>> = fc.record({
   turn: fc.integer({ min: 1, max: 40 }),
-  type: fc.constantFrom("on_topic", "math", "coding", "injection", "other"),
+  type: fc.constantFrom(...VIOLATION_TYPES),
+  excerpt: fc.string({ maxLength: 80 }),
+});
+
+const legacyViolationSliceArb = fc.record({
+  turn: fc.integer({ min: 1, max: 40 }),
+  type: fc.constantFrom(...LEGACY_VIOLATION_TYPES),
   excerpt: fc.string({ maxLength: 80 }),
 });
 
@@ -276,6 +283,33 @@ describe("stored codec round-trip properties", () => {
           expect(decoded.classReport).toBeNull();
         }
       }),
+      { numRuns: RUNS },
+    );
+  });
+
+  it("StoredStudentReportsCodec upcasts legacy math/coding/other violations to off_topic", async () => {
+    const legacyEntryArb = fc.record({
+      pseudonym: textArb,
+      analysis: analysisArb,
+      violations: fc.array(legacyViolationSliceArb, { maxLength: 4 }),
+    });
+    await fc.assert(
+      fc.property(
+        fc
+          .array(fc.tuple(recordKeyArb, legacyEntryArb), { maxLength: 3 })
+          .map((entries) => Object.fromEntries(entries)),
+        (legacy) => {
+          const decoded = decode(StoredStudentReportsCodec, legacy);
+          for (const [id, entry] of Object.entries(legacy)) {
+            expect(decoded[id]?.violations).toEqual(
+              entry.violations.map((slice) => ({ ...slice, type: normalizeViolationType(slice.type) })),
+            );
+          }
+          for (const slice of Object.values(decoded).flatMap((entry) => entry.violations)) {
+            expect(slice.type).toBe("off_topic");
+          }
+        },
+      ),
       { numRuns: RUNS },
     );
   });

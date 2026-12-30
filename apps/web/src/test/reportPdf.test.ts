@@ -15,6 +15,8 @@ const palette = {
   surface: "#f3f3f1",
   accent: "#ceae62",
   line: "#cfcfcb",
+  flag: "#a3241f",
+  care: "#5c6b2f",
   clusters: ["#c1302a", "#2f5d8a", "#a57a14", "#5c6b2f", "#7a4a8c"] as const,
 };
 const reportPdfDefinition = (selection: Parameters<typeof buildPdf>[0], locale: Locale) =>
@@ -157,6 +159,34 @@ test("a selected student PDF contains only the selected student and never a part
   const guestDoc = JSON.stringify(reportPdfDefinition({ kind: "person", report, person: guest }, "en"));
   expect(guestDoc).toContain("Bob Private [Guest]");
   expect(guestDoc).not.toContain("Alice Private");
+});
+
+test("violations render localized labels with severe and care emphasis", () => {
+  const person = report.students[0];
+  if (!person) throw new Error("Missing test student");
+  const document = JSON.stringify(
+    reportPdfDefinition(
+      {
+        kind: "person",
+        report,
+        person: {
+          ...person,
+          analysis: { stated: false, doing: { text: "Weighing the options", turns: [1] } },
+          violations: [
+            { turn: 1, type: "harassment_hate", excerpt: "insult" },
+            { turn: 2, type: "self_harm", excerpt: "care" },
+            { turn: 3, type: "off_topic", excerpt: "homework" },
+          ],
+        },
+      },
+      "en",
+    ),
+  );
+  expect(document).toContain("Harassment or hate");
+  expect(document).toContain("Self-harm concern");
+  expect(document).toContain("Off-topic / academic misuse");
+  expect(document).toContain(palette.flag);
+  expect(document).toContain(palette.care);
 });
 
 test("short multiline topics are normalized to one running-header line", async () => {

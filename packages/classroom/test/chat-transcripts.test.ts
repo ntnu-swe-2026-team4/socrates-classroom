@@ -31,7 +31,7 @@ describe("transcriptOfEventRows diagram stripping (#434)", () => {
     expect(transcript.messages).toEqual([{ role: "user", turn: 1, text: raw }]);
   });
 
-  it("still rebuilds messages and violations in entry order", () => {
+  it("still rebuilds messages and canonical violations in entry order", () => {
     const transcript = transcriptOfEventRows([
       rowOf("user", "怎麼證明我存在"),
       {
@@ -40,7 +40,7 @@ describe("transcriptOfEventRows diagram stripping (#434)", () => {
         turn: 1,
         role: null,
         text: null,
-        violation_type: "coding",
+        violation_type: "profanity",
         excerpt: "寫作業",
       },
       rowOf("assistant", "先問你自己"),
@@ -49,6 +49,53 @@ describe("transcriptOfEventRows diagram stripping (#434)", () => {
       { role: "user", turn: 1, text: "怎麼證明我存在" },
       { role: "assistant", turn: 1, text: "先問你自己" },
     ]);
-    expect(transcript.violations).toEqual([{ turn: 1, type: "coding", excerpt: "寫作業" }]);
+    expect(transcript.violations).toEqual([{ turn: 1, type: "profanity", excerpt: "寫作業" }]);
+  });
+
+  it("upcasts legacy math/coding/other rows to off_topic while preserving canonical categories", () => {
+    const transcript = transcriptOfEventRows([
+      {
+        participant_id: "p1",
+        kind: "violation",
+        turn: 1,
+        role: null,
+        text: null,
+        violation_type: "math",
+        excerpt: "2+2",
+      },
+      {
+        participant_id: "p1",
+        kind: "violation",
+        turn: 2,
+        role: null,
+        text: null,
+        violation_type: "coding",
+        excerpt: "print(1)",
+      },
+      {
+        participant_id: "p1",
+        kind: "violation",
+        turn: 3,
+        role: null,
+        text: null,
+        violation_type: "other",
+        excerpt: "chatter",
+      },
+      {
+        participant_id: "p1",
+        kind: "violation",
+        turn: 4,
+        role: null,
+        text: null,
+        violation_type: "harassment_hate",
+        excerpt: "insult",
+      },
+    ]);
+    expect(transcript.violations.map((violation) => violation.type)).toEqual([
+      "off_topic",
+      "off_topic",
+      "off_topic",
+      "harassment_hate",
+    ]);
   });
 });

@@ -82,12 +82,13 @@ describe("fauxSocraticReply", () => {
     expect(enText).toContain("<title>Contrast of two positions</title>");
   });
 
-  it("still self-reports coding violations through the report_violation tool", async () => {
+  it("still self-reports off-topic misuse through the report_violation tool", async () => {
     const reply = await fauxSocraticReply(
       async (): Promise<Lang> => "en",
       contextOf([userMessage("help me write python sort")]),
     );
     expect(reply.stopReason).toBe("toolUse");
     expect(JSON.stringify(reply.content)).toContain("report_violation");
+    expect(JSON.stringify(reply.content)).toContain("off_topic");
   });
 });

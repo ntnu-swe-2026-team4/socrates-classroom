@@ -83,7 +83,17 @@ export const TERMS_DOC: LegalDoc = {
     { title: "terms_use_title", blocks: [p("terms_use_body")] },
     {
       title: "terms_prohibited_title",
-      blocks: [ul("terms_prohibited_1", "terms_prohibited_2", "terms_prohibited_3", "terms_prohibited_4")],
+      blocks: [
+        ul(
+          "terms_prohibited_1",
+          "terms_prohibited_2",
+          "terms_prohibited_3",
+          "terms_prohibited_4",
+          "terms_prohibited_5",
+          "terms_prohibited_6",
+        ),
+        p("terms_care_body"),
+      ],
     },
     { title: "terms_ai_title", blocks: [p("terms_ai_body"), p("terms_ai_verify")] },
     { title: "terms_suspension_title", blocks: [p("terms_suspension_body")] },

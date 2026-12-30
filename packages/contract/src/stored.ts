@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   ClassReportSchema,
   EngagementSchema,
+  normalizeViolationType,
   ReportPositionSchema,
   StudentAnalysisSchema,
   ThinkingIndicatorsSchema,
@@ -82,18 +83,36 @@ export const StoredTeacherReportCodec = versionedStoredJson({
   upcastLegacy: (raw) => upcastTeacherReportV1(raw),
 });
 
+function normalizeViolationSliceRaw(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw;
+  const type = Reflect.get(raw, "type");
+  if (typeof type !== "string") return raw;
+  return { ...raw, type: normalizeViolationType(type) };
+}
+
+function normalizeEntryViolationsRaw(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw;
+  const violations = Reflect.get(raw, "violations");
+  if (!Array.isArray(violations)) return raw;
+  return { ...raw, violations: violations.map(normalizeViolationSliceRaw) };
+}
+
+function normalizeReportsViolationsRaw(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw;
+  return Object.fromEntries(Object.entries(raw).map(([id, entry]) => [id, normalizeEntryViolationsRaw(entry)]));
+}
+
 export const StoredStudentReportsCodec = versionedStoredJson({
   payload: StudentReportsV1Schema,
   upcast: (data, version) => {
     if (version !== 1) throw new Error(`unsupported student_reports envelope version: ${version}`);
-    return StudentReportsV1Schema.parse(data);
+    return StudentReportsV1Schema.parse(normalizeReportsViolationsRaw(data));
   },
   upcastLegacy: (raw) =>
     Object.fromEntries(
-      Object.entries(z.record(z.string(), StudentReportEntryV0Schema).parse(raw)).map(([id, entry]) => [
-        id,
-        upcastStudentReportEntryV0(entry),
-      ]),
+      Object.entries(z.record(z.string(), StudentReportEntryV0Schema).parse(normalizeReportsViolationsRaw(raw))).map(
+        ([id, entry]) => [id, upcastStudentReportEntryV0(entry)],
+      ),
     ),
 });
 

@@ -116,6 +116,28 @@ describe("StoredStudentReportsCodec", () => {
     expect(decode(StoredStudentReportsCodec, legacy).p_1?.participantName).toBe("陳同學");
   });
 
+  it("upcasts legacy math/coding/other violation slices to off_topic in v1 envelopes and bare v0 rows", () => {
+    const v1Entry = {
+      ...validEntry,
+      violations: [
+        { turn: 1, type: "math", excerpt: "2+2" },
+        { turn: 2, type: "coding", excerpt: "print(1)" },
+        { turn: 3, type: "other", excerpt: "chatter" },
+        { turn: 4, type: "profanity", excerpt: "damn" },
+      ],
+    };
+    const expected = [
+      { turn: 1, type: "off_topic", excerpt: "2+2" },
+      { turn: 2, type: "off_topic", excerpt: "print(1)" },
+      { turn: 3, type: "off_topic", excerpt: "chatter" },
+      { turn: 4, type: "profanity", excerpt: "damn" },
+    ];
+    expect(decode(StoredStudentReportsCodec, { v: 1, data: { p_1: v1Entry } }).p_1?.violations).toEqual(expected);
+    expect(decode(StoredStudentReportsCodec, { p_1: v1Entry }).p_1?.violations).toEqual(expected);
+    const legacyV0 = { p_1: { pseudonym: "學生1", analysis: null, violations: v1Entry.violations } };
+    expect(decode(StoredStudentReportsCodec, legacyV0).p_1?.violations).toEqual(expected);
+  });
+
   it("rejects unknown envelope versions, corrupted entries, and non-object records", () => {
     expectReject(StoredStudentReportsCodec, { v: 999, data: { p_1: validEntry } });
     expectReject(StoredStudentReportsCodec, { v: 1, data: { p_1: { pseudonym: "學生1" } } });
