@@ -37,7 +37,7 @@ Detailed external-world tables (pricing, ZDR evidence, verification dates, the v
 
 Gateway decides *which members / whose credential / whose ledger*; pi natively owns member trial-and-error (`streamWithFallback`) and retry backoff — never re-implement either side.
 
-The platform layer resolves availability per traffic class: each `trafficClasses.<class>.availability` names either `defaults` or a chain declared under top-level `chains:` in `providers.config.yaml`. `trafficClasses.batch` uses its own lower-concurrency `batch` chain (4/4/8) so report batches cannot exhaust the `interactive` chain's slots (#983).
+The platform layer resolves availability per traffic class: each `trafficClasses.<class>.availability` names either `defaults` or a chain declared under top-level `chains:` in `providers.config.yaml`. `trafficClasses.batch` uses its own lower-concurrency `batch` chain (2/2/2, total 6, plus a per-report batch cap of 4) so report batches cannot exhaust the `interactive` chain's slots (#983, #1074).
 
 ## Platform accounting (#211)
 

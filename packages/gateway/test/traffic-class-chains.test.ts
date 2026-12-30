@@ -84,7 +84,7 @@ describe("traffic-class named availability chains (#983)", () => {
     const router = routerOf();
     const batchChain = await router.chain("batch");
     const interactiveChain = await router.chain("interactive");
-    expect(batchChain.map((entry) => entry.maxConcurrency)).toEqual([4, 4, 8]);
+    expect(batchChain.map((entry) => entry.maxConcurrency)).toEqual([2, 2, 2]);
     expect(interactiveChain.map((entry) => entry.maxConcurrency)).toEqual(
       [...gatewayConfig.defaults.availability]
         .sort((a, b) => a.priority - b.priority)
@@ -96,26 +96,26 @@ describe("traffic-class named availability chains (#983)", () => {
       expect(interactiveEntry).toBeDefined();
       expect(batchEntry.maxConcurrency).toBeLessThan(interactiveEntry?.maxConcurrency ?? 0);
     }
-    await expect(router.budget("batch")).resolves.toBe(16);
+    await expect(router.budget("batch")).resolves.toBe(6);
     await expect(router.budget("interactive")).resolves.toBe(90);
   });
 
-  it("batch saturates its own lower cap and still leaves 74 interactive slots free", async () => {
+  it("batch saturates its own lower cap and still leaves 84 interactive slots free", async () => {
     const router = routerOf();
     const batchModels = await drain(router, "batch");
-    expect(batchModels).toHaveLength(16);
+    expect(batchModels).toHaveLength(6);
     expect(countsOf(batchModels)).toEqual({
-      "@cf/zai-org/glm-5.3": 4,
-      "@cf/deepseek-ai/deepseek-v4.1-flash-1017": 4,
-      "@cf/zai-org/glm-4.7-flash": 8,
+      "@cf/zai-org/glm-5.3": 2,
+      "@cf/deepseek-ai/deepseek-v4.1-flash-1017": 2,
+      "@cf/zai-org/glm-4.7-flash": 2,
     });
 
     const interactiveModels = await drain(router, "interactive");
-    expect(interactiveModels).toHaveLength(74);
+    expect(interactiveModels).toHaveLength(84);
     expect(countsOf(interactiveModels)).toEqual({
-      "@cf/zai-org/glm-5.3": 16,
-      "@cf/deepseek-ai/deepseek-v4.1-flash-1017": 16,
-      "@cf/zai-org/glm-4.7-flash": 42,
+      "@cf/zai-org/glm-5.3": 18,
+      "@cf/deepseek-ai/deepseek-v4.1-flash-1017": 18,
+      "@cf/zai-org/glm-4.7-flash": 48,
     });
   });
 });
@@ -128,6 +128,8 @@ const baseConfig = {
   voice: { stt: "@cf/openai/whisper-large-v3-turbo", tts: "@cf/myshell-ai/melotts" },
   report: {
     studentAttempts: 2,
+    studentStepAttempts: 3,
+    studentStepBackoffMs: 5000,
     classAttempts: 2,
     repairRounds: 1,
     alarmAttempts: 3,

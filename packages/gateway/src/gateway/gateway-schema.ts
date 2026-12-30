@@ -88,6 +88,8 @@ export const GatewayConfigSchema = z
     }),
     report: z.object({
       studentAttempts: z.number().int().min(1),
+      studentStepAttempts: z.number().int().min(1),
+      studentStepBackoffMs: z.number().int().min(0),
       classAttempts: z.number().int().min(1),
       repairRounds: z.number().int().min(0),
       alarmAttempts: z.number().int().min(1),

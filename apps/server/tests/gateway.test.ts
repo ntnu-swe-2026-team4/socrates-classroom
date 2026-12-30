@@ -785,6 +785,8 @@ describe("gateway schema (availability reference validation — typos fail fast 
     voice: { stt: "@cf/openai/whisper-large-v3-turbo", tts: "@cf/myshell-ai/melotts" },
     report: {
       studentAttempts: 2,
+      studentStepAttempts: 3,
+      studentStepBackoffMs: 5000,
       classAttempts: 2,
       repairRounds: 1,
       alarmAttempts: 3,
