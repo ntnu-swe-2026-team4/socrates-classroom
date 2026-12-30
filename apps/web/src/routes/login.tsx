@@ -566,6 +566,17 @@ function LoginPage() {
                   {t(errorKey)}
                 </p>
               )}
+              {mode === "register" && errorKey === "login_err_email_taken" && (
+                <Link
+                  to="/forgot-password"
+                  className={cn(
+                    "touch-target inline-flex items-center self-start text-[12.5px] underline underline-offset-4",
+                    FOCUS,
+                  )}
+                >
+                  {t("login_forgot")}
+                </Link>
+              )}
               <button
                 type="submit"
                 disabled={!formReady}
