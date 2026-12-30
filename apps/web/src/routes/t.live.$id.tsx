@@ -24,7 +24,6 @@ import {
   Input,
   PageHeader,
   PageShell,
-  ProgressBar,
   SectionTitle,
   Spinner,
   cn,
@@ -35,6 +34,7 @@ import { JoinCodeModal } from "@/components/JoinCodeModal";
 import { LiveHiveWall } from "@/components/LiveHiveWall";
 import { ActivityIdleTimeoutSettings } from "@/components/ActivityIdleTimeout";
 import { LiveBoard } from "@/components/LiveBoard";
+import { ReportProgressBar } from "@/components/ReportProgressBar";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
 
 export const Route = createFileRoute("/t/live/$id")({
@@ -65,7 +65,8 @@ function LivePage() {
   const sessionExpired = board.error instanceof ApiError && board.error.code === "unauthorized";
   const finished = board.data?.status === "finished" || activity.data?.status === "finished";
   const report = useQuery({ ...reportOptions(id, apiLangOf(locale)), enabled: finished });
-  const reportProgress = report.data?.status === "generating" ? report.data.progress : 0;
+  const reportData = report.data;
+  const reportGenerating = reportData?.status === "generating";
   const [confirming, setConfirming] = useState<string | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const finish = useMutation({
@@ -154,7 +155,10 @@ function LivePage() {
       {finished && (report.data?.status === "pending" || report.data?.status === "generating") && (
         <Card>
           <p className="mb-3 text-[13px] text-ink-soft">{t("report_generating")}</p>
-          <ProgressBar value={reportProgress} label={t("report_progress", { n: reportProgress })} />
+          <ReportProgressBar
+            status={reportGenerating ? "generating" : "pending"}
+            progress={reportData?.status === "generating" ? reportData.progress : null}
+          />
         </Card>
       )}
       {finish.isError && (

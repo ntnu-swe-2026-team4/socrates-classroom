@@ -715,6 +715,7 @@ test("report page shows a generation progress bar while generating (#435)", asyn
   await waitForReportReady(teacherApi, started.activityId);
   await reload(teacher.page);
   await expect(teacher.page.getByRole("heading", { name: uiText("report_title") })).toBeVisible();
+  await expect(teacher.page.getByRole("progressbar")).toHaveCount(0);
   await closeSessions([teacher]);
 });
 

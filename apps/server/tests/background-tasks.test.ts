@@ -190,6 +190,59 @@ describe("background tasks", () => {
     });
   }, 90_000);
 
+  it("exposes report progress from reports.progress while generating and maps terminal states", async () => {
+    const created = await classroomWithActivity(teacher, "背景報告進度班");
+    const at = new Date().toISOString();
+    await run(env.DB, `UPDATE activities SET finished_at = $at WHERE id = $id`, { id: created.activityId, at });
+    await run(
+      env.DB,
+      `INSERT INTO reports (activity_id, status, run_episode, progress, created_at, updated_at)
+       VALUES ($id, 'pending', 1, 0, $at, $at)
+       ON CONFLICT(activity_id) DO UPDATE SET status = 'pending', run_episode = 1, progress = 0,
+         started_at = NULL, failure_code = NULL, updated_at = excluded.updated_at`,
+      { id: created.activityId, at },
+    );
+    const reportTaskOf = async () => {
+      const tasks = await listedTasks(teacher);
+      return tasks.find((task) => task.kind === "report_generation" && task.activityId === created.activityId);
+    };
+    expect(await reportTaskOf()).toMatchObject({ status: "pending", progress: 0 });
+
+    await run(
+      env.DB,
+      `UPDATE reports SET status = 'generating', started_at = $at, progress = 42, updated_at = $at
+       WHERE activity_id = $id`,
+      { id: created.activityId, at },
+    );
+    expect(await reportTaskOf()).toMatchObject({ kind: "report_generation", status: "running", progress: 42 });
+
+    await run(env.DB, `UPDATE reports SET progress = 73, updated_at = $at WHERE activity_id = $id`, {
+      id: created.activityId,
+      at,
+    });
+    expect(await reportTaskOf()).toMatchObject({ status: "running", progress: 73 });
+
+    await run(
+      env.DB,
+      `UPDATE reports SET status = 'ready', progress = 0, failure_code = NULL, updated_at = $at
+       WHERE activity_id = $id`,
+      { id: created.activityId, at },
+    );
+    expect(await reportTaskOf()).toMatchObject({ status: "ready", progress: 100, error: null });
+
+    await run(
+      env.DB,
+      `UPDATE reports SET status = 'failed', failure_code = 'generation_failed', progress = 0, updated_at = $at
+       WHERE activity_id = $id`,
+      { id: created.activityId, at },
+    );
+    expect(await reportTaskOf()).toMatchObject({
+      status: "failed",
+      progress: 0,
+      error: { code: "generation_failed" },
+    });
+  });
+
   it("scheduled sweep finishes pending tasks and fails stale running ones", async () => {
     const user = await one<{ id: string }>(env.DB, "SELECT id FROM users WHERE email = $email", {
       email: "demo@socrates.tw",

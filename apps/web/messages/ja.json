@@ -925,6 +925,7 @@
   "report_positions": "自分の立場",
   "report_preset_axes": "事前設定の価値軸",
   "report_progress": "{n}% 生成済み",
+  "report_progress_pending": "レポート生成を準備しています…",
   "report_reason": "理由",
   "report_regenerate": "レポートを再生成",
   "report_retry": "再試行",

@@ -929,6 +929,7 @@
   "report_positions": "จุดยืนของฉัน",
   "report_preset_axes": "แกนคุณค่าที่กำหนดไว้ล่วงหน้า",
   "report_progress": "สร้างแล้ว {n}%",
+  "report_progress_pending": "กำลังเตรียมสร้างรายงาน…",
   "report_reason": "เหตุผล",
   "report_regenerate": "สร้างรายงานใหม่",
   "report_retry": "ลองอีกครั้ง",
