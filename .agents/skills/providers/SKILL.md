@@ -39,6 +39,16 @@ Gateway decides *which members / whose credential / whose ledger*; pi natively o
 
 The platform layer resolves availability per traffic class: each `trafficClasses.<class>.availability` names either `defaults` or a chain declared under top-level `chains:` in `providers.config.yaml`. `trafficClasses.batch` uses its own lower-concurrency `batch` chain (4/4/8) so report batches cannot exhaust the `interactive` chain's slots (#983).
 
+## Platform accounting (#211)
+
+Only live platform calls with positive, reported usage contribute to `platform_usage`. Group streams record `done` and `error` usage. Sum `total_tokens` once. Cache reads, cache writes and reasoning fields describe parts of that total. For Clef, record input and output separately when the [binding result](https://developers.cloudflare.com/workers-ai/models/clef-flash/schema-output.json) supplies them. The usage count does not determine the invoice.
+
+This ledger excludes BYOK, mock and unreported usage. Write failures and calls without provider usage make the aggregate a lower bound. Use real classroom samples to calibrate limits before setting a budget.
+
+For a platform stream, the gateway settles the lease and writes usage concurrently. It waits for both bounded operations before delivering the terminal event. Classifiers also wait for bounded accounting. Keyed streams record usage before settlement so their cost reserve covers the write.
+
+The `(teacher_id, created_at)` index supports per-teacher time ranges. Before adding scheduled reports for #211, check `EXPLAIN QUERY PLAN` on the actual time window and grouping. Compare [D1 read and write costs](https://developers.cloudflare.com/d1/best-practices/use-indexes/) before adding a cross-teacher index.
+
 ## Runbooks
 
 - **Add a platform provider member**: edit YAML (provider + credential env name + availability/traffic class, in `defaults` and/or a named `chains:` entry) → `gen-config` → commit YAML + `config.gen.ts` together. If it needs a secret: declare `bindings.secret()` in `apps/web/cloudflare.config.ts`, feed via `--secrets-file`, and add a dummy value to the dry-run step in `.github/workflows/ci.yml` (missing dummies cause perpetual CI `::warning`).

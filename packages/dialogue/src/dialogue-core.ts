@@ -166,7 +166,12 @@ export function judgmentClassifierFor(gateway: JudgmentGateway | null, kind: Jud
 export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConfig): DialogueCore {
   const { credentialScope } = config;
   const registry = createRegistry();
-  const endpoint = createEndpoint(portsOf(env));
+  const endpoint = createEndpoint(
+    portsOf(env, async () => {
+      const scope = await credentialScope();
+      return scope.kind === "owner" ? scope.ownerId : null;
+    }),
+  );
   const btw = btwExtension(config.getTopic, config.getLang);
   const guardSettings = parseGuardSettings(env);
   if (config.getLang !== undefined && guardSettings === null) {
@@ -176,7 +181,7 @@ export function createDialogueCore(env: DialogueEnv, config: DialogueHarnessConf
     config.getLang !== undefined && guardSettings !== null
       ? withLanguageGuard(endpoint.models, { langOf: config.getLang, settings: guardSettings })
       : endpoint.models;
-  const judgment = judgmentGatewayOf(env);
+  const judgment = judgmentGatewayOf(env, endpoint.oneShot);
   const harness = new PiHarness({
     harness: ({ storage, context, onWake }) => {
       const langOf = config.getLang ?? (async () => "zh" as const);
