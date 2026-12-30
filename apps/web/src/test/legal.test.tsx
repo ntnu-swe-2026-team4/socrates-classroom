@@ -135,12 +135,12 @@ test("privacy data-deletion section points to in-app self-service deletion in al
   expect(document.getElementById("delete-data")?.textContent).toContain("Delete account card");
   expect(document.getElementById("delete-data")?.textContent).not.toContain("in development");
 
-  fireEvent.click(screen.getByRole("button", { name: /Español/ }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Language" }), { target: { value: "es" } });
   expect(document.getElementById("delete-data")?.textContent).toContain("/data-deletion");
   expect(document.getElementById("delete-data")?.textContent).toContain("Eliminar cuenta");
   expect(document.getElementById("delete-data")?.textContent).not.toContain("en desarrollo");
 
-  fireEvent.click(screen.getByRole("button", { name: /繁體中文/ }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Idioma" }), { target: { value: "zh-TW" } });
   expect(document.getElementById("delete-data")?.textContent).toContain("/data-deletion");
   expect(document.getElementById("delete-data")?.textContent).toContain("刪除帳號");
   expect(document.getElementById("delete-data")?.textContent).not.toContain("開發中");
@@ -175,11 +175,11 @@ test("terms open without an account and state the prohibited uses and AI caveat"
 test("legal pages switch between all three locales in place", async () => {
   await mountRoute("/privacy");
 
-  fireEvent.click(screen.getByRole("button", { name: /Español/ }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Language" }), { target: { value: "es" } });
   expect(screen.getByRole("heading", { level: 1, name: "Política de privacidad" })).toBeTruthy();
   expect(document.getElementById("delete-data")).toBeTruthy();
 
-  fireEvent.click(screen.getByRole("button", { name: /繁體中文/ }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Idioma" }), { target: { value: "zh-TW" } });
   expect(screen.getByRole("heading", { level: 1, name: "隱私權政策" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "未成年人使用" })).toBeTruthy();
   expect(document.getElementById("delete-data")).toBeTruthy();
@@ -219,7 +219,7 @@ test("the login page shows the legal links in both modes, before any sign-in", a
   expect(screen.getByRole("link", { name: "Terms of Service" }).getAttribute("href")).toBe("/terms");
   expect(screen.getByRole("link", { name: "Privacy Policy" }).getAttribute("href")).toBe("/privacy");
 
-  fireEvent.click(screen.getByRole("button", { name: "繁體中文 · 中" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "Language" }), { target: { value: "zh-TW" } });
   expect(screen.getByRole("link", { name: "服務條款" }).closest("span")?.textContent).toBe(
     "繼續之前，請先閱讀服務條款與隱私權政策。",
   );
