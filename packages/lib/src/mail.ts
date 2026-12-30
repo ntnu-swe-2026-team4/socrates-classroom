@@ -473,6 +473,11 @@ const BIND_VERIFY_SUBJECT: Record<Lang, string> = {
   en: "[Socrates Classroom] Confirm adding this email as a sign-in method",
   es: "[Aula de Sócrates] Confirma añadir este correo como método de acceso",
   ja: "【ソクラテス教室】サインイン方法へのメールアドレス追加の確認",
+  de: "[Sokrates-Klassenzimmer] E-Mail-Adresse als Anmeldemethode hinzufügen",
+  fr: "[Classe de Socrate] Confirmer l'ajout de cet e-mail comme méthode de connexion",
+  pt: "[Sala de Sócrates] Confirme a adição deste e-mail como método de acesso",
+  ko: "[소크라테스 교실] 이 이메일을 로그인 방법으로 추가 확인",
+  th: "[ห้องเรียนโสกราตีส] ยืนยันการเพิ่มอีเมลนี้เป็นวิธีเข้าสู่ระบบ",
 };
 
 const BIND_VERIFY_BODY: Record<Lang, (mail: Omit<EmailChangeVerifyEmail, "to" | "lang">) => string> = {
@@ -500,6 +505,36 @@ const BIND_VERIFY_BODY: Record<Lang, (mail: Omit<EmailChangeVerifyEmail, "to" | 
     `${mail.link}\n\n` +
     `確認後、このアドレスでそのアカウントにサインインできるようになり、パスワード再設定のメールもこちらに届きます。リンクを開くまで、このアドレスはどのアカウントにも属さず、ご自身で登録することもできます。\n` +
     `心当たりがない場合は、リンクを開かずこのメールを無視してください。\n`,
+  de: (mail) =>
+    `Hallo,\n\n` +
+    `das Sokrates-Klassenzimmer-Konto „${mail.name}“ hat beantragt, diese Adresse als Anmelde-E-Mail hinzuzufügen. Öffne diesen Link innerhalb von ${mail.minutes} Minuten zur Bestätigung:\n` +
+    `${mail.link}\n\n` +
+    `Nach der Bestätigung kann diese Adresse zur Anmeldung an diesem Konto verwendet werden und erhält dessen E-Mails zum Zurücksetzen des Passworts. Bis du den Link öffnest, gehört die Adresse zu keinem Konto und du kannst dich weiterhin selbst damit registrieren.\n` +
+    `Wenn du dies nicht angefordert hast, öffne den Link nicht und ignoriere diese E-Mail einfach.\n`,
+  fr: (mail) =>
+    `Bonjour,\n\n` +
+    `Le compte Classe de Socrate « ${mail.name} » a demandé à ajouter cette adresse comme e-mail de connexion. Ouvrez ce lien dans les ${mail.minutes} prochaines minutes pour confirmer :\n` +
+    `${mail.link}\n\n` +
+    `Après confirmation, cette adresse pourra se connecter à ce compte et recevra ses e-mails de réinitialisation de mot de passe. Tant que vous n'ouvrez pas le lien, l'adresse n'appartient à aucun compte et vous pouvez toujours vous inscrire vous-même avec celle-ci.\n` +
+    `Si vous n'êtes pas à l'origine de cette demande, n'ouvrez pas le lien et ignorez cet e-mail.\n`,
+  pt: (mail) =>
+    `Olá,\n\n` +
+    `A conta "${mail.name}" da Sala de Sócrates solicitou adicionar este endereço como e-mail de acesso. Abra este link em até ${mail.minutes} minutos para confirmar:\n` +
+    `${mail.link}\n\n` +
+    `Após confirmar, este endereço poderá entrar nessa conta e receberá os e-mails de redefinição de senha dela. Até você abrir o link, o endereço não pertence a nenhuma conta e você ainda pode se cadastrar com ele.\n` +
+    `Se você não solicitou isso, não abra o link e ignore este e-mail.\n`,
+  ko: (mail) =>
+    `안녕하세요,\n\n` +
+    `소크라테스 교실 계정 "${mail.name}"이 이 주소를 로그인 이메일로 추가하도록 요청했습니다. ${mail.minutes}분 이내에 아래 링크를 열어 확인해 주세요:\n` +
+    `${mail.link}\n\n` +
+    `확인 후에는 이 주소로 해당 계정에 로그인할 수 있으며 비밀번호 재설정 이메일도 받게 됩니다. 링크를 열기 전까지 이 주소는 어떤 계정에도 속하지 않으며 직접 가입에 사용할 수 있습니다.\n` +
+    `본인이 요청하지 않았다면 링크를 열지 말고 이 이메일을 무시하세요.\n`,
+  th: (mail) =>
+    `สวัสดี\n\n` +
+    `บัญชี "${mail.name}" ในห้องเรียนโสกราตีสได้ขอเพิ่มที่อยู่นี้เป็นอีเมลสำหรับเข้าสู่ระบบ กรุณาเปิดลิงก์นี้ภายใน ${mail.minutes} นาทีเพื่อยืนยัน:\n` +
+    `${mail.link}\n\n` +
+    `หลังจากยืนยันแล้ว อีเมลนี้จะสามารถเข้าสู่ระบบบัญชีดังกล่าวและรับอีเมลรีเซ็ตรหัสผ่านได้ จนกว่าคุณจะเปิดลิงก์ อีเมลนี้จะยังไม่ได้ผูกกับบัญชีใด และคุณยังสามารถใช้สมัครบัญชีด้วยตนเองได้\n` +
+    `หากคุณไม่ได้ส่งคำขอนี้ อย่าเปิดลิงก์และเพิกเฉยต่ออีเมลนี้ได้เลย\n`,
 };
 
 export async function sendEmailBindVerifyEmail(path: MailPath, mail: EmailChangeVerifyEmail): Promise<void> {

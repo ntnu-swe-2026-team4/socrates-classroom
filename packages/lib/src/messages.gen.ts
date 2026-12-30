@@ -466,6 +466,11 @@ export const ERROR_MESSAGES = {
     en: "The system needs at least one active administrator; the last active administrator cannot be demoted or deleted.",
     es: "El sistema necesita al menos un administrador activo; el último administrador activo no se puede degradar ni eliminar.",
     ja: "システムには有効な管理者が少なくとも1人必要です。最後の有効な管理者は降格または削除できません。",
+    de: "Das System benötigt mindestens einen aktiven Administrator; der letzte aktive Administrator kann nicht herabgestuft oder gelöscht werden.",
+    fr: "Le système a besoin d'au moins un administrateur actif ; le dernier administrateur actif ne peut être ni rétrogradé ni supprimé.",
+    pt: "O sistema precisa de pelo menos um administrador ativo; o último administrador ativo não pode ser rebaixado nem excluído.",
+    ko: "시스템에는 최소 한 명의 활성 관리자가 있어야 합니다. 마지막 활성 관리자는 해제하거나 삭제할 수 없습니다.",
+    th: "ระบบต้องมีผู้ดูแลระบบที่ใช้งานอยู่อย่างน้อยหนึ่งคน ไม่สามารถลดระดับหรือลบผู้ดูแลระบบที่ใช้งานอยู่คนสุดท้ายได้",
   },
   last_verified_method: {
     zh: "這是帳號最後一種已驗證的登入方式，請先完成信箱驗證再解除綁定。",

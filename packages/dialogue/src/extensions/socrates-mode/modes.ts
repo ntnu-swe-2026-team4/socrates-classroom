@@ -388,6 +388,15 @@ export const MODE_SWITCH_HINTS: Record<Lang, (title: string) => string> = {
     `El modo actual es ${title}. Si esta respuesta necesita otra postura de enseñanza, llama a \`set_mode\` para cambiarlo.`,
   ja: (title) =>
     `現在のモードは ${title} です。この返答で別の教え方に変える必要があるときは、\`set_mode\` を呼び出して切り替えてください。`,
+  de: (title) =>
+    `Der aktuelle Modus ist ${title}. Wenn diese Antwort eine andere Lehrposition erfordert, rufe \`set_mode\` auf, um zu wechseln.`,
+  fr: (title) =>
+    `Le mode actuel est ${title}. Si cette réponse nécessite une autre posture pédagogique, appelez \`set_mode\` pour changer.`,
+  pt: (title) =>
+    `O modo atual é ${title}. Se esta resposta precisar de outra postura de ensino, chame \`set_mode\` para alternar.`,
+  ko: (title) =>
+    `현재 모드는 ${title}입니다. 이번 답변에서 다른 교수 자세가 필요하다면 \`set_mode\`를 호출해 전환하세요.`,
+  th: (title) => `โหมดปัจจุบันคือ ${title} หากคำตอบนี้ต้องการท่าทีการสอนแบบอื่น ให้เรียก \`set_mode\` เพื่อสลับโหมด`,
 };
 
 export function modeSwitchHint(mode: SocraticMode, lang: Lang): string {

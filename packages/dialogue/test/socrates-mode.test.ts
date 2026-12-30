@@ -352,6 +352,11 @@ describe("supportive challenges and safe diagrams (#824, #844)", () => {
     en: "Use SVG diagrams proactively",
     es: "Usa diagramas SVG de forma proactiva",
     ja: "積極的に SVG の図を使います",
+    de: "Nutze SVG-Diagramme proaktiv",
+    fr: "Utilisez des schémas SVG de manière proactive",
+    pt: "Use diagramas SVG de forma proativa",
+    ko: "SVG 도표를 적극적으로 활용하세요",
+    th: "ใช้แผนภาพ SVG เชิงรุก",
   };
 
   for (const lang of LANGS) {
@@ -615,12 +620,17 @@ describe("sticky skill + hook lifecycle (#951, #961)", () => {
     }
   });
 
-  it("localizes the switch hint in all four languages", () => {
+  it("localizes the switch hint in every language", () => {
     const patterns = {
       zh: /目前模式為 .*請呼叫 `set_mode` 更換。/,
       en: /current mode is .*call `set_mode` to switch/i,
       es: /modo actual es .*llama a `set_mode` para cambiarlo/i,
       ja: /現在のモードは .*`set_mode` を呼び出して切り替えてください/,
+      de: /aktuelle Modus ist .*rufe `set_mode` auf, um zu wechseln/i,
+      fr: /mode actuel est .*appelez `set_mode` pour changer/i,
+      pt: /modo atual é .*chame `set_mode` para alternar/i,
+      ko: /현재 모드는 .*`set_mode`를 호출해 전환하세요/,
+      th: /โหมดปัจจุบันคือ .*เรียก `set_mode` เพื่อสลับโหมด/,
     };
     for (const lang of LANGS) {
       for (const mode of SOCRATIC_MODES) {
