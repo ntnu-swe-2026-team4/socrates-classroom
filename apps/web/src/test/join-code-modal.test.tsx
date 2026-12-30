@@ -56,8 +56,8 @@ test("portals the dialog to document.body and hides a duplicate eyebrow", () => 
 });
 
 test("marks the code and join URL as untranslatable and exposes the close touch target", () => {
-  renderModal({ label: "Activity invite code", title: "Invite students", subtitle: "Justice" });
-  expect(screen.getByText("Activity invite code")).toBeTruthy();
+  renderModal({ label: "Activity join code", title: "Invite students", subtitle: "Justice" });
+  expect(screen.getByText("Activity join code")).toBeTruthy();
   expect(screen.getByText("abc234").getAttribute("translate")).toBe("no");
   expect(screen.getByText(`${window.location.origin}/join/abc234`).getAttribute("translate")).toBe("no");
   const close = screen.getByRole("button", { name: "Close" });
@@ -93,14 +93,14 @@ test("shows the share button only when navigator.share exists", () => {
 test("shares the join link with the subtitle as title and falls back to the modal title", async () => {
   const share = vi.fn(async () => {});
   stubNavigator({ share });
-  const view = renderModal({ label: "Activity invite code", title: "Invite students", subtitle: "Justice" });
+  const view = renderModal({ label: "Activity join code", title: "Invite students", subtitle: "Justice" });
   fireEvent.click(screen.getByRole("button", { name: "Share join link" }));
   await waitFor(() =>
     expect(share).toHaveBeenCalledWith({ title: "Justice", url: `${window.location.origin}/join/abc234` }),
   );
   view.unmount();
   share.mockClear();
-  renderModal({ label: "Activity invite code", title: "Invite students" });
+  renderModal({ label: "Activity join code", title: "Invite students" });
   fireEvent.click(screen.getByRole("button", { name: "Share join link" }));
   await waitFor(() =>
     expect(share).toHaveBeenCalledWith({ title: "Invite students", url: `${window.location.origin}/join/abc234` }),

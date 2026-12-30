@@ -112,6 +112,24 @@ test("the join code page tells the teacher they own the classroom and routes the
   await waitFor(() => expect(router.state.location.pathname).toBe("/classrooms/cls-own"));
 });
 
+test("#1023: an activity join code asks how to join this activity, not this classroom", async () => {
+  mount("/join/act234", (pathname) => {
+    if (pathname === "/api/me") return Response.json(null);
+    if (pathname === "/api/join/act234") {
+      return Response.json({
+        scope: "activity",
+        code: "act234",
+        classroomName: "Ethics",
+        activity: { activityId: "act-1", topic },
+      });
+    }
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
+  });
+
+  expect(await screen.findByText("How do you want to join this activity?")).toBeTruthy();
+  expect(screen.queryByText("How do you want to join this classroom?")).toBeNull();
+});
+
 test("the activity invite page sends the teacher to the classroom instead of the dialogue", async () => {
   const { router } = mount("/join/a/invtoken123", (pathname, init) => {
     if (pathname === "/api/me") return Response.json(me);

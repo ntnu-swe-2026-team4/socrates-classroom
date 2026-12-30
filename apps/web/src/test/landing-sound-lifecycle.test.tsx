@@ -109,14 +109,14 @@ afterEach(() => {
 test("navigating off the landing clears the BGM desire so tab switches do not replay it", async () => {
   const { router } = mount("/");
 
-  const input = await screen.findByRole("textbox", { name: "Enter an invite code to join a classroom" });
+  const input = await screen.findByRole("textbox", { name: "Enter an activity or class join code" });
   await waitFor(() => expect(bgmPlays()).toBeGreaterThan(0));
   fireEvent.change(input, { target: { value: "abc234" } });
   const go = within(joinCell()).getByRole("button", { name: "Go" });
   fireEvent.click(go);
   await waitFor(() => expect(router.state.location.pathname).toBe("/join/abc234"));
   await waitFor(() =>
-    expect(screen.queryByRole("textbox", { name: "Enter an invite code to join a classroom" })).toBeNull(),
+    expect(screen.queryByRole("textbox", { name: "Enter an activity or class join code" })).toBeNull(),
   );
 
   const playsAtUnmount = bgmPlays();
