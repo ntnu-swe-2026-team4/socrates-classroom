@@ -943,6 +943,7 @@ export const ClassroomSummarySchema = z.object({
   role: z.enum(["teacher", "student"]),
   teacherName: z.string(),
   memberCount: z.number(),
+  unreadAnnouncementId: z.string().optional(),
   code: z.string().nullable(),
   url: z.string().nullable(),
   currentActivities: z.array(ClassroomActivitySchema),

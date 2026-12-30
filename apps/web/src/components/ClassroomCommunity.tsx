@@ -2,7 +2,12 @@ import { useMutation, useInfiniteQuery, useQueryClient } from "@tanstack/react-q
 import { ChevronUp, MessageCircle, Trash2, X } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { client as orpc } from "@/api";
-import { classroomAnnouncementsOptions, classroomPostsOptions, classroomRepliesOptions } from "@/api/queries";
+import {
+  classroomAnnouncementsOptions,
+  classroomPostsOptions,
+  classroomRepliesOptions,
+  classroomsScopeOptions,
+} from "@/api/queries";
 import { ProfileAvatar } from "@/components/ProfileCard";
 import { Button, ConfirmDialog, Pending, Spinner, cn } from "@/components/ui";
 import { useFormatDate, useT } from "@/i18n";
@@ -59,11 +64,13 @@ export function ClassroomFeed({
   viewerId,
   teacher,
   kind,
+  unreadId,
 }: {
   id: string;
   viewerId: string;
   teacher: boolean;
   kind: FeedKind;
+  unreadId?: string | undefined;
 }) {
   const t = useT();
   const client = useQueryClient();
@@ -73,6 +80,12 @@ export function ClassroomFeed({
   const feed = useInfiniteQuery(options);
   const messages = feed.data?.pages.flatMap((page) => page.items) ?? [];
   const refresh = () => client.invalidateQueries({ queryKey: options.queryKey });
+  const refreshSummary = () => client.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
+  const seen = useMutation({
+    mutationFn: (itemId: string) => orpc.community.announcements.seen({ id, itemId }),
+    onSuccess: refreshSummary,
+    onError: () => Promise.all([refresh(), refreshSummary()]),
+  });
   const remove = useMutation({
     mutationFn: ({ messageId }: NonNullable<typeof deleting>) =>
       announcements
@@ -95,18 +108,41 @@ export function ClassroomFeed({
         />
       )}
       <PanelState pending={feed.isPending} error={feed.isError} retry={() => void feed.refetch()} />
+      {announcements && unreadId && feed.isSuccess && messages[0]?.id !== unreadId && (
+        <Button
+          variant="outline"
+          disabled={feed.isFetching}
+          onClick={() => void Promise.all([refresh(), refreshSummary()])}
+        >
+          {t("room_announce_refresh")}
+        </Button>
+      )}
       {feed.isSuccess && !messages.length && (
         <EmptyPanel>{t(announcements ? "room_announce_empty" : "room_board_empty")}</EmptyPanel>
       )}
       {messages.length > 0 && (
         <ol className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-paper">
-          {messages.map((message) => (
+          {messages.map((message, index) => (
             <li key={message.id} className="p-card">
               {announcements ? (
-                <MessageBody
-                  message={message}
-                  onDelete={teacher ? () => setDeleting({ messageId: message.id, kind: "announcement" }) : undefined}
-                />
+                <>
+                  <MessageBody
+                    message={message}
+                    onDelete={teacher ? () => setDeleting({ messageId: message.id, kind: "announcement" }) : undefined}
+                  />
+                  {feed.isSuccess && index === 0 && message.id === unreadId && (
+                    <div className="mt-stack flex flex-wrap items-center gap-inline">
+                      <Button variant="outline" disabled={seen.isPending} onClick={() => seen.mutate(message.id)}>
+                        {t("room_announce_seen")}
+                      </Button>
+                      {seen.isError && seen.variables === message.id && (
+                        <p role="alert" className="text-sm text-flag">
+                          {t("common_error")}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </>
               ) : (
                 <Post
                   id={id}
