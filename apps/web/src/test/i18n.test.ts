@@ -12,6 +12,7 @@ import {
   locales,
   apiLangOf,
   type Locale,
+  type MessageKey,
 } from "@/i18n";
 
 const catalogOf = (locale: Locale): Record<string, string> =>
@@ -93,6 +94,49 @@ describe("i18n", () => {
     expect(translate("en", "nav_user_guide")).toBe("User guide");
     expect(translate("es", "nav_user_guide")).toBe("Guía de uso");
     expect(translate("ja", "nav_user_guide")).toBe("利用ガイド");
+  });
+
+  it("keeps activity join codes activity-named and class join codes class-scoped in every locale (#1023)", () => {
+    expect(translate("zh-TW", "activity_code_title")).toBe("活動邀請碼");
+    expect(translate("en", "activity_code_title")).toBe("Activity join code");
+    expect(translate("zh-TW", "classroom_code_title")).toBe("班級邀請碼");
+    const classTerms: Record<Locale, string[]> = {
+      "zh-TW": ["教室", "班級"],
+      en: ["class", "classroom"],
+      es: ["clase", "aula"],
+      ja: ["クラス", "教室"],
+      de: ["klassenraum", "klasse"],
+      fr: ["classe"],
+      pt: ["turma"],
+      ko: ["강의실"],
+      th: ["ห้องเรียน"],
+    };
+    const activityTerms: Record<Locale, string[]> = {
+      "zh-TW": ["活動"],
+      en: ["activity"],
+      es: ["actividad"],
+      ja: ["活動"],
+      de: ["aktivität"],
+      fr: ["activité"],
+      pt: ["atividade"],
+      ko: ["활동"],
+      th: ["กิจกรรม"],
+    };
+    for (const locale of locales) {
+      const text = (key: MessageKey) => translate(locale, key).toLocaleLowerCase(locale);
+      for (const term of classTerms[locale]) {
+        expect(text("activity_code_title"), `${locale} activity_code_title`).not.toContain(term);
+        expect(text("activity_code_hint"), `${locale} activity_code_hint`).not.toContain(term);
+        expect(text("qr_alt"), `${locale} qr_alt`).not.toContain(term);
+      }
+      for (const term of activityTerms[locale]) {
+        expect(text("landing_code_label"), `${locale} landing_code_label`).toContain(term);
+      }
+      expect(
+        classTerms[locale].some((term) => text("classroom_code_hint").includes(term)),
+        `${locale} classroom_code_hint`,
+      ).toBe(true);
+    }
   });
 
   it("substitutes {n} style placeholders", () => {

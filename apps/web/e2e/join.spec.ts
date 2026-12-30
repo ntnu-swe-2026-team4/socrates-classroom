@@ -218,6 +218,8 @@ test("a live activity code joins that exact activity as a guest and as a signed-
     const page = await guestContext.newPage();
     await goto(page, sharePath);
     await expect(page.getByText(uiText("join_scope_activity"))).toBeVisible();
+    await expect(page.getByText(uiText("join_choose_activity"))).toBeVisible();
+    await expect(page.getByText(uiText("join_choose"))).toHaveCount(0);
     await expect(page.getByRole("heading", { name: topicB.title })).toBeVisible();
     await page.getByRole("button", { name: uiText("join_option_guest") }).click();
     await page.getByLabel(uiText("join_name_label")).fill("活動碼訪客");
@@ -258,7 +260,9 @@ test("the live board projects the activity six-code in an invite dialog (#569)",
     await teacher.page.getByRole("button", { name: uiText("live_invite_students") }).click();
     const dialog = teacher.page.getByRole("dialog");
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: uiText("live_invite_title") })).toBeVisible();
     await expect(dialog.getByText(uiText("activity_code_title"), { exact: true })).toBeVisible();
+    await expect(dialog.getByText(uiText("classroom_code_title"), { exact: true })).toHaveCount(0);
     await expect(dialog.getByText(started.joinCode, { exact: true })).toBeVisible();
     await expect(dialog.getByRole("button", { name: uiText("classroom_code_copy") })).toBeVisible();
     await expect(dialog.getByRole("button", { name: uiText("join_link_copy") })).toBeVisible();

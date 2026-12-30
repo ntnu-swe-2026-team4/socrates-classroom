@@ -1032,7 +1032,7 @@ test("#459: invite code form routes pasted invitation URLs and spaced codes to t
   });
   const input = await screen.findByRole("textbox", { name: "Enter your invite code" });
   fireEvent.change(input, { target: { value: `https://example.com/join/i/${token}` } });
-  fireEvent.click(screen.getByRole("button", { name: "Join classroom" }));
+  fireEvent.click(screen.getByRole("button", { name: "Join" }));
   await waitFor(() => expect(router.state.location.pathname).toBe(`/join/i/${token}`));
 
   cleanup();
@@ -1053,7 +1053,7 @@ test("#459: invite code form routes pasted invitation URLs and spaced codes to t
   });
   const secondInput = await screen.findByRole("textbox", { name: "Enter your invite code" });
   fireEvent.change(secondInput, { target: { value: "https://example.com/join/ABC234" } });
-  fireEvent.click(screen.getByRole("button", { name: "Join classroom" }));
+  fireEvent.click(screen.getByRole("button", { name: "Join" }));
   await waitFor(() => expect(direct.router.state.location.pathname).toBe("/join/abc234"));
 
   expect(parseJoinTarget("  AB C 234 ")).toEqual({ to: "/join/$code", params: { code: "abc234" } });

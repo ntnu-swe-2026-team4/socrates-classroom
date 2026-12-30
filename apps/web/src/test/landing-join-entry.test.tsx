@@ -106,7 +106,7 @@ afterEach(() => {
 test("the landing header exposes a join-code entry inside the first screen", async () => {
   mount("/");
 
-  const input = await screen.findByRole("textbox", { name: "Enter an invite code to join a classroom" });
+  const input = await screen.findByRole("textbox", { name: "Enter an activity or class join code" });
   const cell = joinCell();
   expect(cell.getAttribute("data-header-join")).toBe("shown");
   expect(cell.getAttribute("aria-hidden")).toBe("false");
@@ -124,7 +124,7 @@ test("the landing header exposes a join-code entry inside the first screen", asy
 test("typing an invite code in the header navigates straight to the join page", async () => {
   const { router } = mount("/");
 
-  const input = await screen.findByRole("textbox", { name: "Enter an invite code to join a classroom" });
+  const input = await screen.findByRole("textbox", { name: "Enter an activity or class join code" });
   fireEvent.change(input, { target: { value: "  AB C 234 " } });
   const go = within(joinCell()).getByRole("button", { name: "Go" });
   expect(go.hasAttribute("disabled")).toBe(false);
@@ -137,7 +137,7 @@ test("pasting a full invite link into the header resolves the join target", asyn
   const token = "1234567890abcdef1234567890abcdef";
   const { router } = mount("/");
 
-  const input = await screen.findByRole("textbox", { name: "Enter an invite code to join a classroom" });
+  const input = await screen.findByRole("textbox", { name: "Enter an activity or class join code" });
   fireEvent.change(input, { target: { value: `https://example.com/join/i/${token}` } });
   fireEvent.click(within(joinCell()).getByRole("button", { name: "Go" }));
 
@@ -147,21 +147,21 @@ test("pasting a full invite link into the header resolves the join target", asyn
 test("text that is not a join target leaves the landing in place", async () => {
   const { router } = mount("/");
 
-  const input = await screen.findByRole("textbox", { name: "Enter an invite code to join a classroom" });
+  const input = await screen.findByRole("textbox", { name: "Enter an activity or class join code" });
   fireEvent.change(input, { target: { value: "join/x/abc" } });
   fireEvent.click(within(joinCell()).getByRole("button", { name: "Go" }));
   await act(async () => {});
 
   expect(router.state.location.pathname).toBe("/");
   expect(joinCell()).toBeTruthy();
-  expect(screen.getByRole("textbox", { name: "Enter an invite code to join a classroom" })).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: "Enter an activity or class join code" })).toBeTruthy();
 });
 
 test("the header entry hands over to the login and trial links once the hero scrolls away", async () => {
   vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
   mount("/");
 
-  await screen.findByRole("textbox", { name: "Enter an invite code to join a classroom" });
+  await screen.findByRole("textbox", { name: "Enter an activity or class join code" });
   const heroCta = must(document.querySelector("[data-hero-cta]"), "hero CTA");
   fireEvent.change(within(joinCell()).getByRole("textbox"), { target: { value: "demo-phil" } });
   emit(heroCta, false);

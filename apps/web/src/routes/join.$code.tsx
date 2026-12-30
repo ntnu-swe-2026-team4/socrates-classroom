@@ -252,7 +252,11 @@ function JoinPage() {
               </div>
             ) : !guest ? (
               <div className="flex flex-col gap-inline">
-                {!empty && <p className="text-[13px] text-ink-soft">{t("join_choose")}</p>}
+                {!empty && (
+                  <p className="text-[13px] text-ink-soft">
+                    {t(activityScope ? "join_choose_activity" : "join_choose")}
+                  </p>
+                )}
                 <Link
                   to="/login"
                   search={{ next: returnPath }}
