@@ -27,6 +27,7 @@ beforeEach(() => {
       contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = fetchUrl(input).split("?")[0];
         const method = input instanceof Request ? input.method : (init?.method ?? "GET");
+        if (path === "/api/me/preferences") return json({ dialogueGuidance: "multiplist", tourSeen: true });
         if (path === "/api/me")
           return json({ id: "u1", name: "User", isAdmin: false, emailVerified: true, isAnonymous: false });
         if (path === "/api/classrooms" && method === "POST")

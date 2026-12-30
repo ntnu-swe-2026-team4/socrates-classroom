@@ -163,6 +163,7 @@ export async function openSessionFor(
   const { lang } = language;
   await normalizeLanguage(context.request, lang);
   const preferencePatches: Record<string, unknown>[] = [{ tourSeen: true }];
+  if (!options.preferences?.dialogueGuidance) preferencePatches.push({ dialogueGuidance: "multiplist" });
   if (options.preferences) preferencePatches.unshift(options.preferences);
   const stored = await storedPreferences(context.request);
   for (const patch of preferencePatches) {

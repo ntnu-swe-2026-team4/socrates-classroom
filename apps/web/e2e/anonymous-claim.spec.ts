@@ -1,3 +1,4 @@
+import { chooseInitialGuidance } from "./utils/guidance";
 import { expect, test } from "@playwright/test";
 import { STRONG_E2E_PASSWORD } from "./utils/api";
 import { fauxReplyOf, sendAndAwaitReply } from "./utils/dialogue";
@@ -26,6 +27,13 @@ test("anonymous trial claims the account with email and keeps the dialogue histo
   const page = await context.newPage();
   try {
     await goto(page, "/try");
+    const guidance = page.getByRole("group", { name: uiText("guidance_title") });
+    await expect(guidance.getByRole("radio")).toHaveCount(3);
+    await expect(page.getByRole("textbox", { name: uiText("dlg_input_placeholder") })).toHaveCount(0);
+    await chooseInitialGuidance(page);
+    expect(await (await context.request.get("/api/me/preferences")).json()).toMatchObject({
+      dialogueGuidance: "multiplist",
+    });
     const message = `匿名轉正保留對話 ${Date.now()}`;
     await sendAndAwaitReply(page, message);
 
@@ -64,11 +72,15 @@ test("anonymous trial claims the account with email and keeps the dialogue histo
     const meAfterVerify = await (await context.request.get("/api/me")).json();
     expect(meAfterVerify).toMatchObject({ id: meBeforeVerify.id, isAnonymous: false, emailVerified: true });
 
+    expect(await (await context.request.get("/api/me/preferences")).json()).toMatchObject({
+      dialogueGuidance: "multiplist",
+    });
     const threadsAfter: Array<{ id: string }> = await (await context.request.get("/api/solo/threads")).json();
     expect(threadsAfter.map((thread) => thread.id)).toContain(threadId);
 
     await goto(page, `/chat/${threadId}`);
     await expect(page.getByText(fauxReplyOf(message))).toBeVisible({ timeout: 30_000 });
+    await expect(guidance).toHaveCount(0);
   } finally {
     await context.close();
   }

@@ -46,7 +46,7 @@ const responses: Record<string, unknown> = {
       createdAt: "2026-01-01T00:00:00.000Z",
     },
   ],
-  "/api/me/preferences": {},
+  "/api/me/preferences": { dialogueGuidance: "multiplist" },
   "/api/join/abcdef": {
     scope: "classroom",
     code: "abcdef",

@@ -50,6 +50,7 @@ function mount(path: string, handler: (pathname: string, init?: RequestInit) => 
       contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = input instanceof Request ? input.url : String(input);
         const { pathname } = new URL(url, "http://localhost");
+        if (pathname === "/api/me/preferences") return Response.json({ dialogueGuidance: "multiplist" });
         const method = input instanceof Request ? input.method : (init?.method ?? "GET");
         const body = input instanceof Request ? await input.clone().text() : init?.body;
         return handler(pathname, { method, body });

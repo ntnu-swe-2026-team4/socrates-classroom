@@ -1,3 +1,4 @@
+import { chooseInitialGuidance } from "./utils/guidance";
 import { goto } from "./utils/navigate";
 import { expect, test, type Page } from "@playwright/test";
 import { uiText } from "./utils/i18n";
@@ -56,6 +57,7 @@ async function clearOrientationStub(page: Page): Promise<void> {
 
 test("dialogue layout recovers across landscape and portrait rotation with zero overflow (#450)", async ({ page }) => {
   await goto(page, "/try");
+  await chooseInitialGuidance(page);
   await assertHealthyDialogueLayout(page, LANDSCAPE);
   await assertHealthyDialogueLayout(page, PORTRAIT);
   await assertHealthyDialogueLayout(page, LANDSCAPE);
@@ -64,6 +66,7 @@ test("dialogue layout recovers across landscape and portrait rotation with zero 
 
 test("stuck WebKit rotation nudges a bounded reflow and keeps the dialogue healthy (#450)", async ({ page }) => {
   await goto(page, "/try");
+  await chooseInitialGuidance(page);
   await assertHealthyDialogueLayout(page, LANDSCAPE);
 
   await installReflowProbe(page);

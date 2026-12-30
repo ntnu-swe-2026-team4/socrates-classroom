@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { axe } from "jest-axe";
+import { failingRules } from "../../../e2e/utils/axe";
 import { contractFetch, fetchInit, fetchMockOf, fetchPath, helloFrame, must } from "../helpers";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -90,6 +92,7 @@ beforeEach(() => {
             classroomName: "Class",
             activities: [{ activityId: "activity-1", topic }],
           },
+          "/api/me/preferences": { dialogueGuidance: "multiplist" },
           "/api/activities/activity-1": {
             id: "activity-1",
             classroomId: "class-1",
@@ -2371,6 +2374,7 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
                 {
                   participantId: "p1",
                   participantName: "Ana",
+                  dialogueGuidance: "multiplist",
                   participantKind: "member",
                   pseudonym: "S1",
                   analysis: null,
@@ -2380,6 +2384,17 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
                     { turn: 1, assistant: null, student: "My opening" },
                     { turn: 3, assistant: "Why?", student: "My answer" },
                   ],
+                  violations: [],
+                  positions: [],
+                },
+                {
+                  participantId: "p2",
+                  participantName: "S2",
+                  participantKind: "guest",
+                  pseudonym: "S2",
+                  analysis: null,
+                  indicators: null,
+                  engagement: { visibility: "hidden" },
                   violations: [],
                   positions: [],
                 },
@@ -2393,6 +2408,27 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
   );
   return puts;
 }
+
+test("#941: guidance describes the current student separately and clears for older reports", async () => {
+  stubTeacherReport({ classReport: false, student: false });
+  const dispose = await mountRoute("/report/activity-1");
+  try {
+    fireEvent.click(await screen.findByRole("tab", { name: "Individual" }));
+    const guidance = "Guidance for this dialogue · Compare reasons";
+    const ana = screen.getByRole("button", { name: "Ana · S1" });
+    expect(screen.getByRole("button", { current: true, description: guidance })).toBe(ana);
+    expect(screen.getByText(guidance)).toBeTruthy();
+    expect(failingRules(await axe(document.body))).toEqual([]);
+    const guest = screen.getByRole("button", { name: "S2 Guest" });
+    fireEvent.click(guest);
+    expect(screen.getByRole("button", { current: true, description: "" })).toBe(guest);
+    expect(screen.queryByText(guidance)).toBeNull();
+    fireEvent.click(ana);
+    expect(screen.getByRole("button", { current: true, description: guidance })).toBe(ana);
+  } finally {
+    dispose();
+  }
+});
 
 test("#452: teachers can download the group report and a combined set of student reports", async () => {
   stubTeacherReport({ classReport: false, student: false });

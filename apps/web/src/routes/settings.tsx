@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { meOf, meQueryOptions } from "@/api/me";
 import { speak, stopSpeech } from "@/lib/speech";
 import { Button, Card, PageHeader, PageShell, Segmented, Switch, cn } from "@/components/ui";
+import { GuidanceChoice } from "@/components/GuidanceChoice";
 import { LoginMethods, providerLabel } from "@/components/LoginMethods";
 import { DeleteAccountCard } from "@/components/DeleteAccountCard";
 import { PasswordCard } from "@/components/PasswordCard";
@@ -137,6 +138,7 @@ function SettingsNotice() {
 }
 
 function SettingsPage() {
+  const account = useQuery(meQueryOptions);
   const t = useT();
   const navigate = useNavigate();
   const wanted = Route.useSearch().section ?? "general";
@@ -244,6 +246,7 @@ function SettingsPage() {
             )}
             {section === "dialogue" && (
               <>
+                {account.data && <GuidanceChoice key={account.data.id} userId={account.data.id} />}
                 <ModelCard />
                 <VoiceCard />
               </>

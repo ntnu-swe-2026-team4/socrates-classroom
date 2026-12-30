@@ -1,3 +1,4 @@
+import { chooseInitialGuidance } from "./utils/guidance";
 import { expect, test } from "@playwright/test";
 import { collectCspViolations, expectHardeningHeaders } from "./utils/csp";
 import { goto } from "./utils/navigate";
@@ -28,6 +29,7 @@ test("landing loads and streams a guest dialogue with zero CSP violations (#739)
   await expect(page.getByRole("img", { name: uiText("brand_name") })).toBeVisible();
 
   await goto(page, "/try");
+  await chooseInitialGuidance(page);
   await sendAndAwaitReply(page, "我認為應該拉桿，五條生命明顯多於一條。");
 
   expect(watcher.violations()).toEqual([]);

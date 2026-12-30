@@ -33,8 +33,18 @@ import { CompactMenu, CompactNav, useCompactNav, type CompactNavItem } from "@/c
 import { NAV_ACTIVE, POPUP_ITEM, RAIL_FOCUS, RoleSwitch } from "@/components/navStyle";
 import { NotificationDialog, useNotificationFeed } from "@/components/Notifications";
 import { USER_GUIDE_REL, USER_GUIDE_URL } from "@/components/UserGuideLink";
+import { GuidanceChoice } from "@/components/GuidanceChoice";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
-import { BrandMark, HoverPopoverPanel, Initial, POPUP_SURFACE, cn, useHoverPopover, Truncate } from "@/components/ui";
+import {
+  BrandMark,
+  HoverPopoverPanel,
+  Initial,
+  Pending,
+  POPUP_SURFACE,
+  cn,
+  useHoverPopover,
+  Truncate,
+} from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
 import { useViewpointSwipe } from "@/hooks/useViewpointSwipe";
 import { useSound } from "@/hooks/useSound";
@@ -382,6 +392,30 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   const gateRequired = Boolean(me.data && !me.data.emailVerified);
   const tourWants = useTourActive(preferencesReady && !anonymous ? me.data?.id : undefined);
   const touring = tourWants && !anonymous && (!accountPreferences.data?.tourSeen || tourRequested()) && !gateRequired;
+
+  const accountLocale = me.data && accountProfile.data && (
+    <span
+      hidden
+      ref={(node) => {
+        if (node && me.data && accountProfile.data) adoptAccountLocale(me.data.id, accountProfile.data.lang);
+      }}
+    />
+  );
+
+  if (me.isPending) {
+    return <Pending label={t("common_loading")} />;
+  }
+
+  if (me.data && !gateRequired && !accountPreferences.data?.dialogueGuidance) {
+    return (
+      <main className="ht-theme flex min-h-dvh flex-col bg-paper px-gutter py-stack text-ink">
+        {accountLocale}
+        <div className="m-auto w-full max-w-lg">
+          <GuidanceChoice key={me.data.id} userId={me.data.id} onboarding />
+        </div>
+      </main>
+    );
+  }
 
   const halftone = !BASE_THEME_ROUTES.some((re) => re.test(pathname));
   const visibleRoles = ROLE_OPTIONS.filter((option) => !option.adminOnly || isAdmin);
@@ -941,14 +975,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             />
           )}
 
-          {me.data && accountProfile.data && (
-            <span
-              hidden
-              ref={(node) => {
-                if (node && me.data && accountProfile.data) adoptAccountLocale(me.data.id, accountProfile.data.lang);
-              }}
-            />
-          )}
+          {accountLocale}
 
           {me.data && preferencesReady && !anonymous && <ChangelogHost userId={me.data.id} tourActive={touring} />}
 
