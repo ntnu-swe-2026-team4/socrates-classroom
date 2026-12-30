@@ -7,6 +7,7 @@ import type { DialogueEnv } from "./env";
 import { PRINCIPAL_HEADER, accountStandingOf, parsePrincipal, run, nowIso } from "@socrates/lib";
 import { DialogueConclusion } from "./conclusion";
 import type { Lang } from "@socrates/contract";
+import { guidanceOf, rememberGuidance } from "./student-guidance";
 import { forkBtw } from "./extensions/btw";
 import { ChatSockets, type ReverifyOutcome, type SocketIdentity } from "./ws/sockets";
 import { parseSocketLang } from "./ws/connection-state";
@@ -33,6 +34,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   readonly core = createDialogueCore(this.env, {
     credentialScope: async () => this.#credentialScope(),
     getLang: () => this.studentLang(),
+    getGuidance: () => guidanceOf(this.ctx.storage),
     onConclusionProposed: () => this.conclusion.markProposed(),
   });
 
@@ -49,7 +51,7 @@ export class SoloChat extends DurableObject<DialogueEnv> {
   readonly sockets: ChatSockets = new ChatSockets(this.core.harness, this.core.registry, {
     authorize: async (request) => {
       const identity = this.principalOf(request);
-      if (identity) await this.rememberStudentLang(request, identity);
+      if (identity) await this.rememberStudentPreferences(request, identity);
       return identity;
     },
     submitRoute: (handle, input, options) => this.routeSubmit(handle, input, options),
@@ -123,10 +125,11 @@ export class SoloChat extends DurableObject<DialogueEnv> {
     if (this.#destroyed) throw new DialogueDestroyedError();
   }
 
-  private async rememberStudentLang(request: Request, identity: SocketIdentity): Promise<void> {
+  private async rememberStudentPreferences(request: Request, identity: SocketIdentity): Promise<void> {
     if (this.#destroyed || !(await this.canSubmit(identity))) return;
     const lang = parseSocketLang(new URL(request.url).searchParams.get("lang"));
     if (lang !== undefined) await this.ctx.storage.put(STUDENT_LANG_KEY, lang);
+    await rememberGuidance(this.ctx, this.core.harness, this.env.DB, identity);
   }
 
   private async routeSubmit(handle: PiSession, input: UserInput, options: PiSubmitOptions): Promise<PiReceipt> {

@@ -34,9 +34,12 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
   return createApp()(new Request(url, init), env);
 }
 
-async function connectSolo(thread: string, cookie?: string, lang?: string): Promise<WebSocket> {
+async function connectSolo(thread: string, cookie?: string, lang?: string, guidance?: string): Promise<WebSocket> {
+  const search = new URLSearchParams();
+  if (lang) search.set("lang", lang);
+  if (guidance) search.set("guidance", guidance);
   const response = await routeAgentRequest(
-    new Request(`https://example.com/agents/solo-chat/${thread}${lang ? `?lang=${lang}` : ""}`, {
+    new Request(`https://example.com/agents/solo-chat/${thread}?${search}`, {
       headers: {
         Upgrade: "websocket",
         "Sec-WebSocket-Protocol": SOCRATES_WS_PROTOCOL,
@@ -179,6 +182,70 @@ describe("Solo chat REST API", () => {
 });
 
 describe("Solo chat WebSocket communication", () => {
+  it("leaves guidance unset for an existing solo dialogue after a member chooses a preference", async () => {
+    const headers = { "Content-Type": "application/json", Cookie: userCookie };
+    const created = await call("/api/solo/threads", { method: "POST", headers, body: "{}" });
+    const { id } = SoloThreadSchema.parse(await created.json());
+    const thread = `${userId}:${id}`;
+    const socket = await connectSolo(thread, userCookie);
+    try {
+      const rx = frames(socket);
+      await rx.until((list) => list.some(isHelloEvent));
+      socket.send(JSON.stringify({ id: "w", method: "watch", params: {} } satisfies WsRequestFrame));
+      await rx.until((list) => list.some(isEventOf("view")));
+      socket.send(
+        JSON.stringify({ id: "s", method: "submit", params: { input: "公平是什麼？" } } satisfies WsRequestFrame),
+      );
+      await rx.until((list) => latestView(list)?.entries.some((entry) => entry.kind === "pi.assistant") === true);
+    } finally {
+      socket.close();
+    }
+    const saved = await call("/api/me/preferences", {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ dialogueGuidance: "multiplist" }),
+    });
+    expect(saved.status).toBe(200);
+    const again = await connectSolo(thread, userCookie);
+    try {
+      await waitMessage(again, isHelloEvent);
+      const stub = env.SoloChat.getByName(thread);
+      expect(
+        await runInDurableObject(stub, (_instance, state) => state.storage.get("dialogueGuidance")),
+      ).toBeUndefined();
+    } finally {
+      again.close();
+    }
+  });
+
+  it("keeps the initial guidance in the solo thread across reconnects", async () => {
+    const created = await call("/api/solo/threads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: userCookie },
+      body: JSON.stringify({ title: "Guidance" }),
+    });
+    const { id } = SoloThreadSchema.parse(await created.json());
+    const thread = `${userId}:${id}`;
+    for (const guidance of ["multiplist", "evaluativist"]) {
+      expect(
+        (
+          await call("/api/me/preferences", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Cookie: userCookie },
+            body: JSON.stringify({ dialogueGuidance: guidance }),
+          })
+        ).status,
+      ).toBe(200);
+      const socket = await connectSolo(thread, userCookie, "es", "absolutist");
+      await waitMessage(socket, isHelloEvent);
+      socket.close();
+    }
+    const stub = env.SoloChat.get(env.SoloChat.idFromName(thread));
+    expect(await runInDurableObject(stub, (_instance, state) => state.storage.get("dialogueGuidance"))).toBe(
+      "multiplist",
+    );
+  });
+
   it("refuses to open a thread that has no record owned by the signed-in user", async () => {
     const socket = await connectSolo(`${userId}:solo_missing`, userCookie);
     try {

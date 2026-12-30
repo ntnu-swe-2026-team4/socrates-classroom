@@ -45,6 +45,7 @@ function ReportPage() {
   const { id } = Route.useParams();
   const [view, setView] = useState<"group" | "individual">("group");
   const [studentIdx, setStudentIdx] = useState(0);
+  const guidanceId = useId();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
   const presetAxesId = useId();
@@ -152,9 +153,10 @@ function ReportPage() {
         data.students.filter((student) => student.participantKind === "guest").map((student) => student.pseudonym),
       )
     : new Set<string>();
-  const person = isTeacherView
+  const selectedStudent = isTeacherView
     ? (data.students[Math.min(studentIdx, data.students.length - 1)] ?? data.students[0])
-    : data;
+    : undefined;
+  const person = isTeacherView ? selectedStudent : data;
   if (person === undefined && !isTeacherView) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-stack px-gutter text-center text-[15px] text-ink-soft">
@@ -327,25 +329,32 @@ function ReportPage() {
                 type="button"
                 key={student.participantId}
                 onClick={() => setStudentIdx(index)}
+                aria-current={student === selectedStudent}
+                aria-describedby={student === selectedStudent && student.dialogueGuidance ? guidanceId : undefined}
                 className={cn(
                   "touch-target max-w-full rounded-full border px-3.5 py-1.5 text-[13px] transition-colors",
-                  index === studentIdx
+                  student === selectedStudent
                     ? "border-ember bg-ember-wash font-medium text-ember"
                     : "border-line bg-card text-ink-soft",
                 )}
               >
-                {student.participantName}
+                {student.participantName}{" "}
                 {student.participantKind === "guest" && (
-                  <span className="ml-1.5 border border-line-strong bg-paper px-1.5 py-0.5 text-[11px] font-medium text-ink">
+                  <span className="border border-line-strong bg-paper px-1.5 py-0.5 text-[11px] font-medium text-ink">
                     {t("guest_badge")}
                   </span>
-                )}
+                )}{" "}
                 {student.participantName === student.pseudonym ? null : (
-                  <span className="ml-1.5 text-ink-faint">· {student.pseudonym}</span>
+                  <span className="text-ink-faint">· {student.pseudonym}</span>
                 )}
               </button>
             ))}
           </div>
+          {selectedStudent?.dialogueGuidance && (
+            <p id={guidanceId} className="text-sm text-ink-soft">
+              {t("guidance_report", { level: t(`guidance_${selectedStudent.dialogueGuidance}_label`) })}
+            </p>
+          )}
           <IndividualReport key={"participantId" in person ? person.participantId : id} person={person} />
         </section>
       )}

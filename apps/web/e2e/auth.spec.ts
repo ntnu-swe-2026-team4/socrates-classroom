@@ -1,3 +1,5 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { failingViolations, violationReport } from "./utils/axe";
 import { goto } from "./utils/navigate";
 import { ClassroomInviteCreatedSchema } from "@socrates/contract";
 import { expect, test } from "./utils/fixtures";
@@ -23,7 +25,13 @@ async function emailVerifyToken(userId: string, email: string): Promise<string> 
   return `${payload}.${await sign(`${payload}.email_verify\n${email}`, purposeSecret)}`;
 }
 
-test("fixture teacher signs in through the real form and lands on classrooms", async ({ page, request }) => {
+test("fixture teacher signs in through the real form and lands on classrooms", async ({
+  page,
+  request,
+  teacherApi,
+}) => {
+  const preferences = await teacherApi.patch("/api/me/preferences", { data: { dialogueGuidance: "multiplist" } });
+  expect(preferences.status()).toBe(200);
   const teacher = await fixtureAccount(request, "teacher");
   const password = await fixturePassword(request);
   await goto(page, "/login");
@@ -32,6 +40,44 @@ test("fixture teacher signs in through the real form and lands on classrooms", a
   await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
   await expect(page).toHaveURL(/\/classrooms\?view=/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("#941: first sign-in allows sign-out and saves guidance before the tour only once", async ({ page, adminApi }) => {
+  const email = `${uniqueName("onboarding")}@socrates.tw`;
+  const created = await adminApi.post("/api/admin/users", {
+    data: { name: uniqueName("新同學"), email, password: STRONG_E2E_PASSWORD },
+  });
+  expect(created.status()).toBe(201);
+  const choice = page.getByRole("group", { name: uiText("guidance_title") });
+  const signIn = async () => {
+    await goto(page, "/login");
+    await page.getByLabel(uiText("login_email")).fill(email);
+    await page.getByLabel(uiText("login_password")).fill(STRONG_E2E_PASSWORD);
+    await page.getByRole("button", { name: uiText("login_title"), exact: true }).click();
+    await expect(page).toHaveURL(/\/classrooms\?view=/);
+    await expect(choice.getByRole("radio")).toHaveCount(3);
+  };
+  await signIn();
+  await page.getByRole("button", { name: uiText("account_logout"), exact: true }).click();
+  await expect(page).toHaveURL("/");
+  await goto(page, "/home");
+  await expect(page).toHaveURL(/\/login/);
+  await signIn();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const next = page.getByRole("button", { name: uiText("guidance_continue"), exact: true });
+  await expect(next).toBeDisabled();
+  expect(violationReport(failingViolations(await new AxeBuilder({ page }).analyze()))).toEqual([]);
+  await choice.getByRole("radio", { name: uiText("guidance_absolutist_label") }).check();
+  await next.click();
+  await expect(page.getByText(uiText("tour_classrooms_body"))).toBeVisible();
+  const saved = await page.request.get("/api/me/preferences");
+  expect(await saved.json()).toMatchObject({ dialogueGuidance: "absolutist" });
+  await page.getByRole("button", { name: uiText("tour_skip") }).click();
+  await goto(page, "/chat");
+  await expect(page.getByRole("navigation").first()).toBeVisible();
+  await expect(choice).toHaveCount(0);
+  await goto(page, "/settings?section=dialogue");
+  await expect(page.getByRole("radio", { name: uiText("guidance_absolutist_label") })).toBeChecked();
 });
 
 test("wrong password shows the credentials error and stays on the form", async ({ page, request }) => {

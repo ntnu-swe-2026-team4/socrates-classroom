@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { contractFetch, fetchInit, fetchPath, fetchUrl, must } from "./helpers";
-import { ME_VERIFY_POLL_MS, mePollInterval, meQueryOptions } from "@/api/me";
+import { ME_VERIFY_POLL_MS, mePollInterval, meQueryOptions, preferencesQueryOptions } from "@/api/me";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -90,10 +90,17 @@ const profileIn = (lang: string) => ({ name: "Teacher", email: "t@example.com", 
 
 const teacher: User = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true, isAnonymous: false };
 
-function mountShell(user: User | null = teacher, pathname = calls.pathname, page: ReactNode = <p>page</p>) {
+function mountShell(
+  user: User | null = teacher,
+  pathname = calls.pathname,
+  page: ReactNode = <p>page</p>,
+  fetchPreferences = false,
+) {
   calls.pathname = pathname;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  if (user) client.setQueryData(meQueryOptions.queryKey, user);
+  client.setQueryData(meQueryOptions.queryKey, user);
+  if (user && !fetchPreferences)
+    client.setQueryData(preferencesQueryOptions(user.id).queryKey, { dialogueGuidance: "multiplist" });
   render(
     <QueryClientProvider client={client}>
       <AppShell>{page}</AppShell>
@@ -273,6 +280,7 @@ test("the rail derives the role from the route, lists section links, and keeps t
   const admin: User = { id: "u1", name: "Admin", isAdmin: true, emailVerified: true, isAnonymous: false };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(meQueryOptions.queryKey, admin);
+  client.setQueryData(preferencesQueryOptions(admin.id).queryKey, { dialogueGuidance: "multiplist" });
   const shell = (page: string) => (
     <QueryClientProvider client={client}>
       <AppShell>
@@ -568,6 +576,47 @@ test("a route nobody registered still renders inside the halftone theme wrapper"
   } finally {
     client.clear();
   }
+});
+
+test("#941: the public data deletion page renders while the session is loading", () => {
+  calls.pathname = "/data-deletion";
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <AppShell>
+        <p>Deletion instructions</p>
+      </AppShell>
+    </QueryClientProvider>,
+  );
+  expect(client.getQueryState(meQueryOptions.queryKey)?.status).toBe("pending");
+  expect(screen.getByText("Deletion instructions")).toBeTruthy();
+  client.clear();
+});
+
+test.each([
+  ["/classrooms", "returning", { tourSeen: true }],
+  ["/settings", "u1", {}],
+  ["/data-deletion", "new", {}],
+] as const)("#941: %s remains available before and after preferences load for %s", async (path, id, prefs) => {
+  vi.stubGlobal(
+    "fetch",
+    contractFetch(async (input: RequestInfo | URL) => {
+      const url = fetchPath(input);
+      if (url === "/api/me/preferences") return Response.json(prefs);
+      if (url === "/api/background-tasks") return Response.json([]);
+      if (url === "/api/me/profile") return Response.json(profileIn("en"));
+      return Response.json({ items: [], unread: 0 });
+    }),
+  );
+  const client = mountShell({ ...teacher, id }, path, undefined, true);
+  const key = preferencesQueryOptions(id).queryKey;
+  expect(client.getQueryState(key)?.status).toBe("pending");
+  const page = screen.getByText("page");
+  await waitFor(() => expect(client.getQueryState(key)?.status).toBe("success"));
+  expect(screen.getByText("page")).toBe(page);
+  expect(screen.queryByRole("group", { name: "Dialogue guidance" })).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  client.clear();
 });
 
 test("the data deletion page stays on the base theme", () => {
@@ -990,7 +1039,8 @@ test("#664: a tour already finished on another browser is not shown again on thi
       const path = fetchPath(input);
       requested.push(path);
       if (path === "/api/background-tasks") return Response.json([]);
-      if (path === "/api/me/preferences") return Response.json({ tourSeen: true, theme: "dark" });
+      if (path === "/api/me/preferences")
+        return Response.json({ tourSeen: true, theme: "dark", dialogueGuidance: "multiplist" });
       if (path === "/api/me/profile") return Response.json(profileIn("en"));
       return Response.json({ items: [], unread: 0 });
     }),
@@ -998,6 +1048,8 @@ test("#664: a tour already finished on another browser is not shown again on thi
   mountShell(
     { id: "elsewhere", name: "Returning", isAdmin: false, emailVerified: true, isAnonymous: false },
     "/classrooms",
+    undefined,
+    true,
   );
   await waitFor(() => expect(localStorage.getItem("tour-seen:elsewhere")).toBe("1"));
   expect(requested).toContain("/api/me/preferences");
@@ -1013,7 +1065,7 @@ test("#678: when the account has no tour record yet, the tour follows this brows
       const path = fetchPath(input);
       requested.push(path);
       if (path === "/api/background-tasks") return Response.json([]);
-      if (path === "/api/me/preferences") return Response.json({});
+      if (path === "/api/me/preferences") return Response.json({ dialogueGuidance: "multiplist" });
       if (path === "/api/me/profile") return Response.json(profileIn("en"));
       return Response.json({ items: [], unread: 0 });
     }),
@@ -1021,6 +1073,8 @@ test("#678: when the account has no tour record yet, the tour follows this brows
   mountShell(
     { id: "unsynced", name: "Newcomer", isAdmin: false, emailVerified: true, isAnonymous: false },
     "/classrooms",
+    undefined,
+    true,
   );
   expect(await screen.findByRole("dialog", { name: "My courses" })).toBeTruthy();
   expect(requested).toContain("/api/me/preferences");
@@ -1032,7 +1086,7 @@ test("#664: replaying the tour from settings works even when the account has alr
     contractFetch(async (input: RequestInfo | URL) => {
       const path = fetchPath(input);
       if (path === "/api/background-tasks") return Response.json([]);
-      if (path === "/api/me/preferences") return Response.json({ tourSeen: true });
+      if (path === "/api/me/preferences") return Response.json({ tourSeen: true, dialogueGuidance: "multiplist" });
       if (path === "/api/me/profile") return Response.json(profileIn("en"));
       return Response.json({ items: [], unread: 0 });
     }),
@@ -1040,6 +1094,8 @@ test("#664: replaying the tour from settings works even when the account has alr
   mountShell(
     { id: "replayer", name: "Replayer", isAdmin: false, emailVerified: true, isAnonymous: false },
     "/classrooms",
+    undefined,
+    true,
   );
   await waitFor(() => expect(localStorage.getItem("tour-seen:replayer")).toBe("1"));
   expect(screen.queryByRole("dialog", { name: "My courses" })).toBeNull();

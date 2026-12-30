@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { reportOptions } from "@/api/queries";
 import type { ReportStatusResponse, User } from "@socrates/contract";
-import { meQueryOptions } from "@/api/me";
+import { meQueryOptions, preferencesQueryOptions } from "@/api/me";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, test, vi } from "vitest";
@@ -50,6 +50,7 @@ test("S01: successful logout removes private reports from the shared client", as
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } });
   const teacher: User = { id: "teacher-1", isAdmin: false, name: "Teacher", emailVerified: true, isAnonymous: false };
   client.setQueryData(meQueryOptions.queryKey, teacher);
+  client.setQueryData(preferencesQueryOptions(teacher.id).queryKey, { dialogueGuidance: "multiplist" });
   const none = { level: 0 as const, turns: [], evidence: "" };
   const reportSeed: ReportStatusResponse = {
     status: "ready",

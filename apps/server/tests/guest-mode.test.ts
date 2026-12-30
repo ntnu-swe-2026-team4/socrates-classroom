@@ -150,6 +150,33 @@ describe("Guest one-click solo trial (#743)", () => {
     expect(usersAfter).toBe(usersBefore + 1);
   });
 
+  it("pins the anonymous account guidance on the first solo connection", async () => {
+    const started = await call("/api/solo/guest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const cookie = cookieOf(started);
+    const session = GuestSoloSessionSchema.parse(await started.json());
+    const thread = `${session.guestId}:${session.threadId}`;
+    const updated = await call("/api/me/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ dialogueGuidance: "evaluativist" }),
+    });
+    expect(updated.status).toBe(200);
+    const socket = await connectAgent("solo-chat", thread, cookie);
+    try {
+      await frames(socket).until((list) => list.some(isHelloEvent));
+      const stub = env.SoloChat.get(env.SoloChat.idFromName(thread));
+      expect(await runInDurableObject(stub, (_instance, state) => state.storage.get("dialogueGuidance"))).toBe(
+        "evaluativist",
+      );
+    } finally {
+      socket.close();
+    }
+  });
+
   it("completes a guest solo dialogue turn and enforces strict WS isolation", async () => {
     const started = await call("/api/solo/guest", {
       method: "POST",

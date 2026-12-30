@@ -33,6 +33,7 @@ import { CompactMenu, CompactNav, useCompactNav, type CompactNavItem } from "@/c
 import { NAV_ACTIVE, POPUP_ITEM, RAIL_FOCUS, RoleSwitch } from "@/components/navStyle";
 import { NotificationDialog, useNotificationFeed } from "@/components/Notifications";
 import { USER_GUIDE_REL, USER_GUIDE_URL } from "@/components/UserGuideLink";
+import { GuidanceChoice } from "@/components/GuidanceChoice";
 import { OnboardingTour, TOUR_RAIL_ATTR } from "@/components/OnboardingTour";
 import { BrandMark, HoverPopoverPanel, Initial, POPUP_SURFACE, cn, useHoverPopover, Truncate } from "@/components/ui";
 import { useDomEvent } from "@/hooks/useSubscription";
@@ -52,7 +53,7 @@ import {
 } from "@/lib/changelog";
 import { adoptAccountPreferences } from "@/lib/accountPreferences";
 import { PAGE_PAN } from "@/lib/pagePan";
-import { tourRequested, useTourActive } from "@/lib/tour";
+import { tourRequested, tourSeen, useTourActive } from "@/lib/tour";
 import { writeViewpoint } from "@/lib/viewpoint";
 import { toggleTheme, useTheme } from "@/theme";
 
@@ -377,11 +378,49 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
   }
 
   const accountPreferences = useQuery({ ...preferencesQueryOptions(me.data?.id ?? ""), enabled: Boolean(me.data) });
-  const preferencesReady = Boolean(me.data) && accountPreferences.status !== "pending";
+  const onboardingReady = accountPreferences.isSuccess && !/^\/data-deletion\/?$/.test(pathname);
   const anonymous = me.data?.isAnonymous === true;
   const gateRequired = Boolean(me.data && !me.data.emailVerified);
-  const tourWants = useTourActive(preferencesReady && !anonymous ? me.data?.id : undefined);
+  const tourWants = useTourActive(onboardingReady && !anonymous ? me.data?.id : undefined);
   const touring = tourWants && !anonymous && (!accountPreferences.data?.tourSeen || tourRequested()) && !gateRequired;
+
+  const accountLocale = me.data && accountProfile.data && (
+    <span
+      hidden
+      ref={(node) => {
+        if (node && me.data && accountProfile.data) adoptAccountLocale(me.data.id, accountProfile.data.lang);
+      }}
+    />
+  );
+
+  if (
+    me.data &&
+    !gateRequired &&
+    onboardingReady &&
+    !accountPreferences.data.dialogueGuidance &&
+    !accountPreferences.data.tourSeen &&
+    !tourSeen(me.data.id)
+  ) {
+    return (
+      <main className="ht-theme flex min-h-dvh flex-col bg-paper px-gutter py-stack text-ink">
+        {accountLocale}
+        <div className="m-auto flex w-full max-w-lg flex-col gap-stack">
+          <GuidanceChoice key={me.data.id} userId={me.data.id} onboarding />
+          <button
+            type="button"
+            onClick={() => logout.mutate()}
+            disabled={logout.isPending}
+            className={cn(
+              AUTH_FOCUS,
+              "touch-target cursor-pointer self-center text-sm text-ink underline underline-offset-4 disabled:opacity-55",
+            )}
+          >
+            {t("account_logout")}
+          </button>
+        </div>
+      </main>
+    );
+  }
 
   const halftone = !BASE_THEME_ROUTES.some((re) => re.test(pathname));
   const visibleRoles = ROLE_OPTIONS.filter((option) => !option.adminOnly || isAdmin);
@@ -941,16 +980,9 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             />
           )}
 
-          {me.data && accountProfile.data && (
-            <span
-              hidden
-              ref={(node) => {
-                if (node && me.data && accountProfile.data) adoptAccountLocale(me.data.id, accountProfile.data.lang);
-              }}
-            />
-          )}
+          {accountLocale}
 
-          {me.data && preferencesReady && !anonymous && <ChangelogHost userId={me.data.id} tourActive={touring} />}
+          {me.data && onboardingReady && !anonymous && <ChangelogHost userId={me.data.id} tourActive={touring} />}
 
           <HoverPopoverPanel
             popover={account}

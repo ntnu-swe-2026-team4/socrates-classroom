@@ -7,6 +7,7 @@ import type { DialogueEnv } from "./env";
 import { accountStandingOf, one, PRINCIPAL_HEADER, parsePrincipal, type Principal } from "@socrates/lib";
 import { LIVE_PROGRESS_JOB, TurnProjection } from "./turn-projection";
 import { forkBtw } from "./extensions/btw";
+import { guidanceOf, rememberGuidance } from "./student-guidance";
 import { DialogueConclusion } from "./conclusion";
 import type { Lang } from "@socrates/contract";
 import type { Topic } from "./prompts/assemble";
@@ -60,6 +61,7 @@ export class Chat extends DurableObject<DialogueEnv> {
   readonly core = createDialogueCore(this.env, {
     credentialScope: () => this.credentialScope(),
     getLang: () => this.studentLang(),
+    getGuidance: () => guidanceOf(this.ctx.storage),
     getTopic: () => this.topic(),
     onConclusionProposed: () => this.conclusion.markProposed(),
   });
@@ -80,7 +82,7 @@ export class Chat extends DurableObject<DialogueEnv> {
   readonly sockets: ChatSockets = new ChatSockets(this.core.harness, this.core.registry, {
     authorize: async (request) => {
       const identity = this.principalOf(request);
-      if (identity) await this.rememberStudentLang(request, identity);
+      if (identity) await this.rememberStudentPreferences(request, identity);
       return identity;
     },
     submitRoute: (handle, input, options, context) => this.routeSubmit(handle, input, options, context),
@@ -242,10 +244,12 @@ export class Chat extends DurableObject<DialogueEnv> {
     if (this.#destroyed) throw new DialogueDestroyedError();
   }
 
-  private async rememberStudentLang(request: Request, identity: SocketIdentity): Promise<void> {
+  private async rememberStudentPreferences(request: Request, identity: SocketIdentity): Promise<void> {
     if (this.#destroyed || !(await this.canSubmit(identity))) return;
     const lang = parseSocketLang(new URL(request.url).searchParams.get("lang"));
     if (lang !== undefined) await this.ctx.storage.put(STUDENT_LANG_KEY, lang);
+    const thread = parseChatThreadName(this.ctx.id.name);
+    if (thread) await rememberGuidance(this.ctx, this.core.harness, this.env.DB, identity, thread.activityId);
   }
 
   private async routeSubmit(

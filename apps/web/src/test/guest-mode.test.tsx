@@ -4,6 +4,8 @@ import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/rea
 import { afterEach, beforeEach, expect, test, vi, type Mock } from "vitest";
 import { GuestSoloStartInputSchema } from "@socrates/contract";
 import { setLocale } from "@/i18n";
+import { CURRENT_VERSION } from "@/lib/changelog";
+import { flushPreferences } from "@/lib/preferences";
 import { routeTree } from "@/routeTree.gen";
 import { fetchMockOf, fetchUrl, must } from "./helpers";
 
@@ -178,6 +180,8 @@ test("/try starts a guest solo session with zero sign-up, shows guest trial bann
   expect(screen.getByRole("status").textContent).toContain("Guest trial");
   expect(screen.getByRole("link", { name: "Claim account" }).getAttribute("href")).toBe("/settings?section=account");
 
+  expect(screen.queryByRole("radio")).toBeNull();
+  expect(socket.options).not.toHaveProperty("query.guidance");
   const restartButton = screen.getByRole("button", { name: "New chat" });
   fireEvent.click(restartButton);
 
@@ -186,8 +190,82 @@ test("/try starts a guest solo session with zero sign-up, shows guest trial bann
   expect(guestCalls.length).toBeGreaterThanOrEqual(2);
 });
 
+test("#941: a preference read failure does not block a classroom deep link or start onboarding", async () => {
+  let failed = false;
+  mount("/dialogue?activityId=act-1", (pathname) => {
+    if (pathname === "/api/me")
+      return Response.json({ id: "u-retry", name: "Member", isAdmin: false, emailVerified: true, isAnonymous: false });
+    if (pathname === "/api/me/preferences") {
+      failed = true;
+      return Response.json({ message: "Internal error", code: "internal_error" }, { status: 500 });
+    }
+    if (pathname === "/api/activities/act-1") return Response.json(guestActivity("p_retry", "member"));
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
+  });
+  await waitFor(() => expect(socket.options).toMatchObject({ name: "act-1:p_retry" }));
+  expect(failed).toBe(true);
+  expect(screen.queryByRole("group", { name: "Dialogue guidance" })).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("#941: verified members choose at site entry, can retry and edit in settings without being asked in chat", async () => {
+  const initialPreferences = { changelogSeen: CURRENT_VERSION };
+  let preferences: Record<string, unknown> = { ...initialPreferences };
+  let writes = 0;
+  const respond = (pathname: string, init?: RequestInit) => {
+    if (pathname === "/api/me")
+      return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true, isAnonymous: false });
+    if (pathname === "/api/me/preferences") {
+      if (init?.method === "PATCH") {
+        writes++;
+        if (writes === 1) return Response.json({ message: "Internal error", code: "internal_error" }, { status: 500 });
+        preferences = { ...preferences, ...JSON.parse(String(init.body)) };
+      }
+      return Response.json(preferences);
+    }
+    if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
+    if (pathname === "/api/activities/act-1") return Response.json(guestActivity("p_member", "member"));
+    return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
+  };
+  const path = "/dialogue?activityId=act-1";
+  mount("/home", respond);
+  const option = await screen.findByRole("radio", { name: /my opinion/i });
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+  expect(screen.getAllByRole("radio")).toHaveLength(3);
+  expect(screen.getByRole("button", { name: "Continue" })).toHaveProperty("disabled", true);
+  fireEvent.click(option);
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(await screen.findByText("Couldn’t save your choice. Please try again.")).toBeTruthy();
+  expect(socket.options).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await waitFor(() => expect(screen.queryByRole("group", { name: "Dialogue guidance" })).toBeNull());
+  expect(socket.options).toBeNull();
+  expect(preferences).toEqual({ ...initialPreferences, dialogueGuidance: "multiplist" });
+  cleanup();
+  socket.options = null;
+  preferences.tourSeen = true;
+  mount("/home", respond);
+  await waitFor(() => expect(document.querySelector("[data-tour-rail]")).toBeTruthy());
+  expect(screen.queryByRole("group", { name: "Dialogue guidance" })).toBeNull();
+  cleanup();
+  mount(path, respond);
+  await waitFor(() => expect(socket.options).toMatchObject({ name: "act-1:p_member" }));
+  expect(screen.queryByRole("radio")).toBeNull();
+  cleanup();
+  mount("/settings?section=dialogue", respond);
+  expect(await screen.findByRole("radio", { name: /my opinion/i, checked: true })).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: /stronger case/i }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(preferences).toEqual({ ...initialPreferences, tourSeen: true, dialogueGuidance: "evaluativist" }),
+  );
+  await flushPreferences();
+  expect(writes).toBe(3);
+});
+
 test("/try redirects signed-in users straight to /chat", async () => {
   const { router } = mount("/try", (pathname) => {
+    if (pathname === "/api/me/preferences") return Response.json({ dialogueGuidance: "multiplist" });
     if (pathname === "/api/me") {
       return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true, isAnonymous: false });
     }
@@ -219,10 +297,14 @@ const anonymousUser = { id: "u_guest", name: "Guest", isAdmin: false, emailVerif
 test("/dialogue shows the guest claim banner only for unclaimed classroom guests", async () => {
   const guestMount = mount("/dialogue?activityId=act-1", (pathname) => {
     if (pathname === "/api/me") return Response.json(anonymousUser);
+    if (pathname === "/api/me/preferences") return Response.json({ dialogueGuidance: "multiplist" });
     if (pathname === "/api/activities/act-1") return Response.json(guestActivity("p_guest", "guest"));
     return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
   expect(guestMount).toBeDefined();
+  await waitFor(() => expect(socket.options).toMatchObject({ agent: "chat", name: "act-1:p_guest" }));
+  expect(screen.queryByRole("radio")).toBeNull();
+  expect(socket.options).not.toHaveProperty("query.guidance");
 
   expect(
     await screen.findByText(
@@ -233,6 +315,7 @@ test("/dialogue shows the guest claim banner only for unclaimed classroom guests
   cleanup();
 
   mount("/dialogue?activityId=act-1", (pathname) => {
+    if (pathname === "/api/me/preferences") return Response.json({ dialogueGuidance: "multiplist" });
     if (pathname === "/api/me") {
       return Response.json({
         id: "u_claimed",
@@ -257,6 +340,7 @@ test("/dialogue shows the guest claim banner only for unclaimed classroom guests
       return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true, isAnonymous: false });
     }
     if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
+    if (pathname === "/api/me/preferences") return Response.json({ dialogueGuidance: "multiplist" });
     if (pathname === "/api/activities/act-1") return Response.json(guestActivity("p_member", "member"));
     return Response.json({ message: "Not found", code: "not_found" }, { status: 404 });
   });
@@ -273,6 +357,7 @@ test("teacher live board and teacher report mark guest participants distinctly f
 
   mount("/t/live/act-1", (pathname) => {
     if (pathname === "/api/me") return Response.json(teacher);
+    if (pathname === "/api/me/preferences") return Response.json({ dialogueGuidance: "multiplist" });
     if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
     if (pathname === "/api/classrooms") {
       return Response.json([
@@ -365,6 +450,7 @@ test("teacher live board and teacher report mark guest participants distinctly f
 
   mount("/report/act-1", (pathname) => {
     if (pathname === "/api/me") return Response.json(teacher);
+    if (pathname === "/api/me/preferences") return Response.json({ dialogueGuidance: "multiplist" });
     if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
     if (pathname === "/api/activities/act-1/report") {
       return Response.json({

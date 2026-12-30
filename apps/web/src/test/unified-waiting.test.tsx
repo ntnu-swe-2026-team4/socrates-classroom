@@ -54,7 +54,8 @@ beforeEach(() => {
       if (path === "/api/me/profile") {
         return Response.json({ name: "User", email: null, lang: "en", avatar: null });
       }
-      if (path === "/api/me/preferences") return Response.json({ tourSeen: true });
+      if (path === "/api/me/preferences") return Response.json({ tourSeen: true, dialogueGuidance: "multiplist" });
+      if (path === "/api/background-tasks") return Response.json([]);
       return Response.json({ items: [], unread: 0 });
     }),
   );
@@ -96,18 +97,21 @@ function onRetry() {
   retryCount += 1;
 }
 
-test("the shell shows the route progress bar only while a navigation is loading", () => {
+test("the shell shows the route progress bar only while a navigation is loading", async () => {
   mountShell("/home", "pending");
+  await screen.findByText("page body");
   const bar = document.querySelector("[data-route-progress]");
   expect(bar).not.toBeNull();
   expect(bar?.getAttribute("aria-hidden")).toBe("true");
   cleanup();
   mountShell("/home", "idle");
+  await screen.findByText("page body");
   expect(document.querySelector("[data-route-progress]")).toBeNull();
 });
 
-test("cross-section navigation remounts the route content so the entrance transition replays", () => {
+test("cross-section navigation remounts the route content so the entrance transition replays", async () => {
   const view = mountShell("/home");
+  await screen.findByText("page body");
   const before = document.querySelector("[data-route-content]");
   expect(before).not.toBeNull();
   calls.pathname = "/chat";
@@ -117,8 +121,9 @@ test("cross-section navigation remounts the route content so the entrance transi
   expect(after).not.toBe(before);
 });
 
-test("navigation within one section keeps the route content mounted", () => {
+test("navigation within one section keeps the route content mounted", async () => {
   const view = mountShell("/chat");
+  await screen.findByText("page body");
   const before = document.querySelector("[data-route-content]");
   calls.pathname = "/chat/c-1";
   view.rerender(shell());

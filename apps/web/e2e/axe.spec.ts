@@ -1,3 +1,4 @@
+import { chooseInitialGuidance } from "./utils/guidance";
 import { createClassroom } from "./utils/api";
 import { uniqueName } from "./utils/isolation";
 import { goto } from "./utils/navigate";
@@ -5,7 +6,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "./utils/fixtures";
 import { failingViolations, violationReport } from "./utils/axe";
 import { locales, uiTextIn } from "./utils/i18n";
-import { closeSession, fixtureAccount, loginAsFixture, openSessionAs } from "./utils/server";
+import { closeSession, openSessionAs } from "./utils/server";
 
 async function reportFor(page: Page): Promise<string[]> {
   const route = page.locator("[data-route-content]");
@@ -45,6 +46,7 @@ test("guest trial dialogue has no serious or critical axe violations in every lo
     const context = await browser.newContext({ locale });
     const page = await context.newPage();
     await goto(page, "/try");
+    await chooseInitialGuidance(page, locale);
     await expect(page.getByRole("textbox")).toBeEnabled();
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     const violations = await reportFor(page);
@@ -70,11 +72,7 @@ test("authenticated classrooms and personal reports have no serious or critical 
   browser,
   request,
 }) => {
-  const student = await fixtureAccount(request, "student");
-  const context = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
-  await loginAsFixture(context.request, student.email);
-  const page = await context.newPage();
-  await goto(page, "/classrooms");
+  const { context, page } = await openSessionAs(browser, request, "student", "/classrooms");
   await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "classrooms_enrolled") }).first()).toBeVisible();
   expect(await reportFor(page), "classrooms").toEqual([]);
   await goto(page, "/reports");
@@ -103,11 +101,7 @@ test("empty classroom first topic setup has no serious or critical axe violation
 });
 
 test("classroom detail and live board have no serious or critical axe violations", async ({ browser, request }) => {
-  const teacher = await fixtureAccount(request, "teacher");
-  const context = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
-  await loginAsFixture(context.request, teacher.email);
-  const page = await context.newPage();
-  await goto(page, "/classrooms");
+  const { context, page } = await openSessionAs(browser, request, "teacher", "/classrooms");
   await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "nav_classrooms") }).first()).toBeVisible();
   await expect(await reportFor(page), "classrooms").toEqual([]);
   await goto(page, "/classrooms/c_fx_philosophy");
@@ -117,11 +111,7 @@ test("classroom detail and live board have no serious or critical axe violations
 });
 
 test("settings has no serious or critical axe violations", async ({ browser, request }) => {
-  const teacher = await fixtureAccount(request, "teacher");
-  const context = await browser.newContext({ locale: "zh-TW", timezoneId: "Asia/Taipei" });
-  await loginAsFixture(context.request, teacher.email);
-  const page = await context.newPage();
-  await goto(page, "/settings");
+  const { context, page } = await openSessionAs(browser, request, "teacher", "/settings");
   await expect(page.getByRole("heading", { name: uiTextIn("zh-TW", "settings_title") })).toBeVisible();
   await expect(await reportFor(page), "settings").toEqual([]);
   await context.close();

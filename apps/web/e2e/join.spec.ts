@@ -1,3 +1,4 @@
+import { chooseInitialGuidance } from "./utils/guidance";
 import { goto } from "./utils/navigate";
 import { ClassroomInviteCreatedSchema } from "@socrates/contract";
 import {
@@ -92,6 +93,7 @@ test("guest joins an activity invite with a display name and lands in the dialog
   await page.getByText(uiText("join_tos")).click();
   await page.getByRole("button", { name: uiText("join_start") }).click();
   await expect(page).toHaveURL(/\/dialogue\?activityId=/);
+  await chooseInitialGuidance(page);
   await expect(page.getByRole("status").filter({ hasText: uiText("guest_mode_classroom_hint") })).toBeVisible();
   await guest.close();
 });
@@ -165,6 +167,7 @@ test("a join code with two live activities requires choosing and joins the selec
   await page.getByText(uiText("join_tos")).click();
   await page.getByRole("button", { name: uiText("join_start") }).click();
   await expect(page).toHaveURL(new RegExp(`/dialogue\\?activityId=${startedB.activityId}`));
+  await chooseInitialGuidance(page);
   await expect(page.getByRole("heading", { name: topicB.title })).toBeVisible();
   await guest.close();
 });
@@ -224,6 +227,7 @@ test("a live activity code joins that exact activity as a guest and as a signed-
     await page.getByText(uiText("join_tos")).click();
     await page.getByRole("button", { name: uiText("join_start") }).click();
     await expect(page).toHaveURL(new RegExp(`/dialogue\\?activityId=${startedB.activityId}`));
+    await chooseInitialGuidance(page);
     await expect(page.getByRole("heading", { name: topicB.title })).toBeVisible();
   } finally {
     await guestContext.close();

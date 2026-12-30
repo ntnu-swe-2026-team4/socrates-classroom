@@ -1,3 +1,4 @@
+import { chooseInitialGuidance } from "./utils/guidance";
 import type { Locator } from "@playwright/test";
 import {
   createClassroom,
@@ -162,6 +163,7 @@ for (const viewport of screens) {
 
     test("guest dialogue keeps the companion clear of the message and composer", async ({ page }) => {
       await goto(page, "/try");
+      await chooseInitialGuidance(page);
       const intro = page.getByText(uiText("guest_trial_statement"));
       await expectLayout(page, intro);
       const show = page.getByRole("button", { name: uiText("companion_show") });

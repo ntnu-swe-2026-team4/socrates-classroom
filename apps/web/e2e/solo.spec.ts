@@ -1,3 +1,4 @@
+import { chooseInitialGuidance } from "./utils/guidance";
 import { goto } from "./utils/navigate";
 import { expect, test } from "@playwright/test";
 import { fauxReplyOf, sendAndAwaitReply, watchDialogueFrames } from "./utils/dialogue";
@@ -13,6 +14,7 @@ test("guest trial streams a Socratic reply over WebSocket with at least 4 frames
 }) => {
   const counter = watchDialogueFrames(page, GUEST_MESSAGE, browserName);
   await goto(page, "/try");
+  await chooseInitialGuidance(page);
   const banner = page.getByRole("status").filter({ hasText: uiText("guest_trial_banner") });
   await expect(banner).toBeVisible();
   await expect(banner.getByRole("link", { name: uiText("guest_trial_login") })).toBeVisible();
@@ -28,6 +30,7 @@ test("guest trial language anchors the faux reply per request locale (#578)", as
   const context = await browser.newContext({ locale: "en-US" });
   const page = await context.newPage();
   await goto(page, "/try");
+  await chooseInitialGuidance(page, "en");
   await expect(page.getByRole("status").filter({ hasText: uiTextIn("en", "guest_trial_banner") })).toBeVisible();
   const composer = page.getByRole("textbox", { name: uiTextIn("en", "dlg_input_placeholder") });
   await expect(composer).toBeEnabled();
@@ -55,6 +58,7 @@ for (const { tag, locale, question, reply } of [
         new URL(socket.url()).pathname.includes("/agents/solo-chat/"),
       );
       await goto(page, "/try");
+      await chooseInitialGuidance(page, locale);
       const socket = await connected;
       expect(new URL(socket.url()).searchParams.get("lang")).toBe(locale);
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
@@ -71,6 +75,7 @@ for (const { tag, locale, question, reply } of [
 
 test("guest trial renders an svg diagram attached to the faux reply (#434)", async ({ page }) => {
   await goto(page, "/try");
+  await chooseInitialGuidance(page);
   const composer = page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
   await expect(composer).toBeEnabled();
   await composer.fill("請畫一張示意圖");
@@ -99,6 +104,7 @@ test("guest trial renders a transparent svg diagram on a light surface in dark m
     window.localStorage.setItem("theme", "dark");
   });
   await goto(page, "/try");
+  await chooseInitialGuidance(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const composer = page.getByRole("textbox", { name: uiText("dlg_input_placeholder") });
   await expect(composer).toBeEnabled();
@@ -122,6 +128,7 @@ test("guest trial renders a transparent svg diagram on a light surface in dark m
 
 test("guest restart mints a fresh trial thread", async ({ page }) => {
   await goto(page, "/try");
+  await chooseInitialGuidance(page);
   await sendAndAwaitReply(page, GUEST_MESSAGE);
   await page.getByRole("button", { name: uiText("guest_trial_new") }).click();
   await expect(page.getByText(uiText("guest_trial_statement"))).toBeVisible();

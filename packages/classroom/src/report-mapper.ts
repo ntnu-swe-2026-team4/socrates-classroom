@@ -1,4 +1,5 @@
 import type {
+  DialogueGuidance,
   EngagementVisibility,
   EngagementDisclosure,
   ReportExcerpt,
@@ -18,6 +19,7 @@ export interface ReportActivityContext extends Pick<TeacherReport, "topicTitle" 
 
 export interface TeacherReportActivityContext extends ReportActivityContext {
   participantKinds: ReadonlyMap<string, ParticipantKindValue>;
+  participantGuidance?: ReadonlyMap<string, DialogueGuidance | null>;
 }
 
 export function toApiTeacherReport(
@@ -31,11 +33,15 @@ export function toApiTeacherReport(
     translationStatus: context.translationStatus,
     classReport: stored.classReport,
     engagementVisibility: context.engagementVisibility,
-    students: Object.entries(reports).map(([participantId, own]) => ({
-      participantId,
-      participantKind: context.participantKinds.get(participantId) ?? "member",
-      ...studentDetails(own, context.transcripts.get(participantId), true),
-    })),
+    students: Object.entries(reports).map(([participantId, own]) => {
+      const dialogueGuidance = context.participantGuidance?.get(participantId);
+      return {
+        participantId,
+        participantKind: context.participantKinds.get(participantId) ?? "member",
+        ...(dialogueGuidance ? { dialogueGuidance } : {}),
+        ...studentDetails(own, context.transcripts.get(participantId), true),
+      };
+    }),
   };
 }
 

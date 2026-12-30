@@ -585,6 +585,7 @@ test("monthly spend statement appears on the keys page once a provider key exist
   const page = await context.newPage();
   const login = await context.request.post("/api/auth/login", { data: { email, password } });
   expect(login.status()).toBe(200);
+  expect((await context.request.patch("/api/me/preferences", { data: { tourSeen: true } })).status()).toBe(200);
 
   await goto(page, "/settings?section=keys");
   await expect(page.getByText(uiText("usage_month_title"))).toHaveCount(0);
