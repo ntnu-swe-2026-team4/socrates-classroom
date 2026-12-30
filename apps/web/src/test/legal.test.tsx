@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -196,6 +196,44 @@ test("the join page shows the legal links before a guest joins", async () => {
   expect(screen.getByText(/philosophical inquiry/)).toBeTruthy();
   expect(screen.getByRole("link", { name: "Terms of Service" }).getAttribute("href")).toBe("/terms");
   expect(screen.getByRole("link", { name: "Privacy Policy" }).getAttribute("href")).toBe("/privacy");
+});
+
+test.each([
+  ["terms", "Terms of Service"],
+  ["privacy", "Privacy Policy"],
+])("Back on the %s page returns a guest to the join page", async (_doc, link) => {
+  apiReply = (path) => (path.startsWith("/api/join/") ? Response.json(joinInfo) : Response.json(null));
+  const router = await mountRoute("/join/abc123?draft=hello");
+  fireEvent.click(await screen.findByRole("button", { name: /Join as a guest/ }));
+
+  fireEvent.click(await screen.findByRole("link", { name: link }));
+  await screen.findByRole("heading", { level: 1, name: link });
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+  expect(await screen.findByRole("button", { name: /Join as a guest/ })).toBeTruthy();
+  expect(router.state.location.href).toBe("/join/abc123?draft=hello");
+});
+
+test("Back skips the other legal document and returns to where the reader came from", async () => {
+  apiReply = (path) => (path.startsWith("/api/join/") ? Response.json(joinInfo) : Response.json(null));
+  const router = await mountRoute("/join/abc123");
+
+  fireEvent.click(await screen.findByRole("button", { name: /Join as a guest/ }));
+  fireEvent.click(await screen.findByRole("link", { name: "Terms of Service" }));
+  await screen.findByRole("heading", { level: 1, name: "Terms of Service" });
+  fireEvent.click(screen.getByRole("link", { name: "Privacy Policy" }));
+  await screen.findByRole("heading", { level: 1, name: "Privacy Policy" });
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/join/abc123"));
+});
+
+test("Back on a directly opened legal page goes home", async () => {
+  const router = await mountRoute("/terms");
+
+  fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 });
 
 test("the login page shows the legal links in both modes, before any sign-in", async () => {
