@@ -11,7 +11,6 @@ import {
   hashPassword,
   headersCookieSink,
   issueReauth,
-  lookupParticipant,
   lookupSession,
   openAccountToken,
   openPayload,
@@ -19,7 +18,6 @@ import {
   resumeSession,
   sealAccountToken,
   startSession,
-  startParticipantSession,
   toUser,
   verifyPassword,
 } from "@socrates/lib/session";
@@ -74,11 +72,15 @@ describe("cookie transport for local development", () => {
     const headers = new Headers();
     const sink = headersCookieSink(headers);
     const scope = { env: { AUTH_SECRET: SECRET, ENVIRONMENT: environment }, req: { url: origin } };
-    await resumeSession(scope, sink, { id: "test-user", name: "Test", isAdmin: false, emailVerified: true }, 1);
-    await startParticipantSession(scope, sink, "activity", "participant");
+    await resumeSession(
+      scope,
+      sink,
+      { id: "test-user", name: "Test", isAdmin: false, emailVerified: true, isAnonymous: false },
+      1,
+    );
     await issueReauth(scope, sink, "test-user", 1, Date.now() + 60_000);
     const cookies = headers.getSetCookie();
-    expect(cookies).toHaveLength(3);
+    expect(cookies).toHaveLength(2);
     for (const cookie of cookies) {
       expect(/; Secure(?:;|$)/.test(cookie)).toBe(secure);
       expect(cookie).toContain("HttpOnly");
@@ -197,17 +199,6 @@ describe("unified token parsing (#589): two segments only, exp <= now is expired
     expect(await openPayload({ env: { AUTH_SECRET: SECRET } }, token.slice(0, -2))).toBeNull();
   });
 
-  it("lookupParticipant applies the same segment and expiry rules", async () => {
-    const envCtx = { AUTH_SECRET: SECRET };
-    const token = await sealed({ aid: "a1", pid: "p1", exp: liveExp });
-    expect(await lookupParticipant({ env: envCtx }, token)).toEqual({ activityId: "a1", participantId: "p1" });
-    expect(await lookupParticipant({ env: envCtx }, `${token}.junk`)).toBeNull();
-    expect(
-      await lookupParticipant({ env: envCtx }, await sealed({ aid: "a1", pid: "p1", exp: expiredExp })),
-    ).toBeNull();
-    expect(await lookupParticipant({ env: envCtx }, undefined)).toBeNull();
-  });
-
   it("lookupSession treats exp == now as expired and a valid token as ok", async () => {
     const id = await seedUser();
     const dbEnv = { DB: env.DB, AUTH_SECRET: SECRET };
@@ -248,7 +239,7 @@ describe("startSession refuses missing accounts (#588)", () => {
       env.DB,
       { env: { AUTH_SECRET: SECRET }, req: { url: "http://localhost/" } },
       headersCookieSink(headers),
-      { id, name: "狀態測試", isAdmin: false, emailVerified: false },
+      { id, name: "狀態測試", isAdmin: false, emailVerified: false, isAnonymous: false },
     );
     expect(result).toMatchObject({ kind: "started", version: 0 });
     expect(headers.getSetCookie().join(";")).toContain("socrates_session=");
@@ -260,7 +251,7 @@ describe("startSession refuses missing accounts (#588)", () => {
       env.DB,
       { env: { AUTH_SECRET: SECRET }, req: { url: "http://localhost/" } },
       headersCookieSink(headers),
-      { id: "u_ghost", name: "ghost", isAdmin: false, emailVerified: false },
+      { id: "u_ghost", name: "ghost", isAdmin: false, emailVerified: false, isAnonymous: false },
     );
     expect(result).toEqual({ kind: "user_missing" });
     expect(headers.getSetCookie()).toEqual([]);

@@ -174,7 +174,7 @@ test("a pending bind replaces the bind form with a notice that the address is no
 
 test("admin account creation shows the rule on the initial-password field", async () => {
   stubRoutes({
-    "/api/me": () => json({ id: "admin-1", name: "Admin", isAdmin: true, emailVerified: true }),
+    "/api/me": () => json({ id: "admin-1", name: "Admin", isAdmin: true, emailVerified: true, isAnonymous: false }),
     "/api/admin/users": () => json([]),
   });
   await mountRoute("/admin?tab=users");

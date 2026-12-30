@@ -111,6 +111,7 @@ interface UserRow {
   is_admin: number;
   disabled_at: string | null;
   has_identity: number;
+  is_anonymous: number;
 }
 
 function userOf(context: RestContext): User {
@@ -349,7 +350,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const meDelete = implementer.me.delete.handler(async ({ context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await requireReauthIn(context, ports);
+    if (!user.isAnonymous) await requireReauthIn(context, ports);
     const [runningResult, chatResult, soloResult, classroomResult, deleteResult] = await batch(ports.db, [
       {
         sql: `SELECT 1 FROM activities a JOIN classrooms c ON c.id = a.classroom_id
@@ -375,6 +376,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       },
       {
         sql: `DELETE FROM users WHERE id = $id
+              ${user.isAnonymous ? "AND is_anonymous = 1" : ""}
               AND NOT EXISTS (
                 SELECT 1 FROM activities a JOIN classrooms c ON c.id = a.classroom_id
                 WHERE c.teacher_id = $id AND a.finished_at IS NULL
@@ -389,7 +391,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       },
     ]);
     if (runningResult?.results?.length) fail(409, "activity_running");
-    if ((deleteResult?.meta.changes ?? 0) === 0) fail(409, "last_admin");
+    if ((deleteResult?.meta.changes ?? 0) === 0) fail(409, user.isAnonymous ? "conflict" : "last_admin");
     const chatThreads = (chatResult?.results ?? []).flatMap((row) =>
       typeof row.activity_id === "string" && typeof row.id === "string"
         ? [{ activityId: row.activity_id, participantId: row.id }]
@@ -476,6 +478,17 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       return undefined;
     }
     const user = userOf(context);
+    if (user.isAnonymous) {
+      const cleared = await run(
+        ports.db,
+        `UPDATE users SET ${CLEAR_PENDING_EMAIL} WHERE id = $id AND is_anonymous = 1`,
+        {
+          id: user.id,
+        },
+      );
+      if (!cleared.meta.changes) fail(409, "conflict");
+      return undefined;
+    }
     await requireReauthIn(context, ports);
     await run(ports.db, `UPDATE users SET ${CLEAR_PENDING_EMAIL} WHERE id = $id`, { id: user.id });
     return undefined;
@@ -499,9 +512,11 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       ports.db,
       `UPDATE users
        SET email = pending_email, password_hash = COALESCE(password_hash, pending_password_hash),
-           ${CLEAR_PENDING_EMAIL}, email_verified_at = $at
-       WHERE id = $id AND pending_email = $pending AND pending_email_at > $cutoff AND ${PENDING_EMAIL_PROMOTABLE}`,
-      { id: claims.uid, pending, at: nowIso(), cutoff: pendingEmailCutoff() },
+           ${CLEAR_PENDING_EMAIL}, email_verified_at = $at,
+           is_anonymous = 0, anonymous_expires_at = NULL
+       WHERE id = $id AND pending_email = $pending AND pending_email_at > $cutoff AND ${PENDING_EMAIL_PROMOTABLE}
+         AND (is_anonymous = 0 OR (anonymous_expires_at IS NOT NULL AND anonymous_expires_at > $now))`,
+      { id: claims.uid, pending, at: nowIso(), cutoff: pendingEmailCutoff(), now: Date.now() },
     ).catch((error: unknown) => {
       if (uniqueViolationColumns(error).some(([table, column]) => table === "users" && column === "email")) {
         fail(409, "email_taken");
@@ -651,7 +666,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     }
     await ports.publishClassroom(classroom.id, "members");
     queueVerificationMail(ports, context, { id, email: input.email, lang: context.lang });
-    const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
+    const user: User = { id, name: input.name, isAdmin: false, emailVerified: false, isAnonymous: false };
     if (activity) await ports.ensureParticipant(activity.id, user, at);
     if ((await startSession(ports.db, cookieScopeOf(ports, context), sinkOf(context), user)).kind === "user_missing") {
       fail(500, "internal_error");
@@ -686,7 +701,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
       await ports.revokeUserSessions(overtook);
       id = overtook;
     }
-    const user: User = { id, name: input.name, isAdmin: false, emailVerified: false };
+    const user: User = { id, name: input.name, isAdmin: false, emailVerified: false, isAnonymous: false };
     queueVerificationMail(ports, context, { id, email: input.email, lang: context.lang });
     const classroomId = await ports.enrollDefaultClassroom(ports.db, user, nowIso());
     if (classroomId) await ports.publishClassroom(classroomId, "members");
@@ -812,7 +827,14 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const oauthStart = implementer.me.identities.oauthStart.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    const { version } = await requireReauthIn(context, ports);
+    let version: number;
+    if (user.isAnonymous) {
+      const principalVersion = principalVersionOf(context);
+      if (principalVersion === null) fail(401, "unauthorized");
+      version = principalVersion;
+    } else {
+      version = (await requireReauthIn(context, ports)).version;
+    }
     if (!isOAuthProvider(input.provider)) fail(404, "not_found");
     if (await identityPresence(ports.db, user.id, input.provider)) fail(409, "provider_already_linked");
     const returnTo = safeReturnTo(input.returnTo);
@@ -870,13 +892,15 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
   const bindEmail = implementer.me.identities.bindEmail.handler(async ({ input, context }) => {
     const ports = context.authPorts;
     const user = userOf(context);
-    await requireReauthIn(context, ports);
-    const row = await one<{ email: string | null; password_hash: string | null; lang: unknown }>(
-      ports.db,
-      "SELECT email, password_hash, lang FROM users WHERE id = $id",
-      { id: user.id },
-    );
+    const row = await one<{
+      email: string | null;
+      password_hash: string | null;
+      lang: unknown;
+      is_anonymous: number;
+    }>(ports.db, "SELECT email, password_hash, lang, is_anonymous FROM users WHERE id = $id", { id: user.id });
     if (!row) fail(404, "not_found");
+    const anonymous = row.is_anonymous === 1;
+    if (!anonymous) await requireReauthIn(context, ports);
     if (row.email !== null || row.password_hash !== null) fail(409, "email_already_linked");
     await releaseStaleLinkedEmail(ports.db, input.email, user.id);
     if (await emailOwnedByAnother(ports.db, input.email, user.id)) fail(409, "email_taken");
@@ -885,7 +909,7 @@ export function registerAuthHandlers(implementer: AuthImplementer) {
     const updated = await run(
       ports.db,
       `UPDATE users SET pending_email = $email, pending_email_at = $at, pending_password_hash = $hash
-       WHERE id = $id AND ${LACKS_EMAIL_LOGIN_METHOD}`,
+       WHERE id = $id AND ${LACKS_EMAIL_LOGIN_METHOD}${anonymous ? " AND is_anonymous = 1" : ""}`,
       { id: user.id, email: input.email, at: nowIso(), hash },
     );
     if (!updated.meta.changes) fail(409, "email_already_linked");

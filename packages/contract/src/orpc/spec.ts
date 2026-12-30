@@ -436,7 +436,7 @@ export async function buildOpenapi(): Promise<Record<string, unknown>> {
           name: "socrates_session",
           description:
             "httpOnly HMAC session cookie (`SameSite=Lax`, prod `Secure`); authorization is re-read from DB per request. " +
-            "Activity participants additionally carry `socrates_participant`.",
+            "Temporary guest accounts use the same session cookie and are promoted in place when claimed.",
         },
       },
     },

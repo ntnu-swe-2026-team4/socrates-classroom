@@ -93,11 +93,16 @@ async function me(m: Mailbox, cookie: string) {
     name: str(body, "name"),
     isAdmin: field(body, "isAdmin") === true,
     emailVerified: field(body, "emailVerified") === true,
+    isAnonymous: field(body, "isAnonymous") === true,
   };
 }
 
 async function sessionCookie(userId: string): Promise<string> {
-  const token = await issueSessionToken({ env }, { id: userId, name: "SSO", isAdmin: false, emailVerified: true }, 0);
+  const token = await issueSessionToken(
+    { env },
+    { id: userId, name: "SSO", isAdmin: false, emailVerified: true, isAnonymous: false },
+    0,
+  );
   return `socrates_session=${token}`;
 }
 
@@ -147,6 +152,7 @@ describe("email verification (#259)", () => {
       name: "驗證測試",
       isAdmin: false,
       emailVerified: false,
+      isAnonymous: false,
     });
   });
 

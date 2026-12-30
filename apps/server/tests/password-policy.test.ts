@@ -91,7 +91,11 @@ async function ssoOnlySession(): Promise<{ cookie: string; reauth: string; id: s
     "INSERT INTO user_identities (provider, provider_user_id, user_id, email, created_at) VALUES ('google', $pid, $id, NULL, $at)",
     { pid: id, id, at },
   );
-  const token = await issueSessionToken({ env }, { id, name: "純SSO", isAdmin: false, emailVerified: true }, 0);
+  const token = await issueSessionToken(
+    { env },
+    { id, name: "純SSO", isAdmin: false, emailVerified: true, isAnonymous: false },
+    0,
+  );
   const payload = b64url(
     new TextEncoder().encode(JSON.stringify({ purpose: "reauth", uid: id, ver: 0, exp: Date.now() + 600_000 })),
   );

@@ -10,7 +10,7 @@ import { setLocale } from "@/i18n";
 import { DEFAULT_CROP, avatarUrl, focusCrop, panCrop, profileFrom, squareCrop, useProfile } from "@/lib/profile";
 import type { Lang, User } from "@socrates/contract";
 
-const user: User = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true };
+const user: User = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true, isAnonymous: false };
 
 interface ServerProfile {
   name: string;

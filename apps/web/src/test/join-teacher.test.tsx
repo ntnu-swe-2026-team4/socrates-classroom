@@ -16,7 +16,7 @@ const topic = {
   classroomId: "cls-own",
 };
 
-const me = { id: "u_teacher", name: "林老師", isAdmin: false, emailVerified: true };
+const me = { id: "u_teacher", name: "林老師", isAdmin: false, emailVerified: true, isAnonymous: false };
 
 function stubBrowserApis() {
   Object.defineProperty(window, "matchMedia", {

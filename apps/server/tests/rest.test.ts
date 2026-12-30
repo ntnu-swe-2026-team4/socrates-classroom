@@ -118,7 +118,7 @@ describe("R6 REST layer (real Worker entry)", () => {
     if (joinedBody.kind !== "guest") throw new Error("expected guest join result");
     expect(joinedBody.participantId).toBeTruthy();
     expect(joinedBody.activityId).toBe(activityId);
-    expect(cookieOf(joined).startsWith("socrates_participant=")).toBe(true);
+    expect(cookieOf(joined).startsWith("socrates_session=")).toBe(true);
 
     const noTos = await call("/api/join", {
       method: "POST",

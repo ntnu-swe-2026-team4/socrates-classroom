@@ -40,6 +40,7 @@ function ClassroomInvitation({ token }: { token: string }) {
   const next = `/join/i/${token}`;
   const scope = invite.data?.scope;
   const requiresAccount = scope !== "activity_guest";
+  const anonymous = me.data?.isAnonymous === true;
   const error = join.error instanceof ApiError ? join.error.code : null;
   const ended = invite.data?.finishedAt || error === "activity_finished";
   const invalid =
@@ -49,12 +50,21 @@ function ClassroomInvitation({ token }: { token: string }) {
   const rejected = error === "invite_invalid" || error === "invite_revoked" || error === "invite_expired";
   const links = (
     <div className="flex flex-wrap gap-inline">
-      <Link to="/login" search={{ next }} className={buttonStyles({ variant: "outline" })}>
-        {t("login_title")}
-      </Link>
-      <Link to="/login" search={{ next, mode: "register" }} className={buttonStyles({ variant: "ghost" })}>
-        {t("register_submit")}
-      </Link>
+      {anonymous && (
+        <Link to="/settings" search={{ section: "account" }} className={buttonStyles({ variant: "outline" })}>
+          {t("guest_trial_login")}
+        </Link>
+      )}
+      {!anonymous && (
+        <Link to="/login" search={{ next }} className={buttonStyles({ variant: "outline" })}>
+          {t("login_title")}
+        </Link>
+      )}
+      {!anonymous && (
+        <Link to="/login" search={{ next, mode: "register" }} className={buttonStyles({ variant: "ghost" })}>
+          {t("register_submit")}
+        </Link>
+      )}
     </div>
   );
 
@@ -97,7 +107,7 @@ function ClassroomInvitation({ token }: { token: string }) {
                     <TopicTranslationNotice status={invite.data.topic.translationStatus} />
                   </div>
                 )}
-                {requiresAccount && needsName ? (
+                {requiresAccount && (needsName || anonymous) ? (
                   <>
                     <p className="text-sm text-ink-soft">{t("room_invite_requires_account")}</p>
                     {links}
@@ -130,6 +140,7 @@ function ClassroomInvitation({ token }: { token: string }) {
                           }
                           if (scope !== "activity_guest")
                             await queryClient.invalidateQueries({ queryKey: classroomsScopeOptions.queryKey });
+                          await queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey });
                           if (joined.activityId) {
                             await navigate({
                               to: "/dialogue",

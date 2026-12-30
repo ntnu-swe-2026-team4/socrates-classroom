@@ -82,7 +82,13 @@ async function mountLive(
     vi.fn(
       fetchMockOf(async (url, init) => {
         if (url.pathname === "/api/me")
-          return Response.json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true });
+          return Response.json({
+            id: "teacher-1",
+            name: "Teacher",
+            isAdmin: false,
+            emailVerified: true,
+            isAnonymous: false,
+          });
         if (url.pathname === "/api/activities/activity-1") return Response.json(activity);
         if (url.pathname === "/api/classrooms") return Response.json([roomSummary]);
         if (url.pathname === "/api/activities/activity-1/live") return Response.json(board);

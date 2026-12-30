@@ -21,7 +21,6 @@ import {
   topicById,
   uniqueViolationColumns,
 } from "@socrates/lib";
-import type { ParticipantIdentity } from "@socrates/lib";
 import type { ClassroomRow, MemberRow, TopicRow } from "@socrates/lib";
 
 export type { ClassroomRow, MemberRow, TopicRow };
@@ -503,8 +502,14 @@ export async function participantOf(db: Db, activityId: string, participantId: s
 }
 
 export async function participantIsGuest(db: Db, activityId: string, participantId: string): Promise<boolean> {
-  const row = await participantOf(db, activityId, participantId);
-  return row === null || row.kind === "guest";
+  const row = await one<{ kind: string; user_id: string | null; is_anonymous: number | null }>(
+    db,
+    `SELECT p.kind, p.user_id, u.is_anonymous
+     FROM activity_participants p LEFT JOIN users u ON u.id = p.user_id
+     WHERE p.activity_id = $aid AND p.id = $pid`,
+    { aid: activityId, pid: participantId },
+  );
+  return row === null || row.user_id === null || row.kind === "guest" || row.is_anonymous === 1;
 }
 
 async function participantOfUser(db: Db, activityId: string, userId: string): Promise<ParticipantRow | null> {
@@ -622,35 +627,26 @@ export interface ActivityAccess {
 
 export interface ActivityAccessor {
   user: Pick<User, "id"> | null;
-  participant: ParticipantIdentity | null;
 }
 
 export async function activityAccess(db: Db, activityId: string, accessor: ActivityAccessor): Promise<ActivityAccess> {
   const { activity, classroom } = await activityOf(db, activityId);
   if (activity.mode === "test" && classroom.teacher_id !== accessor.user?.id) fail(403, "forbidden");
-  if (accessor.user) {
-    if (classroom.teacher_id === accessor.user.id) {
-      return { activity, classroom, participant: null, member: null, isTeacher: true, user: accessor.user };
-    }
-    const member = await memberOfClassroom(db, classroom.id, accessor.user.id);
-    const participant = await participantOfUser(db, activityId, accessor.user.id);
-    if (!member && participant?.kind !== "guest") fail(403, "forbidden");
-    return {
-      activity,
-      classroom,
-      participant,
-      member,
-      isTeacher: false,
-      user: accessor.user,
-    };
+  if (!accessor.user) fail(401, "unauthorized");
+  if (classroom.teacher_id === accessor.user.id) {
+    return { activity, classroom, participant: null, member: null, isTeacher: true, user: accessor.user };
   }
-  if (accessor.participant && accessor.participant.activityId === activityId) {
-    const participant = await participantOf(db, activityId, accessor.participant.participantId);
-    if (participant?.kind === "guest" && participant.user_id === null) {
-      return { activity, classroom, participant, member: null, isTeacher: false, user: null };
-    }
-  }
-  fail(401, "unauthorized");
+  const member = await memberOfClassroom(db, classroom.id, accessor.user.id);
+  const participant = await participantOfUser(db, activityId, accessor.user.id);
+  if (!member && participant?.kind !== "guest") fail(403, "forbidden");
+  return {
+    activity,
+    classroom,
+    participant,
+    member,
+    isTeacher: false,
+    user: accessor.user,
+  };
 }
 
 export interface InviteRow {

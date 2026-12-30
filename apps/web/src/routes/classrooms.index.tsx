@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Users } from "lucide-react";
 import type { ClassroomSummary } from "@socrates/contract";
 
-import { meOf } from "@/api/me";
+import { meOf, meQueryOptions } from "@/api/me";
 import { client } from "@/api";
 import { apiErrorMessage } from "@/api/errors";
 import { TopicTranslationNotice } from "@/components/TopicTranslationNotice";
@@ -51,6 +51,7 @@ function ClassroomsPage() {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const me = useQuery(meQueryOptions);
   const classrooms = useQuery(classroomsOptions(apiLangOf(locale)));
   const [code, setCode] = useState("");
   const [creating, setCreating] = useState(false);
@@ -59,6 +60,7 @@ function ClassroomsPage() {
   const all = classrooms.data ?? [];
   const view: View = requireView(search.view);
   const teaching = view === "teaching";
+  const anonymous = me.data?.isAnonymous === true;
   const list = all.filter((room) => (room.role === "teacher") === teaching);
 
   const create = useMutation({
@@ -83,7 +85,7 @@ function ClassroomsPage() {
         title={t(teaching ? "classrooms_manage" : "classrooms_enrolled")}
         description={teaching ? t("classrooms_intro_teacher") : t("classrooms_intro_student")}
         actions={
-          teaching ? (
+          teaching && !anonymous ? (
             <Button
               onClick={() => {
                 create.reset();
@@ -94,7 +96,7 @@ function ClassroomsPage() {
               <Plus className="size-4" />
               {t("nav_setup")}
             </Button>
-          ) : (
+          ) : !teaching ? (
             <form
               className="flex w-full min-w-0 items-center gap-inline sm:w-auto"
               onSubmit={(event) => {
@@ -116,7 +118,7 @@ function ClassroomsPage() {
                 {t("join_code_go")}
               </Button>
             </form>
-          )
+          ) : null
         }
       />
       <div className="grid gap-stack sm:grid-cols-2 lg:grid-cols-3">

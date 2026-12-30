@@ -18,4 +18,4 @@ export interface DialogueEnv extends SessionEnv, LlmEnv {
   LANGUAGE_GUARD_MAX_RETRIES?: string;
 }
 
-export type DialogueCaller = { readonly kind: "user" | "guest"; readonly id: string };
+export type DialogueCaller = { readonly kind: "user"; readonly id: string; readonly platformOnly: boolean };

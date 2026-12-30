@@ -1,3 +1,4 @@
+export * from "./anonymous";
 export * from "./audit";
 export * from "./crypto";
 export * from "./d1";

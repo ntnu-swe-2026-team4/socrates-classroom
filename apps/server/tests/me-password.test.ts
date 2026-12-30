@@ -98,7 +98,11 @@ describe("password change (#234 D4): re-verify, rotate sessions, keep current de
       id,
       at: new Date().toISOString(),
     });
-    const token = await issueSessionToken({ env }, { id, name: "純SSO", isAdmin: false, emailVerified: false }, 0);
+    const token = await issueSessionToken(
+      { env },
+      { id, name: "純SSO", isAdmin: false, emailVerified: false, isAnonymous: false },
+      0,
+    );
     const res = await call("/api/me/password", {
       method: "POST",
       headers: { ...json, Cookie: `socrates_session=${token}` },

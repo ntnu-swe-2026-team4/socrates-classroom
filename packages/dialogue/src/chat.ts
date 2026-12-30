@@ -4,7 +4,7 @@ import { DurableObject } from "cloudflare:workers";
 import { Lifecycle, type LifecycleJobContext, type LifecycleJobOutcome } from "agents/lifecycle";
 import { WebSockets } from "agents/websockets";
 import type { DialogueEnv } from "./env";
-import { one, PRINCIPAL_HEADER, parsePrincipal, type Principal } from "@socrates/lib";
+import { accountStandingOf, one, PRINCIPAL_HEADER, parsePrincipal, type Principal } from "@socrates/lib";
 import { LIVE_PROGRESS_JOB, TurnProjection } from "./turn-projection";
 import { forkBtw } from "./extensions/btw";
 import { DialogueConclusion } from "./conclusion";
@@ -164,7 +164,11 @@ export class Chat extends DurableObject<DialogueEnv> {
     if (await this.#participantIsGuest(this.env.DB, name.activityId, name.participantId)) {
       return { kind: "platform_only" };
     }
-    return { kind: "owner", ownerId: await this.teacherId() };
+    const ownerId = await this.teacherId();
+    if (ownerId === null) return { kind: "platform_only" };
+    const standing = await accountStandingOf(this.env.DB, ownerId);
+    if (!standing.byokOwner) return { kind: "platform_only" };
+    return { kind: "owner", ownerId };
   }
 
   private async teacherId(): Promise<string | null> {
@@ -239,7 +243,7 @@ export class Chat extends DurableObject<DialogueEnv> {
   }
 
   private async rememberStudentLang(request: Request, identity: SocketIdentity): Promise<void> {
-    if (this.#destroyed || !this.canSubmit(identity)) return;
+    if (this.#destroyed || !(await this.canSubmit(identity))) return;
     const lang = parseSocketLang(new URL(request.url).searchParams.get("lang"));
     if (lang !== undefined) await this.ctx.storage.put(STUDENT_LANG_KEY, lang);
   }
@@ -306,18 +310,18 @@ export class Chat extends DurableObject<DialogueEnv> {
     };
   }
 
-  private canSubmit(identity: SocketIdentity): boolean {
+  private async canSubmit(identity: SocketIdentity): Promise<boolean> {
     const name = parseChatThreadName(this.ctx.id.name);
-    return (
-      name !== null &&
-      identity.participantId === name.participantId &&
-      (identity.kind === "guest" || identity.maySubmit)
-    );
+    if (name === null || identity.participantId !== name.participantId) return false;
+    if (identity.kind === "guest") return true;
+    if (!identity.maySubmit) return false;
+    return (await accountStandingOf(this.env.DB, identity.userId)).active;
   }
 
-  private revalidate(identity: SocketIdentity): ReverifyOutcome {
+  private async revalidate(identity: SocketIdentity): Promise<ReverifyOutcome> {
     const name = parseChatThreadName(this.ctx.id.name);
-    return name && identity.participantId === name.participantId ? "member" : "revoked";
+    if (!name || identity.participantId !== name.participantId) return "revoked";
+    return (await this.canSubmit(identity)) ? "member" : "revoked";
   }
 
   async disconnectMember(userId: string): Promise<void> {

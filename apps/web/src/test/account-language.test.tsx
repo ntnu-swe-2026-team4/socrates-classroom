@@ -16,7 +16,7 @@ vi.mock("@tanstack/react-router", async (original) => ({
   useRouter: () => ({}),
 }));
 
-const signedIn = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true };
+const signedIn = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: true, isAnonymous: false };
 const profileWith = (lang: string) => ({ name: "Teacher", email: "t@example.com", lang, avatar: null });
 
 let client = new QueryClient();

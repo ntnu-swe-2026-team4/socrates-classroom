@@ -107,7 +107,8 @@ function mount(path: string, handler: (pathname: string) => Response) {
 }
 
 function dialogueHandler(pathname: string): Response {
-  if (pathname === "/api/me") return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true });
+  if (pathname === "/api/me")
+    return Response.json({ id: "u_1", name: "Member", isAdmin: false, emailVerified: true, isAnonymous: false });
   if (pathname === "/api/notifications") return Response.json({ items: [], unread: 0 });
   if (pathname === "/api/activities/act-1") {
     return Response.json({

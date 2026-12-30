@@ -68,7 +68,7 @@ afterEach(() => {
 
 describe("oRPC client contract (browser-side actual code)", () => {
   test("me: GET /api/me with cookie and Accept-Language", async () => {
-    handler.mockReturnValue(json({ id: "u1", name: "小明", isAdmin: false, emailVerified: false }));
+    handler.mockReturnValue(json({ id: "u1", name: "小明", isAdmin: false, emailVerified: false, isAnonymous: false }));
     document.documentElement.lang = "zh-TW";
     const user = await client.me.get();
     expect(user?.name).toBe("小明");
@@ -296,7 +296,8 @@ describe("oRPC client contract (browser-side actual code)", () => {
 
   test("login and logout announce the session change for cross-tab sync", async () => {
     handler.mockImplementation((path) => {
-      if (path === "/api/auth/login") return json({ id: "u1", name: "小明", isAdmin: false, emailVerified: false });
+      if (path === "/api/auth/login")
+        return json({ id: "u1", name: "小明", isAdmin: false, emailVerified: false, isAnonymous: false });
       return new Response(null, { status: 204 });
     });
     localStorage.removeItem("socrates_session_changed");
@@ -321,7 +322,7 @@ describe("oRPC client contract (browser-side actual code)", () => {
     const failing = new QueryClient();
     expect(await meOf(failing)).toBeNull();
 
-    handler.mockReturnValue(json({ id: "u1", name: "小明", isAdmin: false, emailVerified: false }));
+    handler.mockReturnValue(json({ id: "u1", name: "小明", isAdmin: false, emailVerified: false, isAnonymous: false }));
     const caching = new QueryClient();
     expect((await meOf(caching))?.id).toBe("u1");
     handler.mockClear();
@@ -351,7 +352,14 @@ describe("oRPC client contract (browser-side actual code)", () => {
 
   test("signup posts the consented account and announces the session", async () => {
     handler.mockReturnValue(
-      json({ id: "u2", name: "小明", isAdmin: false, emailVerified: false, classroomId: "c-default" }),
+      json({
+        id: "u2",
+        name: "小明",
+        isAdmin: false,
+        emailVerified: false,
+        isAnonymous: false,
+        classroomId: "c-default",
+      }),
     );
     localStorage.removeItem("socrates_session_changed");
     const user = await signup({

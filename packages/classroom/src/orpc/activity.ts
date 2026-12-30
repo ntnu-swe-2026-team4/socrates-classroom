@@ -172,7 +172,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
   const slots = implementer.activity.slots.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const { activity, classroom } = await activityAccess(ports.db, input.id, { user, participant: null });
+    const { activity, classroom } = await activityAccess(ports.db, input.id, { user });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     if (activity.mode !== "test") fail(409, "conflict");
     return slotsPayload(context, activity.id);
@@ -181,7 +181,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
     const { id, count } = input;
-    const { activity, classroom } = await activityAccess(ports.db, id, { user, participant: null });
+    const { activity, classroom } = await activityAccess(ports.db, id, { user });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     if (activity.mode !== "test") fail(409, "conflict");
     if (activity.finished_at) fail(409, "activity_finished");
@@ -226,7 +226,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
   const finish = implementer.activity.finish.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const { activity, classroom } = await activityAccess(ports.db, input.id, { user, participant: null });
+    const { activity, classroom } = await activityAccess(ports.db, input.id, { user });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     const teacherAxes = activity.report_axes === "teacher" ? axesFromJson(activity.topic_axes) : null;
     const finished = await run(
@@ -251,7 +251,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
   const retry = implementer.activity.retry.handler(async ({ input, context }) => {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
-    const { activity, classroom } = await activityAccess(ports.db, input.id, { user, participant: null });
+    const { activity, classroom } = await activityAccess(ports.db, input.id, { user });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     if (!activity.finished_at) fail(409, "conflict");
     const teacherAxes = activity.report_axes === "teacher" ? axesFromJson(activity.topic_axes) : null;
@@ -270,7 +270,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
     const { id, ...visibility } = input;
-    const { activity, classroom } = await activityAccess(ports.db, id, { user, participant: null });
+    const { activity, classroom } = await activityAccess(ports.db, id, { user });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     await run(
       ports.db,
@@ -284,7 +284,7 @@ export function registerActivity(implementer: ClassroomImplementer) {
     const ports = context.classroomPorts;
     const user = requireUserOf(context);
     const { id, idleTimeoutMinutes } = input;
-    const { activity, classroom } = await activityAccess(ports.db, id, { user, participant: null });
+    const { activity, classroom } = await activityAccess(ports.db, id, { user });
     if (classroom.teacher_id !== user.id) fail(403, "forbidden");
     if (activity.finished_at) fail(409, "activity_finished");
     await run(ports.db, "UPDATE activities SET idle_timeout_minutes = $minutes WHERE id = $id", {

@@ -45,31 +45,19 @@ export type { IdentityEnv };
 
 export type AuthImplementer = Implementer<AuthContract, AuthContext & Record<never, never>, AuthContext>;
 
-export function userOf(
-  context: RestContext,
-): { id: string; name: string; isAdmin: boolean; emailVerified: boolean } | null {
+export function userOf(context: RestContext) {
   return context.principal.kind === "ok" ? context.principal.user : null;
 }
 
-export function requireUserOf(context: RestContext): {
-  id: string;
-  name: string;
-  isAdmin: boolean;
-  emailVerified: boolean;
-} {
+export function requireUserOf(context: RestContext) {
   const user = userOf(context);
   if (user) return user;
   if (context.principal.kind === "disabled") fail(403, "account_disabled");
   fail(401, "unauthorized");
 }
 
-export function requireAdminOf(context: RestContext): {
-  id: string;
-  name: string;
-  isAdmin: boolean;
-  emailVerified: boolean;
-} {
+export function requireAdminOf(context: RestContext) {
   const user = requireUserOf(context);
-  if (!user.isAdmin) fail(403, "forbidden");
+  if (!user.isAdmin || user.isAnonymous) fail(403, "forbidden");
   return user;
 }

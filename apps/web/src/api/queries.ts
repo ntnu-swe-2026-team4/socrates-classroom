@@ -24,6 +24,7 @@ import {
   GuestSoloSessionSchema,
   ReportStatusResponseSchema,
 } from "@socrates/contract";
+import { meQueryOptions } from "./me";
 import { readTermHistory } from "./local";
 
 export interface AdminActionFilters {
@@ -164,7 +165,11 @@ export function activitySlotsOptions(activityId: string, poll = false) {
 
 export const guestSoloOptions = queryOptions({
   queryKey: ["guestSolo"],
-  queryFn: () => client.solo.guest.start({}).then((data) => GuestSoloSessionSchema.parse(data)),
+  queryFn: async ({ client: queryClient }) => {
+    const data = await client.solo.guest.start({}).then((data) => GuestSoloSessionSchema.parse(data));
+    await queryClient.invalidateQueries({ queryKey: meQueryOptions.queryKey });
+    return data;
+  },
   staleTime: Infinity,
   retry: 1,
 });

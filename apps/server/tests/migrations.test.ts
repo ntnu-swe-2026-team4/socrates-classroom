@@ -1033,3 +1033,57 @@ describe("migration 055: activity idle timeout (#982)", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("migration 057: anonymous accounts (#979)", () => {
+  it("adds is_anonymous default 0, nullable anonymous_expires_at, and keeps email/password nullable", async () => {
+    const before = migrations.filter((migration) => migration.name < "057");
+    const anonymous = migrations.filter((migration) => migration.name.startsWith("057"));
+    expect(anonymous).toHaveLength(1);
+    await applyD1Migrations(env.DB, before);
+
+    const at = "2026-12-01T00:00:00.000Z";
+    await run(
+      env.DB,
+      `INSERT INTO users (id, name, email, password_hash, lang, created_at)
+       VALUES ('u_pre057', '既有帳號', 'pre057@example.com', 'x', 'zh', $at)`,
+      { at },
+    );
+
+    await applyD1Migrations(env.DB, anonymous);
+
+    const columns = await all<{ name: string; notnull: number; dflt_value: string | null }>(
+      env.DB,
+      "SELECT name, \"notnull\", dflt_value FROM pragma_table_info('users') WHERE name IN ('is_anonymous', 'anonymous_expires_at') ORDER BY cid",
+    );
+    expect(columns).toEqual([
+      { name: "is_anonymous", notnull: 1, dflt_value: "0" },
+      { name: "anonymous_expires_at", notnull: 0, dflt_value: null },
+    ]);
+    const nullable = await all<{ name: string; notnull: number }>(
+      env.DB,
+      "SELECT name, \"notnull\" FROM pragma_table_info('users') WHERE name IN ('email', 'password_hash') ORDER BY cid",
+    );
+    expect(nullable).toEqual([
+      { name: "email", notnull: 0 },
+      { name: "password_hash", notnull: 0 },
+    ]);
+
+    const legacy = await all<{ is_anonymous: number; anonymous_expires_at: number | null }>(
+      env.DB,
+      "SELECT is_anonymous, anonymous_expires_at FROM users WHERE id = 'u_pre057'",
+    );
+    expect(legacy).toEqual([{ is_anonymous: 0, anonymous_expires_at: null }]);
+
+    await run(
+      env.DB,
+      `INSERT INTO users (id, name, lang, created_at, is_anonymous, anonymous_expires_at)
+       VALUES ('u_anon057', '訪客', 'zh', $at, 1, 1800000000000)`,
+      { at },
+    );
+    const index = await one<{ name: string }>(
+      env.DB,
+      "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'users_anonymous_expires'",
+    );
+    expect(index).toEqual({ name: "users_anonymous_expires" });
+  });
+});

@@ -93,7 +93,7 @@ function JoinPage() {
       const activityId = joined.activityId;
       if (activityId !== null) persistActivityId(activityId);
       if (joined.kind === "guest") {
-        queryClient.setQueryData(meQueryOptions.queryKey, null);
+        await queryClient.refetchQueries({ queryKey: meQueryOptions.queryKey, exact: true });
         await navigate({ to: "/dialogue", search: { activityId: joined.activityId, ...(draft ? { q: draft } : {}) } });
         return;
       }

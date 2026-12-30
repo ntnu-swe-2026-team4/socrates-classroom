@@ -15,6 +15,7 @@ import { serveSpaShell } from "./bootstrap-shell";
 import type { Env } from "./env";
 import { processTopicTranslationJobs } from "@socrates/classroom/services/topic-translation-jobs";
 import { processPendingTopicTasks } from "@socrates/classroom/services/background-tasks";
+import { sweepExpiredAnonymousAccounts } from "./revocation";
 
 if (
   bindings.SOCRATES_LOCAL_TRACES === "true" &&
@@ -79,6 +80,10 @@ export default {
     }
   },
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
-    await Promise.all([processTopicTranslationJobs(env), processPendingTopicTasks(env)]);
+    await Promise.all([
+      processTopicTranslationJobs(env),
+      processPendingTopicTasks(env),
+      sweepExpiredAnonymousAccounts(env),
+    ]);
   },
 } satisfies ExportedHandler<Env>;

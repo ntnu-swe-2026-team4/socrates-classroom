@@ -9,7 +9,7 @@ import {
   TopicCreateInputSchema,
 } from "@socrates/contract";
 import { all, batch, type Db, one, run, type SqlEntry } from "@socrates/lib/d1";
-import { batchWithAdminAction, type AdminActionEntry } from "@socrates/lib";
+import { batchWithAdminAction, isAnonymousUser, type AdminActionEntry } from "@socrates/lib";
 import { z } from "zod";
 import type { ClassroomEnv } from "../env";
 import { CLASSROOM_PROFILES, openClassroomHarness } from "../profiles";
@@ -143,9 +143,17 @@ const ownsLeaseSql = `SELECT 1 FROM topic_translation_jobs
 async function profileJson(env: ClassroomEnv, teacherId: string | null, input: object): Promise<unknown> {
   let text: string;
   try {
+    const platformOnly = teacherId !== null && (await isAnonymousUser(env.DB, teacherId));
     const { harness, endpoint } = await openClassroomHarness(env, "topic-translate");
     text = profileTextOf(
-      await runProfile(harness, endpoint, CLASSROOM_PROFILES["topic-translate"], JSON.stringify(input), teacherId),
+      await runProfile(
+        harness,
+        endpoint,
+        CLASSROOM_PROFILES["topic-translate"],
+        JSON.stringify(input),
+        platformOnly ? null : teacherId,
+        platformOnly ? { platformOnly: true } : {},
+      ),
     );
   } catch {
     throw new TranslationError("profile_failed");

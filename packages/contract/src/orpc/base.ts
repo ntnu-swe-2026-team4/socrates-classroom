@@ -10,7 +10,7 @@ export type { RateLimitPolicy } from "./contract-base";
 export { noLimit, perCaller, perIp, perUser } from "./contract-base";
 
 export interface RestMeta {
-  readonly gate: "exempt" | "verified";
+  readonly gate: "exempt" | "verified" | "claimed";
   readonly auth: HttpAuth;
   readonly rateLimit: RateLimitPolicy;
 }
@@ -33,11 +33,17 @@ export function isRestMeta(value: unknown): value is RestMeta {
   if (typeof value !== "object" || value === null) return false;
   const gate = Reflect.get(value, "gate");
   const auth = Reflect.get(value, "auth");
-  if (!((gate === "exempt" || gate === "verified") && HTTP_AUTHS.some((candidate) => candidate === auth))) return false;
+  if (
+    !(
+      (gate === "exempt" || gate === "verified" || gate === "claimed") &&
+      HTTP_AUTHS.some((candidate) => candidate === auth)
+    )
+  )
+    return false;
   return isRateLimitPolicy(Reflect.get(value, "rateLimit"));
 }
 
-const metaOf = (gate: "exempt" | "verified", auth: HttpAuth, rateLimit: RateLimitPolicy): RestMeta => ({
+const metaOf = (gate: "exempt" | "verified" | "claimed", auth: HttpAuth, rateLimit: RateLimitPolicy): RestMeta => ({
   gate,
   auth,
   rateLimit,
@@ -48,5 +54,6 @@ export const exemptSessionOc = (rateLimit: RateLimitPolicy) =>
   oc.$meta<RestMeta>(metaOf("exempt", "session", rateLimit));
 export const sessionOc = (rateLimit: RateLimitPolicy) => oc.$meta<RestMeta>(metaOf("verified", "session", rateLimit));
 export const userOc = (rateLimit: RateLimitPolicy) => oc.$meta<RestMeta>(metaOf("verified", "user", rateLimit));
+export const claimedOc = (rateLimit: RateLimitPolicy) => oc.$meta<RestMeta>(metaOf("claimed", "user", rateLimit));
 export const adminOc = (rateLimit: RateLimitPolicy) => oc.$meta<RestMeta>(metaOf("verified", "admin", rateLimit));
 export const devOc = (rateLimit: RateLimitPolicy) => oc.$meta<RestMeta>(metaOf("exempt", "dev", rateLimit));

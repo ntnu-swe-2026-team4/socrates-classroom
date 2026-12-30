@@ -10,6 +10,7 @@ import {
   cookieOf,
   field,
   must,
+  rows,
   scopedEnv,
   stepClock,
   str,
@@ -412,6 +413,56 @@ describe("login method overview (#138)", () => {
     expect(body.email).toBeNull();
     expect(body.methods).toEqual(["google"]);
     expect(typeof body.oauth.google?.linkedAt).toBe("string");
+  });
+});
+
+describe("anonymous account SSO claim (#979)", () => {
+  test("binding Google promotes the same anonymous user without reauth and keeps its threads", async () => {
+    const started = await call("/api/solo/guest", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({}),
+    });
+    expect(started.status).toBe(200);
+    const session = cookieOf(started);
+    const anonymousId = str(await started.json(), "guestId");
+    const thread = await call("/api/solo/threads", {
+      method: "POST",
+      headers: { ...json, Cookie: session },
+      body: JSON.stringify({ title: "Anonymous SSO history" }),
+    });
+    expect(thread.status).toBe(201);
+    const threadId = str(await thread.json(), "id");
+
+    const bind = await startBind(session);
+    expect(bind.status).toBe(200);
+    const oauth = readStart(bind, await bind.json());
+    await mockGoogle(must(oauth.url.searchParams.get("nonce"), "nonce"), "id-anonymous-claim");
+    const res = await finishGoogle(oauth, session);
+    vi.restoreAllMocks();
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toBe("/settings?linked=google");
+
+    const me = await call("/api/me", { headers: { Cookie: session } });
+    const body = await me.json();
+    expect(body).toMatchObject({ id: anonymousId, isAnonymous: false, emailVerified: true });
+    const row = must(
+      await one<{ is_anonymous: number; anonymous_expires_at: number | null }>(
+        env.DB,
+        "SELECT is_anonymous, anonymous_expires_at FROM users WHERE id = $id",
+        { id: anonymousId },
+      ),
+      "claimed user",
+    );
+    expect(row).toEqual({ is_anonymous: 0, anonymous_expires_at: null });
+    const threads = await call("/api/solo/threads", { headers: { Cookie: session } });
+    expect(rows(await threads.json())).toContainEqual(expect.objectContaining({ id: threadId }));
+    const identity = await one<{ provider: string }>(
+      env.DB,
+      "SELECT provider FROM user_identities WHERE user_id = $id AND provider = 'google'",
+      { id: anonymousId },
+    );
+    expect(identity).toEqual({ provider: "google" });
   });
 });
 

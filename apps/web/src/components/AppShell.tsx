@@ -19,6 +19,7 @@ import {
   MoreHorizontal,
   Presentation,
   Settings,
+  ShieldCheck,
   Sparkles,
   Sun,
   Volume2,
@@ -186,7 +187,12 @@ function useSessionSync() {
 }
 
 function userDiverged(before: User, now: User): boolean {
-  return before.isAdmin !== now.isAdmin || before.emailVerified !== now.emailVerified || before.name !== now.name;
+  return (
+    before.isAdmin !== now.isAdmin ||
+    before.emailVerified !== now.emailVerified ||
+    before.isAnonymous !== now.isAnonymous ||
+    before.name !== now.name
+  );
 }
 
 function RouteProgress() {
@@ -372,9 +378,10 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
 
   const accountPreferences = useQuery({ ...preferencesQueryOptions(me.data?.id ?? ""), enabled: Boolean(me.data) });
   const preferencesReady = Boolean(me.data) && accountPreferences.status !== "pending";
+  const anonymous = me.data?.isAnonymous === true;
   const gateRequired = Boolean(me.data && !me.data.emailVerified);
-  const tourWants = useTourActive(preferencesReady ? me.data?.id : undefined);
-  const touring = tourWants && (!accountPreferences.data?.tourSeen || tourRequested()) && !gateRequired;
+  const tourWants = useTourActive(preferencesReady && !anonymous ? me.data?.id : undefined);
+  const touring = tourWants && !anonymous && (!accountPreferences.data?.tourSeen || tourRequested()) && !gateRequired;
 
   const halftone = !BASE_THEME_ROUTES.some((re) => re.test(pathname));
   const visibleRoles = ROLE_OPTIONS.filter((option) => !option.adminOnly || isAdmin);
@@ -668,6 +675,18 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             <Settings className="size-4 shrink-0 text-ink-soft" aria-hidden />
             <span className="sr-only">{t("settings_title")}</span>
           </Link>
+          {me.data.isAnonymous === true && (
+            <Link
+              to="/settings"
+              search={{ section: "account" }}
+              data-menu="claim"
+              onClick={() => closeMenus()}
+              className="touch-target flex w-full cursor-pointer items-center gap-inline px-2.5 py-2 text-left text-[13.5px] font-semibold text-ember transition-colors hover:bg-ember-wash"
+            >
+              <ShieldCheck className="size-4" />
+              <span className="flex-1">{t("guest_trial_login")}</span>
+            </Link>
+          )}
           <div className="my-1 h-px bg-line" aria-hidden />
           <button
             type="button"
@@ -931,7 +950,7 @@ function RailShell({ pathname, children }: { pathname: string; children: React.R
             />
           )}
 
-          {me.data && preferencesReady && <ChangelogHost userId={me.data.id} tourActive={touring} />}
+          {me.data && preferencesReady && !anonymous && <ChangelogHost userId={me.data.id} tourActive={touring} />}
 
           <HoverPopoverPanel
             popover={account}

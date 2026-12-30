@@ -143,6 +143,7 @@ describe("apiRouteResponseSchema", () => {
       name: "小明",
       isAdmin: false,
       emailVerified: false,
+      isAnonymous: false,
     });
     expect(schema?.safeParse({ id: "u1", name: "小明", isAdmin: false }).success).toBe(false);
   });

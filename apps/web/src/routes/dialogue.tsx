@@ -65,10 +65,11 @@ function DialoguePage() {
   }
   const participantId = activity?.participantId ?? "";
   const isGuest = activity?.participantKind === "guest";
+  const showGuestClaim = isGuest && me.data?.isAnonymous === true;
 
   return (
     <ChatLayout>
-      {isGuest && (
+      {showGuestClaim && (
         <div
           role="status"
           className="flex shrink-0 flex-wrap items-center justify-between gap-inline border-b border-line bg-ember-wash pr-gutter py-2 pl-gutter text-[12.5px] wrap-anywhere text-ink"
@@ -79,6 +80,13 @@ function DialoguePage() {
             </span>
             <span className="min-w-0 text-ink-soft">{t("guest_mode_classroom_hint")}</span>
           </div>
+          <Link
+            to="/settings"
+            search={{ section: "account" }}
+            className="touch-target inline-flex max-w-full shrink-0 items-center gap-inline border border-line-strong bg-paper px-2.5 py-1 text-[12px] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper"
+          >
+            {t("guest_trial_login")}
+          </Link>
         </div>
       )}
       {topic && topic.translationStatus !== "ready" && (

@@ -75,7 +75,7 @@ test("the teacher live panel renders the generation progress card while generati
       contractFetch(async (input: RequestInfo | URL) => {
         const path = fetchPath(input);
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: true, isAnonymous: false },
           "/api/activities/activity-1": activity,
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/live": liveBoard,

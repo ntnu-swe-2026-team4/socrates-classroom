@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { assertNoMockDrifts, contractFetch, takeMockDrifts, validateMockResponse } from "./helpers";
 
-const userBody = { id: "u1", name: "小明", isAdmin: false, emailVerified: false };
+const userBody = { id: "u1", name: "小明", isAdmin: false, emailVerified: false, isAnonymous: false };
 const topic = { id: "t_1", title: "T", statement: "S", prompts: [], axes: [], classroomId: null };
 const invite = {
   token: "tok_1",

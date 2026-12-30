@@ -52,7 +52,7 @@ function GuestTrialPage() {
   }
 
   const current = session.data;
-  const owner = `guest:${current.guestId}`;
+  const owner = current.guestId;
 
   return (
     <ChatLayout>
@@ -67,7 +67,8 @@ function GuestTrialPage() {
           <span className="min-w-0 text-ink-soft">{t("guest_trial_banner")}</span>
         </div>
         <Link
-          to="/login"
+          to="/settings"
+          search={{ section: "account" }}
           className="touch-target inline-flex max-w-full items-center gap-inline border border-line-strong bg-paper px-2.5 py-1 text-[12px] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper"
         >
           <LogIn className="size-3.5" aria-hidden />

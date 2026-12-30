@@ -83,7 +83,7 @@ beforeEach(() => {
       contractFetch(async (input: RequestInfo | URL) => {
         const path = fetchPath(input);
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: false },
+          "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: false, isAnonymous: false },
           "/api/join/abcdef": {
             scope: "classroom",
             code: "abcdef",
@@ -426,7 +426,7 @@ test("#185: a signed-in teacher creates a classroom inline from the index and la
           createdAt: "2026-01-01T00:00:00.000Z",
         };
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false, isAnonymous: false },
           "/api/classrooms": createdRoom ? [room] : [],
           "/api/classrooms/class-9/activities": { items: [], nextCursor: null },
           "/api/classrooms/class-9/topics": [],
@@ -498,7 +498,7 @@ test("#185: the classroom page covers the retired wizard flow: AI topic → star
         }
         const topicAdded = calls.some((call) => call.path === "/api/classrooms/class-9/topics");
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false, isAnonymous: false },
           "/api/config": { reportAxes: "ai" },
           "/api/topics": [],
           "/api/topics/generate": generatedTask,
@@ -617,7 +617,7 @@ test("#123: picking a generated candidate adds the resolved default topic withou
         if (init.method === "POST" && path === "/api/topics/generate") generated = true;
         if (init.method === "POST") calls.push({ path, body: JSON.parse(String(init.body)) });
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false, isAnonymous: false },
           "/api/config": { reportAxes: "teacher" },
           "/api/topics": [],
           "/api/topics/generate": matchedTask,
@@ -693,7 +693,13 @@ test("classroom cards replace the current topic title when the interface languag
       fetchMockOf(async (url, init) => {
         const path = url.pathname;
         if (path === "/api/me")
-          return Response.json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false });
+          return Response.json({
+            id: "teacher-1",
+            name: "Teacher",
+            isAdmin: false,
+            emailVerified: false,
+            isAnonymous: false,
+          });
         if (path !== "/api/classrooms") throw new Error(`Unexpected request: ${path}`);
         const lang = new Headers(init.headers).get("Accept-Language");
         return Response.json([
@@ -738,7 +744,7 @@ test("the classroom list keeps joined courses and managed classrooms on separate
       contractFetch(async (input: RequestInfo | URL) => {
         const path = fetchPath(input);
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "user-1", name: "User", isAdmin: false, emailVerified: false },
+          "/api/me": { id: "user-1", name: "User", isAdmin: false, emailVerified: false, isAnonymous: false },
           "/api/classrooms": rooms,
         };
         if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
@@ -766,7 +772,7 @@ test("the classroom list keeps joined courses and managed classrooms on separate
 
 test("t.live: a classroom member who is not the owner is redirected to the classroom", async () => {
   const path = await loadPath("/t/live/activity-1", {
-    "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: false },
+    "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: false, isAnonymous: false },
     "/api/activities/activity-1": liveActivity,
     "/api/classrooms": [roomSummary("student")],
   });
@@ -775,7 +781,7 @@ test("t.live: a classroom member who is not the owner is redirected to the class
 
 test("t.live: the classroom owner stays on the live page", async () => {
   const path = await loadPath("/t/live/activity-1", {
-    "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+    "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false, isAnonymous: false },
     "/api/activities/activity-1": liveActivity,
     "/api/classrooms": [roomSummary("teacher")],
   });
@@ -789,7 +795,7 @@ test("#571: the live page offers a way back to its classroom", async () => {
       contractFetch(async (input: RequestInfo | URL) => {
         const path = fetchPath(input);
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false, isAnonymous: false },
           "/api/activities/activity-1": liveActivity,
           "/api/classrooms": [roomSummary("teacher")],
         };
@@ -812,7 +818,7 @@ test("t.live: a non-member is redirected to the classroom list", async () => {
   const path = await loadPath(
     "/t/live/activity-1",
     {
-      "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: false },
+      "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: false, isAnonymous: false },
       "/api/activities/activity-1": { message: "Forbidden", code: "forbidden" },
     },
     { "/api/activities/activity-1": 403 },
@@ -876,7 +882,7 @@ test("#181: a failing identity check on /home redirects to login instead of erro
 
 test("visiting /home redirects a signed-in user to classrooms", async () => {
   const path = await loadPath("/home", {
-    "/api/me": { id: "user-1", name: "Rui", isAdmin: false, emailVerified: true },
+    "/api/me": { id: "user-1", name: "Rui", isAdmin: false, emailVerified: true, isAnonymous: false },
     "/api/classrooms": [],
   });
   expect(path).toBe("/classrooms");
@@ -1111,7 +1117,7 @@ test.each([
 
 test("#178: a signed-in admin landing on /login is redirected to the admin console", async () => {
   const path = await loadPath("/login", {
-    "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+    "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false, isAnonymous: false },
   });
   expect(path).toBe("/admin");
 });
@@ -1135,6 +1141,7 @@ test("#178: register mode gates the account form on name, email, password, and c
             name: "New User",
             isAdmin: false,
             emailVerified: false,
+            isAnonymous: false,
             classroomId: null,
           },
         };
@@ -1209,7 +1216,14 @@ test("#617: register validation copy states the 15–128 setting rule", async ()
 
 test("#797: signup lands the new account inside the default classroom", async () => {
   stubStoaObservers();
-  const signedUp = { id: "user-9", name: "New User", isAdmin: false, emailVerified: false, classroomId: "c-default" };
+  const signedUp = {
+    id: "user-9",
+    name: "New User",
+    isAdmin: false,
+    emailVerified: false,
+    isAnonymous: false,
+    classroomId: "c-default",
+  };
   let me: unknown = null;
   vi.stubGlobal(
     "fetch",
@@ -1276,7 +1290,14 @@ test("#797: signup lands the new account inside the default classroom", async ()
 test("#797: an explicit next beats the default-classroom landing for invite recovery", async () => {
   stubStoaObservers();
   const token = "a".repeat(32);
-  const signedUp = { id: "user-9", name: "New User", isAdmin: false, emailVerified: false, classroomId: "c-default" };
+  const signedUp = {
+    id: "user-9",
+    name: "New User",
+    isAdmin: false,
+    emailVerified: false,
+    isAnonymous: false,
+    classroomId: "c-default",
+  };
   vi.stubGlobal(
     "fetch",
     vi.fn(
@@ -1347,13 +1368,21 @@ test("#302: the login hint refers to guests instead of students across all local
   );
   const dispose = await mountRoute("/login");
   try {
-    expect(await screen.findByText("Guests don't need an account — enter from the invite link.")).toBeTruthy();
+    expect(
+      await screen.findByText("Sign in, register, or continue as a guest — every route starts your Socratic dialogue."),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /繁體中文 · 中/ }));
-    expect(await screen.findByText("訪客不需要帳號——從邀請連結進入即可。")).toBeTruthy();
+    expect(await screen.findByText("登入、註冊或訪客進入——三種方式都能直接開始蘇格拉底對話。")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Español · ES" }));
-    expect(await screen.findByText("Los invitados no necesitan cuenta — entra desde el enlace.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Inicia sesión, regístrate o entra como invitado: todas las opciones inician tu diálogo socrático.",
+      ),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "日本語 · JA" }));
-    expect(await screen.findByText("ゲストにアカウントは不要です——招待リンクからご入場ください。")).toBeTruthy();
+    expect(
+      await screen.findByText("サインイン・新規登録・ゲスト参加のどれでも、ソクラテス対話をすぐに始められます。"),
+    ).toBeTruthy();
   } finally {
     dispose();
     vi.unstubAllGlobals();
@@ -1372,7 +1401,7 @@ test("#243 review: a signed-in join hitting name_taken shows account guidance, n
       contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = fetchPath(input);
         const req = await fetchInit(input, init);
-        const me = { id: "student-1", name: "Student", isAdmin: false, emailVerified: false };
+        const me = { id: "student-1", name: "Student", isAdmin: false, emailVerified: false, isAnonymous: false };
         if (path === "/api/me") {
           return new Response(JSON.stringify(me), { headers: { "Content-Type": "application/json" } });
         }
@@ -1413,7 +1442,7 @@ test("#243 review: a signed-in join hitting name_taken shows account guidance, n
 });
 
 test("#243 review: a signed-in join still reaches home when fetching the activity fails", async () => {
-  const me = { id: "student-1", name: "Student", isAdmin: false, emailVerified: false };
+  const me = { id: "student-1", name: "Student", isAdmin: false, emailVerified: false, isAnonymous: false };
   vi.stubGlobal(
     "fetch",
     vi.fn(
@@ -1489,7 +1518,7 @@ test("F01c: a signed-in join posts without a name", async () => {
       contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = fetchPath(input);
         const req = await fetchInit(input, init);
-        const me = { id: "student-1", name: "Student", isAdmin: false, emailVerified: false };
+        const me = { id: "student-1", name: "Student", isAdmin: false, emailVerified: false, isAnonymous: false };
         const responses: Record<string, unknown> = {
           "/api/me": me,
           "/api/join/abcdef": {
@@ -1569,7 +1598,7 @@ test("#182: prioritizes flags, pages a large roster, and searches all students",
       contractFetch(async (input: RequestInfo | URL) => {
         const path = fetchPath(input);
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false, isAnonymous: false },
           "/api/activities/activity-1": liveActivity,
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/live": {
@@ -1644,7 +1673,7 @@ async function mountLiveRoster(students: unknown[]) {
       contractFetch(async (input: RequestInfo | URL) => {
         const path = fetchPath(input);
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false, isAnonymous: false },
           "/api/activities/activity-1": liveActivity,
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/live": {
@@ -1830,7 +1859,7 @@ function stubLiveBoard(state: { status: number; lifecycle: "active" | "finished"
           });
         }
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false, isAnonymous: false },
           "/api/activities/activity-1": liveActivity,
           "/api/classrooms": [roomSummary("teacher")],
         };
@@ -1999,7 +2028,7 @@ test("#182: announces only new flags and hides the roster after permission is re
           return Response.json({ message: code, code }, { status: responseStatus });
         }
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false, isAnonymous: false },
           "/api/activities/activity-1": liveActivity,
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/live": {
@@ -2104,7 +2133,7 @@ function stubTestActivitySlots(
           });
         }
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false },
+          "/api/me": { id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false, isAnonymous: false },
           "/api/activities/activity-1": { ...liveActivity, mode: "test" },
           "/api/classrooms": [roomSummary("teacher")],
           "/api/activities/activity-1/slots": { activityId: "activity-1", mode: "test", maxSlots: 6, slots },
@@ -2199,7 +2228,8 @@ function stubFailedReport(options: { rooms: Array<ReturnType<typeof roomSummary>
         const path = fetchPath(input);
         const json = (body: unknown, status = 200) =>
           new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-        if (path === "/api/me") return json({ id: "user-1", name: "User", isAdmin: false, emailVerified: false });
+        if (path === "/api/me")
+          return json({ id: "user-1", name: "User", isAdmin: false, emailVerified: false, isAnonymous: false });
         if (path === "/api/activities/activity-1/report") {
           return json({ status: "failed", error: { code: "generation_failed" } });
         }
@@ -2266,7 +2296,8 @@ test("#316: a loaded report does not fetch activity or classroom lists for the f
         const path = fetchPath(input);
         const json = (body: unknown) =>
           new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
-        if (path === "/api/me") return json({ id: "student-1", name: "Student", isAdmin: false, emailVerified: false });
+        if (path === "/api/me")
+          return json({ id: "student-1", name: "Student", isAdmin: false, emailVerified: false, isAnonymous: false });
         if (path === "/api/activities/activity-1/report") {
           return json({
             status: "ready",
@@ -2314,7 +2345,8 @@ function stubTeacherReport(visibility: { classReport: boolean; student: boolean 
         const path = url.pathname;
         const json = (body: unknown) =>
           new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
-        if (path === "/api/me") return json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false });
+        if (path === "/api/me")
+          return json({ id: "teacher-1", name: "Teacher", isAdmin: false, emailVerified: false, isAnonymous: false });
         if (path === "/api/activities/activity-1/engagement-visibility" && init.method === "PUT") {
           const body = JSON.parse(typeof init.body === "string" ? init.body : "{}");
           puts.push(body);
@@ -2465,7 +2497,8 @@ test.each([
         const path = fetchPath(input);
         const json = (body: unknown) =>
           new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
-        if (path === "/api/me") return json({ id: "student-1", name: "Student", isAdmin: false, emailVerified: false });
+        if (path === "/api/me")
+          return json({ id: "student-1", name: "Student", isAdmin: false, emailVerified: false, isAnonymous: false });
         if (path === "/api/activities/activity-1/report") {
           return json({
             status: "ready",
@@ -2513,7 +2546,7 @@ test.each([
 
 test("#185: the console redirects non-admins away from /admin", async () => {
   const path = await loadPath("/admin", {
-    "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: false },
+    "/api/me": { id: "student-1", name: "Student", isAdmin: false, emailVerified: false, isAnonymous: false },
   });
   expect(path).toBe("/classrooms");
 });
@@ -2543,7 +2576,13 @@ function mockSystemTopics(
       fetchMockOf(async (url, init) => {
         const path = url.pathname;
         if (path === "/api/me")
-          return Response.json({ id: "u-admin", name: "Admin", isAdmin: true, emailVerified: false });
+          return Response.json({
+            id: "u-admin",
+            name: "Admin",
+            isAdmin: true,
+            emailVerified: false,
+            isAnonymous: false,
+          });
         if (path === "/api/admin/topics" && init.method === "GET") return Response.json(read());
         if (path.startsWith("/api/admin/topics")) return write(path, init);
         throw new Error(`Unexpected request: ${path}`);
@@ -2715,7 +2754,7 @@ test("#185: the overview tab shows account-level counts", async () => {
       contractFetch(async (input: RequestInfo | URL) => {
         const path = fetchPath(input);
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false, isAnonymous: false },
           "/api/admin/overview": { users: 12, classrooms: 3, runningActivities: 2 },
         };
         if (!(path in responses)) throw new Error(`Unexpected request: ${path}`);
@@ -2764,7 +2803,7 @@ test("#185: the users tab creates an account and disables one behind a confirmat
           calls.push({ path, body: req.json ?? {} });
         }
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false, isAnonymous: false },
           "/api/admin/users": [adminUserFixture],
         };
         if (req.method === "POST" && path === "/api/admin/users") {
@@ -2877,7 +2916,7 @@ test("#360: the providers tab shows the pool, teacher survey, and the static YAM
           );
         }
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false, isAnonymous: false },
           "/api/admin/keys": [
             {
               id: "ak_1",
@@ -3054,7 +3093,7 @@ test("#360: the concurrency editor flags an invalid draft before any save attemp
           );
         }
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false, isAnonymous: false },
           "/api/admin/keys": [
             {
               id: "ak_1",
@@ -3159,7 +3198,7 @@ test("#360: the quota editor clears its inline error once the draft is valid aga
           );
         }
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false, isAnonymous: false },
           "/api/admin/keys": [
             {
               id: "ak_1",
@@ -3246,7 +3285,7 @@ test("#360: the add-key sheet blocks an invalid quota before any create attempt"
           );
         }
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false, isAnonymous: false },
           "/api/admin/keys": [
             {
               id: "ak_1",
@@ -3320,7 +3359,7 @@ test("#360: the notify tab posts an announcement to the feed", async () => {
         const req = await fetchInit(input, init);
         if (req.method === "POST") calls.push({ path, body: req.json ?? {} });
         const responses: Record<string, unknown> = {
-          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false },
+          "/api/me": { id: "admin-1", name: "Admin", isAdmin: true, emailVerified: false, isAnonymous: false },
           "/api/notifications": { items: [], unread: 0 },
         };
         if (req.method === "POST" && path === "/api/admin/notifications") {
@@ -3364,7 +3403,7 @@ test("#318: signing in with a return address lands back on that page", async () 
       contractFetch(async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = fetchPath(input);
         const req = await fetchInit(input, init);
-        const user = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: false };
+        const user = { id: "u1", name: "Teacher", isAdmin: false, emailVerified: false, isAnonymous: false };
         if (path === "/api/auth/login" && req.method === "POST") signedIn = true;
         const responses: Record<string, unknown> = {
           "/api/me": signedIn ? user : null,
@@ -3463,7 +3502,13 @@ function stubActivity(activity: unknown) {
       contractFetch(async (input: RequestInfo | URL) => {
         const path = fetchPath(input);
         if (path === "/api/me")
-          return Response.json({ id: "student-1", name: "Student", isAdmin: false, emailVerified: false });
+          return Response.json({
+            id: "student-1",
+            name: "Student",
+            isAdmin: false,
+            emailVerified: false,
+            isAnonymous: false,
+          });
         if (path === "/api/activities/activity-1") return Response.json(activity);
         if (path.endsWith("socrates.glb")) return new Response(new Uint8Array());
         throw new Error(`Unexpected request: ${path}`);

@@ -1961,7 +1961,6 @@
               "enum": ["email", "google", "facebook"],
               "type": "string"
             },
-            "minItems": 1,
             "type": "array"
           },
           "oauth": {
@@ -5739,11 +5738,15 @@
           "isAdmin": {
             "type": "boolean"
           },
+          "isAnonymous": {
+            "default": false,
+            "type": "boolean"
+          },
           "name": {
             "type": "string"
           }
         },
-        "required": ["id", "name", "isAdmin", "emailVerified"],
+        "required": ["id", "name", "isAdmin", "emailVerified", "isAnonymous"],
         "type": "object"
       },
       "ZdrVerification": {
@@ -5788,7 +5791,7 @@
     },
     "securitySchemes": {
       "sessionCookie": {
-        "description": "httpOnly HMAC session cookie (`SameSite=Lax`, prod `Secure`); authorization is re-read from DB per request. Activity participants additionally carry `socrates_participant`.",
+        "description": "httpOnly HMAC session cookie (`SameSite=Lax`, prod `Secure`); authorization is re-read from DB per request. Temporary guest accounts use the same session cookie and are promoted in place when claimed.",
         "in": "cookie",
         "name": "socrates_session",
         "type": "apiKey"
@@ -10077,11 +10080,15 @@
                     "isAdmin": {
                       "type": "boolean"
                     },
+                    "isAnonymous": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "name": {
                       "type": "string"
                     }
                   },
-                  "required": ["id", "name", "isAdmin", "emailVerified", "classroomId"],
+                  "required": ["id", "name", "isAdmin", "emailVerified", "isAnonymous", "classroomId"],
                   "type": "object"
                 }
               }
