@@ -1034,10 +1034,10 @@ describe("migration 055: activity idle timeout (#982)", () => {
   });
 });
 
-describe("migration 056: anonymous accounts (#979)", () => {
+describe("migration 057: anonymous accounts (#979)", () => {
   it("adds is_anonymous default 0, nullable anonymous_expires_at, and keeps email/password nullable", async () => {
-    const before = migrations.filter((migration) => migration.name < "056");
-    const anonymous = migrations.filter((migration) => migration.name.startsWith("056"));
+    const before = migrations.filter((migration) => migration.name < "057");
+    const anonymous = migrations.filter((migration) => migration.name.startsWith("057"));
     expect(anonymous).toHaveLength(1);
     await applyD1Migrations(env.DB, before);
 
@@ -1045,7 +1045,7 @@ describe("migration 056: anonymous accounts (#979)", () => {
     await run(
       env.DB,
       `INSERT INTO users (id, name, email, password_hash, lang, created_at)
-       VALUES ('u_pre056', '既有帳號', 'pre056@example.com', 'x', 'zh', $at)`,
+       VALUES ('u_pre057', '既有帳號', 'pre057@example.com', 'x', 'zh', $at)`,
       { at },
     );
 
@@ -1070,14 +1070,14 @@ describe("migration 056: anonymous accounts (#979)", () => {
 
     const legacy = await all<{ is_anonymous: number; anonymous_expires_at: number | null }>(
       env.DB,
-      "SELECT is_anonymous, anonymous_expires_at FROM users WHERE id = 'u_pre056'",
+      "SELECT is_anonymous, anonymous_expires_at FROM users WHERE id = 'u_pre057'",
     );
     expect(legacy).toEqual([{ is_anonymous: 0, anonymous_expires_at: null }]);
 
     await run(
       env.DB,
       `INSERT INTO users (id, name, lang, created_at, is_anonymous, anonymous_expires_at)
-       VALUES ('u_anon056', '訪客', 'zh', $at, 1, 1800000000000)`,
+       VALUES ('u_anon057', '訪客', 'zh', $at, 1, 1800000000000)`,
       { at },
     );
     const index = await one<{ name: string }>(
