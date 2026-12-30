@@ -1,3 +1,4 @@
+import { PASSWORD_MIN } from "@socrates/contract";
 import { goto, reload } from "./utils/navigate";
 import { expect, test } from "./utils/fixtures";
 import { BASE_URL } from "./utils/env";
@@ -168,6 +169,23 @@ test("password change rejects a wrong current password (#519)", async ({ browser
     .last()
     .click();
   await expect(student.page.getByRole("alert").first()).toBeVisible();
+  await closeSession(student);
+});
+
+test("password change flags a short new password and clears the alert once it reaches the minimum (#1067)", async ({
+  browser,
+  request,
+}) => {
+  const student = await openSessionAs(browser, request, "student", "/settings?section=account");
+  const shortAlert = student.page
+    .getByRole("alert")
+    .filter({ hasText: uiText("api_err_password_too_short", { min: PASSWORD_MIN }) });
+  await student.page.getByLabel(uiText("password_new")).fill("abcdefghijklmn");
+  await expect(shortAlert).toBeVisible();
+  await expect(student.page.getByLabel(uiText("password_new"))).toHaveAttribute("aria-invalid", "true");
+  await student.page.getByLabel(uiText("password_new")).fill(STRONG_E2E_PASSWORD);
+  await expect(shortAlert).toBeHidden();
+  await expect(student.page.getByLabel(uiText("password_new"))).not.toHaveAttribute("aria-invalid", "true");
   await closeSession(student);
 });
 

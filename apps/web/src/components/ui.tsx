@@ -97,11 +97,28 @@ export function Backdrop({ onClick, className }: { onClick: () => void; classNam
   );
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
   const hintId = useId();
+  const errorId = useId();
+  const describedBy = [hint !== undefined ? hintId : null, error !== undefined ? errorId : null]
+    .filter((id): id is string => id !== null)
+    .join(" ");
   const control =
-    isValidElement<{ "aria-describedby"?: string }>(children) && hint !== undefined
-      ? cloneElement(children, { "aria-describedby": hintId })
+    isValidElement<{ "aria-describedby"?: string; "aria-invalid"?: boolean }>(children) && describedBy.length > 0
+      ? cloneElement(children, {
+          "aria-describedby": describedBy,
+          ...(error !== undefined ? { "aria-invalid": true } : {}),
+        })
       : children;
   return (
     <span className="flex min-w-0 max-w-full flex-col gap-1">
@@ -113,6 +130,11 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
       {hint !== undefined && (
         <span id={hintId} className="text-[11.5px] leading-snug text-ink-faint">
           {hint}
+        </span>
+      )}
+      {error !== undefined && (
+        <span id={errorId} role="alert" className="text-[11.5px] leading-snug text-flag">
+          {error}
         </span>
       )}
     </span>

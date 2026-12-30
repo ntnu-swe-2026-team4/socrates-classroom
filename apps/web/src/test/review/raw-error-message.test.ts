@@ -12,13 +12,7 @@ interface AllowedMessageRead {
   reason: string;
 }
 
-const ALLOWED_MESSAGE_READS: readonly AllowedMessageRead[] = [
-  {
-    file: "src/routes/reset-password.tsx",
-    line: '{state.message ? t(state.message) : t("common_error")}',
-    reason: "state.message is a MessageKey selected by the route and rendered through t(), not a caught Error",
-  },
-];
+const ALLOWED_MESSAGE_READS: readonly AllowedMessageRead[] = [];
 
 const BASE_ERROR_NAMES = ["err", "error", "caught", "exception"];
 const BASE_NAME_SET = new Set(BASE_ERROR_NAMES);

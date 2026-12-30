@@ -2,8 +2,10 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@socrates/contract";
 import { ApiError, client } from "@/api";
+import { apiErrorMessage } from "@/api/errors";
 import { identitiesOptions } from "@/api/queries";
 import { Button, Card, Field, Input } from "@/components/ui";
+import { usePasswordHint } from "@/hooks/usePasswordHint";
 import { useT } from "@/i18n";
 
 export function PasswordCard() {
@@ -14,6 +16,7 @@ export function PasswordCard() {
   const [changed, setChanged] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const newPasswordHint = usePasswordHint(newPassword);
   if (identities.data?.email === null) return null;
   const ready = currentPassword.length > 0 && newPassword.length >= PASSWORD_MIN;
   const dirty = currentPassword.length > 0 || newPassword.length > 0;
@@ -34,6 +37,8 @@ export function PasswordCard() {
         setError(t("password_err_weak"));
       } else if (caught instanceof ApiError && caught.code === "common_password") {
         setError(t("password_err_pwned"));
+      } else if (caught instanceof ApiError && caught.code === "password_too_short") {
+        setError(apiErrorMessage(t, caught));
       } else {
         setError(t("identity_err_generic"));
       }
@@ -68,12 +73,13 @@ export function PasswordCard() {
             }}
           />
         </Field>
-        <Field label={t("password_new")} hint={t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}>
+        <Field label={t("password_new")} hint={newPasswordHint.hint} error={newPasswordHint.shortMessage}>
           <Input
             type="password"
             value={newPassword}
             required
             minLength={PASSWORD_MIN}
+            maxLength={PASSWORD_MAX}
             autoComplete="new-password"
             onChange={(event) => {
               setNewPassword(event.target.value);

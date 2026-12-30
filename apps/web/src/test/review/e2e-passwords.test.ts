@@ -60,6 +60,11 @@ const NEGATIVE_TEST_PASSWORDS: readonly AllowlistEntry[] = [
     test: "password change rejects a wrong current password (#519)",
     password: "not-the-password",
   },
+  {
+    file: "e2e/settings-usage-admin.spec.ts",
+    test: "password change flags a short new password and clears the alert once it reaches the minimum (#1067)",
+    password: "abcdefghijklmn",
+  },
 ];
 
 type PasswordResolution =

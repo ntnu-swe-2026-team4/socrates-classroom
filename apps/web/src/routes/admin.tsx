@@ -26,6 +26,7 @@ import {
   cn,
   Truncate,
 } from "@/components/ui";
+import { usePasswordHint } from "@/hooks/usePasswordHint";
 import { ADMIN_SECTIONS, type AdminTab } from "@/lib/adminSections";
 import { useFormatDate, useT } from "@/i18n";
 
@@ -120,6 +121,7 @@ function Users() {
   const [password, setPassword] = useState("");
   const [created, setCreated] = useState<string | null>(null);
   const [disabling, setDisabling] = useState<AdminUser | null>(null);
+  const passwordHint = usePasswordHint(password);
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: adminUsersScopeOptions.queryKey });
@@ -176,10 +178,7 @@ function Users() {
               required
             />
           </Field>
-          <Field
-            label={t("admin_create_password")}
-            hint={t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
-          >
+          <Field label={t("admin_create_password")} hint={passwordHint.hint} error={passwordHint.shortMessage}>
             <Input
               type="password"
               autoComplete="new-password"

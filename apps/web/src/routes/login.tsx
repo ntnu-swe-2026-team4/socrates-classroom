@@ -14,6 +14,7 @@ import { StoaField } from "@/components/StoaField";
 import { LegalLinks } from "@/components/Legal";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { BrandMark, cn, Spinner, Truncate } from "@/components/ui";
+import { usePasswordHint } from "@/hooks/usePasswordHint";
 import { useT, type MessageKey } from "@/i18n";
 import { OAUTH_PROVIDERS, PASSWORD_MAX, PASSWORD_MIN, type ErrorCode, type OAuthProvider } from "@socrates/contract";
 
@@ -58,6 +59,7 @@ const SUBMIT_ERROR_KEYS: Partial<Record<ErrorCode, MessageKey>> = {
   validation: "login_err_validation",
   weak_password: "login_err_weak_password",
   common_password: "login_err_common_password",
+  password_too_short: "api_err_password_too_short",
   account_disabled: "login_err_account_disabled",
   rate_limited: "login_err_rate_limited",
 };
@@ -274,6 +276,9 @@ function LoginPage() {
   const [centerOpen, setCenterOpen] = useState(false);
   const providers = useQuery(authProvidersOptions);
   const me = useQuery({ ...meQueryOptions, enabled: false });
+  const passwordHint = usePasswordHint(password);
+  const passwordRuleVisible = mode === "register";
+  const showPasswordTooShort = passwordRuleVisible && passwordHint.invalid;
 
   async function run(action: () => Promise<User | SignupResult>) {
     if (busy) return;
@@ -507,7 +512,15 @@ function LoginPage() {
                   type={showPassword ? "text" : "password"}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                   minLength={mode === "login" ? 8 : PASSWORD_MIN}
-                  aria-describedby={mode === "register" ? "login-password-hint" : undefined}
+                  maxLength={PASSWORD_MAX}
+                  aria-invalid={showPasswordTooShort || undefined}
+                  aria-describedby={
+                    passwordRuleVisible
+                      ? showPasswordTooShort
+                        ? "login-password-hint login-password-too-short"
+                        : "login-password-hint"
+                      : undefined
+                  }
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   required
@@ -523,9 +536,14 @@ function LoginPage() {
                   {showPassword ? t("password_hide") : t("password_show")}
                 </button>
               </span>
-              {mode === "register" && (
+              {passwordRuleVisible && (
                 <p id="login-password-hint" className="text-[12px] text-comic-soft">
-                  {t("password_length_hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
+                  {passwordHint.hint}
+                </p>
+              )}
+              {showPasswordTooShort && (
+                <p id="login-password-too-short" role="alert" className="text-[12px] text-ember">
+                  {passwordHint.shortMessage}
                 </p>
               )}
               {mode === "register" ? (
@@ -563,7 +581,9 @@ function LoginPage() {
               )}
               {errorKey && (
                 <p role="alert" className="text-[12.5px] text-ember">
-                  {t(errorKey)}
+                  {errorKey === "api_err_password_too_short"
+                    ? t("api_err_password_too_short", { min: PASSWORD_MIN })
+                    : t(errorKey)}
                 </p>
               )}
               <button
