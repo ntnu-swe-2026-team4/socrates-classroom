@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { LangSchema } from "./orpc/contract-base";
+import { AXES_MAX, AxisSchema } from "./topics";
 
 const turns = z.array(z.number().int().min(1)).min(1);
 
@@ -166,6 +168,8 @@ export const EngagementVisibilitySchema = z.object({
 
 export type EngagementVisibility = z.infer<typeof EngagementVisibilitySchema>;
 
+export const TopicGenAxesSchema = z.array(AxisSchema).min(1).max(AXES_MAX);
+
 export const TopicGenSchema = z.object({
   topics: z
     .array(
@@ -173,6 +177,8 @@ export const TopicGenSchema = z.object({
         title: z.string().max(120),
         statement: z.string().max(2000),
         prompts: z.array(z.string().max(160)).min(1).max(6),
+        axes: TopicGenAxesSchema.optional(),
+        axesSourceLang: LangSchema.optional(),
       }),
     )
     .min(1)

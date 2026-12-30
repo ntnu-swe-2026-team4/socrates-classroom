@@ -5439,6 +5439,7 @@
               "required": ["name", "left", "right"],
               "type": "object"
             },
+            "maxItems": 3,
             "type": "array"
           },
           "axesSourceLang": {
@@ -5558,6 +5559,7 @@
               "required": ["name", "left", "right"],
               "type": "object"
             },
+            "maxItems": 3,
             "type": "array"
           },
           "axesSourceLang": {
@@ -7633,6 +7635,7 @@
                           "required": ["name", "left", "right"],
                           "type": "object"
                         },
+                        "maxItems": 3,
                         "type": "array"
                       },
                       "axesSourceLang": {
@@ -7873,6 +7876,7 @@
                         "required": ["name", "left", "right"],
                         "type": "object"
                       },
+                      "maxItems": 3,
                       "type": "array"
                     },
                     "axesSourceLang": {
@@ -8215,6 +8219,7 @@
                         "required": ["name", "left", "right"],
                         "type": "object"
                       },
+                      "maxItems": 3,
                       "type": "array"
                     },
                     "axesSourceLang": {

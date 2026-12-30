@@ -9,6 +9,7 @@ import {
   StoredTopicGenerationResultCodec,
   type TopicDraft,
   type TopicGenerationBackgroundTask,
+  TopicGenAxesSchema,
   TopicGenSchema,
 } from "@socrates/contract";
 import { all, fail, isAnonymousUser, newId, nowIso, one, run } from "@socrates/lib";
@@ -39,26 +40,60 @@ interface TopicTaskRow {
 const TOPIC_TASK_COLUMNS = `id, user_id, classroom_id, kind, status, progress, title, lang, payload, result,
   error_code, created_at, updated_at`;
 
-function mockTopics(direction: string) {
+export function mockTopics(direction: string) {
   return {
     topics: [1, 2, 3].map((n) => ({
       title: `${direction}（提案 ${n}）`,
       statement: `針對「${direction}」設計的蘇格拉底式討論提案 ${n}：先給定一個具體兩難情境，再邀請學生表態與辯護。`,
       prompts: ["你的直覺判斷是什麼？為什麼？", "如果條件改變，你的判斷還成立嗎？"],
+      axes: [
+        { name: "價值取捨", left: "重視原則與規則", right: "重視結果與福祉" },
+        { name: `情境考量 ${n}`, left: "維持現狀", right: "承擔改變風險" },
+      ],
     })),
   };
 }
 
-function withGeneratedTopicIds(
-  topics: Array<{ title: string; statement: string; prompts: string[] }>,
+export function withGeneratedTopicIds(
+  topics: Array<{ title: string; statement: string; prompts: string[]; axes?: unknown }>,
   sourceLang: Lang,
 ): TopicDraft[] {
-  return topics.map((topic) => ({
-    id: newId("gen_"),
-    ...topic,
-    axes: [],
-    sourceLang,
-  }));
+  return topics.map((topic) => {
+    const axes = TopicGenAxesSchema.safeParse(topic.axes);
+    return {
+      id: newId("gen_"),
+      title: topic.title,
+      statement: topic.statement,
+      prompts: topic.prompts,
+      axes: axes.success ? axes.data : [],
+      sourceLang,
+      axesSourceLang: sourceLang,
+    };
+  });
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function sanitizeGeneratedTopics(raw: unknown): unknown {
+  if (!isRecord(raw) || !Array.isArray(raw.topics)) return raw;
+  return {
+    ...raw,
+    topics: raw.topics.map((topic) => {
+      if (!isRecord(topic)) return topic;
+      if (topic.axes === undefined || TopicGenAxesSchema.safeParse(topic.axes).success) return topic;
+      const rest = { ...topic };
+      delete rest.axes;
+      return rest;
+    }),
+  };
+}
+
+export function topicDraftsFromGeneratedText(text: string, sourceLang: Lang): TopicDraft[] {
+  const gen = TopicGenSchema.safeParse(sanitizeGeneratedTopics(JSON.parse(text)));
+  if (!gen.success) throw new Error("schema_mismatch");
+  return withGeneratedTopicIds(gen.data.topics, sourceLang);
 }
 
 async function generateTopicDrafts(
@@ -82,9 +117,7 @@ async function generateTopicDrafts(
       platformOnly ? null : userId,
       platformOnly ? { platformOnly: true } : {},
     );
-    const gen = TopicGenSchema.safeParse(JSON.parse(profileTextOf(result)));
-    if (!gen.success) throw new Error("schema_mismatch");
-    return withGeneratedTopicIds(gen.data.topics, lang);
+    return topicDraftsFromGeneratedText(profileTextOf(result), lang);
   } catch (error) {
     if (error instanceof ApiError) throw error;
     console.error("[topics/generate] failed", error instanceof Error ? error.name : typeof error);

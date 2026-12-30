@@ -123,7 +123,12 @@ it("#791: a saved AI candidate changes from original text to both translations o
       body: JSON.stringify(body),
     });
   const generated = await post("/api/topics/generate", { direction: "校園手機" });
-  const draft = TopicCreateInputSchema.parse((await settledTopicDrafts(teacher, generated))[0]);
+  const rawDraft = (await settledTopicDrafts(teacher, generated))[0];
+  if (!rawDraft) throw new Error("generated draft missing");
+  const draft = TopicCreateInputSchema.parse({
+    ...rawDraft,
+    axesLang: rawDraft.axesSourceLang ?? rawDraft.sourceLang ?? undefined,
+  });
   const path = `/api/classrooms/${classroomId}/topics`;
   const created = await post(path, draft);
   expect(created.status).toBe(201);
@@ -138,8 +143,30 @@ it("#791: a saved AI candidate changes from original text to both translations o
       currentActivities: [{ activityId, topicTitle: title, topicStatement: statement, translationStatus }],
     });
   };
-  const english = { title: "Phones", statement: "Ban phones?", summary: null, prompts: ["Why?", "When?"] };
-  const spanish = { title: "Móviles", statement: "¿Prohibirlos?", summary: null, prompts: ["¿Por qué?", "¿Cuándo?"] };
+  const englishAxes = draft.axes.map((_, index) => ({
+    name: `Value axis ${index + 1}`,
+    left: `Left end ${index + 1}`,
+    right: `Right end ${index + 1}`,
+  }));
+  const spanishAxes = draft.axes.map((_, index) => ({
+    name: `Eje de valor ${index + 1}`,
+    left: `Extremo izquierdo ${index + 1}`,
+    right: `Extremo derecho ${index + 1}`,
+  }));
+  const english = {
+    title: "Phones",
+    statement: "Ban phones?",
+    summary: null,
+    prompts: ["Why?", "When?"],
+    axes: englishAxes,
+  };
+  const spanish = {
+    title: "Móviles",
+    statement: "¿Prohibirlos?",
+    summary: null,
+    prompts: ["¿Por qué?", "¿Cuándo?"],
+    axes: spanishAxes,
+  };
   const reader = translationReader(teacher, [english, spanish]);
   const rooms = rows(await reader.get("/api/classrooms", "en"));
   expect(rooms.find((room) => str(room, "id") === classroomId)).toMatchObject({
@@ -151,6 +178,12 @@ it("#791: a saved AI candidate changes from original text to both translations o
   expect(await reader.get(path, "es")).toMatchObject([{ id, translationStatus: "pending" }]);
   await reader.finish();
   await check("es", spanish, "ready");
+  expect(await one(env.DB, "SELECT axes FROM topic_translations WHERE topic_id = $id AND lang = 'en'", { id })).toEqual(
+    { axes: JSON.stringify(englishAxes) },
+  );
+  expect(await one(env.DB, "SELECT axes FROM topic_translations WHERE topic_id = $id AND lang = 'es'", { id })).toEqual(
+    { axes: JSON.stringify(spanishAxes) },
+  );
   await run(env.DB, "DELETE FROM activities WHERE id = $activityId", { activityId });
   await run(env.DB, "DELETE FROM topics WHERE id = $id", { id });
 });

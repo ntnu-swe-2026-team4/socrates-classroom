@@ -5,6 +5,7 @@ import {
   JoinResultSchema,
   ReportStatusResponseSchema,
   TopicDraftSchema,
+  TopicGenAxesSchema,
 } from "@socrates/contract";
 import { z } from "zod";
 import { beforeAll, describe, expect, test, vi } from "vitest";
@@ -1026,7 +1027,12 @@ describe("R6 REST layer (real Worker entry)", () => {
     });
     const topics = await settledTopicDrafts(teacher, generated);
     expect(topics.length).toBeGreaterThan(0);
-    for (const topic of topics) expect(topic.axes).toEqual([]);
+    for (const topic of topics) {
+      expect(topic.axes.length).toBeGreaterThanOrEqual(1);
+      expect(topic.axes.length).toBeLessThanOrEqual(3);
+      expect(TopicGenAxesSchema.safeParse(topic.axes).success).toBe(true);
+      expect(topic.axesSourceLang).toBe("zh");
+    }
   });
 
   test.each([
